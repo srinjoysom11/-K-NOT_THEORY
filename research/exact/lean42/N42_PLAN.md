@@ -105,3 +105,21 @@ whole-word check of `Survive` at the leaf.
   call). Per-node cost grows about 1.2x per +2 in n.
 * Next: the new DMONs (face rules, tau, primeness-free plane rules) to cut nodes as in U2 (U2 visits
   106 819 nodes at n = 26, 7.5x fewer), then the per-axis counts in GW3 (`-walkc`), then the proofs.
+
+**Stage C, proof architecture (in progress).** Files in `L42/SP/` (no Mathlib; check one file with
+`lake env lean L42/SP/File.lean`):
+* `Basic`, `Walk` (done): ported from `Len52/SP` (packing `pk`, `InB`, `mv_pk`, `back_pk`, `mdist_pk`,
+  `allowed_pk`, occupancy arrays; `vtx_dist'`, total variation `tv`; `vtx_VB` for n <= 46).
+* `Leaf` (done): `leafOk_true`: the leaf check accepts every Survive word (occupancy = its vertex set).
+* `Obl` (next): `curtainOb`, `addCurtain`, `addCorner`, `usable`/`avail`/`fine` with two ends, and the
+  two-ended `spanNeed` bound via `tv` (pattern: `Len52/SP/Obl.lean`, `Update.lean`).
+* `State`: the canonical node of a Survive word w with H head and T tail letters (`hpW`, `hdW`, `tpW`,
+  `tdW`, counts) and the invariant `Good w occ s`: the lists are w's, occ holds exactly the placed
+  vertices v_i (i <= H or i >= N - T), and every pending obligation has a site v_p with H < p < N - T.
+  Lemmas reading `backL`, `backV`, `fwdL`, `fwdV` as w's letters/vertices with indices mod N.
+* `Step`: `headStep occ N s (dir w H) R = some s'` with `Good` again (and the same for the tail with
+  letter `dir w (N - T - 1)`); `chooseSide <> 2`.
+* `GW`: `gwOk` is true at a Good node (the gap of w is a walk of the relaxation; memo-DFS completeness;
+  admissibility of `toEnd` and of the Held-Karp table).
+* `Main`: induction over `dfs` along w's path; `searchPart` outputs w for the part of its node at depth
+  `split`; with `exists_survivor` and `knotClass` the final statement.
