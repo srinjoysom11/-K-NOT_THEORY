@@ -401,7 +401,7 @@ def gwOk (occ : Array Bool) (s : St) (R lim : Nat) : Bool × Nat :=
   if ent.isEmpty || cand.any List.isEmpty then (false, 0)
   else
     -- drop obligations whose site set contains that of another one; keep the 6 smallest
-    let sorted := (cand.toArray.qsort (fun o1 o2 => o1.length < o2.length)).toList
+    let sorted := cand.mergeSort (fun o1 o2 => decide (o1.length ≤ o2.length))
     let kept := sorted.foldl (fun (ks : List (List Nat)) o =>
       if ks.any (fun k => k.all (fun c => o.contains c)) then ks else ks ++ [o]) []
     let chosen := kept.take 6
