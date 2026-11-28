@@ -111,7 +111,7 @@ for every knot class T (`KnotClass`, e.g. `KnotType P` by `knotClass`), every wo
 46 letters, and every choice of split depth, number of parts M > 0, GW3 window [lo, hi] and state budget lim,
 there is a word w of T, not longer than w0, that has 4 letters or lies in the output of one of the M parts of
 `searchPart` for length |w|. Axioms: `propext`, `Classical.choice`, `Quot.sound` (`#print axioms`); no
-hypothesis, no `sorry`. About 2900 lines in `L42/SP/` (no Mathlib; `lake build L42` checks all of them).
+hypothesis, no `sorry`. About 3700 lines in `L42/SP/` (no Mathlib; `lake build L42` checks all of them).
 * `Basic`, `Walk`: packing, occupancy arrays, vertex bounds (ported from `Len52/SP`).
 * `Leaf`: `leafOk_true`, the whole-word check accepts every `Survive` word.
 * `Obl`: curtain and corner obligations, `fine`, the two-ended `spanNeed` bound.
