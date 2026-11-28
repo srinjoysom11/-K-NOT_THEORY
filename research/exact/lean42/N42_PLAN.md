@@ -106,20 +106,30 @@ whole-word check of `Survive` at the leaf.
 * Next: the new DMONs (face rules, tau, primeness-free plane rules) to cut nodes as in U2 (U2 visits
   106 819 nodes at n = 26, 7.5x fewer), then the per-axis counts in GW3 (`-walkc`), then the proofs.
 
-**Stage C, proof architecture (in progress).** Files in `L42/SP/` (no Mathlib; check one file with
-`lake env lean L42/SP/File.lean`):
-* `Basic`, `Walk` (done): ported from `Len52/SP` (packing `pk`, `InB`, `mv_pk`, `back_pk`, `mdist_pk`,
-  `allowed_pk`, occupancy arrays; `vtx_dist'`, total variation `tv`; `vtx_VB` for n <= 46).
-* `Leaf` (done): `leafOk_true`: the leaf check accepts every Survive word (occupancy = its vertex set).
-* `Obl` (next): `curtainOb`, `addCurtain`, `addCorner`, `usable`/`avail`/`fine` with two ends, and the
-  two-ended `spanNeed` bound via `tv` (pattern: `Len52/SP/Obl.lean`, `Update.lean`).
-* `State`: the canonical node of a Survive word w with H head and T tail letters (`hpW`, `hdW`, `tpW`,
-  `tdW`, counts) and the invariant `Good w occ s`: the lists are w's, occ holds exactly the placed
-  vertices v_i (i <= H or i >= N - T), and every pending obligation has a site v_p with H < p < N - T.
-  Lemmas reading `backL`, `backV`, `fwdL`, `fwdV` as w's letters/vertices with indices mod N.
-* `Step`: `headStep occ N s (dir w H) R = some s'` with `Good` again (and the same for the tail with
-  letter `dir w (N - T - 1)`); `chooseSide <> 2`.
-* `GW`: `gwOk` is true at a Good node (the gap of w is a walk of the relaxation; memo-DFS completeness;
-  admissibility of `toEnd` and of the Held-Karp table).
-* `Main`: induction over `dfs` along w's path; `searchPart` outputs w for the part of its node at depth
-  `split`; with `exists_survivor` and `knotClass` the final statement.
+**Stage C for program v1: done (28 Nov 2026).** `L42.SP.shortest_found` (file `L42/SP/Main.lean`):
+for every knot class T (`KnotClass`, e.g. `KnotType P` by `knotClass`), every word w0 of T with at most
+46 letters, and every choice of split depth, number of parts M > 0, GW3 window [lo, hi] and state budget lim,
+there is a word w of T, not longer than w0, that has 4 letters or lies in the output of one of the M parts of
+`searchPart` for length |w|. Axioms: `propext`, `Classical.choice`, `Quot.sound` (`#print axioms`); no
+hypothesis, no `sorry`. About 2900 lines in `L42/SP/` (no Mathlib; `lake build L42` checks all of them).
+* `Basic`, `Walk`: packing, occupancy arrays, vertex bounds (ported from `Len52/SP`).
+* `Leaf`: `leafOk_true`, the whole-word check accepts every `Survive` word.
+* `Obl`: curtain and corner obligations, `fine`, the two-ended `spanNeed` bound.
+* `State`: w's node (`hpW`, `hdW`, `tpW`, `tdW`, counts) and the invariant `Good`; the cyclic views
+  `backL`, `backV`, `fwdL`, `fwdV` as letters and vertices of w (indices mod N); `noU1`, `noU2`.
+* `Step`: `headStep_ok`, `tailStep_ok` (the search takes w's letter at either end and reaches w's next
+  node), `headCheap_ok`, `tailCheap_ok`.
+* `Dfs`: occupancy restoration, monotone output, the leaf, the side choice (depends only on H, T), the two
+  inductions (below and above the part depth) and `search_complete`.
+* `GW/Cell`, `GW/Walk`, `GW/Dfs`, `GW/Build`, `GW/Gap`: GW3. `RW` is the relaxed walk the memo search looks
+  for; `h_adm`: the lower bound `GW.h` (entry cells, then the Held-Karp table) is admissible; `gwDfs_sound`:
+  the memo search answers `false` only when no relaxed walk exists (memo invariant `MemoOK`); `gInv`: the data
+  built by `gwOk` (entry cells, obligations, the table filled in decreasing mask order) satisfy `GWInv`;
+  `gwOk_true`: the gap of w is a relaxed walk, so GW3 accepts every node of w.
+* Program change for the proof: the obligations are sorted with `List.mergeSort` (it has a membership lemma)
+  instead of `Array.qsort`; outputs unchanged at n = 12, ..., 26.
+
+Still to do for n = 42: (1) the v1 tests are DMON1-DMON7 and GW3 only, and the v1 cost at n = 42 is about
+2000-3000 runner-hours; the new DMONs (tau, face rules, primeness-free plane rules) and the bounds `aotm`,
+`walkc` must be added to `Survive`/the search with their proofs (stages B, C); (2) the statement about the
+runs (each part's output, as for `CompCert` in the 5_2 proof) and the Phase 4 invariants on the output words.
