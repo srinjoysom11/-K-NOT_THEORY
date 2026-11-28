@@ -36,7 +36,7 @@ import Lean42.Spec
 
 namespace L42
 
-open Lean42.Spec (axis)
+open Lean42.Spec (axis countAxis)
 
 /-! ## Points -/
 
@@ -287,49 +287,65 @@ def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) : Option St :=
 @[inline] def py (p : Nat) : Nat := (p / 64) % 64
 @[inline] def pz (p : Nat) : Nat := p / 4096
 
-/-- a site of a chosen obligation: its coordinates and a lower bound on the letters from it to the end -/
+/-- a site of a chosen obligation: the packed cell, its coordinates, and a lower bound on the letters
+    from it to the end -/
 structure Site where
-  x : Nat
-  y : Nat
-  z : Nat
-  toEnd : Nat
+  c : Nat
+  x : UInt32
+  y : UInt32
+  z : UInt32
+  toEnd : UInt32
 
-/-- data of one walk search: end b, budget R, junction letters t0, t1 after b, the chosen obligations
-    (bit, sites), the site masks, and the entry cells (cells from which a last letter may enter b) -/
+/-- a chosen obligation: its bit, its index and its sites -/
+structure Obl where
+  bit : Nat
+  idx : Nat
+  sites : Array Site
+
+/-- data of one walk search: end b, budget R, junction letters t0, t1 after b, the chosen obligations,
+    the entry cells (cells from which a last letter may enter b) and the Held-Karp table -/
 structure GW where
   b : Nat
   R : Nat
   full : Nat
   t0 : Nat
   t1 : Nat
-  obs : Array (Nat × Array Site)
-  siteMask : Std.HashMap Nat Nat
-  ent : Array (Nat × Nat × Nat)
+  obs : Array Obl
+  ent : Array (UInt32 × UInt32 × UInt32)
   /-- hk[mask * 8 + o] (o in mask): a lower bound on the letters from a site of obligation o, with the
       obligations of mask met, to b through one site of every other obligation -/
   hk : Array Nat
 
-@[inline] def d3 (x y z x' y' z' : Nat) : Nat := absd x x' + absd y y' + absd z z'
+@[inline] def ad (a b : UInt32) : UInt32 := if a ≤ b then b - a else a - b
+@[inline] def d3 (x y z x' y' z' : UInt32) : UInt32 := ad x x' + ad y y' + ad z z'
 
-/-- lower bound on the letters a walk from q needs to reach b through the entry cells -/
-@[inline] def GW.toEnd (g : GW) (x y z : Nat) : Nat :=
-  g.ent.foldl (fun m (e : Nat × Nat × Nat) => min m (d3 x y z e.1 e.2.1 e.2.2 + 1)) 1000
+@[inline] def ux (p : Nat) : UInt32 := (p % 64).toUInt32
+@[inline] def uy (p : Nat) : UInt32 := ((p / 64) % 64).toUInt32
+@[inline] def uz (p : Nat) : UInt32 := (p / 4096).toUInt32
+
+/-- lower bound on the letters a walk from (x, y, z) needs to reach b through the entry cells -/
+@[inline] def GW.toEnd (g : GW) (x y z : UInt32) : UInt32 :=
+  g.ent.foldl (fun m (e : UInt32 × UInt32 × UInt32) => min m (d3 x y z e.1 e.2.1 e.2.2 + 1)) 1000
+
+/-- the obligations met by stepping onto r, added to mask -/
+@[inline] def GW.hits (g : GW) (r mask : Nat) : Nat :=
+  g.obs.foldl (fun m (o : Obl) =>
+    if mask &&& o.bit != 0 then m else if o.sites.any (fun st => st.c == r) then m ||| o.bit else m) mask
 
 /-- lower bound on the letters still needed from q with obligations `mask` met: the walk goes to a site
     of some obligation o not yet met, then on as bounded by hk; and it must end through an entry cell -/
 def GW.h (g : GW) (q mask : Nat) : Nat :=
-  let x := px q
-  let y := py q
-  let z := pz q
-  let e := g.toEnd x y z
+  let x := ux q
+  let y := uy q
+  let z := uz q
+  let e := (g.toEnd x y z).toNat
   if mask == g.full then e
   else
-    let best := (List.range g.obs.size).foldl (fun acc i =>
-      let o := g.obs.getD i (0, #[])
-      if mask &&& o.1 != 0 then acc
+    let best := g.obs.foldl (fun acc (o : Obl) =>
+      if mask &&& o.bit != 0 then acc
       else
-        let dq := o.2.foldl (fun m (s : Site) => min m (d3 x y z s.x s.y s.z)) 1000
-        min acc (dq + g.hk.getD ((mask ||| o.1) * 8 + i) 1000)) 1000
+        let dq := o.sites.foldl (fun m (st : Site) => min m (d3 x y z st.x st.y st.z)) 1000
+        min acc (dq.toNat + g.hk.getD ((mask ||| o.bit) * 8 + o.idx) 1000)) 1000
     max e best
 
 /-- Depth-first search for the walk.  State: cell q, obligations met `mask`, last two letters l1, l2
@@ -353,7 +369,7 @@ def gwDfs (occ : Array Bool) (g : GW) (lim : Nat) :
             else acc
           else if occAt occ r || !allowed r then acc
           else
-            let m2 := mask ||| (g.siteMask.getD r 0)
+            let m2 := g.hits r mask
             if k + 1 + g.h r m2 > g.R then acc
             else
               let key := ((r * 64 + m2) * 8 + dd) * 8 + l1
@@ -375,10 +391,12 @@ def gwOk (occ : Array Bool) (s : St) (R lim : Nat) : Bool × Nat :=
   let ent := ([0, 1, 2, 3, 4, 5].filter fun k =>
       let c := back b k
       !(k == rv t0 || k == rv t1) && (c == a || (!occAt occ c && allowed c))).map
-    fun k => let c := back b k; (px c, py c, pz c)
-  let toEndOf := fun (c : Nat) => ent.foldl (fun m (e : Nat × Nat × Nat) => min m (d3 (px c) (py c) (pz c) e.1 e.2.1 e.2.2 + 1)) 1000
+    fun k => let c := back b k; (ux c, uy c, uz c)
+  let entA := ent.toArray
+  let toEndOf := fun (c : Nat) => entA.foldl (fun m (e : UInt32 × UInt32 × UInt32) =>
+    min m (d3 (ux c) (uy c) (uz c) e.1 e.2.1 e.2.2 + 1)) 1000
   -- the sites a walk of at most R letters can use as interior vertices
-  let good := fun (c : Nat) => decide (mdist a c + toEndOf c ≤ R) && decide (2 ≤ avail occ a a b c)
+  let good := fun (c : Nat) => decide (mdist a c + (toEndOf c).toNat ≤ R) && decide (2 ≤ avail occ a a b c)
   let cand := s.pend.map fun ob => ob.filter good
   if ent.isEmpty || cand.any List.isEmpty then (false, 0)
   else
@@ -387,20 +405,17 @@ def gwOk (occ : Array Bool) (s : St) (R lim : Nat) : Bool × Nat :=
     let kept := sorted.foldl (fun (ks : List (List Nat)) o =>
       if ks.any (fun k => k.all (fun c => o.contains c)) then ks else ks ++ [o]) []
     let chosen := kept.take 6
-    let obs := ((List.range chosen.length).zip chosen).map fun (i, o) =>
-      (1 <<< i, (o.map fun c => ({ x := px c, y := py c, z := pz c, toEnd := toEndOf c } : Site)).toArray)
-    let sm := obs.foldl (fun (m : Std.HashMap Nat Nat) (o : Nat × Array Site) =>
-      o.2.foldl (fun m (st : Site) => let c := st.x + 64 * st.y + 4096 * st.z; m.insert c (m.getD c 0 ||| o.1)) m) {}
     let K := chosen.length
     let full := (1 <<< K) - 1
-    let oa := obs.toArray
+    let oa : Array Obl := (((List.range K).zip chosen).map fun (i, o) =>
+      ({ bit := 1 <<< i, idx := i,
+         sites := (o.map fun c => ({ c := c, x := ux c, y := uy c, z := uz c, toEnd := toEndOf c } : Site)).toArray } : Obl)).toArray
+    let siteAt := fun (i : Nat) => (oa.getD i ⟨0, 0, #[]⟩).sites
     -- distances between the site sets, and from each set to the end
-    let dO := fun (i j : Nat) =>
-      ((oa.getD i (0, #[])).2.foldl (fun m (u : Site) => ((oa.getD j (0, #[])).2.foldl
-        (fun m (v : Site) => min m (d3 u.x u.y u.z v.x v.y v.z)) m)) 1000)
-    let eO := fun (i : Nat) => (oa.getD i (0, #[])).2.foldl (fun m (u : Site) => min m u.toEnd) 1000
-    let D := (List.range (K * 8)).map fun ij => dO (ij / 8) (ij % 8)
-    let Da := D.toArray
+    let dO := fun (i j : Nat) => ((siteAt i).foldl (fun m (u : Site) => ((siteAt j).foldl
+        (fun m (v : Site) => min m (d3 u.x u.y u.z v.x v.y v.z)) m)) 1000).toNat
+    let eO := fun (i : Nat) => ((siteAt i).foldl (fun m (u : Site) => min m u.toEnd) 1000).toNat
+    let Da := ((List.range (K * 8)).map fun ij => dO (ij / 8) (ij % 8)).toArray
     -- hk over the masks in decreasing order
     let hk := (List.range (full + 1)).reverse.foldl (fun (t : Array Nat) mask =>
       (List.range K).foldl (fun (t : Array Nat) i =>
@@ -411,31 +426,35 @@ def gwOk (occ : Array Bool) (s : St) (R lim : Nat) : Bool × Nat :=
               if mask &&& (1 <<< j) != 0 then m
               else min m (Da.getD (i * 8 + j) 1000 + t.getD ((mask ||| (1 <<< j)) * 8 + j) 1000)) 1000
           t.set! (mask * 8 + i) v) t) (Array.replicate ((full + 1) * 8) 1000)
-    let g : GW := { b := b, R := R, full := full, t0 := t0, t1 := t1,
-                    obs := oa, siteMask := sm, ent := ent.toArray, hk := hk }
+    let g : GW := { b := b, R := R, full := full, t0 := t0, t1 := t1, obs := oa, ent := entA, hk := hk }
     if g.h a 0 > R then (false, 0)
     else let r := gwDfs occ g lim R a 0 (s.backL.headD 7) (s.backL.getD 1 7) 0 {} 0; (r.1, r.2.2)
 
 /-! ## The finished word -/
 
-/-- whole-word check of `Survive` but the polygon condition (which holds by construction): `pos` = packed
-    v_0, ..., v_{n-1}; `mem` = membership in the vertex set (the occupancy array at the leaf) -/
-def leafOk (occ : Array Bool) (w : Array Nat) (pos : Array Nat) : Bool :=
-  let n := w.size
-  let dir := fun (i : Nat) => w.getD (i % n) 0
+/-- the least u >= t with p u, searching at most `fuel` values; t + fuel if there is none -/
+def firstFrom (p : Nat → Bool) (t : Nat) : (fuel : Nat) → Nat
+  | 0 => t
+  | f + 1 => if p t then t else firstFrom p (t + 1) f
+
+/-- whole-word check of `Survive` but the polygon condition (which holds by construction): `wl` = the
+    word, `pos` = packed v_0, ..., v_{n-1}; membership in the vertex set is read from the occupancy array
+    (at a leaf it holds exactly the n vertices) -/
+def leafOk (occ : Array Bool) (wl : List Nat) (pos : Array Nat) : Bool :=
+  let n := wl.length
+  let dir := fun (i : Nat) => wl.getD (i % n) 0
   let vtx := fun (i : Nat) => pos.getD (i % n) 0
   let mem := fun (p : Nat) => occAt occ p
   -- DMON4
   decide (dir 0 < rv (dir (n - 1))) &&
   -- DMON5
-  (let c := w.foldl (fun (c : Cnt) d => c.inc (axis d)) ⟨0, 0, 0⟩; decide (c.z ≤ c.y) && decide (c.y ≤ c.x)) &&
+  decide (countAxis 2 wl ≤ countAxis 1 wl) && decide (countAxis 1 wl ≤ countAxis 0 wl) &&
   -- DMON3 (all vertices but v_0 in the allowed region)
   (List.range (n - 1)).all (fun i => allowed (vtx (i + 1))) &&
-  -- DMON6 (cyclic curtains)
+  -- DMON6 (cyclic curtains): letter i = a, the next letter on its axis is letter i + t
   (List.range n).all (fun i =>
     let a := dir i
-    -- first t >= 1 with letter i + t on the axis of a
-    let t := ((List.range (n - 1)).find? (fun t => axis (dir (i + t + 1)) == axis a)).getD (n - 1) + 1
+    let t := firstFrom (fun t => axis (dir (i + t)) == axis a) 1 (n - 1)
     let k := t - 1
     if dir (i + t) == rv a && 1 ≤ k && k + 2 ≤ n then
       (List.range (k - 1)).any (fun j => mem (back (vtx (i + j + 2)) a))
@@ -470,9 +489,9 @@ def closeLeaf (occ : Array Bool) (s : St) (acc : Acc) : Acc :=
   | none => acc
   | some c =>
     let acc := { acc with nodes := acc.nodes + 1 }
-    let w := (s.hd.reverse ++ c :: s.td).toArray
+    let w := s.hd.reverse ++ c :: s.td
     let pos := ((s.hp.reverse ++ (s.tp.dropLast)).toArray)
-    if leafOk occ w pos then { acc with out := w.toList :: acc.out } else acc
+    if leafOk occ w pos then { acc with out := w :: acc.out } else acc
 
 /-- the side to extend: 0 = head, 1 = tail, 2 = dead (some end has no letter passing the cheap filters) -/
 def chooseSide (occ : Array Bool) (N : Nat) (s : St) (R : Nat) : Nat :=
