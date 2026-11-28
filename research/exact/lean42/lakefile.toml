@@ -12,3 +12,11 @@ rev = "v4.25.2"
 
 [[lean_lib]]
 name = "Lean42"
+
+[[lean_lib]]
+name = "L42"
+
+[[lean_exe]]
+name = "search42"
+root = "L42Main"
+moreLeancArgs = ["-O3", "-march=native"]

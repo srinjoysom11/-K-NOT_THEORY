@@ -87,3 +87,21 @@ The n = 42 result goes in a second paper. The 5_2 paper is complete and reviewed
 new theory: the two-ended search, the face rules, tau, the primeness-free lemmas, the quandle invariants
 and the Delta-move foundation of `Lean42/`. Its result is a table (which knot types have length at most 42,
 with Len(8_19) = 42), not one value. It cites the first paper for DMON1-DMON7 and PanDMONium.
+
+## 6. Progress log
+
+**28 Nov 2026, stage A, program v1** (`L42/Search.lean`, executable `search42`, built by
+`lake build search42`; usage `search42 N split M r gwLo gwHi gwLim`). Two-ended search with the 5_2
+normal form DMON1-DMON7 (U-turns, curtains and the GW3 junctions read through the origin, as in
+`enum_bidir.cpp`), reach and two-usable-neighbour tests, the two-ended travel bound, GW3 with entry cells,
+site filtering, dominated obligations dropped and a Held-Karp bound over at most 6 obligations, and a
+whole-word check of `Survive` at the leaf.
+* Output equals the 5_2 Lean output (`out/lean/n*_check.txt`) at every n <= 26 tested (0, 0, ..., 56, 168
+  words).
+* Nodes against C++ `enum_u -alt 4 -adapt 1 -tourcap 0 -nomst -noreduce -walk 8 N/2+2` (same tests):
+  GW3 kills exactly as many nodes at n = 12, 16, 20 (6, 313, 7940 dead calls); n = 26: 799 175 nodes
+  against 883 168 (C++ counts nodes before its obligation tests).
+* Cost, one thread: n = 22: 2.1 s, n = 24: 9.7 s, n = 26: 53.8 s (67 us per node, 56 GW3 states per
+  call). Per-node cost grows about 1.2x per +2 in n.
+* Next: the new DMONs (face rules, tau, primeness-free plane rules) to cut nodes as in U2 (U2 visits
+  106 819 nodes at n = 26, 7.5x fewer), then the per-axis counts in GW3 (`-walkc`), then the proofs.

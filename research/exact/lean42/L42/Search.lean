@@ -1,0 +1,523 @@
+/-
+  L42.Search — the two-ended search for the n = 42 proof (stage A of N42_PLAN.md: the program; its
+  completeness proof comes later, in the style of research/exact/lean/Len52/SP).
+
+  The polygon is v_0 = origin, v_1, ..., v_n = v_0 with word w_0 ... w_{n-1}.  The search grows a head
+  forward from the origin (letters w_0, w_1, ...) and a tail backward from the origin (letters
+  w_{n-1}, w_{n-2}, ...).  What is left is a walk of R = n - H - T letters from the head end Hd = v_H to the
+  tail end Tl = v_{n-T}.  The first 4 letters alternate head, tail, head, tail; after that the search
+  extends the end with fewer letters that pass the cheap filters (fail first).  Every word is reached
+  along exactly one path, because the choice of end depends only on the current head and tail.
+
+  Tests on a prefix (each one is passed by every word with `Survive` (Lean42/Spec.lean), so it only
+  prunes):
+  * self-avoidance; every vertex but v_0 lies in the allowed box and above the origin (DMON3);
+  * no reversal and no U-turn inside the head and inside the tail (DMON6 with k = 1);
+  * DMON4 (w_0 < rev w_{n-1}) as soon as both letters exist;
+  * DMON5: the axis counts can still end with #z <= #y <= #x;
+  * DMON6: curtain obligations for windows inside the head that end at the new head letter, and windows
+    inside the tail that start at the new tail letter;
+  * DMON7: corner obligations at the vertex that gets its second letter;
+  * every pending obligation has a site within reach (d(Hd, s) + d(s, Tl) <= R) with two usable
+    neighbours;
+  * the travel bound: the walk from Hd to Tl through all single-site obligations covers, on each axis,
+    the span of those sites and of its two ends;
+  * optionally (cfg.gwLo <= R <= cfg.gwHi) the GW3 walk bound: some walk of at most R letters from Hd to
+    Tl through free allowed cells, without reversal or U-turn (also at both junctions), visits a site of
+    each of at most 6 pending obligations (those with fewest sites).
+  At a closed walk the whole word is checked against `Survive` (leafOk), so the output is the set of
+  words with `Survive` whatever the prefix tests do, as long as they are sound.
+
+  Points are packed as in Len52.Search: (x, y, z) with |x|, |y| <= 31, -3 <= z <= 28 is
+  (x + 32) + 64 (y + 32) + 4096 (z + 3).
+-/
+import Std.Data.HashMap
+import Lean42.Spec
+
+namespace L42
+
+open Lean42.Spec (axis)
+
+/-! ## Points -/
+
+def NS : Nat := 64 * 64 * 32
+def ORG : Nat := 32 + 64 * 32 + 4096 * 3
+
+@[inline] def cx (p : Nat) : Int := ((p % 64 : Nat) : Int) - 32
+@[inline] def cy (p : Nat) : Int := (((p / 64) % 64 : Nat) : Int) - 32
+@[inline] def cz (p : Nat) : Int := ((p / 4096 : Nat) : Int) - 3
+
+/-- the opposite direction -/
+@[inline] def rv (d : Nat) : Nat := if d % 2 = 0 then d + 1 else d - 1
+
+/-- one unit step in direction d (0..5 = e w n s u d) -/
+@[inline] def mv (p d : Nat) : Nat :=
+  match d with
+  | 0 => p + 1 | 1 => p - 1 | 2 => p + 64 | 3 => p - 64 | 4 => p + 4096 | _ => p - 4096
+
+/-- one unit step against direction d -/
+@[inline] def back (p d : Nat) : Nat := mv p (rv d)
+
+@[inline] def absd (a b : Nat) : Nat := if a ≤ b then b - a else a - b
+
+/-- Manhattan distance of two packed points -/
+@[inline] def mdist (a b : Nat) : Nat :=
+  absd (a % 64) (b % 64) + absd ((a / 64) % 64) ((b / 64) % 64) + absd (a / 4096) (b / 4096)
+
+/-- the points a vertex other than the origin may occupy: greater than the origin in (z, y, x) order and
+    inside the box |x|, |y| <= 24, z <= 24 (every vertex of a polygon of length <= 48 through the origin
+    lies in it) -/
+def allowedB (p : Nat) : Bool :=
+  decide (p < NS) &&
+  (decide (cz p > 0) || (decide (cz p = 0) && (decide (cy p > 0) || (decide (cy p = 0) && decide (cx p > 0))))) &&
+  decide ((cx p).natAbs ≤ 24) && decide ((cy p).natAbs ≤ 24) && decide (cz p ≤ 24)
+
+def allowedTab : Array Bool := Array.ofFn (n := NS) fun i => allowedB i.val
+
+@[inline] def allowed (p : Nat) : Bool := allowedTab.getD p false
+
+@[inline] def occAt (occ : Array Bool) (p : Nat) : Bool := occ.getD p false
+
+/-- occupancy after the new vertex nx is placed (`occ` itself does not contain nx yet) -/
+@[inline] def occ' (occ : Array Bool) (nx p : Nat) : Bool := p == nx || occAt occ p
+
+/-! ## Search state -/
+
+/-- counts of letters per axis -/
+structure Cnt where
+  x : Nat
+  y : Nat
+  z : Nat
+
+@[inline] def Cnt.inc (c : Cnt) (A : Nat) : Cnt :=
+  match A with | 0 => { c with x := c.x + 1 } | 1 => { c with y := c.y + 1 } | _ => { c with z := c.z + 1 }
+
+/-- the axis counts can still end with z <= y <= x after `rem` more letters, in a word of length N -/
+@[inline] def cntOk (N rem : Nat) (c : Cnt) : Bool :=
+  !(decide (N < 2 * max c.y c.z + c.z) || decide (c.y + rem < c.z) || decide (c.x + rem < c.y))
+
+/-- an obligation: a list of sites, one of which must become a vertex -/
+abbrev Ob := List Nat
+
+/-- The state of a node.  `hp` = v_H, ..., v_0 (head positions, newest first), `hd` = w_{H-1}, ..., w_0;
+    `tp` = v_{n-T}, ..., v_{n-1}, v_n (tail positions, newest first; v_n = origin), `td` = w_{n-T}, ...,
+    w_{n-1}. -/
+structure St where
+  H : Nat
+  T : Nat
+  hp : List Nat
+  hd : List Nat
+  tp : List Nat
+  td : List Nat
+  c : Cnt
+  pend : List Ob
+
+@[inline] def St.hdE (s : St) : Nat := s.hp.headD ORG
+@[inline] def St.tlE (s : St) : Nat := s.tp.headD ORG
+
+/-- the placed letters read backwards from the head end, through the origin into the tail:
+    w_{H-1}, ..., w_0, w_{n-1}, ..., w_{n-T} (they are consecutive letters of the cyclic word) -/
+@[inline] def St.backL (s : St) : List Nat := s.hd ++ s.td.reverse
+/-- the vertices read backwards from the head end: v_H, ..., v_0, v_{n-1}, ..., v_{n-T} -/
+@[inline] def St.backV (s : St) : List Nat := s.hp ++ s.tp.reverse.drop 1
+/-- the placed letters read forwards from the tail end, through the origin into the head:
+    w_{n-T}, ..., w_{n-1}, w_0, ..., w_{H-1} -/
+@[inline] def St.fwdL (s : St) : List Nat := s.td ++ s.hd.reverse
+/-- the vertices read forwards from the tail end: v_{n-T}, ..., v_{n-1}, v_n = v_0, v_1, ..., v_H -/
+@[inline] def St.fwdV (s : St) : List Nat := s.tp ++ s.hp.reverse.drop 1
+
+/-! ## Obligations -/
+
+/-- Curtain obligation with direction a over the vertices `vs` (the interior vertices of the window but
+    the first): the sites are v - a.  `none` = some site is already a vertex (satisfied); `some []` = no
+    site may ever become a vertex (the prefix is dead); `some l` = pending, l = the sites that may still
+    become vertices. -/
+def curtainOb (occ : Array Bool) (nx a : Nat) : List Nat → Option Ob
+  | [] => some []
+  | q :: qs =>
+    let s := back q a
+    if occ' occ nx s then none
+    else match curtainOb occ nx a qs with
+      | none => none
+      | some l => some (if allowed s then s :: l else l)
+
+/-- the first letter of the list on axis A, with its position in the list -/
+def firstOnAxis (A : Nat) : List Nat → Nat → Option (Nat × Nat)
+  | [], _ => none
+  | d :: ds, m => if axis d == A then some (m, d) else firstOnAxis A ds (m + 1)
+
+/-- add the curtain obligation of a window: the letter `d` and the earlier (head) or later (tail) letter on
+    the same axis found by `firstOnAxis`; `vs` = the positions list starting at the vertex next to the new
+    letter (head: v_H, v_{H-1}, ...; tail: v_{n-T}, v_{n-T+1}, ...) -/
+def addCurtain (occ : Array Bool) (nx d : Nat) (tail : Bool) (letters vs : List Nat) (pend : List Ob) :
+    Option (List Ob) :=
+  match firstOnAxis (axis d) letters 0 with
+  | some (m, a) =>
+    if a == rv d then
+      -- the direction of the curtain is the first letter of the window: the found letter for the head,
+      -- the new letter for the tail
+      match curtainOb occ nx (if tail then d else a) ((vs.drop 1).take (m - 1)) with
+      | none => some pend
+      | some [] => none
+      | some l => some (l :: pend)
+    else some pend
+  | none => some pend
+
+/-- the corner site at a vertex v with letters p (into v) and d (out of v); `vprev` = v - p,
+    `vnext` = v + d -/
+def cornerSite (p d vprev vnext : Nat) : Option Nat :=
+  if p == 4 && d < 4 then some (mv vprev d)
+  else if d == 5 && p < 4 then some (back vnext p)
+  else if p == 2 && d < 2 then some (mv vprev d)
+  else if d == 3 && p < 2 then some (back vnext p)
+  else none
+
+def addCorner (occ : Array Bool) (nx : Nat) (cs : Option Nat) (pend : List Ob) : Option (List Ob) :=
+  match cs with
+  | none => some pend
+  | some s => if occ' occ nx s then some pend else if allowed s then some ([s] :: pend) else none
+
+/-- number of neighbours of s that are free and allowed, or one of the two ends a, b -/
+@[inline] def usable (occ : Array Bool) (nx a b w : Nat) : Nat :=
+  if w == a || w == b || (!occ' occ nx w && allowed w) then 1 else 0
+
+def avail (occ : Array Bool) (nx a b s : Nat) : Nat :=
+  usable occ nx a b (mv s 0) + usable occ nx a b (mv s 1) + usable occ nx a b (mv s 2) +
+  usable occ nx a b (mv s 3) + usable occ nx a b (mv s 4) + usable occ nx a b (mv s 5)
+
+/-- an obligation can still be met by the walk of R letters from a to b: one of its sites is within reach
+    and has two usable neighbours -/
+def fine (occ : Array Bool) (nx a b R : Nat) (ob : Ob) : Bool :=
+  ob.any fun s => decide (mdist a s + mdist s b ≤ R) && decide (2 ≤ avail occ nx a b s)
+
+/-- the walk from a to b through all single-site obligations must cover, on each axis, the span of those
+    sites and of a and b; for one axis with end coordinates ca, cb and span [l, h] the cheapest way is
+    a -> l -> h -> b or a -> h -> l -> b -/
+def spanNeed (a b : Nat) (pl : List Ob) : Nat :=
+  let rec go (pl : List Ob) (lx hx ly hy lz hz : Int) : Nat :=
+    match pl with
+    | [] =>
+      let f := fun (ca cb lo hi : Int) =>
+        let l := min lo (min ca cb)
+        let h := max hi (max ca cb)
+        min ((ca - l) + (h - l) + (h - cb)) ((h - ca) + (h - l) + (cb - l))
+      (f (cx a) (cx b) lx hx + f (cy a) (cy b) ly hy + f (cz a) (cz b) lz hz).toNat
+    | [s] :: rest => go rest (min lx (cx s)) (max hx (cx s)) (min ly (cy s)) (max hy (cy s))
+                          (min lz (cz s)) (max hz (cz s))
+    | _ :: rest => go rest lx hx ly hy lz hz
+  go pl (cx a) (cx a) (cy a) (cy a) (cz a) (cz a)
+
+/-- the obligation tests after a step (new vertex nx, ends a = Hd and b = Tl after the step, R letters
+    still missing) -/
+def oblOk (occ : Array Bool) (nx a b R : Nat) (pend : List Ob) : Bool :=
+  pend.all (fine occ nx a b R) && !(decide (2 ≤ pend.length) && decide (R < spanNeed a b pend))
+
+/-! ## Steps -/
+
+structure Cfg where
+  N : Nat
+  split : Nat
+  M : Nat
+  r : Nat
+  gwLo : Nat
+  gwHi : Nat
+  gwLim : Nat
+
+/-- cheap filters of a head step with letter d (R = letters missing before the step, R >= 2) -/
+@[inline] def headCheap (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) : Bool :=
+  let nx := mv s.hdE d
+  let L := s.backL
+  !(decide (d = rv (L.headD 7)) || decide (d = rv (L.getD 1 7))) &&
+  !occAt occ nx && allowed nx && decide (mdist nx s.tlE ≤ R - 1) &&
+  cntOk N (R - 1) (s.c.inc (axis d))
+
+/-- cheap filters of a tail step with letter e (the new tail vertex is Tl - e) -/
+@[inline] def tailCheap (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) : Bool :=
+  let nx := back s.tlE e
+  let L := s.fwdL
+  !(decide (e = rv (L.headD 7)) || decide (e = rv (L.getD 1 7))) &&
+  !occAt occ nx && allowed nx && decide (mdist s.hdE nx ≤ R - 1) &&
+  cntOk N (R - 1) (s.c.inc (axis e))
+
+/-- a head step with letter d: `none` if a test fails, else the new state (new vertex = its hdE) -/
+def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) : Option St :=
+  if !headCheap occ N s d R then none
+  else
+    let nx := mv s.hdE d
+    -- DMON4 when this is w_0 and the tail has w_{n-1}
+    if s.H == 0 && s.T ≥ 1 && !decide (d < rv (s.td.getLast?.getD 0)) then none
+    else
+      let pend0 := s.pend.filter fun ob => !(ob.contains nx)
+      match addCurtain occ nx d false s.backL s.backV pend0 with
+      | none => none
+      | some p1 =>
+        let cs := if s.H ≥ 1 then cornerSite (s.hd.headD 0) d (s.hp.getD 1 0) nx else none
+        match addCorner occ nx cs p1 with
+        | none => none
+        | some p2 =>
+          if oblOk occ nx nx s.tlE (R - 1) p2 then
+            some { s with H := s.H + 1, hp := nx :: s.hp, hd := d :: s.hd, c := s.c.inc (axis d), pend := p2 }
+          else none
+
+/-- a tail step with letter e = w_{n-T-1}: the new tail vertex is v_{n-T-1} = Tl - e -/
+def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) : Option St :=
+  if !tailCheap occ N s e R then none
+  else
+    let nx := back s.tlE e
+    -- DMON4 when this is w_{n-1} and the head has w_0
+    if s.T == 0 && s.H ≥ 1 && !decide (s.hd.getLast?.getD 0 < rv e) then none
+    else
+      let pend0 := s.pend.filter fun ob => !(ob.contains nx)
+      match addCurtain occ nx e true s.fwdL s.fwdV pend0 with
+      | none => none
+      | some p1 =>
+        -- corner at the old tail end v_{n-T} (index >= 1) with letters e (into it) and w_{n-T} (out of it)
+        let cs := if s.T ≥ 1 then cornerSite e (s.td.headD 0) nx (s.tp.getD 1 0) else none
+        match addCorner occ nx cs p1 with
+        | none => none
+        | some p2 =>
+          if oblOk occ nx s.hdE nx (R - 1) p2 then
+            some { s with T := s.T + 1, tp := nx :: s.tp, td := e :: s.td, c := s.c.inc (axis e), pend := p2 }
+          else none
+
+/-! ## The GW3 walk bound -/
+
+/-- coordinates shifted to natural numbers (x + 32, y + 32, z + 3) -/
+@[inline] def px (p : Nat) : Nat := p % 64
+@[inline] def py (p : Nat) : Nat := (p / 64) % 64
+@[inline] def pz (p : Nat) : Nat := p / 4096
+
+/-- a site of a chosen obligation: its coordinates and a lower bound on the letters from it to the end -/
+structure Site where
+  x : Nat
+  y : Nat
+  z : Nat
+  toEnd : Nat
+
+/-- data of one walk search: end b, budget R, junction letters t0, t1 after b, the chosen obligations
+    (bit, sites), the site masks, and the entry cells (cells from which a last letter may enter b) -/
+structure GW where
+  b : Nat
+  R : Nat
+  full : Nat
+  t0 : Nat
+  t1 : Nat
+  obs : Array (Nat × Array Site)
+  siteMask : Std.HashMap Nat Nat
+  ent : Array (Nat × Nat × Nat)
+  /-- hk[mask * 8 + o] (o in mask): a lower bound on the letters from a site of obligation o, with the
+      obligations of mask met, to b through one site of every other obligation -/
+  hk : Array Nat
+
+@[inline] def d3 (x y z x' y' z' : Nat) : Nat := absd x x' + absd y y' + absd z z'
+
+/-- lower bound on the letters a walk from q needs to reach b through the entry cells -/
+@[inline] def GW.toEnd (g : GW) (x y z : Nat) : Nat :=
+  g.ent.foldl (fun m (e : Nat × Nat × Nat) => min m (d3 x y z e.1 e.2.1 e.2.2 + 1)) 1000
+
+/-- lower bound on the letters still needed from q with obligations `mask` met: the walk goes to a site
+    of some obligation o not yet met, then on as bounded by hk; and it must end through an entry cell -/
+def GW.h (g : GW) (q mask : Nat) : Nat :=
+  let x := px q
+  let y := py q
+  let z := pz q
+  let e := g.toEnd x y z
+  if mask == g.full then e
+  else
+    let best := (List.range g.obs.size).foldl (fun acc i =>
+      let o := g.obs.getD i (0, #[])
+      if mask &&& o.1 != 0 then acc
+      else
+        let dq := o.2.foldl (fun m (s : Site) => min m (d3 x y z s.x s.y s.z)) 1000
+        min acc (dq + g.hk.getD ((mask ||| o.1) * 8 + i) 1000)) 1000
+    max e best
+
+/-- Depth-first search for the walk.  State: cell q, obligations met `mask`, last two letters l1, l2
+    (7 = none), letters used k.  `memo` maps a state key to the least k at which the state was found dead;
+    `cnt` counts visited states.  Returns (found, memo, cnt); found = true also when the state budget is
+    exhausted (then nothing is claimed). -/
+def gwDfs (occ : Array Bool) (g : GW) (lim : Nat) :
+    (fuel : Nat) → (q mask l1 l2 k : Nat) → (memo : Std.HashMap Nat Nat) → (cnt : Nat) →
+    Bool × Std.HashMap Nat Nat × Nat
+  | 0, _, _, _, _, _, memo, cnt => (false, memo, cnt)
+  | fuel + 1, q, mask, l1, l2, k, memo, cnt =>
+    if cnt > lim then (true, memo, cnt)
+    else
+      let res := [0, 1, 2, 3, 4, 5].foldl (fun (acc : Bool × Std.HashMap Nat Nat × Nat) (dd : Nat) =>
+        if acc.1 then acc
+        else if dd == rv l1 || dd == rv l2 then acc
+        else
+          let r := mv q dd
+          if r == g.b then
+            if mask == g.full && !(dd == rv g.t0 || l1 == rv g.t0 || dd == rv g.t1) then (true, acc.2.1, acc.2.2)
+            else acc
+          else if occAt occ r || !allowed r then acc
+          else
+            let m2 := mask ||| (g.siteMask.getD r 0)
+            if k + 1 + g.h r m2 > g.R then acc
+            else
+              let key := ((r * 64 + m2) * 8 + dd) * 8 + l1
+              match acc.2.1.get? key with
+              | some k0 => if k0 ≤ k + 1 then acc else gwDfs occ g lim fuel r m2 dd l1 (k + 1) acc.2.1 (acc.2.2 + 1)
+              | none => gwDfs occ g lim fuel r m2 dd l1 (k + 1) acc.2.1 (acc.2.2 + 1)) (false, memo, cnt)
+      if res.1 then res
+      else
+        let key := ((q * 64 + mask) * 8 + l1) * 8 + l2
+        (false, res.2.1.insert key k, res.2.2)
+
+/-- the GW3 test at a state (true = some walk may exist), and the number of states visited -/
+def gwOk (occ : Array Bool) (s : St) (R lim : Nat) : Bool × Nat :=
+  let a := s.hdE
+  let b := s.tlE
+  let t0 := s.fwdL.headD 7
+  let t1 := s.fwdL.getD 1 7
+  -- entry cells: c = b - k with c free and allowed (or c = a), the letter k legal before t0, t1
+  let ent := ([0, 1, 2, 3, 4, 5].filter fun k =>
+      let c := back b k
+      !(k == rv t0 || k == rv t1) && (c == a || (!occAt occ c && allowed c))).map
+    fun k => let c := back b k; (px c, py c, pz c)
+  let toEndOf := fun (c : Nat) => ent.foldl (fun m (e : Nat × Nat × Nat) => min m (d3 (px c) (py c) (pz c) e.1 e.2.1 e.2.2 + 1)) 1000
+  -- the sites a walk of at most R letters can use as interior vertices
+  let good := fun (c : Nat) => decide (mdist a c + toEndOf c ≤ R) && decide (2 ≤ avail occ a a b c)
+  let cand := s.pend.map fun ob => ob.filter good
+  if ent.isEmpty || cand.any List.isEmpty then (false, 0)
+  else
+    -- drop obligations whose site set contains that of another one; keep the 6 smallest
+    let sorted := (cand.toArray.qsort (fun o1 o2 => o1.length < o2.length)).toList
+    let kept := sorted.foldl (fun (ks : List (List Nat)) o =>
+      if ks.any (fun k => k.all (fun c => o.contains c)) then ks else ks ++ [o]) []
+    let chosen := kept.take 6
+    let obs := ((List.range chosen.length).zip chosen).map fun (i, o) =>
+      (1 <<< i, (o.map fun c => ({ x := px c, y := py c, z := pz c, toEnd := toEndOf c } : Site)).toArray)
+    let sm := obs.foldl (fun (m : Std.HashMap Nat Nat) (o : Nat × Array Site) =>
+      o.2.foldl (fun m (st : Site) => let c := st.x + 64 * st.y + 4096 * st.z; m.insert c (m.getD c 0 ||| o.1)) m) {}
+    let K := chosen.length
+    let full := (1 <<< K) - 1
+    let oa := obs.toArray
+    -- distances between the site sets, and from each set to the end
+    let dO := fun (i j : Nat) =>
+      ((oa.getD i (0, #[])).2.foldl (fun m (u : Site) => ((oa.getD j (0, #[])).2.foldl
+        (fun m (v : Site) => min m (d3 u.x u.y u.z v.x v.y v.z)) m)) 1000)
+    let eO := fun (i : Nat) => (oa.getD i (0, #[])).2.foldl (fun m (u : Site) => min m u.toEnd) 1000
+    let D := (List.range (K * 8)).map fun ij => dO (ij / 8) (ij % 8)
+    let Da := D.toArray
+    -- hk over the masks in decreasing order
+    let hk := (List.range (full + 1)).reverse.foldl (fun (t : Array Nat) mask =>
+      (List.range K).foldl (fun (t : Array Nat) i =>
+        if mask &&& (1 <<< i) == 0 then t
+        else
+          let v := if mask == full then eO i
+            else (List.range K).foldl (fun m j =>
+              if mask &&& (1 <<< j) != 0 then m
+              else min m (Da.getD (i * 8 + j) 1000 + t.getD ((mask ||| (1 <<< j)) * 8 + j) 1000)) 1000
+          t.set! (mask * 8 + i) v) t) (Array.replicate ((full + 1) * 8) 1000)
+    let g : GW := { b := b, R := R, full := full, t0 := t0, t1 := t1,
+                    obs := oa, siteMask := sm, ent := ent.toArray, hk := hk }
+    if g.h a 0 > R then (false, 0)
+    else let r := gwDfs occ g lim R a 0 (s.backL.headD 7) (s.backL.getD 1 7) 0 {} 0; (r.1, r.2.2)
+
+/-! ## The finished word -/
+
+/-- whole-word check of `Survive` but the polygon condition (which holds by construction): `pos` = packed
+    v_0, ..., v_{n-1}; `mem` = membership in the vertex set (the occupancy array at the leaf) -/
+def leafOk (occ : Array Bool) (w : Array Nat) (pos : Array Nat) : Bool :=
+  let n := w.size
+  let dir := fun (i : Nat) => w.getD (i % n) 0
+  let vtx := fun (i : Nat) => pos.getD (i % n) 0
+  let mem := fun (p : Nat) => occAt occ p
+  -- DMON4
+  decide (dir 0 < rv (dir (n - 1))) &&
+  -- DMON5
+  (let c := w.foldl (fun (c : Cnt) d => c.inc (axis d)) ⟨0, 0, 0⟩; decide (c.z ≤ c.y) && decide (c.y ≤ c.x)) &&
+  -- DMON3 (all vertices but v_0 in the allowed region)
+  (List.range (n - 1)).all (fun i => allowed (vtx (i + 1))) &&
+  -- DMON6 (cyclic curtains)
+  (List.range n).all (fun i =>
+    let a := dir i
+    -- first t >= 1 with letter i + t on the axis of a
+    let t := ((List.range (n - 1)).find? (fun t => axis (dir (i + t + 1)) == axis a)).getD (n - 1) + 1
+    let k := t - 1
+    if dir (i + t) == rv a && 1 ≤ k && k + 2 ≤ n then
+      (List.range (k - 1)).any (fun j => mem (back (vtx (i + j + 2)) a))
+    else true) &&
+  -- DMON7 (corners at v_1, ..., v_{n-1})
+  (List.range (n - 1)).all (fun i0 =>
+    let i := i0 + 1
+    let p := dir (i - 1)
+    let d := dir i
+    !(p == 4 && d < 4 && !mem (mv (vtx (i - 1)) d)) &&
+    !(d == 5 && p < 4 && !mem (back (vtx (i + 1)) p)) &&
+    !(p == 2 && d < 2 && !mem (mv (vtx (i - 1)) d)) &&
+    !(d == 3 && p < 2 && !mem (back (vtx (i + 1)) p)))
+
+/-! ## The search -/
+
+structure Acc where
+  nodes : Nat
+  out : List (List Nat)
+  gwCalls : Nat := 0
+  gwDead : Nat := 0
+  gwStates : Nat := 0
+
+/-- the key of a node, used to split the search into parts -/
+def key (s : St) : Nat := (s.hd ++ 6 :: s.td).foldr (fun d acc => acc * 7 + d) 0
+
+/-- close the walk: the last letter goes from Hd to Tl -/
+def closeLeaf (occ : Array Bool) (s : St) (acc : Acc) : Acc :=
+  let a := s.hdE
+  let b := s.tlE
+  match [0, 1, 2, 3, 4, 5].find? (fun c => mv a c == b) with
+  | none => acc
+  | some c =>
+    let acc := { acc with nodes := acc.nodes + 1 }
+    let w := (s.hd.reverse ++ c :: s.td).toArray
+    let pos := ((s.hp.reverse ++ (s.tp.dropLast)).toArray)
+    if leafOk occ w pos then { acc with out := w.toList :: acc.out } else acc
+
+/-- the side to extend: 0 = head, 1 = tail, 2 = dead (some end has no letter passing the cheap filters) -/
+def chooseSide (occ : Array Bool) (N : Nat) (s : St) (R : Nat) : Nat :=
+  let t := s.H + s.T
+  if t < 4 then t % 2
+  else
+    let c0 := [0, 1, 2, 3, 4, 5].countP fun d => headCheap occ N s d R
+    let c1 := [0, 1, 2, 3, 4, 5].countP fun d => tailCheap occ N s d R
+    if c0 == 0 || c1 == 0 then 2 else if c1 < c0 then 1 else 0
+
+/-- Depth-first search below a node with `fuel` = R letters missing.  Returns the occupancy array
+    (restored to its input value) and the accumulator. -/
+def dfs (cfg : Cfg) : (fuel : Nat) → (occ : Array Bool) → (s : St) → (acc : Acc) → Array Bool × Acc
+  | 0, occ, _, acc => (occ, acc)
+  | fuel + 1, occ, s, acc =>
+    if fuel == 0 then (occ, closeLeaf occ s acc)
+    else
+      let R := fuel + 1
+      let side := chooseSide occ cfg.N s R
+      if side == 2 then (occ, acc)
+      else
+        [0, 1, 2, 3, 4, 5].foldl (fun (sa : Array Bool × Acc) (d : Nat) =>
+          let occ := sa.1
+          let acc := sa.2
+          match (if side == 0 then headStep occ cfg.N s d R else tailStep occ cfg.N s d R) with
+          | none => (occ, acc)
+          | some s' =>
+            let nx := if side == 0 then s'.hdE else s'.tlE
+            let acc := { acc with nodes := acc.nodes + 1 }
+            if s'.H + s'.T == cfg.split && key s' % cfg.M != cfg.r then (occ, acc)
+            else
+              let occ1 := occ.set! nx true
+              let res :=
+                if cfg.gwLo ≤ fuel && fuel ≤ cfg.gwHi then
+                  let g := gwOk occ1 s' fuel cfg.gwLim
+                  let acc := { acc with gwCalls := acc.gwCalls + 1, gwStates := acc.gwStates + g.2,
+                                        gwDead := acc.gwDead + (if g.1 then 0 else 1) }
+                  if !g.1 then (occ1, acc) else dfs cfg fuel occ1 s' acc
+                else dfs cfg fuel occ1 s' acc
+              (res.1.set! nx false, res.2)) (occ, acc)
+
+/-- the whole search for length N, part r of M (split at H + T = split) -/
+def searchPart (cfg : Cfg) : Acc :=
+  let occ0 := (Array.replicate NS false).set! ORG true
+  let s0 : St := ⟨0, 0, [ORG], [], [ORG], [], ⟨0, 0, 0⟩, []⟩
+  (dfs cfg cfg.N occ0 s0 { nodes := 0, out := [] }).2
+
+end L42
