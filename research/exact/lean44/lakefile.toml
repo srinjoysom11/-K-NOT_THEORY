@@ -1,0 +1,28 @@
+name = "lean42"
+version = "0.1.0"
+defaultTargets = ["Lean42"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.25.2"
+
+[[lean_lib]]
+name = "Lean42"
+
+[[lean_lib]]
+name = "L42"
+globs = ["L42.+"]
+
+[[lean_exe]]
+name = "search42"
+root = "L42Main"
+moreLeancArgs = ["-O3", "-march=native"]
+
+[[lean_exe]]
+name = "check42"
+root = "L42Check"
+moreLeancArgs = ["-O3", "-march=native"]

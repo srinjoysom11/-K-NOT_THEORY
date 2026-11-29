@@ -1,0 +1,30 @@
+# Build of the n <= 46 search and its proofs without Mathlib (L42 uses only core and Std), for the
+# GitHub Actions runs. The sources are the ones of the parent directory.
+name = "l42ci"
+version = "0.1.0"
+defaultTargets = ["L42", "search42"]
+
+[leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "Lean42Spec"
+srcDir = ".."
+roots = ["Lean42.Spec"]
+
+[[lean_lib]]
+name = "L42"
+srcDir = ".."
+globs = ["L42.+"]
+
+[[lean_exe]]
+name = "search42"
+srcDir = ".."
+root = "L42Main"
+moreLeancArgs = ["-O3", "-march=native"]
+
+[[lean_exe]]
+name = "check42"
+srcDir = ".."
+root = "L42Check"
+moreLeancArgs = ["-O3", "-march=native"]
