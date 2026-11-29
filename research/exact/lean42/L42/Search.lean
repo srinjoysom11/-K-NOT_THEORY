@@ -212,6 +212,56 @@ def spanNeed (a b : Nat) (pl : List Ob) : Nat :=
 def oblOk (occ : Array Bool) (nx a b R : Nat) (pend : List Ob) : Bool :=
   pend.all (fine occ nx a b R) && !(decide (2 ≤ pend.length) && decide (R < spanNeed a b pend))
 
+/-! ## The axis-ordered travel bound (DMON5 with per-axis travel)
+
+On one axis the gap walk goes from the coordinate ca of Hd to the coordinate cb of Tl.  It visits every
+single-site obligation and one site of every other obligation, so on that axis it covers an interval
+[l, h] that contains ca, cb, the single sites and one site of each other obligation.  A walk on a line
+from ca to cb that covers [l, h] goes ca -> l -> h -> cb or ca -> h -> l -> cb, so it makes at least
+`trav ca cb l h` steps on that axis.  The final count of letters on the axis is then at least the count
+already placed plus this travel, and it is even (the polygon closes).  The three final counts are
+sorted (DMON5: z <= y <= x) and add up to N. -/
+
+/-- the least number of steps of a walk on a line from ca to cb that visits l and h (l <= ca, cb <= h) -/
+@[inline] def trav (ca cb l h : Int) : Int := min ((ca - l) + (h - l) + (h - cb)) ((h - ca) + (h - l) + (cb - l))
+
+/-- the range [lo, hi] extended by the single-site obligations of the list (coordinate `co`) -/
+def sglRange (co : Nat → Int) : List Ob → Int → Int → Int × Int
+  | [], lo, hi => (lo, hi)
+  | ob :: rest, lo, hi =>
+    match ob with
+    | [s] => sglRange co rest (min lo (co s)) (max hi (co s))
+    | _ => sglRange co rest lo hi
+
+/-- the least travel over the choice of one site of an obligation, the range being [lo, hi] -/
+def minTrav (co : Nat → Int) (ca cb lo hi : Int) : List Nat → Int
+  | [] => 1000000
+  | s :: rest => min (trav ca cb (min lo (co s)) (max hi (co s))) (minTrav co ca cb lo hi rest)
+
+/-- the travel bound t of the singles range, raised to the bound of every multi-site obligation -/
+def multiNeed (co : Nat → Int) (ca cb lo hi : Int) : List Ob → Int
+  | [] => trav ca cb lo hi
+  | ob :: rest =>
+    if ob.length ≤ 1 then multiNeed co ca cb lo hi rest
+    else max (minTrav co ca cb lo hi ob) (multiNeed co ca cb lo hi rest)
+
+/-- the travel needed on the axis of coordinate `co` by a walk from a to b meeting the obligations -/
+def axNeed (co : Nat → Int) (a b : Nat) (pl : List Ob) : Int :=
+  let r := sglRange co pl (min (co a) (co b)) (max (co a) (co b))
+  multiNeed co (co a) (co b) r.1 r.2 pl
+
+/-- the least even number >= n (for n >= 0) -/
+@[inline] def evenUp (n : Int) : Int := n + n % 2
+
+/-- the axis-ordered travel test: c = the counts of the placed letters (after the step), a = Hd, b = Tl -/
+def aotOk (N : Nat) (c : Cnt) (a b : Nat) (pl : List Ob) : Bool :=
+  let L0 := evenUp ((c.x : Int) + axNeed cx a b pl)
+  let L1 := evenUp ((c.y : Int) + axNeed cy a b pl)
+  let L2 := evenUp ((c.z : Int) + axNeed cz a b pl)
+  let y := max L1 L2
+  let x := max L0 y
+  decide (x + y + L2 ≤ (N : Int))
+
 /-! ## Steps -/
 
 structure Cfg where
@@ -255,7 +305,7 @@ def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) : Option St :=
         match addCorner occ nx cs p1 with
         | none => none
         | some p2 =>
-          if oblOk occ nx nx s.tlE (R - 1) p2 then
+          if oblOk occ nx nx s.tlE (R - 1) p2 && aotOk N (s.c.inc (axis d)) nx s.tlE p2 then
             some { s with H := s.H + 1, hp := nx :: s.hp, hd := d :: s.hd, c := s.c.inc (axis d), pend := p2 }
           else none
 
@@ -276,7 +326,7 @@ def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) : Option St :=
         match addCorner occ nx cs p1 with
         | none => none
         | some p2 =>
-          if oblOk occ nx s.hdE nx (R - 1) p2 then
+          if oblOk occ nx s.hdE nx (R - 1) p2 && aotOk N (s.c.inc (axis e)) s.hdE nx p2 then
             some { s with T := s.T + 1, tp := nx :: s.tp, td := e :: s.td, c := s.c.inc (axis e), pend := p2 }
           else none
 

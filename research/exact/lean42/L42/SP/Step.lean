@@ -13,7 +13,7 @@
   * The tail step with letter e = w_{N-T-1} puts nx = v_{N-T-1}; the proof is the same with the forward
     views `fwdL`, `fwdV` and the corner at v_{N-T}.
 -/
-import L42.SP.State
+import L42.SP.Aot
 
 namespace L42.SP
 open Lean42.Spec L42
@@ -377,13 +377,18 @@ theorem headStep_ok : ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.
   have hobl : oblOk occ (Pv w (s.H + 1)) (Pv w (s.H + 1)) s.tlE (w.length - s.H - s.T - 1) p2 = true := by
     rw [tlE_eq hG, show w.length - s.H - s.T - 1 = w.length - s.T - (s.H + 1) by omega]
     exact oblOk_gap hS hN hO (by omega) hP2
+  have hc' : s.c.inc (axis (dir w s.H)) = cntOf (placed w (s.H + 1) s.T) := by
+    rw [hG.c, inc_cntOf _ (dir_lt h6 _)]; exact (cntOf_eq (placed_head w hgap)).symm
+  have haot : aotOk w.length (s.c.inc (axis (dir w s.H))) (Pv w (s.H + 1)) s.tlE p2 = true := by
+    rw [tlE_eq hG, hc']
+    exact aotOk_gap hS hN (by omega) p2 hP2
   refine ⟨⟨s.H + 1, s.T, Pv w (s.H + 1) :: s.hp, dir w s.H :: s.hd, s.tp, s.td,
     s.c.inc (axis (dir w s.H)), p2⟩, ?_, rfl, rfl, rfl, ?_⟩
   · unfold headStep
     simp only [headCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4]
     rw [hp1]
     simp only [hp2]
-    rw [if_pos hobl]
+    rw [if_pos (by rw [hobl, haot]; rfl)]
   · exact {
       gap := by show s.H + 1 + s.T < w.length; omega
       hp := by show Pv w (s.H + 1) :: s.hp = _; rw [hG.hp, hpW_succ]
@@ -458,6 +463,12 @@ theorem tailStep_ok :
     rw [hdE_eq hG, show w.length - s.H - s.T - 1 = w.length - (s.T + 1) - s.H by omega,
       show w.length - s.T - 1 = w.length - (s.T + 1) by omega]
     exact oblOk_gap hS hN hO (by omega) hP2
+  have hc' : s.c.inc (axis (dir w (w.length - s.T - 1))) = cntOf (placed w s.H (s.T + 1)) := by
+    rw [hG.c, inc_cntOf _ (dir_lt h6 _)]; exact (cntOf_eq (placed_tail w hgap)).symm
+  have haot : aotOk w.length (s.c.inc (axis (dir w (w.length - s.T - 1)))) s.hdE
+      (Pv w (w.length - s.T - 1)) p2 = true := by
+    rw [hdE_eq hG, hc', show w.length - s.T - 1 = w.length - (s.T + 1) by omega]
+    exact aotOk_gap hS hN (by omega) p2 hP2
   refine ⟨⟨s.H, s.T + 1, s.hp, s.hd, Pv w (w.length - s.T - 1) :: s.tp,
     dir w (w.length - s.T - 1) :: s.td, s.c.inc (axis (dir w (w.length - s.T - 1))), p2⟩,
     ?_, rfl, rfl, rfl, ?_⟩
@@ -465,7 +476,7 @@ theorem tailStep_ok :
     simp only [tailCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4]
     rw [hp1]
     simp only [hp2]
-    rw [if_pos hobl]
+    rw [if_pos (by rw [hobl, haot]; rfl)]
   · exact {
       gap := by show s.H + (s.T + 1) < w.length; omega
       hp := hG.hp
