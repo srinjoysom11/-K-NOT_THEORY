@@ -30,7 +30,7 @@ The \emph{gap} of a word $w$ at this node is the walk $v_H,v_{H+1},\dots,v_{N-T}
 $R$ letters; its \emph{inner vertices} are $v_{H+1},\dots,v_{N-T-1}$.
 \end{definition}
 
-The root has $H=T=0$ and $a=b=0$. A \emph{head step} with letter $d$ appends $w_H=d$ and moves $a$ to
+\Cref{fig:node} shows a node. The root has $H=T=0$ and $a=b=0$. A \emph{head step} with letter $d$ appends $w_H=d$ and moves $a$ to
 $a+d$; a \emph{tail step} with letter $d$ prepends $w_{N-T-1}=d$ and moves $b$ to $b-d$. Because the word
 is cyclic, the letters $w_{N-T},\dots,w_{N-1},w_0,\dots,w_{H-1}$ are consecutive; the tests read them in
 this cyclic order through the origin, so a curtain or a corner that contains the origin is seen as soon as
@@ -66,6 +66,20 @@ if it is not $>0$, the step is rejected; otherwise $[v_{i-1}+q]$ becomes an obli
 \item[Ray obligation (\dmon8).] See \cref{sec:taurule}.
 \end{description}
 When the new vertex $x$ is a site of an obligation, that obligation is dropped: it is met.
+
+\begin{figure}[t]
+\centering
+\FigNode
+\caption{A node of the search for length $N$, in the plane $z=0$ ($x$ to the right, $y$ up). Head (black):
+$w_0\cdots w_4=\word{eennn}$, vertices $v_0,\dots,v_5$, end $a=v_5=(2,3)$. Tail (blue): $w_{N-3}w_{N-2}w_{N-1}=\word{wss}$,
+vertices $b=v_{N-3}=(1,2)$, $v_{N-2}$, $v_{N-1}$, computed backwards from $v_N=v_0$. The dashed curve stands for the gap,
+the $R=N-8$ letters still missing. Two obligations have been created, both with the single site $(1,1)$ (open circle):
+the letters $w_{N-1},w_0,w_1,w_2=\word{s},\word{e},\word{e},\word{n}$, read in the cyclic order through the origin, are a
+curtain with $a=\word{s}$ and $k=2$, whose interior point is $v_1-\word{s}=(1,1)$ (\dmon6); and at $v_{N-2}$ the letters
+$p=w_{N-3}=\word{w}$, $q=w_{N-2}=\word{s}$ form pattern (4) of \dmon7, whose point is $v_{N-3}+q=(1,1)$. So $(1,1)$ must be
+an inner vertex of the gap.}
+\label{fig:node}
+\end{figure}
 
 \begin{lemma}[Obligations of $w$ are met; Lean \lean{headStep\_ok}, \lean{tailStep\_ok}]\label{lem:oblmet}
 Let $w$ pass \dmon1--\dmon8. Every obligation of every node of $w$ is met by $w$, and no step from a
@@ -161,6 +175,17 @@ neighbours $v_{j-1}$ and $v_{j+1}$ are inner vertices of the gap or ends; inner 
 axis. Consider the coordinate $c$ of one axis. The gap walk starts at $c_a=c(a)$, ends at $c_b=c(b)$, and
 visits points with coordinates $l\le\min(c_a,c_b)$ and $h\ge\max(c_a,c_b)$. Its projection to the axis is a
 walk on the line, and the number of steps the gap walk makes on this axis is the length of that walk.
+
+\Cref{fig:trav} shows the two ways to cover the interval.
+
+\begin{figure}[t]
+\centering
+\FigTrav
+\caption{\Cref{lem:trav} with $l=1$, $c_a=3$, $c_b=6$, $h=8$. A walk on the line from $c_a$ to $c_b$ that visits
+both $l$ and $h$ makes at least $(c_a-l)+(h-l)+(h-c_b)=11$ steps if it reaches $l$ first (a), and at least
+$(h-c_a)+(h-l)+(c_b-l)=17$ steps if it reaches $h$ first (b); so it makes at least $\mathrm{trav}=11$ steps.}
+\label{fig:trav}
+\end{figure}
 
 \begin{lemma}[Travel on a line; Lean \lean{trav\_le}]\label{lem:trav}
 A walk on $\Z$ from $c_a$ to $c_b$ that visits $l$ and $h$, with $l\le c_a,c_b\le h$, has at least

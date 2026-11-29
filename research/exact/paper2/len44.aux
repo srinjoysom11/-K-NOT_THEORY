@@ -92,104 +92,110 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.4}The tests}{9}{subsection.4.4}\protected@file@percent }
 \newlabel{sec:tests}{{4.4}{9}{The tests}{subsection.4.4}{}}
 \newlabel{sec:tests@cref}{{[subsection][4][4]4.4}{[1][9][]9}}
-\newlabel{lem:trav}{{4.5}{10}{Travel on a line; Lean \lean {trav\_le}}{theorem.4.5}{}}
-\newlabel{lem:trav@cref}{{[lemma][5][4]4.5}{[1][10][]10}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces A node of the search for length $N$, in the plane $z=0$ ($x$ to the right, $y$ up). Head (black): $w_0\cdots  w_4=\texttt  {eennn}$, vertices $v_0,\dots  ,v_5$, end $a=v_5=(2,3)$. Tail (blue): $w_{N-3}w_{N-2}w_{N-1}=\texttt  {wss}$, vertices $b=v_{N-3}=(1,2)$, $v_{N-2}$, $v_{N-1}$, computed backwards from $v_N=v_0$. The dashed curve stands for the gap, the $R=N-8$ letters still missing. Two obligations have been created, both with the single site $(1,1)$ (open circle): the letters $w_{N-1},w_0,w_1,w_2=\texttt  {s},\texttt  {e},\texttt  {e},\texttt  {n}$, read in the cyclic order through the origin, are a curtain with $a=\texttt  {s}$ and $k=2$, whose interior point is $v_1-\texttt  {s}=(1,1)$ (\textup  {DMON6}); and at $v_{N-2}$ the letters $p=w_{N-3}=\texttt  {w}$, $q=w_{N-2}=\texttt  {s}$ form pattern (4) of \textup  {DMON7}, whose point is $v_{N-3}+q=(1,1)$. So $(1,1)$ must be an inner vertex of the gap.}}{10}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:node}{{2}{10}{A node of the search for length $N$, in the plane $z=0$ ($x$ to the right, $y$ up). Head (black): $w_0\cdots w_4=\word {eennn}$, vertices $v_0,\dots ,v_5$, end $a=v_5=(2,3)$. Tail (blue): $w_{N-3}w_{N-2}w_{N-1}=\word {wss}$, vertices $b=v_{N-3}=(1,2)$, $v_{N-2}$, $v_{N-1}$, computed backwards from $v_N=v_0$. The dashed curve stands for the gap, the $R=N-8$ letters still missing. Two obligations have been created, both with the single site $(1,1)$ (open circle): the letters $w_{N-1},w_0,w_1,w_2=\word {s},\word {e},\word {e},\word {n}$, read in the cyclic order through the origin, are a curtain with $a=\word {s}$ and $k=2$, whose interior point is $v_1-\word {s}=(1,1)$ (\dmon 6); and at $v_{N-2}$ the letters $p=w_{N-3}=\word {w}$, $q=w_{N-2}=\word {s}$ form pattern (4) of \dmon 7, whose point is $v_{N-3}+q=(1,1)$. So $(1,1)$ must be an inner vertex of the gap}{figure.caption.3}{}}
+\newlabel{fig:node@cref}{{[figure][2][]2}{[1][8][]10}}
+\newlabel{lem:trav}{{4.5}{11}{Travel on a line; Lean \lean {trav\_le}}{theorem.4.5}{}}
+\newlabel{lem:trav@cref}{{[lemma][5][4]4.5}{[1][11][]11}}
 \newlabel{def:rw}{{4.6}{11}{Relaxed gap walk; Lean \lean {RW}}{theorem.4.6}{}}
 \newlabel{def:rw@cref}{{[definition][6][4]4.6}{[1][11][]11}}
-\newlabel{lem:gw}{{4.7}{11}{GW3 is sound; Lean \lean {gwOk\_true}, \lean {gwSound}}{theorem.4.7}{}}
-\newlabel{lem:gw@cref}{{[lemma][7][4]4.7}{[1][11][]11}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces \Cref  {lem:trav} with $l=1$, $c_a=3$, $c_b=6$, $h=8$. A walk on the line from $c_a$ to $c_b$ that visits both $l$ and $h$ makes at least $(c_a-l)+(h-l)+(h-c_b)=11$ steps if it reaches $l$ first (a), and at least $(h-c_a)+(h-l)+(c_b-l)=17$ steps if it reaches $h$ first (b); so it makes at least $\mathrm  {trav}=11$ steps.}}{12}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:trav}{{3}{12}{\Cref {lem:trav} with $l=1$, $c_a=3$, $c_b=6$, $h=8$. A walk on the line from $c_a$ to $c_b$ that visits both $l$ and $h$ makes at least $(c_a-l)+(h-l)+(h-c_b)=11$ steps if it reaches $l$ first (a), and at least $(h-c_a)+(h-l)+(c_b-l)=17$ steps if it reaches $h$ first (b); so it makes at least $\mathrm {trav}=11$ steps}{figure.caption.4}{}}
+\newlabel{fig:trav@cref}{{[figure][3][]3}{[1][11][]12}}
+\newlabel{lem:gw}{{4.7}{12}{GW3 is sound; Lean \lean {gwOk\_true}, \lean {gwSound}}{theorem.4.7}{}}
+\newlabel{lem:gw@cref}{{[lemma][7][4]4.7}{[1][11][]12}}
 \citation{CS52}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}The PanDMONium theorem}{12}{subsection.4.5}\protected@file@percent }
-\newlabel{thm:pandmonium}{{4.8}{12}{PanDMONium, second version; Lean \lean {search\_complete}}{theorem.4.8}{}}
-\newlabel{thm:pandmonium@cref}{{[theorem][8][4]4.8}{[1][12][]12}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Ruling out the extra words: colourings by linear quandles}{12}{section.5}\protected@file@percent }
-\newlabel{sec:colour}{{5}{12}{Ruling out the extra words: colourings by linear quandles}{section.5}{}}
-\newlabel{sec:colour@cref}{{[section][5][]5}{[1][12][]12}}
 \citation{CS52}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}The PanDMONium theorem}{13}{subsection.4.5}\protected@file@percent }
+\newlabel{thm:pandmonium}{{4.8}{13}{PanDMONium, second version; Lean \lean {search\_complete}}{theorem.4.8}{}}
+\newlabel{thm:pandmonium@cref}{{[theorem][8][4]4.8}{[1][12][]13}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Ruling out the extra words: colourings by linear quandles}{13}{section.5}\protected@file@percent }
+\newlabel{sec:colour}{{5}{13}{Ruling out the extra words: colourings by linear quandles}{section.5}{}}
+\newlabel{sec:colour@cref}{{[section][5][]5}{[1][13][]13}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Diagrams}{13}{subsection.5.1}\protected@file@percent }
 \newlabel{sec:diagrams}{{5.1}{13}{Diagrams}{subsection.5.1}{}}
 \newlabel{sec:diagrams@cref}{{[subsection][1][5]5.1}{[1][13][]13}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Linear quandles and their colourings}{13}{subsection.5.2}\protected@file@percent }
-\newlabel{def:lq}{{5.1}{13}{Linear quandle}{theorem.5.1}{}}
-\newlabel{def:lq@cref}{{[definition][1][5]5.1}{[1][13][]13}}
-\newlabel{def:colouring}{{5.2}{13}{Colouring; Lean \lean {qRows}, \lean {colCount}}{theorem.5.2}{}}
-\newlabel{def:colouring@cref}{{[definition][2][5]5.2}{[1][13][]13}}
 \citation{CS52}
 \citation{BZ}
 \citation{Rol76}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Linear quandles and their colourings}{14}{subsection.5.2}\protected@file@percent }
+\newlabel{def:lq}{{5.1}{14}{Linear quandle}{theorem.5.1}{}}
+\newlabel{def:lq@cref}{{[definition][1][5]5.1}{[1][14][]14}}
+\newlabel{def:colouring}{{5.2}{14}{Colouring; Lean \lean {qRows}, \lean {colCount}}{theorem.5.2}{}}
+\newlabel{def:colouring@cref}{{[definition][2][5]5.2}{[1][14][]14}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}The number of colourings is an invariant}{14}{subsection.5.3}\protected@file@percent }
 \citation{Joy82}
 \citation{Mat82}
 \citation{CS52}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}The number of colourings is an invariant}{14}{subsection.5.3}\protected@file@percent }
-\newlabel{thm:inv}{{5.3}{14}{Invariance; compare Joyce~\cite {Joy82}, Matveev~\cite {Mat82}}{theorem.5.3}{}}
-\newlabel{thm:inv@cref}{{[theorem][3][5]5.3}{[1][14][]14}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces The colouring relation at a crossing. The over-arc $g$ is drawn unbroken; the under-strand is broken into the incoming arc $i$ and the outgoing arc $o$. (a) Sign $+1$: the outgoing colour is $x_i\triangleright x_g$. (b) Sign $-1$: the incoming colour is $x_o\triangleright x_g$, equivalently $x_o=x_i\triangleright ^{-1}x_g$. The sign is that of the cross product of the over-direction and the under-direction.}}{15}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:crossing}{{4}{15}{The colouring relation at a crossing. The over-arc $g$ is drawn unbroken; the under-strand is broken into the incoming arc $i$ and the outgoing arc $o$. (a) Sign $+1$: the outgoing colour is $x_i\triangleright x_g$. (b) Sign $-1$: the incoming colour is $x_o\triangleright x_g$, equivalently $x_o=x_i\triangleright ^{-1}x_g$. The sign is that of the cross product of the over-direction and the under-direction}{figure.caption.5}{}}
+\newlabel{fig:crossing@cref}{{[figure][4][]4}{[1][14][]15}}
+\newlabel{thm:inv}{{5.3}{15}{Invariance; compare Joyce~\cite {Joy82}, Matveev~\cite {Mat82}}{theorem.5.3}{}}
+\newlabel{thm:inv@cref}{{[theorem][3][5]5.3}{[1][15][]15}}
 \citation{Sch09}
 \citation{CS52}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces The colouring relation at a crossing. The over-arc $g$ is drawn unbroken; the under-strand is broken into the incoming arc $i$ and the outgoing arc $o$. (a) Sign $+1$: the outgoing colour is $x_i\triangleright x_g$. (b) Sign $-1$: the incoming colour is $x_o\triangleright x_g$, equivalently $x_o=x_i\triangleright ^{-1}x_g$. The sign is that of the cross product of the over-direction and the under-direction.}}{15}{figure.caption.3}\protected@file@percent }
-\newlabel{fig:crossing}{{2}{15}{The colouring relation at a crossing. The over-arc $g$ is drawn unbroken; the under-strand is broken into the incoming arc $i$ and the outgoing arc $o$. (a) Sign $+1$: the outgoing colour is $x_i\triangleright x_g$. (b) Sign $-1$: the incoming colour is $x_o\triangleright x_g$, equivalently $x_o=x_i\triangleright ^{-1}x_g$. The sign is that of the cross product of the over-direction and the under-direction}{figure.caption.3}{}}
-\newlabel{fig:crossing@cref}{{[figure][2][]2}{[1][14][]15}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}The targets and their counts}{15}{subsection.5.4}\protected@file@percent }
-\newlabel{sec:targets}{{5.4}{15}{The targets and their counts}{subsection.5.4}{}}
-\newlabel{sec:targets@cref}{{[subsection][4][5]5.4}{[1][15][]15}}
-\citation{CS52}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}The targets and their counts}{16}{subsection.5.4}\protected@file@percent }
+\newlabel{sec:targets}{{5.4}{16}{The targets and their counts}{subsection.5.4}{}}
+\newlabel{sec:targets@cref}{{[subsection][4][5]5.4}{[1][16][]16}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Certificates for the number of colourings}{16}{subsection.5.5}\protected@file@percent }
 \newlabel{sec:certificates}{{5.5}{16}{Certificates for the number of colourings}{subsection.5.5}{}}
 \newlabel{sec:certificates@cref}{{[subsection][5][5]5.5}{[1][16][]16}}
 \newlabel{def:cert}{{5.4}{16}{Certificate; Lean \lean {certOk}}{theorem.5.4}{}}
 \newlabel{def:cert@cref}{{[definition][4][5]5.4}{[1][16][]16}}
-\newlabel{thm:count}{{5.5}{16}{Exact count; Lean \lean {count\_cert}}{theorem.5.5}{}}
-\newlabel{thm:count@cref}{{[theorem][5][5]5.5}{[1][16][]16}}
-\newlabel{def:sep}{{5.6}{16}{Separation test; Lean \lean {sepCheck}, \lean {sepW}}{theorem.5.6}{}}
-\newlabel{def:sep@cref}{{[definition][6][5]5.6}{[1][16][]16}}
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces The targets. For each knot $K$: the bound $L$ to be proved, and the quandles used by the separation test, each with the count $c_K$ of colourings of $K$ (the same for $T$ and $T^{-1}$). A quandle is written $(p;t)$ for the Alexander quandle $\mathbb  {Z}/p$ with $x\triangleright y=tx+(1-t)y$, and $(3;J)$ for $(\mathbb  {Z}/3)^3$ with $T$ the Jordan block with $2$ on the diagonal and $1$ above it. Lean: \texttt  {targets} in \texttt  {L42/Targets.lean}.}}{17}{table.caption.4}\protected@file@percent }
-\newlabel{tab:targets}{{1}{17}{The targets. For each knot $K$: the bound $L$ to be proved, and the quandles used by the separation test, each with the count $c_K$ of colourings of $K$ (the same for $T$ and $T^{-1}$). A quandle is written $(p;t)$ for the Alexander quandle $\Z /p$ with $x\triangleright y=tx+(1-t)y$, and $(3;J)$ for $(\Z /3)^3$ with $T$ the Jordan block with $2$ on the diagonal and $1$ above it. Lean: \lean {targets} in \lean {L42/Targets.lean}}{table.caption.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces The targets. For each knot $K$: the bound $L$ to be proved, and the quandles used by the separation test, each with the count $c_K$ of colourings of $K$ (the same for $T$ and $T^{-1}$). A quandle is written $(p;t)$ for the Alexander quandle $\mathbb  {Z}/p$ with $x\triangleright y=tx+(1-t)y$, and $(3;J)$ for $(\mathbb  {Z}/3)^3$ with $T$ the Jordan block with $2$ on the diagonal and $1$ above it. Lean: \texttt  {targets} in \texttt  {L42/Targets.lean}.}}{17}{table.caption.6}\protected@file@percent }
+\newlabel{tab:targets}{{1}{17}{The targets. For each knot $K$: the bound $L$ to be proved, and the quandles used by the separation test, each with the count $c_K$ of colourings of $K$ (the same for $T$ and $T^{-1}$). A quandle is written $(p;t)$ for the Alexander quandle $\Z /p$ with $x\triangleright y=tx+(1-t)y$, and $(3;J)$ for $(\Z /3)^3$ with $T$ the Jordan block with $2$ on the diagonal and $1$ above it. Lean: \lean {targets} in \lean {L42/Targets.lean}}{table.caption.6}{}}
 \newlabel{tab:targets@cref}{{[table][1][]1}{[1][16][]17}}
-\newlabel{lem:sep}{{5.7}{17}{Lean \lean {sepCheck\_sound}, \lean {sepW\_sound}}{theorem.5.7}{}}
-\newlabel{lem:sep@cref}{{[lemma][7][5]5.7}{[1][16][]17}}
-\@writefile{toc}{\contentsline {section}{\numberline {6}The lower bound theorem}{17}{section.6}\protected@file@percent }
-\newlabel{sec:bound}{{6}{17}{The lower bound theorem}{section.6}{}}
-\newlabel{sec:bound@cref}{{[section][6][]6}{[1][17][]17}}
-\newlabel{def:comp}{{6.1}{17}{Run configuration and the computation; Lean \lean {RunCfg}, \lean {rcMain}, \lean {CompCert2}}{theorem.6.1}{}}
-\newlabel{def:comp@cref}{{[definition][1][6]6.1}{[1][17][]17}}
+\newlabel{thm:count}{{5.5}{17}{Exact count; Lean \lean {count\_cert}}{theorem.5.5}{}}
+\newlabel{thm:count@cref}{{[theorem][5][5]5.5}{[1][17][]17}}
+\citation{CS52}
+\newlabel{def:sep}{{5.6}{18}{Separation test; Lean \lean {sepCheck}, \lean {sepW}}{theorem.5.6}{}}
+\newlabel{def:sep@cref}{{[definition][6][5]5.6}{[1][18][]18}}
+\newlabel{lem:sep}{{5.7}{18}{Lean \lean {sepCheck\_sound}, \lean {sepW\_sound}}{theorem.5.7}{}}
+\newlabel{lem:sep@cref}{{[lemma][7][5]5.7}{[1][18][]18}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}The lower bound theorem}{18}{section.6}\protected@file@percent }
+\newlabel{sec:bound}{{6}{18}{The lower bound theorem}{section.6}{}}
+\newlabel{sec:bound@cref}{{[section][6][]6}{[1][18][]18}}
+\newlabel{def:comp}{{6.1}{18}{Run configuration and the computation; Lean \lean {RunCfg}, \lean {rcMain}, \lean {CompCert2}}{theorem.6.1}{}}
+\newlabel{def:comp@cref}{{[definition][1][6]6.1}{[1][18][]18}}
+\newlabel{thm:lower}{{6.2}{18}{Lower bound; Lean \lean {no\_short2}}{theorem.6.2}{}}
+\newlabel{thm:lower@cref}{{[theorem][2][6]6.2}{[1][18][]18}}
+\newlabel{cor:lower}{{6.3}{18}{}{theorem.6.3}{}}
+\newlabel{cor:lower@cref}{{[corollary][3][6]6.3}{[1][18][]18}}
 \citation{MS93}
 \citation{Sch09}
 \citation{CS52}
 \citation{Lean4}
 \citation{Mathlib}
-\newlabel{thm:lower}{{6.2}{18}{Lower bound; Lean \lean {no\_short2}}{theorem.6.2}{}}
-\newlabel{thm:lower@cref}{{[theorem][2][6]6.2}{[1][18][]18}}
-\newlabel{cor:lower}{{6.3}{18}{}{theorem.6.3}{}}
-\newlabel{cor:lower@cref}{{[corollary][3][6]6.3}{[1][18][]18}}
-\@writefile{toc}{\contentsline {section}{\numberline {7}The computation and the results}{18}{section.7}\protected@file@percent }
-\newlabel{sec:results}{{7}{18}{The computation and the results}{section.7}{}}
-\newlabel{sec:results@cref}{{[section][7][]7}{[1][18][]18}}
-\@writefile{toc}{\contentsline {section}{\numberline {8}The formalisation}{18}{section.8}\protected@file@percent }
-\newlabel{sec:lean}{{8}{18}{The formalisation}{section.8}{}}
-\newlabel{sec:lean@cref}{{[section][8][]8}{[1][18][]18}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}The computation and the results}{19}{section.7}\protected@file@percent }
+\newlabel{sec:results}{{7}{19}{The computation and the results}{section.7}{}}
+\newlabel{sec:results@cref}{{[section][7][]7}{[1][19][]19}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}The formalisation}{19}{section.8}\protected@file@percent }
+\newlabel{sec:lean}{{8}{19}{The formalisation}{section.8}{}}
+\newlabel{sec:lean@cref}{{[section][8][]8}{[1][19][]19}}
 \citation{CS52}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces The runs of \texttt  {check42}: for each length $N$, the number of parts $M(N)$, how many have finished, the total number of search nodes, of returned words and of seconds (one processor), where they ran, and the targets for which some \texttt  {RESULT} line is \texttt  {ok=false}.}}{19}{table.caption.5}\protected@file@percent }
-\newlabel{tab:runs}{{2}{19}{The runs of \lean {check42}: for each length $N$, the number of parts $M(N)$, how many have finished, the total number of search nodes, of returned words and of seconds (one processor), where they ran, and the targets for which some \texttt {RESULT} line is \texttt {ok=false}}{table.caption.5}{}}
-\newlabel{tab:runs@cref}{{[table][2][]2}{[1][18][]19}}
 \citation{CS52}
-\bibstyle{plainurl}
-\bibdata{len44}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces The targets. $L$: the bound of \cref  {tab:targets}; proved: $L$ if the computation for the target is complete (all parts of all lengths $N<L$ finished with \texttt  {ok=true}), else --; polygon: the length of a known polygon; exact: the two agree.}}{20}{table.caption.6}\protected@file@percent }
-\newlabel{tab:bounds}{{3}{20}{The targets. $L$: the bound of \cref {tab:targets}; proved: $L$ if the computation for the target is complete (all parts of all lengths $N<L$ finished with \texttt {ok=true}), else --; polygon: the length of a known polygon; exact: the two agree}{table.caption.6}{}}
-\newlabel{tab:bounds@cref}{{[table][3][]3}{[1][18][]20}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces The runs of \texttt  {check42}: for each length $N$, the number of parts $M(N)$, how many have finished, the total number of search nodes, of returned words and of seconds (one processor), where they ran, and the targets for which some \texttt  {RESULT} line is \texttt  {ok=false}.}}{20}{table.caption.7}\protected@file@percent }
+\newlabel{tab:runs}{{2}{20}{The runs of \lean {check42}: for each length $N$, the number of parts $M(N)$, how many have finished, the total number of search nodes, of returned words and of seconds (one processor), where they ran, and the targets for which some \texttt {RESULT} line is \texttt {ok=false}}{table.caption.7}{}}
+\newlabel{tab:runs@cref}{{[table][2][]2}{[1][19][]20}}
 \@writefile{toc}{\contentsline {section}{\numberline {9}Discussion}{20}{section.9}\protected@file@percent }
 \newlabel{sec:discussion}{{9}{20}{Discussion}{section.9}{}}
 \newlabel{sec:discussion@cref}{{[section][9][]9}{[1][20][]20}}
+\bibstyle{plainurl}
+\bibdata{len44}
 \bibcite{BZ}{1}
 \bibcite{CS52}{2}
 \bibcite{Lean4}{3}
 \bibcite{Diao93}{4}
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Results and their Lean names. ``Uses'' lists the results each proof depends on.}}{21}{table.caption.7}\protected@file@percent }
-\newlabel{tab:lean}{{4}{21}{Results and their Lean names. ``Uses'' lists the results each proof depends on}{table.caption.7}{}}
-\newlabel{tab:lean@cref}{{[table][4][]4}{[1][19][]21}}
 \bibcite{Joy82}{5}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces The targets. $L$: the bound of \cref  {tab:targets}; proved: $L$ if the computation for the target is complete (all parts of all lengths $N<L$ finished with \texttt  {ok=true}), else --; polygon: the length of a known polygon; exact: the two agree.}}{21}{table.caption.8}\protected@file@percent }
+\newlabel{tab:bounds}{{3}{21}{The targets. $L$: the bound of \cref {tab:targets}; proved: $L$ if the computation for the target is complete (all parts of all lengths $N<L$ finished with \texttt {ok=true}), else --; polygon: the length of a known polygon; exact: the two agree}{table.caption.8}{}}
+\newlabel{tab:bounds@cref}{{[table][3][]3}{[1][19][]21}}
 \bibcite{MS93}{6}
 \bibcite{Mat82}{7}
 \bibcite{Rol76}{8}
 \bibcite{Sch09}{9}
 \bibcite{Mathlib}{10}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Results and their Lean names. ``Uses'' lists the results each proof depends on.}}{22}{table.caption.9}\protected@file@percent }
+\newlabel{tab:lean}{{4}{22}{Results and their Lean names. ``Uses'' lists the results each proof depends on}{table.caption.9}{}}
+\newlabel{tab:lean@cref}{{[table][4][]4}{[1][19][]22}}
 \gdef \@abspage@last{22}

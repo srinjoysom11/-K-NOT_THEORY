@@ -13,14 +13,14 @@
 \contentsline {subsection}{\numberline {4.2}Obligations}{8}{subsection.4.2}%
 \contentsline {subsection}{\numberline {4.3}The mirror rule in the search}{9}{subsection.4.3}%
 \contentsline {subsection}{\numberline {4.4}The tests}{9}{subsection.4.4}%
-\contentsline {subsection}{\numberline {4.5}The PanDMONium theorem}{12}{subsection.4.5}%
-\contentsline {section}{\numberline {5}Ruling out the extra words: colourings by linear quandles}{12}{section.5}%
+\contentsline {subsection}{\numberline {4.5}The PanDMONium theorem}{13}{subsection.4.5}%
+\contentsline {section}{\numberline {5}Ruling out the extra words: colourings by linear quandles}{13}{section.5}%
 \contentsline {subsection}{\numberline {5.1}Diagrams}{13}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Linear quandles and their colourings}{13}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.2}Linear quandles and their colourings}{14}{subsection.5.2}%
 \contentsline {subsection}{\numberline {5.3}The number of colourings is an invariant}{14}{subsection.5.3}%
-\contentsline {subsection}{\numberline {5.4}The targets and their counts}{15}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.4}The targets and their counts}{16}{subsection.5.4}%
 \contentsline {subsection}{\numberline {5.5}Certificates for the number of colourings}{16}{subsection.5.5}%
-\contentsline {section}{\numberline {6}The lower bound theorem}{17}{section.6}%
-\contentsline {section}{\numberline {7}The computation and the results}{18}{section.7}%
-\contentsline {section}{\numberline {8}The formalisation}{18}{section.8}%
+\contentsline {section}{\numberline {6}The lower bound theorem}{18}{section.6}%
+\contentsline {section}{\numberline {7}The computation and the results}{19}{section.7}%
+\contentsline {section}{\numberline {8}The formalisation}{19}{section.8}%
 \contentsline {section}{\numberline {9}Discussion}{20}{section.9}%
