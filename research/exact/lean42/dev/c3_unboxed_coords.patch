@@ -1,0 +1,180 @@
+--- a/L42/Search.lean
++++ b/L42/Search.lean
+@@ -410,6 +410,13 @@
+   z : UInt32
+   toEnd : UInt32
+ 
++/-- a cell as three unboxed coordinates (a structure with scalar fields: reading them needs no
++    reference counting, unlike a nested pair of boxed `UInt32`) -/
++structure C3 where
++  x : UInt32
++  y : UInt32
++  z : UInt32
++
+ /-- a chosen obligation: its bit, its index and its sites -/
+ structure Obl where
+   bit : Nat
+@@ -426,8 +433,8 @@
+   t0 : Nat
+   t1 : Nat
+   obs : Array Obl
+-  ent : Array (UInt32 × UInt32 × UInt32)
+-  e2 : Array (UInt32 × UInt32 × UInt32)
++  ent : Array C3
++  e2 : Array C3
+   /-- hk[mask * 8 + o] (o in mask): a lower bound on the letters from a site of obligation o, with the
+       obligations of mask met, to b through one site of every other obligation -/
+   hk : Array Nat
+@@ -442,9 +449,9 @@
+ /-- lower bound on the letters a walk from (x, y, z) needs to reach b: one letter if (x, y, z) is an
+     entry cell; otherwise the walk passes a cell two letters before b, so it needs the distance to such a
+     cell plus two -/
+-@[inline] def endD (ent e2 : Array (UInt32 × UInt32 × UInt32)) (x y z : UInt32) : UInt32 :=
+-  if ent.any (fun (e : UInt32 × UInt32 × UInt32) => d3 x y z e.1 e.2.1 e.2.2 == 0) then 1
+-  else e2.foldl (fun m (e : UInt32 × UInt32 × UInt32) => min m (d3 x y z e.1 e.2.1 e.2.2 + 2)) 1000
++@[inline] def endD (ent e2 : Array C3) (x y z : UInt32) : UInt32 :=
++  if ent.any (fun (e : C3) => d3 x y z e.x e.y e.z == 0) then 1
++  else e2.foldl (fun m (e : C3) => min m (d3 x y z e.x e.y e.z + 2)) 1000
+ 
+ @[inline] def GW.toEnd (g : GW) (x y z : UInt32) : UInt32 := endD g.ent g.e2 x y z
+ 
+@@ -540,12 +547,12 @@
+   let srcB := fun (c : Nat) => c == a || (!occAt occ c && allowed c)
+   -- entry letters: k with c = b - k a cell the walk may stand on, k legal before t0, t1
+   let entK := [0, 1, 2, 3, 4, 5].filter fun k => !(k == rv t0 || k == rv t1) && srcB (back b k)
+-  let ent := entK.map fun k => let c := back b k; (ux c, uy c, uz c)
++  let ent := entK.map fun k => let c := back b k; (⟨ux c, uy c, uz c⟩ : C3)
+   -- the cells c2 = b - k - k2 two letters before b (k2 then k: no U-turn, k2 legal before t0)
+   let e2 := (entK.flatMap fun k => ([0, 1, 2, 3, 4, 5].filter fun k2 =>
+       !(k2 == rv k || k2 == rv t0) && srcB (back (back b k) k2)).map fun k2 => back (back b k) k2).foldl addU []
+   let entA := ent.toArray
+-  let e2A := (e2.map fun c => (ux c, uy c, uz c)).toArray
++  let e2A := (e2.map fun c => (⟨ux c, uy c, uz c⟩ : C3)).toArray
+   let toEndOf := fun (c : Nat) => endD entA e2A (ux c) (uy c) (uz c)
+   -- the sites a walk of at most R letters can use as interior vertices
+   let good := fun (c : Nat) => decide (mdist a c + (toEndOf c).toNat ≤ R) && decide (2 ≤ avail occ a a b c)
+--- a/L42/SP/GW/Build.lean
++++ b/L42/SP/GW/Build.lean
+@@ -16,14 +16,14 @@
+ def gEntK : List Nat := [0, 1, 2, 3, 4, 5].filter fun k =>
+   !(k == rv (s.fwdL.headD 7) || k == rv (s.fwdL.getD 1 7)) && gSrcB occ s (back s.tlE k)
+ 
+-def gEnt : List (UInt32 × UInt32 × UInt32) := (gEntK occ s).map fun k => let c := back s.tlE k; (ux c, uy c, uz c)
++def gEnt : List C3 := (gEntK occ s).map fun k => let c := back s.tlE k; (⟨ux c, uy c, uz c⟩ : C3)
+ 
+ def gE2L : List Nat :=
+   ((gEntK occ s).flatMap fun k => ([0, 1, 2, 3, 4, 5].filter fun k2 =>
+     !(k2 == rv k || k2 == rv (s.fwdL.headD 7)) && gSrcB occ s (back (back s.tlE k) k2)).map
+       fun k2 => back (back s.tlE k) k2).foldl addU []
+ 
+-def gE2 : Array (UInt32 × UInt32 × UInt32) := ((gE2L occ s).map fun c => (ux c, uy c, uz c)).toArray
++def gE2 : Array C3 := ((gE2L occ s).map fun c => (⟨ux c, uy c, uz c⟩ : C3)).toArray
+ 
+ def gToEnd (c : Nat) : UInt32 := endD (gEnt occ s).toArray (gE2 occ s) (ux c) (uy c) (uz c)
+ 
+@@ -200,7 +200,7 @@
+ /-- the entry cells: every cell from which the last letter can step into b -/
+ theorem gEnt_complete {c k : Nat} (hc : Box c) (hk : k < 6) (hb : mv c k = s.tlE)
+     (h0 : k ≠ rv (s.fwdL.headD 7)) (h1 : k ≠ rv (s.fwdL.getD 1 7)) (hsrc : Src occ s.hdE c) :
+-    (ux c, uy c, uz c) ∈ gEnt occ s := by
++    (⟨ux c, uy c, uz c⟩ : C3) ∈ gEnt occ s := by
+   have hback : back s.tlE k = c := by rw [← hb]; exact mv_back hc hk
+   unfold gEnt
+   rw [List.mem_map]
+@@ -231,7 +231,7 @@
+ theorem gE2_complete {c2 c k k2 : Nat} (hc2 : Box c2) (hc : Box c) (hk : k < 6) (hk2 : k2 < 6)
+     (hb : mv c k = s.tlE) (h0 : k ≠ rv (s.fwdL.headD 7)) (h1 : k ≠ rv (s.fwdL.getD 1 7))
+     (hsrc : Src occ s.hdE c) (hc2c : mv c2 k2 = c) (hkk : k ≠ rv k2) (h20 : k2 ≠ rv (s.fwdL.headD 7))
+-    (hsrc2 : Src occ s.hdE c2) : (ux c2, uy c2, uz c2) ∈ (gE2 occ s).toList := by
++    (hsrc2 : Src occ s.hdE c2) : (⟨ux c2, uy c2, uz c2⟩ : C3) ∈ (gE2 occ s).toList := by
+   have hback : back s.tlE k = c := by rw [← hb]; exact mv_back hc hk
+   have hback2 : back c k2 = c2 := by rw [← hc2c]; exact mv_back hc2 hk2
+   have hk2k : k2 ≠ rv k := by
+@@ -477,7 +477,7 @@
+   full := gFull_eq
+   obs := gOa_toList
+   ent := fun c k hc hk hb h0 h1 hsrc => by
+-    show (ux c, uy c, uz c) ∈ (gEnt occ s).toArray.toList
++    show (⟨ux c, uy c, uz c⟩ : C3) ∈ (gEnt occ s).toArray.toList
+     rw [List.toList_toArray]; exact gEnt_complete hc hk hb h0 h1 hsrc
+   e2 := fun c2 c k k2 hc2 hc hk hk2 hb h0 h1 hsrc hcc hkk h20 hsrc2 =>
+     gE2_complete hc2 hc hk hk2 hb h0 h1 hsrc hcc hkk h20 hsrc2
+--- a/L42/SP/GW/Gap.lean
++++ b/L42/SP/GW/Gap.lean
+@@ -92,7 +92,7 @@
+ 
+ /-- the last cell of the gap is an entry cell -/
+ theorem ent_last (R : Nat) :
+-    (ux (Pv w (w.length - s.T - 1)), uy (Pv w (w.length - s.T - 1)), uz (Pv w (w.length - s.T - 1)))
++    (⟨ux (Pv w (w.length - s.T - 1)), uy (Pv w (w.length - s.T - 1)), uz (Pv w (w.length - s.T - 1))⟩ : C3)
+       ∈ gEnt occ s := by
+   have h4 := len4 hS hN
+   have hgap := hG.gap
+@@ -122,7 +122,7 @@
+ 
+ /-- the cell two letters before the end of the gap is a cell of `gE2` -/
+ theorem ent2_last (hH : s.H + 2 < w.length - s.T) :
+-    (ux (Pv w (w.length - s.T - 2)), uy (Pv w (w.length - s.T - 2)), uz (Pv w (w.length - s.T - 2)))
++    (⟨ux (Pv w (w.length - s.T - 2)), uy (Pv w (w.length - s.T - 2)), uz (Pv w (w.length - s.T - 2))⟩ : C3)
+       ∈ (gE2 occ s).toList := by
+   have h4 := len4 hS hN
+   have hgap := hG.gap
+@@ -184,8 +184,8 @@
+         rfl
+       have he2 := ent2_last hS hN hG (by omega : s.H + 2 < w.length - s.T)
+       rw [← Array.foldl_toList]
+-      refine Nat.le_trans (foldl_min_u32 (fun (e : UInt32 × UInt32 × UInt32) =>
+-        d3 (ux (Pv w p)) (uy (Pv w p)) (uz (Pv w p)) e.1 e.2.1 e.2.2 + 2) _ 1000 he2) ?_
++      refine Nat.le_trans (foldl_min_u32 (fun (e : C3) =>
++        d3 (ux (Pv w p)) (uy (Pv w p)) (uz (Pv w p)) e.x e.y e.z + 2) _ 1000 he2) ?_
+       simp only
+       rw [UInt32.toNat_add, d3_toNat (box_lt (box_Pv hS hN hG (by omega)))
+         (box_lt (box_Pv hS hN hG (by omega)))]
+--- a/L42/SP/GW/Walk.lean
++++ b/L42/SP/GW/Walk.lean
+@@ -44,10 +44,10 @@
+   box : ∀ c ∈ cs, Box c
+   adj : ∀ t, t + 1 < cs.length → mdist (cs.getD t 0) (cs.getD (t + 1) 0) = 1
+   fr : ∀ t, 1 ≤ t → t < cs.length → Fr occ g (cs.getD t 0)
+-  last : (ux (cs.getD (cs.length - 1) 0), uy (cs.getD (cs.length - 1) 0), uz (cs.getD (cs.length - 1) 0))
++  last : (⟨ux (cs.getD (cs.length - 1) 0), uy (cs.getD (cs.length - 1) 0), uz (cs.getD (cs.length - 1) 0)⟩ : C3)
+     ∈ g.ent.toList
+   last2 : 2 ≤ cs.length →
+-    (ux (cs.getD (cs.length - 2) 0), uy (cs.getD (cs.length - 2) 0), uz (cs.getD (cs.length - 2) 0))
++    (⟨ux (cs.getD (cs.length - 2) 0), uy (cs.getD (cs.length - 2) 0), uz (cs.getD (cs.length - 2) 0)⟩ : C3)
+       ∈ g.e2.toList
+ 
+ /-- v is a lower bound on the letters of every path that starts on a free site of obligation i and
+@@ -61,10 +61,10 @@
+   full : g.full = 2 ^ K - 1
+   obs : g.obs.toList = (List.range K).map (mkObl g S)
+   ent : ∀ c k, Box c → k < 6 → mv c k = g.b → k ≠ rv g.t0 → k ≠ rv g.t1 → Src occ a c →
+-    (ux c, uy c, uz c) ∈ g.ent.toList
++    (⟨ux c, uy c, uz c⟩ : C3) ∈ g.ent.toList
+   e2 : ∀ c2 c k k2, Box c2 → Box c → k < 6 → k2 < 6 → mv c k = g.b → k ≠ rv g.t0 → k ≠ rv g.t1 →
+     Src occ a c → mv c2 k2 = c → k ≠ rv k2 → k2 ≠ rv g.t0 → Src occ a c2 →
+-    (ux c2, uy c2, uz c2) ∈ g.e2.toList
++    (⟨ux c2, uy c2, uz c2⟩ : C3) ∈ g.e2.toList
+   hk : ∀ M i, i < K → M.testBit i = true → MaskOf K M → Adm occ g K S M i (g.hk.getD (M * 8 + i) 1000)
+ 
+ /-! ## Folds of minima -/
+@@ -165,8 +165,8 @@
+         apply UInt32.toNat_inj.1
+         rw [d3_toNat hb0 hb0, mdist_self]; rfl]
+       rfl
+-    have h1 := foldl_min_u32 (fun (e : UInt32 × UInt32 × UInt32) =>
+-        d3 (ux (cs.getD 0 0)) (uy (cs.getD 0 0)) (uz (cs.getD 0 0)) e.1 e.2.1 e.2.2 + 2)
++    have h1 := foldl_min_u32 (fun (e : C3) =>
++        d3 (ux (cs.getD 0 0)) (uy (cs.getD 0 0)) (uz (cs.getD 0 0)) e.x e.y e.z + 2)
+       g.e2.toList 1000 (hP.last2 h2)
+     rw [← Array.foldl_toList]
+     refine Nat.le_trans h1 ?_
+@@ -332,7 +332,7 @@
+       by_cases h1 : cs.length = 1
+       · -- the walk from mv q dd closes at once: q is two letters before b
+         rw [h1]
+-        show (ux q, uy q, uz q) ∈ g.e2.toList
++        show (⟨ux q, uy q, uz q⟩ : C3) ∈ g.e2.toList
+         rw [h1] at hlen
+         subst hlen
+         cases hw' with

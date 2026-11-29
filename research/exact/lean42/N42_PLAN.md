@@ -204,3 +204,32 @@ invariant; paper Theorem 5.2, proved there from the Wirtinger presentation, not 
   after wave A. The U2 n = 46 runs of `dmon2-validate` (512 parts) share the 20 concurrent runners.
 * Paper: `research/exact/paper2/len44.tex` (build: pdflatex, bibtex, pdflatex x2; `python3 make_tables.py`
   regenerates the run and bound tables and `numbers.tex` from the logs).
+
+## Speed of the Lean search against the C++ U2 (29 Nov 2026)
+
+Measured on the 4-core container (all numbers single-threaded; instruction counts from callgrind on
+`search42 28 8 8 3 8 16 100000`, an n = 28 slice: 61 527 nodes, 49 093 GW3 calls).
+
+* With the same tests (U2 without `-stair -aotc -face -plane4 -crank`), U2 and the Lean search visit
+  the same number of nodes (n = 30: 5.42M and 5.24M). Lean costs about 15x more per node.
+  U2 visits 15 GW3 states per call, Lean 27 (n = 28).
+* U2's prime-only plane debt (`-stair -aotc`) is worth 2.4x in nodes (n = 30: 5.42M -> 2.26M);
+  `-face -crank` a further 1.14x. Both need topology outside the current Lean theorem
+  (Lemma 3 needs primeness; face/crank need new moves in `KnotClass`).
+* Where the Lean time goes (n = 28): GW3 86 % (setup 32 %, depth-first search 53 %); memory
+  management (`lean_dec_ref_cold`, `mi_free`, `mi_malloc`) 10-30 %; without GW3 (n = 24) the list
+  reversals of `St.backL`/`fwdL` take 13 %.
+* Experiments (instructions of the slice; baseline 23.65e9 before C3):
+  - C3, unboxed coordinates for the GW3 end cells: 22.01e9 (-7 %), output identical, proofs
+    updated (patch `dev/c3_unboxed_coords.patch`, not yet applied: the local n = 38/40 runs use
+    the current binary).
+  - early exit in the GW3 prune test: -1 %; early exit in the end distance: +1 %.
+  - witness reuse (U2 `-w3inc` b: a child on the parent's walk re-checks it): states -11 %,
+    instructions -2 %; a candidate walk exists in 20 % of calls and passes in half of them.
+  - dead first letters (U2 `-w3inc` a): would remove 5.6 % of the GW3 calls (no false prune seen).
+  - best-first child order in GW3: states -11 %, instructions +23 % (computing the bound for every
+    child costs more than it saves).
+  - per-cell cache in GW3: +37 % (cells are rarely revisited within one call).
+  - per-axis step counts in GW3 (U2 `-walkc 2`): nodes -13 %, states -36 %; a direct
+    implementation costs +20 % instructions, so it needs a careful, table-driven version.
+* Average GW3 call (n = 30): 4.1 obligations, 6.3 sites, 0.35 obligations with more than 3 sites.
