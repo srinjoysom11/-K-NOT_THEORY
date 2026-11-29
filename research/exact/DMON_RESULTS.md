@@ -627,3 +627,10 @@ F = `enum_v.cpp` (source hash 4cec47416127db7f) with the flags F of the parent a
 ## Full n = 42 with U2 (`out/dmon2/U2_n42/`, label `U2_n42`, 128 parts, `-walk 8 23`, Actions run 46141037085)
 
 All 128 parts present. Totals: **1.336e10 nodes, 24 767 runner-seconds (6.88 runner-hours), 59 072 words, union sha ecb2500910219fb8**. The word set equals the n = 42 run of F of the parent (run r6: 3.199e10 nodes, 121 115 runner-seconds, 59 072 words, same sha): F minus U2 = 0 words, U2 minus F = 0 words; no word outside the production n = 42 list (193 200 words). So U2 is exact at n = 42 (and at n = 36, 38, 40 in the parent's run r8, at n = 24 to 34 locally), with 0.42 times the nodes of F and 4.9 times less runner time (29 times less than production's 678.9 runner-hours). Longest part 400 s, mean 193 s, so 128 parts are far more than the 6-hour job limit needs. Growth of U2 in runner time: n = 36, 38, 40, 42: 140, 589, 3 187, 24 767 s (factors 4.2, 5.4, 7.8); extrapolated n = 44: about 1.4e5 to 2e5 runner-seconds (40 to 55 runner-hours), n = 46: about 1e6 to 1.5e6 (300 to 400 runner-hours; with the factor 7.8 of the last step the upper end is larger). These are extrapolations; the largest n = 44 part should be used to choose the part count at n = 46.
+
+## U2 at n = 44 (29 Nov 2026)
+
+Run label `U2_n44`, 256 parts, options of U2 with `-walk 8 24` (Actions runs 46168236621 and 46168250012, srcsha 37ab3543266481b7 in every part log).
+* All 256 parts present. Nodes 6.916e10, runner-seconds 149 232 (41.5 h), longest part 1 886 s, 193 041 words (no word appears in two parts), union sha 1274c97a70f9f504.
+* Cost against n = 42 (U2: 1.336e10 nodes, 24 767 runner-s): 5.2x the nodes, 6.0x the runner-seconds.
+* The knot types of the words are being identified (identify6 --chir, four chunks); the result is added below when it is done.
