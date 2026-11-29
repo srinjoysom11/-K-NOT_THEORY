@@ -1,0 +1,17 @@
+RESULT n=36 r=185 m=256 target=6_1 ok=true
+RESULT n=36 r=185 m=256 target=6_2 ok=true
+RESULT n=36 r=185 m=256 target=6_3 ok=true
+RESULT n=36 r=185 m=256 target=3_1#3_1 ok=true
+RESULT n=36 r=185 m=256 target=3_1#-3_1 ok=true
+RESULT n=36 r=185 m=256 target=8_19 ok=true
+RESULT n=36 r=185 m=256 target=7_1 ok=true
+RESULT n=36 r=185 m=256 target=7_2 ok=true
+RESULT n=36 r=185 m=256 target=7_3 ok=true
+RESULT n=36 r=185 m=256 target=7_4 ok=true
+RESULT n=36 r=185 m=256 target=7_5 ok=true
+RESULT n=36 r=185 m=256 target=7_6 ok=true
+RESULT n=36 r=185 m=256 target=7_7 ok=true
+RESULT n=36 r=185 m=256 target=8_20 ok=true
+N=36 part=185/256 nodes=586594 words=47 gwCalls=498098 gwDead=388141 gwStates=14750949
+status=0 binsha=2795b755d74ed876ad5bd2f5015d2ed4248f64361d56a1f102e4922a08e7494b txtsha=8f8d56c1b870df77ba477ca109d18e6a4422ffe0c082a7078ad5d0420cc01924
+args=36 185 seconds=27 host=local commit=44d4b53489917c0f97fff716a39bb17d60862f89
