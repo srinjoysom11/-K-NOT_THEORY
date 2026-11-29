@@ -36,7 +36,7 @@ Flags of the planned runs (common options are added by the workflow):
 | label | what | parts | status |
 |---|---|---|---|
 | U2_n42 | U2, n = 42, `-walk 8 23` | 128 | DONE (run 46141037085): 1.336e10 nodes, 24 767 runner-s, 59 072 words, union sha ecb2500910219fb8 = F's (0 difference), none outside production; gate for n = 44 passed |
-| U2_n44 | U2, n = 44, `-walk 8 24` | m = 256 | DONE (runs 46168236621, 46168250012): 256/256 parts, 6.916e10 nodes, 149 232 runner-s (41.5 h), 193 041 words, union sha 1274c97a70f9f504, longest part 1 886 s. Types: identification started (see DMON_RESULTS.md) |
+| U2_n44 | U2, n = 44, `-walk 8 24` | m = 256 | DONE (runs 46168236621, 46168250012): 256/256 parts, 6.916e10 nodes, 149 232 runner-s (41.5 h), 193 041 words, union sha 1274c97a70f9f504, longest part 1 886 s. Types identified (DMON_RESULTS.md): new at 44 are 7_1, 7_3, 7_4, 7_7, 8_20 |
 | U2_n46 | U2, n = 46, `-walk 8 25` (first walk `-walk 8 23`) | m = 512, four requests of 128 parts (parts 0-127, 128-255, 256-383, 384-511), same label | ALL FOUR SUBMITTED 29 Nov at once (the user said waves are not needed: about 512 jobs of 30 min, 20 at a time, last job starts after about 13 h, under the 24 h queue limit). Expect about 250 runner-hours. Check that 512 parts arrive in `out/dmon2/U2_n46/`; re-submit missing parts with `parts` |
 
 The matrix limit of the workflow stays at 128 jobs per request (an edit to 256 was made and reverted on 28 Nov): use `parts` lists of at most 128.
