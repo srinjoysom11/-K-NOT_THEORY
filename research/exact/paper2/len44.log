@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.29)  29 NOV 2026 17:22
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.29)  29 NOV 2026 19:21
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1082,7 +1082,7 @@ Overfull \hbox (37.08383pt too wide) in paragraph at lines 227--232
 
 [11] [12]) (./sec/colour.tex [13] [14] [15] (./sec/targets_table.tex) [16]
 [17]) (./sec/bound.tex [18]) (./sec/results.tex (./sec/runs_table.tex)
-(./sec/bounds_table.tex)) (./sec/lean.tex
+(./sec/bounds_table.tex)) (./sec/lean.tex [19]
 Underfull \hbox (badness 10000) in paragraph at lines 52--52
 []|$\OT1/lmr/m/n/10 (+20) ^^A$\T1/lmr/m/n/10 (+20) -moves for flips and U-
  []
@@ -1110,7 +1110,7 @@ Underfull \hbox (badness 10000) in paragraph at lines 52--52
 d_restrict\T1/lmr/m/n/10 (+20) ,
  []
 
-[19]) (./sec/discussion.tex) [20] (./len44.bbl [21]) [22] (./len44.aux)
+) (./sec/discussion.tex [20]) (./len44.bbl [21] [22]) [23] (./len44.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
@@ -1119,8 +1119,8 @@ Package rerunfilecheck Info: File `len44.out' has not changed.
 (rerunfilecheck)             Checksum: FCFC7D27E9FE8B667D7D2DFF19104B29;4928.
  ) 
 Here is how much of TeX's memory you used:
- 29222 strings out of 476106
- 549081 string characters out of 5793932
+ 29223 strings out of 476106
+ 549088 string characters out of 5793932
  1959975 words of memory out of 5000000
  50194 multiletter control sequences out of 15000+600000
  667498 words of font info for 299 fonts, out of 8000000 for 9000
@@ -1143,10 +1143,10 @@ mf/fonts/type1/public/lm/lmsy6.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy
 /usr/share/texmf/fonts/type1/public/lm/lmtt9.pfb></usr/share/texmf/fonts/type1/
 public/lm/lmtti10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfont
 s/symbols/msbm10.pfb>
-Output written on len44.pdf (22 pages, 557216 bytes).
+Output written on len44.pdf (23 pages, 559171 bytes).
 PDF statistics:
- 667 PDF objects out of 1000 (max. 8388607)
- 542 compressed objects within 6 object streams
- 122 named destinations out of 1000 (max. 500000)
+ 673 PDF objects out of 1000 (max. 8388607)
+ 547 compressed objects within 6 object streams
+ 123 named destinations out of 1000 (max. 500000)
  61661 words of extra memory for PDF output out of 61914 (max. 10000000)
 
