@@ -122,6 +122,17 @@ branch). Results land in the folder named under "output".
   `cd research/exact/lean42 && lake build check42 && tools/run_local42.sh 40` (4 parts at a time,
   restartable: finished parts are skipped; logs go to `research/exact/out/lean42/local/`).
 
+### 4.1a `research/exact/lean44` — the faster search with the plane test (no workflow yet)
+
+* The same search with the DMON9 plane test (Lemma 3 of the paper, kept as the hypothesis `PlaneHyp T`
+  in `no_short3`). About 2.2x fewer nodes and about 1.5x less time at n = 28, 30, with the same words.
+  See `research/exact/lean44/README.md`.
+* Local run: `cd research/exact/lean44 && lake build check42`, then `.lake/build/bin/check42 N R 1`
+  for part R of length N with the test (`rcPlane`), or `check42 N R` without it (`rcMain`, same output
+  as lean42).
+* No workflow watches `lean44/` yet. The lean42 runs do not need Lemma 3, so their bounds stay
+  unconditional. Use lean44 for n >= 44.
+
 ### 4.2 `dmon2-validate` — C++ prototypes U2 / F on many parts (active, the experiments session)
 
 * Branch `claude/dmon-experiments`, request `research/exact/ci/dmon2_request.json`:
