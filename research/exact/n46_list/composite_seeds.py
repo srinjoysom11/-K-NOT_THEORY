@@ -6,7 +6,7 @@ keep the knot type, so seed + annealing run is the certificate (SKILL rule 1).
 usage: composite_seeds.py OUT.txt"""
 import sys, os, itertools
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'code')); sys.path.insert(0, os.path.join(HERE, '..', '..', 'code'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'code')); sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'code'))
 import spherogram
 import seeds as sd
 
