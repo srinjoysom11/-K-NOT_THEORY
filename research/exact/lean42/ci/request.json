@@ -1,1 +1,3 @@
-{"runs": [{"n": 32, "split": 8, "m": 16, "per_job": 4, "from": 0, "to": 16, "gwlo": 4, "gwhi": 30, "gwlim": 100000}]}
+{"runs": [{"n": 32, "split": 8, "m": 16, "per_job": 4, "from": 0, "to": 16, "gwlo": 8, "gwhi": 18, "gwlim": 100000},
+          {"n": 34, "split": 8, "m": 64, "per_job": 4, "from": 0, "to": 64, "gwlo": 8, "gwhi": 19, "gwlim": 100000},
+          {"n": 36, "split": 9, "m": 256, "per_job": 4, "from": 0, "to": 256, "gwlo": 8, "gwhi": 20, "gwlim": 100000}]}
