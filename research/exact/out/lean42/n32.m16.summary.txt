@@ -1,0 +1,1 @@
+n=32 parts=16 COMPLETE words=7212 nodes_sum=24204972 gwStates_sum=1083913329 part_seconds_sum=1726
