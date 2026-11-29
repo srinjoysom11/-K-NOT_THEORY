@@ -14,13 +14,13 @@
   obligation not in M and ends on an entry cell. From these, `h_adm`: GW.h q mask is at most the length
   of every relaxed walk from (q, mask).
 -/
-import L42.SP.GW.Cell
+import L42.SP.GW.Leg
 
 namespace L42.SP
 open Lean42.Spec L42
 
 def mkSite (g : GW) (c : Nat) : Site := ⟨c, ux c, uy c, uz c, g.toEnd (ux c) (uy c) (uz c)⟩
-def mkObl (g : GW) (S : Nat → List Nat) (i : Nat) : Obl := ⟨1 <<< i, i, ((S i).map (mkSite g)).toArray⟩
+def mkObl (g : GW) (S : Nat → List Nat) (i : Nat) : Obl := ⟨bit i, i, ((S i).map (mkSite g)).toArray⟩
 
 /-- the cells from which a walk may start or step: the head end a, or a free allowed cell -/
 def Src (occ : Array Bool) (a q : Nat) : Prop := q = a ∨ (occAt occ q = false ∧ allowed q = true)
@@ -33,20 +33,28 @@ inductive RW (occ : Array Bool) (g : GW) : Nat → Nat → Nat → Nat → Nat �
       occAt occ (mv q dd) = false → allowed (mv q dd) = true →
       RW occ g (mv q dd) (g.hits (mv q dd) mask) dd l1 n → RW occ g q mask l1 l2 (n + 1)
 
-/-- a path of cells c_0, ..., c_{m-1} of a walk to b: cells of the box, consecutive cells adjacent, and
-    the last one an entry cell -/
-structure Path (g : GW) (cs : List Nat) : Prop where
+/-- a cell the walk may step on before b: free, allowed and not b -/
+def Fr (occ : Array Bool) (g : GW) (c : Nat) : Prop := freeC occ g.b c = true
+
+/-- a path of cells c_0, ..., c_{m-1} of a walk to b: cells of the box, consecutive cells adjacent, the
+    cells after the first free, the last one an entry cell and (when m >= 2) the one before it a cell
+    two letters before b -/
+structure Path (occ : Array Bool) (g : GW) (cs : List Nat) : Prop where
   ne : cs ≠ []
   box : ∀ c ∈ cs, Box c
-  adj : ∀ t, t + 1 < cs.length → mdist (cs.getD t 0) (cs.getD (t + 1) 0) ≤ 1
+  adj : ∀ t, t + 1 < cs.length → mdist (cs.getD t 0) (cs.getD (t + 1) 0) = 1
+  fr : ∀ t, 1 ≤ t → t < cs.length → Fr occ g (cs.getD t 0)
   last : (ux (cs.getD (cs.length - 1) 0), uy (cs.getD (cs.length - 1) 0), uz (cs.getD (cs.length - 1) 0))
     ∈ g.ent.toList
+  last2 : 2 ≤ cs.length →
+    (ux (cs.getD (cs.length - 2) 0), uy (cs.getD (cs.length - 2) 0), uz (cs.getD (cs.length - 2) 0))
+      ∈ g.e2.toList
 
-/-- v is a lower bound on the letters of every path that starts on a site of obligation i and meets
-    every obligation not in M -/
-def Adm (g : GW) (K : Nat) (S : Nat → List Nat) (M i v : Nat) : Prop :=
-  ∀ cs, Path g cs → cs.getD 0 0 ∈ S i → (∀ j, j < K → M.testBit j = false → ∃ c ∈ cs, c ∈ S j) →
-    v ≤ cs.length
+/-- v is a lower bound on the letters of every path that starts on a free site of obligation i and
+    meets every obligation not in M -/
+def Adm (occ : Array Bool) (g : GW) (K : Nat) (S : Nat → List Nat) (M i v : Nat) : Prop :=
+  ∀ cs, Path occ g cs → Fr occ g (cs.getD 0 0) → cs.getD 0 0 ∈ S i →
+    (∀ j, j < K → M.testBit j = false → ∃ c ∈ cs, c ∈ S j) → v ≤ cs.length
 
 structure GWInv (occ : Array Bool) (g : GW) (a K : Nat) (S : Nat → List Nat) : Prop where
   hK : K ≤ 6
@@ -54,7 +62,10 @@ structure GWInv (occ : Array Bool) (g : GW) (a K : Nat) (S : Nat → List Nat) :
   obs : g.obs.toList = (List.range K).map (mkObl g S)
   ent : ∀ c k, Box c → k < 6 → mv c k = g.b → k ≠ rv g.t0 → k ≠ rv g.t1 → Src occ a c →
     (ux c, uy c, uz c) ∈ g.ent.toList
-  hk : ∀ M i, i < K → M.testBit i = true → MaskOf K M → Adm g K S M i (g.hk.getD (M * 8 + i) 1000)
+  e2 : ∀ c2 c k k2, Box c2 → Box c → k < 6 → k2 < 6 → mv c k = g.b → k ≠ rv g.t0 → k ≠ rv g.t1 →
+    Src occ a c → mv c2 k2 = c → k ≠ rv k2 → k2 ≠ rv g.t0 → Src occ a c2 →
+    (ux c2, uy c2, uz c2) ∈ g.e2.toList
+  hk : ∀ M i, i < K → M.testBit i = true → MaskOf K M → Adm occ g K S M i (g.hk.getD (M * 8 + i) 1000)
 
 /-! ## Folds of minima -/
 
@@ -110,7 +121,7 @@ theorem foldl_cond_min {α : Type} (c : α → Bool) (F : α → Nat) {x : α} (
 
 /-! ## Paths -/
 
-theorem path_dist {g : GW} {cs : List Nat} (hP : Path g cs) :
+theorem path_dist {occ : Array Bool} {g : GW} {cs : List Nat} (hP : Path occ g cs) :
     ∀ t, t < cs.length → mdist (cs.getD 0 0) (cs.getD t 0) ≤ t
   | 0, _ => by rw [mdist_self]; exact Nat.le_refl _
   | t + 1, h => by
@@ -119,7 +130,7 @@ theorem path_dist {g : GW} {cs : List Nat} (hP : Path g cs) :
     have := mdist_tri (cs.getD 0 0) (cs.getD t 0) (cs.getD (t + 1) 0)
     omega
 
-theorem path_dist' {g : GW} {cs : List Nat} (hP : Path g cs) (s : Nat) :
+theorem path_dist' {occ : Array Bool} {g : GW} {cs : List Nat} (hP : Path occ g cs) (s : Nat) :
     ∀ t, s + t < cs.length → mdist (cs.getD s 0) (cs.getD (s + t) 0) ≤ t
   | 0, _ => by rw [Nat.add_zero, mdist_self]; exact Nat.le_refl _
   | t + 1, h => by
@@ -132,27 +143,44 @@ theorem path_dist' {g : GW} {cs : List Nat} (hP : Path g cs) (s : Nat) :
 theorem getD_mem {cs : List Nat} {t : Nat} (h : t < cs.length) : cs.getD t 0 ∈ cs := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]; exact List.getElem_mem h
 
-theorem toEnd_le {g : GW} {cs : List Nat} (hP : Path g cs) :
+theorem endD_le {occ : Array Bool} {g : GW} {cs : List Nat} (hP : Path occ g cs) :
     (g.toEnd (ux (cs.getD 0 0)) (uy (cs.getD 0 0)) (uz (cs.getD 0 0))).toNat ≤ cs.length := by
   have hl : 0 < cs.length := List.length_pos_iff.2 hP.ne
-  have h1 := foldl_min_u32 (fun (e : UInt32 × UInt32 × UInt32) =>
-      d3 (ux (cs.getD 0 0)) (uy (cs.getD 0 0)) (uz (cs.getD 0 0)) e.1 e.2.1 e.2.2 + 1)
-    g.ent.toList 1000 hP.last
-  unfold GW.toEnd
-  rw [← Array.foldl_toList]
-  refine Nat.le_trans h1 ?_
   have hb0 := box_lt (hP.box _ (getD_mem hl))
-  have hb1 := box_lt (hP.box _ (getD_mem (show cs.length - 1 < cs.length by omega)))
-  have hd := d3_toNat hb0 hb1
-  have hdist := path_dist hP (cs.length - 1) (by omega)
-  simp only
-  rw [UInt32.toNat_add, hd]
-  have : (1 : UInt32).toNat = 1 := rfl
-  rw [this, Nat.mod_eq_of_lt (by unfold mdist absd; split <;> split <;> split <;> omega)]
-  omega
+  unfold GW.toEnd endD
+  split
+  · have : (1 : UInt32).toNat = 1 := rfl
+    rw [this]; omega
+  · rename_i hany
+    have h2 : 2 ≤ cs.length := by
+      refine Classical.byContradiction fun h1 => hany ?_
+      have e : cs.length - 1 = 0 := by omega
+      have hl0 := hP.last
+      rw [e] at hl0
+      rw [Array.any_eq_true']
+      refine ⟨_, Array.mem_toList_iff.1 hl0, ?_⟩
+      simp only
+      rw [show d3 (ux (cs.getD 0 0)) (uy (cs.getD 0 0)) (uz (cs.getD 0 0)) (ux (cs.getD 0 0))
+          (uy (cs.getD 0 0)) (uz (cs.getD 0 0)) = 0 from by
+        apply UInt32.toNat_inj.1
+        rw [d3_toNat hb0 hb0, mdist_self]; rfl]
+      rfl
+    have h1 := foldl_min_u32 (fun (e : UInt32 × UInt32 × UInt32) =>
+        d3 (ux (cs.getD 0 0)) (uy (cs.getD 0 0)) (uz (cs.getD 0 0)) e.1 e.2.1 e.2.2 + 2)
+      g.e2.toList 1000 (hP.last2 h2)
+    rw [← Array.foldl_toList]
+    refine Nat.le_trans h1 ?_
+    have hb2 := box_lt (hP.box _ (getD_mem (show cs.length - 2 < cs.length by omega)))
+    have hd := d3_toNat hb0 hb2
+    have hdist := path_dist hP (cs.length - 2) (by omega)
+    simp only
+    rw [UInt32.toNat_add, hd]
+    have : (2 : UInt32).toNat = 2 := rfl
+    rw [this, Nat.mod_eq_of_lt (by unfold mdist absd; split <;> split <;> split <;> omega)]
+    omega
 
-theorem path_drop {g : GW} {cs : List Nat} (hP : Path g cs) {t : Nat} (ht : t < cs.length) :
-    Path g (cs.drop t) where
+theorem path_drop {occ : Array Bool} {g : GW} {cs : List Nat} (hP : Path occ g cs) {t : Nat}
+    (ht : t < cs.length) : Path occ g (cs.drop t) where
   ne := by intro h; have := congrArg List.length h; simp at this; omega
   box := fun c hc => hP.box c (List.mem_of_mem_drop hc)
   adj := by
@@ -163,10 +191,25 @@ theorem path_drop {g : GW} {cs : List Nat} (hP : Path g cs) {t : Nat} (ht : t < 
       show t + (u + 1) = t + u + 1 by omega]
     rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD] at this
     exact this
+  fr := by
+    intro u hu1 hu2
+    simp only [List.length_drop] at hu2
+    have := hP.fr (t + u) (by omega) (by omega)
+    rw [List.getD_eq_getElem?_getD, List.getElem?_drop]
+    rw [List.getD_eq_getElem?_getD] at this
+    exact this
   last := by
     have := hP.last
     rw [List.length_drop, List.getD_eq_getElem?_getD, List.getElem?_drop,
       show t + (cs.length - t - 1) = cs.length - 1 by omega]
+    rw [List.getD_eq_getElem?_getD] at this
+    exact this
+  last2 := by
+    intro h2
+    simp only [List.length_drop] at h2
+    have := hP.last2 (by omega)
+    rw [List.length_drop, List.getD_eq_getElem?_getD, List.getElem?_drop,
+      show t + (cs.length - t - 2) = cs.length - 2 by omega]
     rw [List.getD_eq_getElem?_getD] at this
     exact this
 
@@ -195,7 +238,7 @@ theorem testBit_hits {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List N
           exact ⟨r, h, by simp [mkSite]⟩
         · rw [decide_eq_false h, List.any_eq_false]
           intro c hc; simp only [mkSite, Function.comp, beq_iff_eq]; intro he; subst he; exact h hc
-      have hbit : (mkObl g S i).bit = 1 <<< i := rfl
+      have hbit : (mkObl g S i).bit = 1 <<< i := bit_eq i
       rw [hany, hbit, and_shift_ne]
       by_cases hij : i = j
       · subst hij
@@ -232,26 +275,34 @@ theorem mask_hits {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat}
 
 /-! ## A relaxed walk gives a path -/
 
+theorem rw_pos' {occ : Array Bool} {g : GW} {q mask l1 l2 n : Nat} (h : RW occ g q mask l1 l2 n) :
+    1 ≤ n := by
+  cases h <;> omega
+
 theorem rw_path {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI : GWInv occ g a K S) :
     ∀ {q mask l1 l2 n : Nat}, RW occ g q mask l1 l2 n → Box q → Src occ a q → MaskOf K mask →
-      ∃ cs, Path g cs ∧ cs.length = n ∧ cs.getD 0 0 = q ∧
+      ∃ cs, Path occ g cs ∧ cs.length = n ∧ cs.getD 0 0 = q ∧
         ∀ j, j < K → mask.testBit j = false → ∃ t, 1 ≤ t ∧ t < n ∧ cs.getD t 0 ∈ S j := by
   intro q mask l1 l2 n hw
   induction hw with
   | @close q mask l1 l2 dd hd6 _ _ hb hfull ht0 _ ht1 =>
     intro hq hsrc hm
-    refine ⟨[q], ⟨by simp, by simpa using hq, by simp, ?_⟩, rfl, rfl, ?_⟩
+    refine ⟨[q], ⟨by simp, by simpa using hq, by simp, by intro t h1 h2; simp at h2; omega, ?_,
+      by intro h; simp at h⟩, rfl, rfl, ?_⟩
     · exact hI.ent q dd hq hd6 hb ht0 ht1 hsrc
     · intro j hj hmj
       rw [hfull, hI.full] at hmj
       rw [Nat.testBit_two_pow_sub_one] at hmj
       simp [hj] at hmj
-  | @step q mask l1 l2 dd n hd6 _ _ hnb hfree hal _ ih =>
+  | @step q mask l1 l2 dd n hd6 _ _ hnb hfree hal hw' ih =>
     intro hq hsrc hm
     have hr : Box (mv q dd) := allowed_box hal
     obtain ⟨cs, hP, hlen, h0, hhit⟩ := ih hr (Or.inr ⟨hfree, hal⟩) (mask_hits hI hm _)
     have hl : 0 < cs.length := List.length_pos_iff.2 hP.ne
-    refine ⟨q :: cs, ⟨by simp, ?_, ?_, ?_⟩, by simp [hlen], rfl, ?_⟩
+    have hfr1 : Fr occ g (mv q dd) := by
+      unfold Fr freeC
+      simp [hnb, hfree, hal]
+    refine ⟨q :: cs, ⟨by simp, ?_, ?_, ?_, ?_, ?_⟩, by simp [hlen], rfl, ?_⟩
     · intro c hc
       rcases List.mem_cons.1 hc with rfl | hc
       · exact hq
@@ -259,15 +310,38 @@ theorem rw_path {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (
     · intro t ht
       cases t with
       | zero =>
-        show mdist q (cs.getD 0 0) ≤ 1
-        rw [h0, mdist_mv hq hd6]; exact Nat.le_refl _
+        show mdist q (cs.getD 0 0) = 1
+        rw [h0, mdist_mv hq hd6]
       | succ t =>
-        show mdist (cs.getD t 0) (cs.getD (t + 1) 0) ≤ 1
+        show mdist (cs.getD t 0) (cs.getD (t + 1) 0) = 1
         exact hP.adj t (by simp at ht; omega)
+    · intro t h1 h2
+      cases t with
+      | zero => omega
+      | succ t =>
+        show Fr occ g (cs.getD t 0)
+        cases t with
+        | zero => rw [h0]; exact hfr1
+        | succ t => exact hP.fr (t + 1) (by omega) (by simp at h2; omega)
     · have := hP.last
       simp only [List.length_cons, Nat.add_sub_cancel]
       rw [show cs.length = (cs.length - 1) + 1 by omega]
       exact this
+    · intro h2
+      simp only [List.length_cons] at h2 ⊢
+      by_cases h1 : cs.length = 1
+      · -- the walk from mv q dd closes at once: q is two letters before b
+        rw [h1]
+        show (ux q, uy q, uz q) ∈ g.e2.toList
+        rw [h1] at hlen
+        subst hlen
+        cases hw' with
+        | close hd6' hn1 hn2 hb' _ ht0' hl' ht1' =>
+          exact hI.e2 q (mv q dd) _ dd hq hr hd6' hd6 hb' ht0' ht1' (Or.inr ⟨hfree, hal⟩) rfl hn1 hl' hsrc
+        | step _ _ _ _ _ _ hw'' => exact absurd (rw_pos' hw'') (by omega)
+      · have := hP.last2 (by omega)
+        rw [show cs.length + 1 - 2 = (cs.length - 2) + 1 by omega]
+        exact this
     · intro j hj hmj
       by_cases hh : (g.hits (mv q dd) mask).testBit j = true
       · rw [testBit_hits hI, hmj] at hh
@@ -278,19 +352,21 @@ theorem rw_path {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (
 
 /-! ## The lower bound is admissible -/
 
-theorem h_adm {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI : GWInv occ g a K S)
+theorem toEnd_adm {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI : GWInv occ g a K S)
     {q mask l1 l2 n : Nat} (hw : RW occ g q mask l1 l2 n) (hq : Box q) (hsrc : Src occ a q)
-    (hm : MaskOf K mask) : g.h q mask ≤ n := by
+    (hm : MaskOf K mask) : (g.toEnd (ux q) (uy q) (uz q)).toNat ≤ n := by
+  obtain ⟨cs, hP, hlen, h0, _⟩ := rw_path hI hw hq hsrc hm
+  have := endD_le hP; rw [h0, hlen] at this; exact this
+
+theorem hObl_adm {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI : GWInv occ g a K S)
+    {q mask l1 l2 n : Nat} (hw : RW occ g q mask l1 l2 n) (hq : Box q) (hsrc : Src occ a q)
+    (hm : MaskOf K mask) : g.hObl q mask ≤ n := by
   obtain ⟨cs, hP, hlen, h0, hhit⟩ := rw_path hI hw hq hsrc hm
   have hl : 0 < cs.length := List.length_pos_iff.2 hP.ne
-  have he : (g.toEnd (ux q) (uy q) (uz q)).toNat ≤ n := by
-    have := toEnd_le hP; rw [h0, hlen] at this; exact this
-  unfold GW.h
-  simp only
+  unfold GW.hObl
   split
-  · exact he
+  · exact Nat.zero_le _
   · rename_i hne
-    refine Nat.max_le.2 ⟨he, ?_⟩
     -- some obligation is not met yet; take the first index t0 at which the path meets one
     have hfull : ¬ ∀ j, j < K → mask.testBit j = true := by
       intro h; apply hne; rw [hI.full]; exact (mask_eq_full hm).2 h
@@ -317,11 +393,13 @@ theorem h_adm {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI
       decide_eq_true_eq] at hp0
     obtain ⟨j0, hj0, hmj0, hs0⟩ := hp0
     -- the bound through obligation j0
+    simp only
     rw [← Array.foldl_toList, hI.obs, List.foldl_map]
     refine Nat.le_trans (foldl_cond_min _ _ (x := j0) ?_ _ _ (List.mem_range.2 hj0)) ?_
-    · show (mask &&& (1 <<< j0) != 0) = false; rw [and_shift_ne]; exact hmj0
+    · show (mask &&& bit j0 != 0) = false; rw [bit_eq, and_shift_ne]; exact hmj0
     show ((mkObl g S j0).sites.foldl (fun m (st : Site) => min m (d3 (ux q) (uy q) (uz q) st.x st.y st.z)) 1000).toNat
-      + g.hk.getD ((mask ||| 1 <<< j0) * 8 + j0) 1000 ≤ n
+      + g.hk.getD ((mask ||| bit j0) * 8 + j0) 1000 ≤ n
+    rw [bit_eq]
     have hdq : ((mkObl g S j0).sites.foldl
         (fun m (st : Site) => min m (d3 (ux q) (uy q) (uz q) st.x st.y st.z)) 1000).toNat ≤ t0 := by
       unfold mkObl
@@ -342,7 +420,10 @@ theorem h_adm {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI
       · omega
     have hbit : (mask ||| 1 <<< j0).testBit j0 = true := by
       rw [Nat.testBit_or, testBit_shift]; simp
-    have hk := hI.hk _ j0 hj0 hbit hM (cs.drop t0) (path_drop hP (by omega))
+    have hfr0 : Fr occ g ((cs.drop t0).getD 0 0) := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.add_zero, ← List.getD_eq_getElem?_getD]
+      exact hP.fr t0 (by omega) (by omega)
+    have hk := hI.hk _ j0 hj0 hbit hM (cs.drop t0) (path_drop hP (by omega)) hfr0
       (by rw [List.getD_eq_getElem?_getD, List.getElem?_drop, Nat.add_zero,
         ← List.getD_eq_getElem?_getD]; exact hs0)
       (by
@@ -363,5 +444,15 @@ theorem h_adm {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI
         exact getD_mem (by simp; omega))
     simp only [List.length_drop] at hk
     omega
+
+/-- the pruning test is sound: if it fires, every relaxed walk from the state is too long -/
+theorem prune_adm {occ : Array Bool} {g : GW} {a K : Nat} {S : Nat → List Nat} (hI : GWInv occ g a K S)
+    {k q mask l1 l2 n : Nat} (hw : RW occ g q mask l1 l2 n) (hq : Box q) (hsrc : Src occ a q)
+    (hm : MaskOf K mask) (hp : g.prune k q mask = true) : g.R < k + n := by
+  have h1 := hObl_adm hI hw hq hsrc hm
+  have h2 := toEnd_adm hI hw hq hsrc hm
+  unfold GW.prune at hp
+  simp only [Bool.or_eq_true, decide_eq_true_eq] at hp
+  omega
 
 end L42.SP

@@ -117,23 +117,82 @@ theorem ent_last (R : Nat) :
       simp only [Option.getD_none]; omega
   · exact src_gap hS hN hG (by omega) (by omega)
 
+theorem d3_self {p : Nat} (hp : p < 4096 * 28) : d3 (ux p) (uy p) (uz p) (ux p) (uy p) (uz p) = 0 :=
+  UInt32.toNat_inj.1 (by rw [d3_toNat hp hp, mdist_self]; rfl)
+
+/-- the cell two letters before the end of the gap is a cell of `gE2` -/
+theorem ent2_last (hH : s.H + 2 < w.length - s.T) :
+    (ux (Pv w (w.length - s.T - 2)), uy (Pv w (w.length - s.T - 2)), uz (Pv w (w.length - s.T - 2)))
+      ∈ (gE2 occ s).toList := by
+  have h4 := len4 hS hN
+  have hgap := hG.gap
+  have h6 := hS.1.2.1
+  apply gE2_complete (c := Pv w (w.length - s.T - 1)) (k := dir w (w.length - s.T - 1))
+    (k2 := dir w (w.length - s.T - 2)) (box_Pv hS hN hG (by omega)) (box_Pv hS hN hG (by omega))
+    (dir_lt h6 _) (dir_lt h6 _)
+  · rw [tlE_eq hG, mv_Pv hS hN (by omega), show w.length - s.T - 1 + 1 = w.length - s.T by omega]
+  · rw [fwdL_eq hG, headD_eq, gm]
+    by_cases h : 0 < s.H + s.T
+    · rw [if_pos h, Option.getD_some, rv_eq]
+      have := noU1 hS hN (j := w.length - s.T - 1) (by omega)
+      rw [show w.length - s.T - 1 + 1 = w.length - s.T + 0 by omega] at this
+      exact ne_rev_symm this
+    · rw [if_neg h]; have := dir_lt h6 (w.length - s.T - 1); have : rv 7 = 6 := rfl
+      simp only [Option.getD_none]; omega
+  · rw [fwdL_eq hG, getD_eq, gm]
+    by_cases h : 1 < s.H + s.T
+    · rw [if_pos h, Option.getD_some, rv_eq]
+      have := noU2 hS hN (i := w.length - s.T - 1) (by omega)
+      rw [show w.length - s.T - 1 + 2 = w.length - s.T + 1 by omega] at this
+      exact ne_rev_symm this
+    · rw [if_neg h]; have := dir_lt h6 (w.length - s.T - 1); have : rv 7 = 6 := rfl
+      simp only [Option.getD_none]; omega
+  · exact src_gap hS hN hG (by omega) (by omega)
+  · rw [mv_Pv hS hN (by omega), show w.length - s.T - 2 + 1 = w.length - s.T - 1 by omega]
+  · rw [rv_eq]
+    have := noU1 hS hN (j := w.length - s.T - 2) (by omega)
+    rw [Nat.mod_eq_of_lt (by omega), show w.length - s.T - 2 + 1 = w.length - s.T - 1 by omega] at this
+    exact this
+  · rw [fwdL_eq hG, headD_eq, gm]
+    by_cases h : 0 < s.H + s.T
+    · rw [if_pos h, Option.getD_some, rv_eq]
+      have := noU2 hS hN (i := w.length - s.T - 2) (by omega)
+      rw [show w.length - s.T - 2 + 2 = w.length - s.T + 0 by omega] at this
+      exact ne_rev_symm this
+    · rw [if_neg h]; have := dir_lt h6 (w.length - s.T - 2); have : rv 7 = 6 := rfl
+      simp only [Option.getD_none]; omega
+  · exact src_gap hS hN hG (by omega) (by omega)
+
 /-- a gap vertex passes the site filter of GW3 -/
 theorem good_gap {p : Nat} (h1 : s.H < p) (h2 : p < w.length - s.T) :
     gGood occ s (w.length - s.H - s.T) (Pv w p) = true := by
   have hgap := hG.gap
   have he := ent_last hS hN hG (w.length - s.H - s.T)
   have hte : (gToEnd occ s (Pv w p)).toNat ≤ w.length - s.T - p := by
-    unfold gToEnd
-    rw [← Array.foldl_toList, List.toList_toArray]
-    refine Nat.le_trans (foldl_min_u32 (fun (e : UInt32 × UInt32 × UInt32) =>
-      d3 (ux (Pv w p)) (uy (Pv w p)) (uz (Pv w p)) e.1 e.2.1 e.2.2 + 1) _ 1000 he) ?_
-    simp only
-    rw [UInt32.toNat_add, d3_toNat (box_lt (box_Pv hS hN hG (by omega)))
-      (box_lt (box_Pv hS hN hG (by omega)))]
-    have hd := (mdist_Pv hS hN (i := p) (j := w.length - s.T - 1) (by omega) (by omega)).1
-    have : (1 : UInt32).toNat = 1 := rfl
-    rw [this, Nat.mod_eq_of_lt (by omega)]
-    omega
+    unfold gToEnd endD
+    split
+    · have : (1 : UInt32).toNat = 1 := rfl
+      rw [this]; omega
+    · rename_i hany
+      have hp2 : p + 2 ≤ w.length - s.T := by
+        refine Classical.byContradiction fun hc => hany ?_
+        have hpe : p = w.length - s.T - 1 := by omega
+        rw [Array.any_eq_true']
+        refine ⟨_, Array.mem_toList_iff.1 (by rw [List.toList_toArray]; exact he), ?_⟩
+        simp only
+        rw [hpe, d3_self hS hN hG (box_lt (box_Pv hS hN hG (by omega)))]
+        rfl
+      have he2 := ent2_last hS hN hG (by omega : s.H + 2 < w.length - s.T)
+      rw [← Array.foldl_toList]
+      refine Nat.le_trans (foldl_min_u32 (fun (e : UInt32 × UInt32 × UInt32) =>
+        d3 (ux (Pv w p)) (uy (Pv w p)) (uz (Pv w p)) e.1 e.2.1 e.2.2 + 2) _ 1000 he2) ?_
+      simp only
+      rw [UInt32.toNat_add, d3_toNat (box_lt (box_Pv hS hN hG (by omega)))
+        (box_lt (box_Pv hS hN hG (by omega)))]
+      have hd := (mdist_Pv hS hN (i := p) (j := w.length - s.T - 2) (by omega) (by omega)).1
+      have : (2 : UInt32).toNat = 2 := rfl
+      rw [this, Nat.mod_eq_of_lt (by omega)]
+      omega
   have hma := (mdist_Pv hS hN (i := s.H) (j := p) (by omega) (by omega)).1
   unfold gGood
   rw [hdE_eq hG] at *
@@ -367,7 +426,12 @@ theorem gwOk_true (lim : Nat) : (gwOk occ s (w.length - s.H - s.T) lim).1 = true
   simp only [maskU, L1, L2, if_pos] at hw
   rw [← hdE_eq hG] at hw
   have hm0 : MaskOf (gK occ s (w.length - s.H - s.T)) 0 := fun j hj => by simp at hj
-  have hh := h_adm hI hw (by rw [hdE_eq hG]; exact box_Pv hS hN hG (by omega)) (Or.inl rfl) hm0
+  have hh : (gG occ s (w.length - s.H - s.T)).prune 0 s.hdE 0 = false := by
+    cases hp : (gG occ s (w.length - s.H - s.T)).prune 0 s.hdE 0
+    · rfl
+    · have := prune_adm hI hw (by rw [hdE_eq hG]; exact box_Pv hS hN hG (by omega)) (Or.inl rfl) hm0 hp
+      have e : (gG occ s (w.length - s.H - s.T)).R = w.length - s.H - s.T := rfl
+      omega
   have hent : (gEnt occ s).isEmpty = false := by
     have := ent_last hS hN hG (w.length - s.H - s.T)
     cases h : gEnt occ s with
@@ -387,7 +451,7 @@ theorem gwOk_true (lim : Nat) : (gwOk occ s (w.length - s.H - s.T) lim).1 = true
     · simp only [Option.getD_some]; have := dir_lt h6 ((s.H + w.length - 1 - m) % w.length); omega
     · simp
   have hl1 : s.backL.headD 7 < 8 := by rw [headD_eq, ← getD_eq]; exact hl8 0
-  rw [gwOk_eq, hent, hcand, Bool.or_false, if_neg (by simp), if_neg (by omega)]
+  rw [gwOk_eq, hent, hcand, Bool.or_false, if_neg (by simp), hh, if_neg (by simp)]
   dsimp only
   have hM0 : MemoOK occ (gG occ s (w.length - s.H - s.T)) (gK occ s (w.length - s.H - s.T)) {} := by
     intro q mask l1 l2 k0 _ _ _ _ h

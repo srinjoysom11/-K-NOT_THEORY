@@ -35,7 +35,7 @@ def gwF (occ : Array Bool) (g : GW) (lim fuel q mask l1 l2 k : Nat) :
           else if occAt occ r || !allowed r then acc
           else
             let m2 := g.hits r mask
-            if k + 1 + g.h r m2 > g.R then acc
+            if g.prune (k + 1) r m2 then acc
             else
               let key := ((r * 64 + m2) * 8 + dd) * 8 + l1
               match acc.2.1.get? key with
@@ -131,10 +131,10 @@ theorem letter_ok {lim fuel q mask l1 l2 k : Nat} (ih : DfsSound occ g K lim fue
   have hr : Box (mv q d) := allowed_box hal
   have hm2 : MaskOf K (g.hits (mv q d) mask) := mask_hits hI hm _
   have hm264 := mask_lt hI.hK hm2
-  by_cases hp : k + 1 + g.h (mv q d) (g.hits (mv q d) mask) > g.R
+  by_cases hp : g.prune (k + 1) (mv q d) (g.hits (mv q d) mask) = true
   · rw [if_pos hp]
     refine ⟨hb1, fun _ => ⟨fun _ _ h3 => absurd h3 hb', fun n' _ _ _ _ _ hw => ?_⟩⟩
-    have := h_adm hI hw hr (Or.inr ⟨hfr, hal⟩) hm2
+    have := prune_adm hI hw hr (Or.inr ⟨hfr, hal⟩) hm2 hp
     omega
   rw [if_neg hp]
   have hrec : MemoOK occ g K

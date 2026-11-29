@@ -332,6 +332,12 @@ def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) : Option St :=
 
 /-! ## The GW3 walk bound -/
 
+/-- 2^i for the small i used as obligation bits (a table: `1 <<< i` on `Nat` goes through the
+    big-number code) -/
+@[inline] def bit (i : Nat) : Nat :=
+  match i with
+  | 0 => 1 | 1 => 2 | 2 => 4 | 3 => 8 | 4 => 16 | 5 => 32 | 6 => 64 | 7 => 128 | n => 1 <<< n
+
 /-- coordinates shifted to natural numbers (x + 32, y + 32, z + 3) -/
 @[inline] def px (p : Nat) : Nat := p % 64
 @[inline] def py (p : Nat) : Nat := (p / 64) % 64
@@ -353,7 +359,8 @@ structure Obl where
   sites : Array Site
 
 /-- data of one walk search: end b, budget R, junction letters t0, t1 after b, the chosen obligations,
-    the entry cells (cells from which a last letter may enter b) and the Held-Karp table -/
+    the entry cells (cells from which a last letter may enter b), the cells two letters before b, and the
+    Held-Karp table -/
 structure GW where
   b : Nat
   R : Nat
@@ -362,6 +369,7 @@ structure GW where
   t1 : Nat
   obs : Array Obl
   ent : Array (UInt32 × UInt32 × UInt32)
+  e2 : Array (UInt32 × UInt32 × UInt32)
   /-- hk[mask * 8 + o] (o in mask): a lower bound on the letters from a site of obligation o, with the
       obligations of mask met, to b through one site of every other obligation -/
   hk : Array Nat
@@ -373,30 +381,38 @@ structure GW where
 @[inline] def uy (p : Nat) : UInt32 := ((p / 64) % 64).toUInt32
 @[inline] def uz (p : Nat) : UInt32 := (p / 4096).toUInt32
 
-/-- lower bound on the letters a walk from (x, y, z) needs to reach b through the entry cells -/
-@[inline] def GW.toEnd (g : GW) (x y z : UInt32) : UInt32 :=
-  g.ent.foldl (fun m (e : UInt32 × UInt32 × UInt32) => min m (d3 x y z e.1 e.2.1 e.2.2 + 1)) 1000
+/-- lower bound on the letters a walk from (x, y, z) needs to reach b: one letter if (x, y, z) is an
+    entry cell; otherwise the walk passes a cell two letters before b, so it needs the distance to such a
+    cell plus two -/
+@[inline] def endD (ent e2 : Array (UInt32 × UInt32 × UInt32)) (x y z : UInt32) : UInt32 :=
+  if ent.any (fun (e : UInt32 × UInt32 × UInt32) => d3 x y z e.1 e.2.1 e.2.2 == 0) then 1
+  else e2.foldl (fun m (e : UInt32 × UInt32 × UInt32) => min m (d3 x y z e.1 e.2.1 e.2.2 + 2)) 1000
+
+@[inline] def GW.toEnd (g : GW) (x y z : UInt32) : UInt32 := endD g.ent g.e2 x y z
 
 /-- the obligations met by stepping onto r, added to mask -/
 @[inline] def GW.hits (g : GW) (r mask : Nat) : Nat :=
   g.obs.foldl (fun m (o : Obl) =>
     if mask &&& o.bit != 0 then m else if o.sites.any (fun st => st.c == r) then m ||| o.bit else m) mask
 
-/-- lower bound on the letters still needed from q with obligations `mask` met: the walk goes to a site
-    of some obligation o not yet met, then on as bounded by hk; and it must end through an entry cell -/
-def GW.h (g : GW) (q mask : Nat) : Nat :=
-  let x := ux q
-  let y := uy q
-  let z := uz q
-  let e := (g.toEnd x y z).toNat
-  if mask == g.full then e
+/-- lower bound on the letters still needed from q with obligations `mask` met (0 if all are met): the
+    walk goes to a site of some obligation o not yet met, then on as bounded by hk -/
+def GW.hObl (g : GW) (q mask : Nat) : Nat :=
+  if mask == g.full then 0
   else
-    let best := g.obs.foldl (fun acc (o : Obl) =>
+    let x := ux q
+    let y := uy q
+    let z := uz q
+    g.obs.foldl (fun acc (o : Obl) =>
       if mask &&& o.bit != 0 then acc
       else
         let dq := o.sites.foldl (fun m (st : Site) => min m (d3 x y z st.x st.y st.z)) 1000
         min acc (dq.toNat + g.hk.getD ((mask ||| o.bit) * 8 + o.idx) 1000)) 1000
-    max e best
+
+/-- the pruning test: k letters used and at q with `mask` met, the walk needs more than R letters by the
+    obligation bound or by the end distance (the end distance is computed only when needed) -/
+@[inline] def GW.prune (g : GW) (k q mask : Nat) : Bool :=
+  decide (k + g.hObl q mask > g.R) || decide (k + (g.toEnd (ux q) (uy q) (uz q)).toNat > g.R)
 
 /-- Depth-first search for the walk.  State: cell q, obligations met `mask`, last two letters l1, l2
     (7 = none), letters used k.  `memo` maps a state key to the least k at which the state was found dead;
@@ -420,7 +436,7 @@ def gwDfs (occ : Array Bool) (g : GW) (lim : Nat) :
           else if occAt occ r || !allowed r then acc
           else
             let m2 := g.hits r mask
-            if k + 1 + g.h r m2 > g.R then acc
+            if g.prune (k + 1) r m2 then acc
             else
               let key := ((r * 64 + m2) * 8 + dd) * 8 + l1
               match acc.2.1.get? key with
@@ -431,20 +447,48 @@ def gwDfs (occ : Array Bool) (g : GW) (lim : Nat) :
         let key := ((q * 64 + mask) * 8 + l1) * 8 + l2
         (false, res.2.1.insert key k, res.2.2)
 
+/-- a cell that the walk may step on before its end b: free, allowed and not b -/
+@[inline] def freeC (occ : Array Bool) (b c : Nat) : Bool := c != b && !occAt occ c && allowed c
+
+/-- bit k set: the neighbour of c in direction k is a cell the walk may step on -/
+@[inline] def fmask (occ : Array Bool) (b c : Nat) : Nat :=
+  (if freeC occ b (mv c 0) then 1 else 0) ||| (if freeC occ b (mv c 1) then 2 else 0) |||
+  (if freeC occ b (mv c 2) then 4 else 0) ||| (if freeC occ b (mv c 3) then 8 else 0) |||
+  (if freeC occ b (mv c 4) then 16 else 0) ||| (if freeC occ b (mv c 5) then 32 else 0)
+
+/-- bit k set: a step from u in direction k brings it nearer to v -/
+@[inline] def tw (u v : Nat) : Nat :=
+  (if u % 64 < v % 64 then 1 else 0) ||| (if v % 64 < u % 64 then 2 else 0) |||
+  (if u / 64 % 64 < v / 64 % 64 then 4 else 0) ||| (if v / 64 % 64 < u / 64 % 64 then 8 else 0) |||
+  (if u / 4096 < v / 4096 then 16 else 0) ||| (if v / 4096 < u / 4096 then 32 else 0)
+
+/-- lower bound on the letters of a walk from u to v (fu, fv = their free-neighbour masks): the distance,
+    plus two unless both the first step from u and the last step into v can go straight toward the other
+    end (a walk of exactly the distance steps toward v at every letter; any other walk is longer by an
+    even number) -/
+@[inline] def legD (u fu v fv : Nat) : Nat :=
+  if u == v then 0
+  else mdist u v + (if fu &&& tw u v != 0 && fv &&& tw v u != 0 then 0 else 2)
+
+/-- add c to a list of cells, unless it is there -/
+@[inline] def addU (l : List Nat) (c : Nat) : List Nat := if l.contains c then l else c :: l
+
 /-- the GW3 test at a state (true = some walk may exist), and the number of states visited -/
 def gwOk (occ : Array Bool) (s : St) (R lim : Nat) : Bool × Nat :=
   let a := s.hdE
   let b := s.tlE
   let t0 := s.fwdL.headD 7
   let t1 := s.fwdL.getD 1 7
-  -- entry cells: c = b - k with c free and allowed (or c = a), the letter k legal before t0, t1
-  let ent := ([0, 1, 2, 3, 4, 5].filter fun k =>
-      let c := back b k
-      !(k == rv t0 || k == rv t1) && (c == a || (!occAt occ c && allowed c))).map
-    fun k => let c := back b k; (ux c, uy c, uz c)
+  let srcB := fun (c : Nat) => c == a || (!occAt occ c && allowed c)
+  -- entry letters: k with c = b - k a cell the walk may stand on, k legal before t0, t1
+  let entK := [0, 1, 2, 3, 4, 5].filter fun k => !(k == rv t0 || k == rv t1) && srcB (back b k)
+  let ent := entK.map fun k => let c := back b k; (ux c, uy c, uz c)
+  -- the cells c2 = b - k - k2 two letters before b (k2 then k: no U-turn, k2 legal before t0)
+  let e2 := (entK.flatMap fun k => ([0, 1, 2, 3, 4, 5].filter fun k2 =>
+      !(k2 == rv k || k2 == rv t0) && srcB (back (back b k) k2)).map fun k2 => back (back b k) k2).foldl addU []
   let entA := ent.toArray
-  let toEndOf := fun (c : Nat) => entA.foldl (fun m (e : UInt32 × UInt32 × UInt32) =>
-    min m (d3 (ux c) (uy c) (uz c) e.1 e.2.1 e.2.2 + 1)) 1000
+  let e2A := (e2.map fun c => (ux c, uy c, uz c)).toArray
+  let toEndOf := fun (c : Nat) => endD entA e2A (ux c) (uy c) (uz c)
   -- the sites a walk of at most R letters can use as interior vertices
   let good := fun (c : Nat) => decide (mdist a c + (toEndOf c).toNat ≤ R) && decide (2 ≤ avail occ a a b c)
   let cand := s.pend.map fun ob => ob.filter good
@@ -456,28 +500,29 @@ def gwOk (occ : Array Bool) (s : St) (R lim : Nat) : Bool × Nat :=
       if ks.any (fun k => k.all (fun c => o.contains c)) then ks else ks ++ [o]) []
     let chosen := kept.take 6
     let K := chosen.length
-    let full := (1 <<< K) - 1
+    let full := bit K - 1
     let oa : Array Obl := (((List.range K).zip chosen).map fun (i, o) =>
-      ({ bit := 1 <<< i, idx := i,
+      ({ bit := bit i, idx := i,
          sites := (o.map fun c => ({ c := c, x := ux c, y := uy c, z := uz c, toEnd := toEndOf c } : Site)).toArray } : Obl)).toArray
-    let siteAt := fun (i : Nat) => (oa.getD i ⟨0, 0, #[]⟩).sites
+    -- per obligation: its sites with their free-neighbour masks
+    let sF : Array (Array (Nat × Nat)) := (chosen.map fun o => (o.map fun c => (c, fmask occ b c)).toArray).toArray
     -- distances between the site sets, and from each set to the end
-    let dO := fun (i j : Nat) => ((siteAt i).foldl (fun m (u : Site) => ((siteAt j).foldl
-        (fun m (v : Site) => min m (d3 u.x u.y u.z v.x v.y v.z)) m)) 1000).toNat
-    let eO := fun (i : Nat) => ((siteAt i).foldl (fun m (u : Site) => min m u.toEnd) 1000).toNat
+    let dO := fun (i j : Nat) => (sF.getD i #[]).foldl (fun m (u : Nat × Nat) => ((sF.getD j #[]).foldl
+        (fun m (v : Nat × Nat) => min m (legD u.1 u.2 v.1 v.2)) m)) 1000
+    let eO := fun (i : Nat) => (((oa.getD i ⟨0, 0, #[]⟩).sites).foldl (fun m (u : Site) => min m u.toEnd) 1000).toNat
     let Da := ((List.range (K * 8)).map fun ij => dO (ij / 8) (ij % 8)).toArray
     -- hk over the masks in decreasing order
     let hk := (List.range (full + 1)).reverse.foldl (fun (t : Array Nat) mask =>
       (List.range K).foldl (fun (t : Array Nat) i =>
-        if mask &&& (1 <<< i) == 0 then t
+        if mask &&& bit i == 0 then t
         else
           let v := if mask == full then eO i
             else (List.range K).foldl (fun m j =>
-              if mask &&& (1 <<< j) != 0 then m
-              else min m (Da.getD (i * 8 + j) 1000 + t.getD ((mask ||| (1 <<< j)) * 8 + j) 1000)) 1000
+              if mask &&& bit j != 0 then m
+              else min m (Da.getD (i * 8 + j) 1000 + t.getD ((mask ||| bit j) * 8 + j) 1000)) 1000
           t.set! (mask * 8 + i) v) t) (Array.replicate ((full + 1) * 8) 1000)
-    let g : GW := { b := b, R := R, full := full, t0 := t0, t1 := t1, obs := oa, ent := entA, hk := hk }
-    if g.h a 0 > R then (false, 0)
+    let g : GW := { b := b, R := R, full := full, t0 := t0, t1 := t1, obs := oa, ent := entA, e2 := e2A, hk := hk }
+    if g.prune 0 a 0 then (false, 0)
     else let r := gwDfs occ g lim R a 0 (s.backL.headD 7) (s.backL.getD 1 7) 0 {} 0; (r.1, r.2.2)
 
 /-! ## The finished word -/
