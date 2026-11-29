@@ -1,0 +1,802 @@
+knot,crossings,type11,best_length,literature_bound,literature_source,verified,check,chain_round:seed,word
+3_1,3,,24,24,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,non-hyperbolic: alexander+HFK,1:1001,wsusseddnnuusuwwddeeennw
+4_1,4,,30,30,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ddnnueussseddnnwuwwsseeneuuwwd
+5_1,5,,34,34,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,non-hyperbolic: alexander+HFK,1:1001,nddswsusseennnwwwdsseeuueenddwwuun
+5_2,5,,36,36,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eennwwuwwddeenuuessddswwnunnddessuus
+6_1,6,,40,40,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dddssuunwwnneenddswsuuussddneennwwnuuses
+6_2,6,,40,40,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nwwsssuunndnnuwussddddeeuuunwwwsdseeeden
+6_3,6,,40,40,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnenddssuuueuenndwwwddseeeuuwunnddssssww
+8_19,8,,42,42,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,non-hyperbolic: alexander+HFK,1:1001,ddnneuuwwussddsseuennnwwwsseedennwnnuusssd
+7_1,7,,44,44,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,non-hyperbolic: alexander+HFK,1:1001,wddeeuuseennndwwsuuwwddesseenuueneddwwunwwss
+7_3,7,,44,44,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwddeeesuuwwwuueednnddssddwnnuusssuunnueeddw
+7_4,7,,44,44,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,nuuuwwddswwnneeeeesswwnddwwuuuseennnddswssee
+7_7,7,,44,44,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,suunnddddssswwnneueeeuuwwwsddddeeuuunnnwwsse
+8_20,8,,44,44,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2001,eeenndwwwsuuueeddddwwwuuuneesssddnnunwwwssee
+7_2,7,,46,46,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,deeuuwnnuussdwwwnneeseeddwsswwuuunnddswsseennd
+7_5,7,,46,46,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uusssueednddssuuwnnuwwddeeddwwnuueeeesswwwdnnn
+7_6,7,,46,46,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,unnddeddswwunnnuussdswwnneeeeusswwwndddeeususu
+8_21,8,,46,46,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uuunnnwddsssseennndwwwusueeeeddwwunuwwwdssdeee
+8_3,8,,48,48,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,dddwwuuwsseennneesseddwwuuuwwddwnneessseenneuuww
+8_7,8,,48,48,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,nuneesswwwwnnwuueedddeesuuuwwdddwwuuenneessssddn
+9_42,9,,48,48,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dddeeeuuswwnnwddddeeuuwusssddnnnnwwssesueeunuuww
+10_124,10,,48,48,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,non-hyperbolic: alexander+HFK,1:1001,ddnnuuwuuueeddssddnwwnnuuuesseeddwwwwnnneesusssd
+8_1,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ddeeddnnuuunenddssswwssuunnnddndeeeuuwwwwsseeuuwws
+8_10,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wssswwnnneuuussddddwwuunueeeedddwwuuwnneessseednnw
+8_11,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,uuunwwdsssdeeeunnnwwsuussddndwwuueeeeeddwwussddnnn
+8_13,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,seennndwwwuuwwddeseuueeeeddwwunuussdddwwuwnnneesss
+8_14,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wnwddeeesswddwwuuunennddsssssuunndnwwsseeeednnwuuu
+8_16,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nneeenddssswwnuuuueedddeddwwuussuunnnnddseeusswwww
+8_2,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,unnneeesswddeeuuuwwwwwddeeusuunndddnenuussddesswww
+8_4,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwnneeusswwuwssseennnndddssuueuuwwddwswuueeddeednn
+8_5,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,esseddwwuuuwwnddeeuueneesswwssddnnneuuussddwwwnnne
+8_6,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eessswuuunnddddeeusuwwddwwuuueeesdswwnnnwwdsseennn
+8_8,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dnnuuuwssssddnnuwuueenddwnneesssswwwdnneeeeusuwwdd
+8_9,8,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ueeeedddnwwuuuussddnddswsuunnnneessseennwdwsswwnwu
+9_43,9,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ddenneesuuswwnwdddeeuuuuuwnwddeeedesswwwnnnuussswd
+9_44,9,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ennnddsswuuuuunwndddsssseuennnwwwddeeeeuuuwwwssded
+9_46,9,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ssdddnnnuuueesdddssuwuswwnneennnwwsdsseeeennwwswuu
+9_47,9,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,esuuuunndddddwssuuunnneesssdswwwnneeeeuuwwwwdwddee
+10_139,10,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,neesusswwnnneeesssddwwnuuuwwndddeeuuueeedsdwwswwnn
+10_161,10,,50,50,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wssuunnndddnnuuuswsdddsseeuuwwwnnneeesswwdwnneeess
+8_12,8,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwdnneeeeuuwwnwdddssuuwnnneesswusssddnenuuunneddsss
+8_15,8,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,swuuueeesddwwnnwddeeuuuuussddnendnwwwuswsseennnnddss
+8_17,8,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnuusssswddeeennwdwwuuuueedsdddennuwuwwwsseessddnnun
+8_18,8,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ueeeedddwwnuuuussdddeeennuwnwwwsssseennnunnddssswwwu
+9_45,9,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwsseueennndddswwsuuunnndedsssuuuunndddwwuuseeeeddww
+9_48,9,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eunuussddddnwnuwwssseuueeennwwwdddnnuuessssswwnneden
+9_49,9,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnwwwdsssueuunnedddssswuuwnnndednnuussseuuwwwdddeeee
+10_132,10,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwddeeeennnuwwwssssddnnnueueeeddwwwsuuunnenddsssuus
+10_145,10,,52,52,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,unndddessuuueeddnwwwwwnneeesuswwsseeennnnwwwsddssueu
+9_1,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,non-hyperbolic: alexander+HFK,1:1001,ddnnunnwwuuwwddesseeuussddneednnwwuunnwwsswddeeuussees
+9_14,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wdwnnwwussuuueeddwdssuunnnnddsddeeuuuwwwwsseeednnneess
+9_19,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,esssswwwnnnuusesdddsesuunndddnnuuuwswwddeeeeeuuwwdwnne
+9_26,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wswwnneeeedddswsuuuuwnnnddsssseennwndneesswwwwuuuueedd
+9_3,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,ddesssuuunnuwwddeeedddwwuuennwwssseeessuwwnneeuuwwdnnd
+9_4,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,ueeddwnnwwssuussddseennwwwnuneeddeeuuwsswwwsseenddnnuu
+9_40,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wuueeeeesswwwdwnnnneesssssuunnnnwddddssuuuuueedddndwww
+9_41,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnwwssswuueeenndwdddssuuuesswwnnnwddeeeeuuwwuussdddenn
+9_5,9,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwsseenuussdddnnnnnuusseesswwwndddeeuuuunnddwwddeeusu
+10_125,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nueeenddssuusswwnnunndedseesswwuuwwddennnnueusssdddwwu
+10_126,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwuueennuussdeedssddnwwuuueeeddwwswwnnnuueeusssddnndwd
+10_128,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,euuuwsseennnwwnwddeeeuuuswwwdddeeunuuusssdddwnnnnddsss
+10_130,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uuunnddseeddwwwwuuessedddnnnuwusssseennnnuuswwswdddeeu
+10_133,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1006,wwndnwwnneuusswsseennunwwddeddssuuuueedddswwwunneeeess
+10_136,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,neueusssdddnnnnnwuuusssddddeeuuunnwwwssseendneesswwwwn
+10_140,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sseddneeeuuwwuuwnnddeedsssswwwnneuunennddssssueunndwww
+10_141,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dddwwwsdseessuunnnnnddssuswuuseeennwwwddddssuueeunuunn
+10_142,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnwwssdssdeeuuunnnwddwwsssuuneneddesesswwnndwwwuueeeen
+10_143,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uussddnenuunnndwwsssseeeennwwwuwwddeeeesuuuwwnnddddssu
+10_147,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwwnnueeesswsdssuunnnndddessuuuuwwddddnnuuwssseeedenn
+10_152,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ssuwwuueeenddwwdsssuunnnwuwssseeneeddwwwuuuseeddnnnndd
+10_153,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ueeenunwwwsseeessddwnnnuuussddeddwwwuuuuenndddssswwnne
+10_155,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,nnwwwwnuueeeesswwdddnnuusuwuueedddsswwnnnnuuessssededd
+10_157,10,,54,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnnwwsssssuunndedndeeuuwwwwdddssuuueeunnndddwwwsseeeeu
+K11n111,11,nonalt,54,,,True,snappy+alexander,1:1001,dwwwnnuusssseennwnnuusssdddddnnuuwwuueeeddswwwuueeeedd
+9_10,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uusssuuennddsssddnnnuwwnddssuuuueeeddwwddeseuuwwdwwnneen
+9_11,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnuuussddwddeeuuussdwwnwuueeddeennwwwnnueesswwssswddneen
+9_12,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wdssuussdeennddeeuuuswwwdwwnneeeeeesswwnunnddssswwnuunnd
+9_13,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wddeeeeeuuwwdsseddwwuuwnnnueedddssusswwnneuueednnnwwssuw
+9_16,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ssesswwwddennnuussussddnnwddeeuuuueunndddwswwuueeeenndww
+9_17,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,seeennndddswwdssuunnnuussdswwnneeeeesuuwwdddnnddssuwwuuu
+9_2,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wuueeesuussdwwsddnnnnnuusssdeddwswuueesuunndeennwwsdddnw
+9_20,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnnnddssuwuueedddeeusuwwdwwwddeeususeennnnwwwdsssdeeuuuw
+9_21,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1006,ennwuunwwdddessssuunnnneesswdddwwuuuwnwddeeuennwwsssseee
+9_22,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,ddwwuuuneeeddwwsswwnnneuuuueeddwddnnuuussssddnwwnneeesss
+9_24,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,sddwwuuuunndedssuusswdddnenneessuwwwwwuueedesswwnnnneeed
+9_27,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,seeneeunuwwwsddddnneeusssuunnnnwwssesuunnddddsdeeuuwwwws
+9_28,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 3:3001,sddwddeeeuuunwwwssedeeennwwsussddnnnnnwwssessddnnnuuuuus
+9_29,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ssuwwwsseeneeennwwwdsssseennnuuuwwdsseddndwwuuuueednnndd
+9_30,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wdnnuuuussddnennwwsssdddwwuuuennddssseeennuwwwwuueeeesdd
+9_31,9,,56,54,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeeennnddssuwuuuwwdddssseennwnddssuuuunnneeeddwwdsswwwuu
+9_32,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sddnnnnneesswdwwsuuuueedddseenunwwwwwsseeeenddnnwuuwusss
+9_33,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sseddnwwwnneeeenuuswwwdsdddeeuuuuunnddsesswwsddnnnnuussu
+9_34,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sesuuuunndddddwwuuuneeesssswwnnndnwwsseeeeeuuwwwnnndddss
+9_35,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wsuunuuueeddnnddsssuuwwwnddeesddnnuuueeuuwwsssddnneeddww
+9_36,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1005,swwwnnnddseeuennwwsswwuueeendddessuwuusswddnnuuunnddsees
+9_37,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nddddeeuuuuusseddnnnwwwwsseenunndddssswwunneesseeeuuwwww
+9_6,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,nneesseenunnwwsssswwnneddeeuussuunndeedndwwuueussdwwwddw
+9_7,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uwwddddnnuuessddssuueeunnnwwssueeeddwwussddnnwwwnneeeusu
+9_8,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dddsdwwsuunuwwddeeesddnnuuuseennwwwwsssueennnwnddssuuuee
+9_9,9,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eddennwwwddesssuunnwuwsseennnnddsswddeeuuuuessdwdnwwuuue
+10_127,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,wnneeesdssuunnnwwsddsessddnnnuuuussdwddeedndwwuueeeuuwww
+10_129,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwnunnneesssssddnnnueuusuwwdddeeennwwwuuwswddeeuuessedd
+10_131,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,ueeedssswwnnnnwwsdseenneessswuuunnnddsddeesuuuwwdddwwnuu
+10_134,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwuusueeddddnnuuuswsseendeesswwnwddeeuuunndwwwsssdeennnw
+10_137,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,swwnnnnuuesssdddennnwwswwuueeedddeeuuwuswwwdnnddsesueues
+10_138,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1007,nnnwdddsssuunuwwddeeeunnnwwssssueuunnddddeesuuuwwwsseend
+10_146,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,unnndddedessuuuunnndwwwsseeeesswwnwddeneunuwunnddssssswu
+10_148,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ueedsddwnnnuusssseenddnnnwddssuunuwwwsseeneeenddwwwwusuu
+10_149,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,uwwwwnneeeeuuwwsddedssueuuwwdddnnnenuussssswwnnndddeeeus
+10_150,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,esddddssuunuuwwndddseeeuennuwwwssseenndnwwwwsseendnnuuus
+10_151,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2002,sdwddneeuesuseennwwwwwusseeennndddsswuuuueedddswwwnnnuus
+10_154,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,essswsddnnnuuuuwwdsddeeuuuueesddwwwnnneesusssdddnwwunnne
+10_156,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nneuuuwwdddswsuseueendddwwuuunwnneesssdseennwwwwwdsseeen
+10_158,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,sdwwwwsseeednnnnwwsssuuunneddddeeuuwussdwdssuunnnwnneees
+10_159,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sesdddddwwuuuuenndddssssuunndnwwwuueedeeesswdwwuwnnnuuee
+10_160,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,essswwwdddeeunuuueeddwddnwnuusuuwsssdddnnneeesswuwwnnnue
+10_162,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2002,eeesswwddnwwwuueeednnnddssuwwussseeennuunndddwwdsssuunnu
+10_163,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnddwwsssssuunnnneddsessuwwwwnneeeeeuuwwdsdddwwuuuueeedn
+10_164,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wdddessueuuuuwwdddwnnneesssssuunnnendddswwuuwsseeeennwwn
+10_165,10,,56,56,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uunndwwwddeeenuuuwssdeeeddwwwwunnneeessssswwnnnnddesssuu
+K11n102,11,nonalt,56,,,True,snappy+alexander,1:1001,wuuueedsddwwuuueeedddnnwuuuuwsssddnnnwdwssseennnneesswdw
+K11n104,11,nonalt,56,,,True,snappy+alexander,1:1003,dssswwwnneennnwdwssseeeeuuwwnnwdddsssuuunnddedssuuuunend
+K11n116,11,nonalt,56,,,True,snappy+alexander,1:1001,nnunndddsssswwunnneeseuuswwdddwwunuueeddddeenuuuwwwsssee
+K11n118,11,nonalt,56,,,True,snappy+alexander,1:1003,nedddwwwsuuseeeuuwnnndddssswwwnneeueseuuuwwdddddessuuunn
+K11n12,11,nonalt,56,,,True,snappy+alexander,1:1003,uuunnddwdssssuunndneeesswwwwdddnnuuuueeesdddwwwwnneeesus
+K11n135,11,nonalt,56,,,True,snappy+alexander,1:1001,ennnwwussseennnuwwssssdddnwnuuuueeddddeneuuuwwddwwwsseee
+K11n139,11,nonalt,56,,,True,snappy+alexander,1:1003,uuwwuueenneesddnnwwwsseeuuuwwddssddnneenuueesswwwnndddss
+K11n145,11,nonalt,56,,,True,snappy+alexander,1:1002,ndddessuuunnddnnwwssssseeenunwwwwddeeueenunwwdddsssuuuun
+K11n19,11,nonalt,56,,,True,snappy+alexander,1:1001,wuwswddeseuueennndwwwsssseennunnnddssseueuuwwwddddneeuuw
+K11n38,11,nonalt,56,,,True,snappy+alexander,1:1001,uuuseedddwddeeuuusswwnnneendedssswwnnwnuuussseddeennwwww
+K11n49,11,nonalt,56,,,True,snappy+alexander,1:1001,dwwsswwnnneeeeuesuswwwwdddeeuunnuwusssddnnnndwdssuuueeed
+K11n57,11,nonalt,56,,,True,snappy+alexander,1:1002,endddwsswwuuuuseeddwwwnneeeedddwwuusueuunndddssssuwunnne
+K11n70,11,nonalt,56,,,True,snappy+alexander,1:1001 2:2001,nnuusssseendddwwwuuuueeddseennwwwwdwsseeennnuwwwssseendn
+9_15,9,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uwwdddesssuuunndnnwwssssuunndedseeuuwwdwwddeeeeddwnwuueeun
+9_18,9,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwsseesddnnneeusuunnddwssddwwuuuunndedssuuswsddneeeeunnwww
+9_23,9,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sseddwnwwswwnneeeusuwwdddseeuuuuunnddwdssseenneuuwwwnnedes
+9_25,9,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sswwwwwdndeeuuuueeddndwwwsssseenndnnnuussdessdwwuuunenneed
+9_38,9,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uunnddswdwddeeuueeuuwwwnddeeeddwwuwssseennnnuusssdeddwwuuu
+9_39,9,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uussddsddwwuuuunndddsesssuunneennwwnwwsseeusseddwwwnneenne
+10_135,10,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uuuwwddndeeeussswuwnnnwwdsseeeueedddwnnnuuwwssdseeneddwwuu
+10_144,10,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ennnndddwsdssuunnnneessssuuuwwddwwnneeeddeeuuswwddwwuuusse
+10_17,10,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwdsseeesswwwsseenuunnddddwwuueuunndddssssuuseennwwwnneenn
+10_3,10,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,wnnwwssswwnneddeeuuueeddssddnnuwusswwnnnwwsseuueedddeeeuuw
+10_5,10,,58,58,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,dsdeeuuwwwwddnnwuussddsseennneeussswwnnnwwwsseeddeeuuuunnd
+K11n101,11,nonalt,58,,,True,snappy+alexander,1:1004 2:2005,nuuussdddwnnnneessssuunwwndnwwsseeeeeddwnwwwuuuneeddddssuu
+K11n13,11,nonalt,58,,,True,snappy+alexander,1:1001,nuuwwddnnddssueeeenuuwwdddssswuunnnneesssuwwnnwwddeedssueu
+K11n132,11,nonalt,58,,,True,snappy+alexander,1:1001,wwwwuuueneddddsseuuuuwwddnnneesswsdssuunnnwnwwssdeseeeennd
+K11n138,11,nonalt,58,,,True,snappy+alexander,1:1002,sddddeeunnnwwwsssuuneendddwwsssueenndeeuuwwwwwdddeeuunuuus
+K11n143,11,nonalt,58,,,True,snappy+alexander,1:1001,eeennwwsddssuuunnwdddssuuuuneednddnwwwsussseeednnwwwwuueed
+K11n149,11,nonalt,58,,,True,snappy+alexander,1:1001,endnwwssswwwnnnneesssuuunwndddddssuuuuneeedddwwwwwuueeeese
+K11n183,11,nonalt,58,,,True,snappy+alexander,1:1002,unuwusssddnnndwdsssuunnnuusssdwdndeeeuuwwwuuneeeddwwwddeee
+K11n28,11,nonalt,58,,,True,snappy+alexander,1:1001,wsuuuunndddwssuuussddeednnnwuwnneesssswdssuunnwwnneeeedddw
+K11n50,11,nonalt,58,,,True,snappy+alexander,1:1002,uunndeddssuuuueeddddssuuunwnnwdwwsseeennnndwwsseeeesswwwwn
+K11n61,11,nonalt,58,,,True,snappy+alexander,1:1001,dwwwuuneesseddddnnnuuuwsssseenndnnnwwsseueeddwwwwuusuueedd
+K11n79,11,nonalt,58,,,True,snappy+alexander,1:1001,ennnwnnddssssuuuwnwwddeeeuuuwswddnndeeedndwwuueeuuswwdssse
+K11n82,11,nonalt,58,,,True,snappy+alexander,1:1001,eeeeddswwwwddndeeuuuusuunndddwddsssuuunnnneessssddwnwnwuuu
+K11n84,11,nonalt,58,,,True,snappy+alexander,1:1003,wwwsseeeeeddwwwwunuuueeddwdddsesuuuwunnnneddssswsseennnunw
+K11n85,11,nonalt,58,,,True,snappy+alexander,1:1001,wwuueeeedddwwnuuuussddddeeuuussddwnnnnnwwsussseeeennnwwswd
+K11n86,11,nonalt,58,,,True,snappy+alexander,1:1003,dddssuuuuunnedddssssuunndednnnwdwwsseeeeuuwwwwsseeeunnwwnd
+K11n88,11,nonalt,58,,,True,snappy+alexander,1:1001,enddssddwwuuuuunnddddwwuueseeeeddwwsswwnnunneessssuuwwnnee
+K11n92,11,nonalt,58,,,True,snappy+alexander,1:1001,uussswddnnndwwuueeneesswwwwddeeeesswwwnunnnuuesssdedddnnuu
+K11n95,11,nonalt,58,,,True,snappy+alexander,1:1001,ssswuuunnddddwswuuueeeesswwwndnnneeeddwwuwsseuesuunnndndds
+K11n96,11,nonalt,58,,,True,snappy+alexander,1:1001,nueeseeddwwwuuueessdwdddnnnuusswsseennnnuuuwssddeeddwwwwnu
+K11n97,11,nonalt,58,,,True,snappy+alexander,1:1001,wwwddddssuuseeennwwwwnnueesssddswwnneeennuusssdddwnnuueeuu
+10_1,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wsddnnwdwsseennddssueeuuuunndddswssddnnuwwuuueeeesdswwnnnuus
+10_10,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwnwwuueeeeuuwwwndddssddeenuuennwwsssuuuunnddswsseennndddess
+10_108,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,esuuuwswddnnnddssssueeuuwnnwwddddeeuuuneesswwssddnnuwwwnneee
+10_11,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,ssuwwnnnuussuwwddeeedddwwuuwwsddeeuuuunnueeddwwwddssseennnee
+10_112,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnnnwwsssuuueeddwdddnnuuuussswsdddnnneeeuuwwwwsseesdswwnneee
+10_113,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,deeuuuussdddwwwuuneeeeeddwwwnnnuussdssseennnnwwwwssesuunnddd
+10_12,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eessswwwunnnnddssesssuunndwddeeuuueenddwwuuuwwwddeeunuwwddee
+10_121,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeeeennwwwwusssseennnnnddsssdwwunueuuussddddnndeeuuuuswwwwdd
+10_123,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeuuunnnwwssssddddnnuuueeeuuwwwwdddssseennnnuuuussdddwwwddee
+10_14,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1005,nneeennwwwdsseeesswwsuunndddnneuuuuwwddednnuusssesdddssuunww
+10_15,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,nnddeddwwuuuwwdndeeuuuneeddwwwssseeesswwnuneennwnnddsssssuuu
+10_16,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2001,sssseennneesswuuwwdddednnuwwwuueeessseennwddwwdnnuussuunnwdd
+10_18,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2006,ddwwdssuunnnuuuwssddddeednnuusssuunnnnwwsseueesddwwswwnneeee
+10_19,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnuussdsssuunndedennwwwwsssueeeunnddddwwuuuusssddnnuwwddeeen
+10_2,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnwwuuneeddwwnneeesssdddwwuueneesswwwuunnnddnnueussdddssssuu
+10_20,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1007,nnwddeeuueesswwsuseennwwwwddeeesuuunndddnnwwsswuueedddwssuun
+10_21,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2007,enddssuuuuunnddswsseennnueussddnnddwswwnuuuseeeeddwwnnwwwsse
+10_22,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,suuwnndddnnnuussdwwuueeeeeddwnwwwussseeennnnddswsuunuussddds
+10_23,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dwwuueeessedddwwuuuwnwddeeuuunndddesssseuennwwsswwnnnnneessw
+10_28,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,deeddwwwwwuueednddssuuussdednnuueunnnddsssswwwnnnueeeeuuwswd
+10_30,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1005,sseueeddwwwwwuueeuuwwnddeeedddssuuswwnnnnuusssedddseeunnnnww
+10_31,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1007,useeesddnnnwwwnneesuswwwsseenunndddssseeeuuwwsuunndddddwwuuu
+10_33,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1008,wnndeesswwwwuueeeennwwwwuueedsssddddnneuuuuuwwdnnddssssseenn
+10_34,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1007,wdsseeeuussuunndwwwnddeddssuuuuunnddswsseennnuussdeeddwwnnnw
+10_36,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wuueeeeeddwwuwsseennnnnuwwssdddswsuunnneeueeddwswuuussdddwnw
+10_4,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,neeeuuwsssddsswwnnneednnnuusseuuwwddddssuuwwddeseuueennwwwnd
+10_42,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2007,wnwwsseeeeeennwwsussddnnnnwwssssuwunndddeeeeuuunwwddddssuunu
+10_44,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2003,euunwwwwwdddeeuusuunnddddeeuuuussddnennwwssssddnnunnwwssseee
+10_45,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,ednnnnuussssuuwnnndddeeesswwwwuuuueeddwswwnneeeeddddwwuuussd
+10_46,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ddsdwwuusswwnnneeeunnddsssswwuuwwddeneuuueeddeennwwwussseenn
+10_47,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwsswuueedddssuuneennwwddwwuuesssuseeennwwwwddeeesuuunndddnn
+10_48,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwwddeeesuuwwuueednndddnnuwussdddssuuneennwwwssssuuennueedd
+10_54,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1008,sdwdnnndddssuuwuueeedddnwwwsseeessuwwnneeennwwsddssuuunnnuus
+10_6,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 3:3004,sswwwwsseenuunnddwwddeeeuuunnwddsssddnnwuusssuuseennwwnndeee
+10_61,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dwwusueeddeeeuuwwnnnddseeddwwusuusswwnnneeenddssssuunnuuwwdd
+10_62,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,usuuuwwwddeeddssuuunnnuussdwdnnnddssseesuswwnneeennwwwwddeee
+10_69,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2005,usuunndddeeennwwswuueedddsssuwwwunnnneesssssddnnueuuwwwwddee
+10_73,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1008,sssdddeneeuuwwwwwddeeuesswwnnnneeesssddnwnuuuuuwwddeddnnuuus
+10_8,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eesssdeeddwnnwwuuuunnddneesswwwsseeeussddnneddwwuunnnuunwwss
+10_82,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1004,wwnnnwwssssueennnneesswddwwwwuueeuunnddsdddssuuuuwnneeeddess
+10_85,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwwwuueenndeesssswwnnnddsswuunnuueeesswddddnnuuunuussddeedd
+10_86,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1006,dssseuuwwwunnnneesssssddnneddwwuuuuuunnddddseeuuuwwwwddeeend
+10_9,10,,60,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eenndnnuuswwssssddnnunnddsswuuuueedddeeunnwwnuussdddwwwussee
+K11n1,11,nonalt,60,,,True,snappy+alexander,1:1003,wwwnnndeessssdwwwuueeeuunwndddddsswsuunnnneuesuswssddnndeeuu
+K11n100,11,nonalt,60,,,True,snappy+alexander,1:1001,unndddnnwwwsseesdssuunnnwndddssuuuueeesddwwwwdnneenuueesswsu
+K11n106,11,nonalt,60,,,True,snappy+alexander,1:1001,sseueunnwwwwdsseennennuwuuwssdsddddeeuuuunnnnwwsseueeddwwdds
+K11n107,11,nonalt,60,,,True,snappy+alexander,1:1001,ssuuwnndddeeeesswwwnwdddseeuunuuuwwdsdddeneeuuusswddwnnnnuus
+K11n110,11,nonalt,60,,,True,snappy+alexander,1:1005,ennwwssssddnenueeeuuwwnwddedssuuuwwwddeeseuuunnenddsssswwnnn
+K11n112,11,nonalt,60,,,True,snappy+alexander,1:1001,wnneeeseddwwwuuussdedssuunnnenenddwsssuuunwndddswssueeennwww
+K11n113,11,nonalt,60,,,True,snappy+alexander,1:1003,ssdednnnuneesswwwwwwnneesuueeedddnwwwssseueunnnwwwsdddeeuuus
+K11n114,11,nonalt,60,,,True,snappy+alexander,1:1001,wwwusswwnnenneeesssuunwnnwwsssdddeeunnueuuwwddddwwuuseeeeedd
+K11n115,11,nonalt,60,,,True,snappy+alexander,1:1001,dddwwuuseeeeddwwwwwsseenunnnddsssseennnuussswwwndddeeuuuuunn
+K11n117,11,nonalt,60,,,True,snappy+alexander,1:1001,nnuussssdddnnneueeuuwwssdwwwnneeesdddwwuuuuueeeddnnddsssuwwn
+K11n120,11,nonalt,60,,,True,snappy+alexander,1:1001,eedddddwwuuuunwwssdeeeeendndwwsssuuunnnnddssseeennuwwwwwsuue
+K11n121,11,nonalt,60,,,True,snappy+alexander,1:1001 3:3004,sesswwwununnndeeesswwwwddeesssuunndnnnnuussdwdssddeeuuuunndd
+K11n122,11,nonalt,60,,,True,snappy+alexander,1:1001,nnwwssdseeeennwwswuusseddddswsuunndnnnuuueesdddssswwwunuenen
+K11n124,11,nonalt,60,,,True,snappy+alexander,1:1008,dnnuuuusssddwnnnneessssuunndeddwwwwuuueueeseddwwwwwnneesedsd
+K11n125,11,nonalt,60,,,True,snappy+alexander,1:1002,wuuuuunndddwssssuunnneeeedddwwsswwwuueeeenndwwuwnneesssdeddw
+K11n128,11,nonalt,60,,,True,snappy+alexander,1:1001,wuuuuueeddddsddnnuuuwwwwusseeennnddssssuuunnnwwdsdseeeenddww
+K11n129,11,nonalt,60,,,True,snappy+alexander,1:1006,wuuueeennwdwnneesssddssuuwnwnunnedddssuuuuwssdddnnneeesswwdw
+K11n130,11,nonalt,60,,,True,snappy+alexander,1:1001,eeuuuuwwddwdnnnuussssdeeeennwwwwwddeeeusssuunnnwuwwdndeedssd
+K11n131,11,nonalt,60,,,True,snappy+alexander,1:1001,eenndwwwwwsseendnenneesswsswwwnuuueeddddeeuuwunndddwwuuussse
+K11n133,11,nonalt,60,,,True,snappy+alexander,1:1001,neesssswwwnnwddeeesuuuunndddwwddsssuunneeeeuuwwwwswdddeeuunn
+K11n134,11,nonalt,60,,,True,snappy+alexander,1:1005,wswsdddddnnuuuuseeeddnnwwwwsssuseennnnnddssuswuwwddeeeeunuuu
+K11n141,11,nonalt,60,,,True,snappy+alexander,1:1001,dwwwnnneesseessswwnunneenddnwwwsuuwswddeeuuusseedddnnnuuussd
+K11n144,11,nonalt,60,,,True,snappy+alexander,1:1002 2:2004,eessssdwwwnnnuuseeeeddwwwnuuussdddddeeuuwussddnnnnuuswwwnnee
+K11n146,11,nonalt,60,,,True,snappy+alexander,1:1001,uwwwwdddeneuuuuuwwddddesseeunnunwwwwsssedennnnuussssdedndeeu
+K11n147,11,nonalt,60,,,True,snappy+alexander,1:1001,sssuunnnnnnwwssssdseeeuuwnnwwwddeeeeunnuwwdddsssuuuunndddeds
+K11n15,11,nonalt,60,,,True,snappy+alexander,1:1004,nnwdwsseenneeesuuwwwwdddeeuunueeuuwwsdsdddeeuuuwnnnddsssswwn
+K11n150,11,nonalt,60,,,True,snappy+alexander,1:1002,nnwwuuusssssddnnnnuwwssseeeennwwwdnnneessddssuuuuuwwddddneee
+K11n151,11,nonalt,60,,,True,snappy+alexander,1:1005,ddnnuuuusesdddnwwwuueeeeennwwsddessuuunnddnwwwsssseeeennwwws
+K11n152,11,nonalt,60,,,True,snappy+alexander,1:1001 2:2001,nnnwwssessuunnnddddeseuuuwwwwddeeeneessswuunwwwddeeeuesswwnn
+K11n153,11,nonalt,60,,,True,snappy+alexander,1:1001,ennnnddsssssuwuunnddddeeuuueeddnwwuuuwwddwsseeeennnwwwuwssse
+K11n155,11,nonalt,60,,,True,snappy+alexander,1:1002,ueedddeenuuwwddddwwuuuneeessswwwdwnnneessssuunnnnndddssswuuu
+K11n156,11,nonalt,60,,,True,snappy+alexander,1:1002,uuunwwwdddeeueeennwwwwssseuuunndddddeeuuussswwwnneennnddssss
+K11n158,11,nonalt,60,,,True,snappy+alexander,1:1001,ssuueuuwnwwwdsddeeuuuunnddddseesswuwuwnnnneessssswdwnnneendd
+K11n16,11,nonalt,60,,,True,snappy+alexander,1:1007,wwnnnnwwssdeeeendnwwwsuuueeddddssuuuueeddnnnwwwsdseeeeuuwwss
+K11n163,11,nonalt,60,,,True,snappy+alexander,1:1001,uennnwwwwsseeedesswwnnnnnuusssswdddeneennwwswuuuueedddddssuu
+K11n169,11,nonalt,60,,,True,snappy+alexander,1:1001,sdwwdnndwwuueeeusssddnnnnnwwsssdeeeeuuwwwunndddeesdssuunnuus
+K11n172,11,nonalt,60,,,True,snappy+alexander,1:1002,wsuueeeennwwwswuueeedddnwwnwwsseessuunnnwddddeesuuuunndddwss
+K11n173,11,nonalt,60,,,True,snappy+alexander,1:1002,eeuuunwndddseeeuuwwwwussddnnnneeessssswwnnnenddsssuuuwnwwdde
+K11n178,11,nonalt,60,,,True,snappy+alexander,1:1001,sddddeeeuunwwwwsseeeuennnnwwsssssddnnnnueuuussddddneeuuuwwww
+K11n179,11,nonalt,60,,,True,snappy+alexander,1:1003,uuueeddwnwwsdswwnneeedeeuuuwsssddnnnnwdwssseeeuuwwwwndddeeuu
+K11n18,11,nonalt,60,,,True,snappy+alexander,1:1001,uneeeeeddwwwuwnneeesssuuwnwndddwssuusesddnnuuuuenndddssswwwn
+K11n20,11,nonalt,60,,,True,snappy+alexander,1:1001,ueeeddwwwwnddeeuuwuueeuessswwnnnnddsssuwuueedddnndnwdwsssuun
+K11n21,11,nonalt,60,,,True,snappy+alexander,1:1007,ddnnndwwuwnneesssswwdnnneuuussdddeeeuuunwwdwwsseeeeennwwsuss
+K11n23,11,nonalt,60,,,True,snappy+alexander,1:1003,dssuuuussddddwnnuneesssswwnnedeeuuwwwnuunnddseeusswwwnneendd
+K11n24,11,nonalt,60,,,True,snappy+alexander,1:1001,wnneeeeuuwwdwwsseenddnnuwuussdddssseennnnnuussssdwddneeuuwww
+K11n25,11,nonalt,60,,,True,snappy+alexander,1:1002,euuusswwwwdddneeuuuussdddennnneeusswwnnwwdssseuesswwnnnnedde
+K11n26,11,nonalt,60,,,True,snappy+alexander,1:1003,esuuuwwddddnnuuusuuwwddesseennunwwsswdddseeeunnwwwwsseendnee
+K11n27,11,nonalt,60,,,True,snappy+alexander,1:1001,deeeeesswwuwnnnneessuussddnddnnwuuueesswwwwdnnddsesueunuwwwd
+K11n30,11,nonalt,60,,,True,snappy+alexander,1:1003,uuusseeesddwddnnuuusssddennwwnunneessswwsuuunnddwwnneeseddww
+K11n34,11,nonalt,60,,,True,snappy+alexander,1:1001,wwwuueeeedddswwuuuunnnddsdwwuueeeeddnwwwusssseennnneesdsswwn
+K11n37,11,nonalt,60,,,True,snappy+alexander,1:1001,uwuuneeddwwwwsseeeunnnddsddwwuuessedennnwwssssuuwunnddddeeuu
+K11n39,11,nonalt,60,,,True,snappy+alexander,1:1001,eeennwwnuussddddnnueuuswwwddeeeedennwwsssuuuennddddwwwuuusss
+K11n4,11,nonalt,60,,,True,snappy+alexander,1:1002 3:3007,sdddndnnnueussswwwnnedeeeuuwwwwsseeeuuwwnddddddeeuuwunnuusss
+K11n42,11,nonalt,60,,,True,snappy+alexander,1:1002,unennddsesssuuunnddwddeeuuuunnwwsssdeeennwwuuwwdddeeeesswwww
+K11n48,11,nonalt,60,,,True,snappy+alexander,1:1001,eenunuunnedddssdwwwwuueedendeeuuuwwwddddssuuuueendnwnwwsdsss
+K11n5,11,nonalt,60,,,True,snappy+alexander,1:1005,dnnuuueeedssswwnnnneddsssuuuwwwdnnnedeseusueeddwwwwwwuueedsd
+K11n51,11,nonalt,60,,,True,snappy+alexander,1:1001,desswwnnwuwwuueeeesddddwwuuuuunnddswsseeeennndwwssssuunndned
+K11n53,11,nonalt,60,,,True,snappy+alexander,1:1002,wwwddseenneuueennwwwdsssseennnuuuwwddednnuusssswwsddnddeeuuu
+K11n54,11,nonalt,60,,,True,snappy+alexander,1:1001 2:2008,unnuuusswdddndeeeuuwwwwwnndeeeesssuunwwnddddwwuueunnddssssee
+K11n56,11,nonalt,60,,,True,snappy+alexander,1:1001,unnnnneesssdwwwwnuueeeeeddwwusuunndddwwdsssueeuuwwndndedsssu
+K11n58,11,nonalt,60,,,True,snappy+alexander,1:1001,dwwwwwnnueeesdeddwwuuuunndeddssssuwuueednnndwwwsussseennueed
+K11n60,11,nonalt,60,,,True,snappy+alexander,1:1001,edddwwusuuunndddddwwuuueseeseddwwwnnnwwssueenneesssswuuwnnee
+K11n62,11,nonalt,60,,,True,snappy+alexander,1:1001,ddwwuuuuwwnddsdedssuunnnnddwsssueeenneuuwwddwwwusueenneedsse
+K11n63,11,nonalt,60,,,True,snappy+alexander,1:1003 2:2004,wuuwwdddwwusuueeddsddnnnuuuwssseennneesswddwwwunnneesssseenn
+K11n64,11,nonalt,60,,,True,snappy+alexander,1:1001,uuwssseddednnnuusssswwnneuuwnwddeeueeeddwwwwnneeuesssdwwdnnu
+K11n65,11,nonalt,60,,,True,snappy+alexander,1:1003,dsdwwwsseednnnnuusssseeenunwwwnwddeeesususwwwdndddeeuuuuunnd
+K11n67,11,nonalt,60,,,True,snappy+alexander,1:1001,dwwsuueeeeesswwunnndddsesuuuuwwwddeeddwnwunneeesswwssuunnndd
+K11n73,11,nonalt,60,,,True,snappy+alexander,1:1001,sssseenunwwwwwsseendnnnnuussdwddeeeuuwnwwusssdddeeeuuunnnddw
+K11n74,11,nonalt,60,,,True,snappy+alexander,1:1001,wwuuesedddnnnunwwsseeeeennwdwssssuuennndddwwwuuussssedeennww
+K11n8,11,nonalt,60,,,True,snappy+alexander,1:1008,sseennnnueessswwnwwuueeedddddnnuusuwwwddeeeesswwwuuunnnddssw
+K11n80,11,nonalt,60,,,True,snappy+alexander,1:1001,ddnnuueuuwnwddeedsswwwssueeennwwwsuunneddddssuuunwnnneessssd
+K11n83,11,nonalt,60,,,True,snappy+alexander,1:1007,nnnwwwuuseeesswwwddwnneeeunuussdddddwwuuuwsseennnnnddsssseeu
+K11n87,11,nonalt,60,,,True,snappy+alexander,1:1003,uuuussswsddnnuuueeddddnnnwwssseuuneueeddwwwwwsuseeeennndddww
+K11n9,11,nonalt,60,,,True,snappy+alexander,1:1003,sddnnwnuusuueedddwwwnuueessseeeddwwusuunndddwwsseeeunnnnwwss
+K11n90,11,nonalt,60,,,True,snappy+alexander,1:1005,deenneuuunwwsssddnddeeuuuwwwwddneeuuwuueeddneesdsswwnnnwwsss
+K11n91,11,nonalt,60,,,True,snappy+alexander,1:1001,eeueenddwwuwwuueedennwwssssddnnwnneesuuuesssddnnnnwwsddsswuu
+K11n94,11,nonalt,60,,,True,snappy+alexander,1:1001,needdennwwusssssseennnnnwddssssuuuunndddwwwusueeeeeddwwwwunu
+K11n98,11,nonalt,60,,,True,snappy+alexander,1:1001,uwnwwwwsseendnnuuueedssswwnnwnneessueedddwsswwwnuuueeddddeeu
+K11n99,11,nonalt,60,,,True,snappy+alexander,1:1001,usssuunnndnwwwsuueeesedsdwwuwnnnnddesssdeeuuwwuuunnddsdwddee
+10_100,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wnddssseeueennwwsuuuwwdddwddeeuussuunnnnddswwusseeesdednnuunww
+10_101,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nneeeedddssuwwnwuuuennddssssseennnennwwssuussddddnnueesuuwwwww
+10_102,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeennnuuswwswdddneeeeuuwwnnwwssesssdednnuuuuwnndddddssuunwwsse
+10_103,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,euesswwnnnwwsssssddnenuuuunnddddwdssuuwunueeeedddwwwwssueeennn
+10_104,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwuuuuesssdddnnnnnuussswuueeddddennwuwwwssuseeesswwdnneeennwdd
+10_105,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,unndddddeeuuuessdwwnwuwwddeeennnuussssswwunneeeddennwwwwssseuu
+10_106,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,swwnwwwnneeeuueedddswwssdwdnnuussuunnnneesssdddwwwnuuuueeddees
+10_107,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2001,ssddsswwnnennneeesssdwwwwwnneesdssuuueendndeeuuwwwwwdddneeuuuu
+10_110,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2002,ssdwwsuunnneeeddwwwwsuuueedddeeddnwwusssuunwwwnneesdddeeunnuus
+10_111,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eennnuuwwwwddessueedddnnuwwwsuuennneessseeddwwwdnnuuuuussdddss
+10_114,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sdddwwuuuueeeesdswwuwwddednnnnuussssseeunnddnnwwwwsseeeuuunndd
+10_115,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwnndddeeeeuuwwwunwnddeeesssswwnnndnnuusswwsseeuennddddssuuusu
+10_116,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ueeeedddsssuwwwnunnnneessssddssuuwnnddnnuusuunndddeeesswwwwwun
+10_117,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeeeuuwwwnnnddssussdddwnnuuuuueeddddssswwnnedeseuuunnnwwwwssed
+10_119,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uuuunuussdddeeddwwwwuuenneeseuuwwwdwddessseennnneuuwsssdwdddnn
+10_122,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ueedednnnwwwwwsseeeeueeddwwwnnnuussssswwnnndddeeeuuuuwwdddssuu
+10_24,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dwnneesssseddnnwwnuuuwsseeeddwsswwnnneenddswsuuuwwdsdeeuuuunnd
+10_25,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001 2:2001,ssdddwwuueneeesssddneennwwwunnwwsssseeeesddnnuuuuwwddenndwwuuu
+10_26,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,suuuwwddeneuueeddwnnnwwsswwnuneessssseennneddwwwwnuuueeddddssu
+10_27,10,,62,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,uuueeusswdwwwssdeeennnnnwwssssussdednnuuunnededdwwwwuueedsddnn
+10_29,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,swdwwnuuessseesddnnnnwuuuessddeddwwuuuussddneeunnwwuwwddennees
+10_32,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uuuunnddwssseeeennwnneessuwwwwwwddeeuesussddnnneneuuussdwdddww
+10_35,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1006,wsseednnwnddssuuuunndnnwddssseenuuueeddwnnwwswuueedddeeuuwssww
+10_37,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1004,sswwdnnnwwusseennnedesswuuwwdddeeeddwswuueeeuuuwwddsddnnnuuues
+10_38,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,wuuwnneesseuunwwdddwsseueeeennwwuwsssddnnndedssuunnenuussdddww
+10_39,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,dnnuusuusssdsddnnuueuuwwddddnneeeuuwnwwsseeeednnwwsssswwwnneed
+10_40,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1004,nwwssssddwdnnuuuueeesddwwwsseendnnuwnnddsssuwwnneeeuuuussddnen
+10_41,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,wwwuwuueeddsddnnueusssuunnnnnddwssuuueeddesswwwwnnneeeeusswddd
+10_43,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nnuuuennwwwddeeuennwwssssssseennndnnnwuuussddeessdwwwwusueeddd
+10_49,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nueenddwwuuuwwwnneesusssddeednnnnwuuuwwsdddeeuennwwssssuessddn
+10_50,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eennnnwwwdssusueeddddnnuuuueedsdwwwsseendnwwnwwuueednnuusssdss
+10_51,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,esseeunnneedsswwnnwwwwssseuennnnddssswuuueedddeneuuuwwddddwwuu
+10_52,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uuuueedddwdnnuuussseendnwwsssddnddeeuuwnnuwwwsseeeenddwsswwnnu
+10_53,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeddwdddwwuwnneeeeusssuwunnnddsdeeuuwwwwddddssueunndnnuusssuuu
+10_55,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,deeuunnddessuseennwwwwssseeeddwwnuuuuunenddssssddnnenuuuwwwwdd
+10_56,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,eeuuwwwsdddeeuunnnwwwsseesuunnndwnneessswddnnuuuwssdddwssseenn
+10_57,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1006,nuuwssseeeennnnddwsssuuuneeddwwwwwnneeeseddwwuuussdswsuunndddn
+10_58,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,dwwuussuunndwddseennnuuswwwuueednddseeesswwnuuunnwwdsssdeeendd
+10_59,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,dwwusuuuueeddddennuwwwuusesswdwnneennddsssssuunndnwwsseeeennwd
+10_60,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wwwsddnnneesuuussddnddwwwuueesdeennnnuussdseennwwwwsddeeeuuusw
+10_63,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wuuussssddnnueuuwwwuueesddwwddeeednnnnwwsssuussuunnndddeeeddwn
+10_64,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,nuunneesswuuwwddddwnwuueedeeuuessdwwwsseednnwwwnnnuuesesssdddn
+10_65,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,unnnnddseessdwwwwsuunnneeenddssusuwwuwwddeesddnnuuuuueeddwdssu
+10_66,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nwwwwwddeseeeuuwunnddssssseennwuwwdddnnuusuuwnnddssssdeeeuuenn
+10_67,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeuuswwuussdddddnnuusessuwwnnnwdwsseennnneessdswwwuuueeennwddd
+10_68,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ddeeeeuuesswwwssedennwwwnnnddsseuuuuneesddennwwssdssuuunndnwww
+10_7,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,unueeddwwwwwussuueeennwddnneesssuwwuusswddnnwwddeeununeedddssu
+10_70,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1005,essdddnnwwwsuuueedennwwssssesddnnuwwwnneesdssueeennwwddnnuusuu
+10_71,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,wwsseeeennwdwwsuuueeennwddneeusswwuussddnddennuunwwsssssddnnun
+10_72,10,,62,60,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeusswwwwdddseeuuuuueeddwswwndnnnddssuswwnneeeeuuussseddwnnwnn
+10_74,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sswwnwnnneeesddssdwdnnuussuuunnddnnuuwssdddsdeeeuuwwwwwuueedee
+10_75,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wsseeeesswwnwuueeddddwwuwsseennnnnnuussssswdddwnnuneuuuneeddww
+10_76,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,ueeddddnnneueesswwwwddeneuuwwuussseennnedddnnuuswsseuuwwddwwsu
+10_77,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,unndddddwwussseennennwwssdwwuueeeeeuuwwwndneessssdwwnddeeuuwuu
+10_78,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1004,seennnuwwwsddeeessddnnnwuuusueedddddwwuueneesswwwuuuwwdwnneess
+10_79,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,wwwsussseennnnnddsssswuuueedddeeuuwnwdddwwuuesseennnwwwuuneedd
+10_80,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1006,ndwwwsseeuuuennndddwwuueseeesswwnwuueeddddwwunnndwdsssuusseenn
+10_83,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,uuussddneeennnnwuusssddddnnuuueuuwwdddssdssuunwwnneeeeeddwwwws
+10_84,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,sseuuuunndddddwwuuuessseennnedddnnuuwssseuuwwwwddeedeeennwwwws
+10_87,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,dswwuuueeeeddwwwnddssuueuuunnnnwddssssseennnnuuuwwddeneesswwdd
+10_88,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,suunueeddwwwwwnneeeeusssswwnnnnndddwssuuuueeddeddwwnuwnneessss
+10_89,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sswsssuunnnndddnnuuwssseeesswwwwndnneddssuuuuueeddddwnwwnneuee
+10_91,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,ddddssuuswwnnnnueeessseddnwwwwwuueeeueeddwsdswwnuuunnddnenuuss
+10_92,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,sssdswsuuneeeunnwdddwwwnuueeeesswuuwwdddddnnuuswsseesuunnnnndd
+10_93,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,edddeeuuuuuwwdssddneeeunnwwwndneesswwwssueesddnnnnuuusssuwwndd
+10_94,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,neeennwwwnddessssuuunnuwwddedddeeuuuusuwwdnnneddswwsseeesswuwn
+10_95,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,ssueeeseennwwwnnwwsseddeeuennwwssssuunnnneesssdddnnwuuuuwwdddw
+10_97,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1005,wwwwdssseenneeddwwuwwwuueednndeesssuuuwwddddnneuunuussdsseennn
+10_98,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1003,wdsdeennnuusuuwwdddeeeeusuwwddeddwwuussuunnnneedssswwwwnnneess
+10_99,10,,62,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,eeennwwwdssdwwuuuueeednnnddssuwwwwsseeeunnueeddddwwwusssuunnde
+K11n10,11,nonalt,62,,,True,snappy+alexander,1:1001,ndddnnueussdssssuunndwdnwnneeeessswsddnnuuuwwwsddeeeesuuwwwunn
+K11n103,11,nonalt,62,,,True,snappy+alexander,1:1001,nuussesddddnenuusssdwwwuuwnnneeeuuwwdsdddeeeeuuwwwswdwsseennnn
+K11n105,11,nonalt,62,,,True,snappy+alexander,1:1001,nneesssssddnwnuuuuueeddwswwdndnneuuusessedddwwwwuunneeeeddwwuw
+K11n108,11,nonalt,62,,,True,snappy+alexander,1:1005,dennnwwuuussseennnndwwwsseeeedsddwwuuuuueeddwdnnuwunnddssswsse
+K11n109,11,nonalt,62,,,True,snappy+alexander,1:1008,uesssddddnnuunnwuwssseennnedddssuuuuuwwdddseessdwwnneeennwwwuu
+K11n11,11,nonalt,62,,,True,snappy+alexander,1:1001,uunndnnneesswuwwdsseeenunnwdddssuuuseedddwwusswwnnnneeesssdwwu
+K11n119,11,nonalt,62,,,True,snappy+alexander,1:1002,euuuwwddwwwnneeseddwwuuuueeeeddwsswwunnnneessssuunnwnddddwssee
+K11n123,11,nonalt,62,,,True,snappy+alexander,1:1001,ssuunndeddwwwwwuueeendnnwwssssseennwnuueeessdwwwdddnnnuuueedss
+K11n126,11,nonalt,62,,,True,snappy+alexander,1:1001,dddwwuunuwwdddeeeussswuwnnnnwwsdsseeeueeennwwsuwwwddenneeeuuss
+K11n127,11,nonalt,62,,,True,snappy+alexander,1:1001,nnnuussswuwnwwnddeeeeeuuwwdwsssddnnnnuuwssdddeeuuuuuswwdddeeed
+K11n137,11,nonalt,62,,,True,snappy+alexander,1:1001,ddeeuuuuuwssddnnnedesdssuunnuussdednndndwwwsswuuueeeeeddwwwwnw
+K11n14,11,nonalt,62,,,True,snappy+alexander,1:1001,dddeeuuuswwwsddedeeussddnenuunnnwwssssdeeennwwuuwnnwwssesuunnd
+K11n140,11,nonalt,62,,,True,snappy+alexander,1:1001,eeeuuwwwndnnuusssesddddnnuwwwnuueeedesssswwnnenuuuwwdddndedssu
+K11n142,11,nonalt,62,,,True,snappy+alexander,1:1001,ddwwuuuuseessddnnwwwwdnneeesssuuenennwwwdwsdsesuunendnnueussdd
+K11n154,11,nonalt,62,,,True,snappy+alexander,1:1004,ddddswwuuueedesddnnnneuuswwwsssueennnnddseesswwwwnddeeeuuuuuww
+K11n157,11,nonalt,62,,,True,snappy+alexander,1:1001,nuuueedsdswwwwuueeeuennndddwwuwssssseennnnnnddsssuwuuussddddnn
+K11n159,11,nonalt,62,,,True,snappy+alexander,1:1001,eeennuwwwsssseennndnwnddssuuuuussddddwnnuwuueseennndddswwwssue
+K11n160,11,nonalt,62,,,True,snappy+alexander,1:1002,nnwddeeeeneuuwwwdddssuuusuunnddeednndwwwsusswuueeennnddsssswwu
+K11n161,11,nonalt,62,,,True,snappy+alexander,1:1001,uunnwddwwuuueendddddwwuuuuessedeeddwnwwnnnuusssswwdnnneeeessss
+K11n162,11,nonalt,62,,,True,snappy+alexander,1:1001 3:3001,unennddsssswdddnnuuunueedddswswwwuuenndeeseuuwwwwddessseennwuu
+K11n164,11,nonalt,62,,,True,snappy+alexander,1:1001,wnnnnenedesswwwssdedneeuuwswuuunnddsddwwuuueeesedddwnnnuussssw
+K11n165,11,nonalt,62,,,True,snappy+alexander,1:1001,eeeuuuuwssddwwwddeeeeuuunwnwddsddssuuuunndeedennwwssssswwnnnnd
+K11n166,11,nonalt,62,,,True,snappy+alexander,1:1001,ssuuuueedddessuwwnwwwndneeesssdwwnununeeeesswddwwusuunennndddw
+K11n167,11,nonalt,62,,,True,snappy+alexander,1:1001,ddwwwwwddeeesuuuuunnwdwddedddssuuneneuussswwnnnndwdsssuuuneeee
+K11n17,11,nonalt,62,,,True,snappy+alexander,1:1001,ennnwwsssseeeennwddwwuuuesssddnnnneesswuuuwnwwndwddeeuuuussddd
+K11n170,11,nonalt,62,,,True,snappy+alexander,1:1001,ddwswwddnnuuusssseennnnuusswddndwwunuussddddneessuuuwwwnneeeee
+K11n171,11,nonalt,62,,,True,snappy+alexander,1:1001,eennwnnndeeuussswswdddnnnueesuseennwwwnnddsssuuuueedddswwwwssu
+K11n175,11,nonalt,62,,,True,snappy+alexander,1:1001,nnnwwssseuuueedddennuwwwdddeeuusuesswwwwnneddennnuuussssssddnn
+K11n176,11,nonalt,62,,,True,snappy+alexander,1:1001,nnndwwwussueeeeddwwwwssseeennwuuunndddddwssuuunnnnddsssessuuen
+K11n181,11,nonalt,62,,,True,snappy+alexander,1:1001,wwssswdddeeuuususeennwwunndddessswwnnwuueeeussddsddwwnnneuuenn
+K11n182,11,nonalt,62,,,True,snappy+alexander,1:1004,wddeeennwwwuuueesdddddssuuuuwunndneesdssswwnnnnnddssseeeuuuwww
+K11n2,11,nonalt,62,,,True,snappy+alexander,1:1006,dnwnneeeesssddwnnuuuuwssdddeneeuuwwwwwsdseeennwnunnwddssuuussd
+K11n22,11,nonalt,62,,,True,snappy+alexander,1:1001,esdsesuunnddnwwwssueeeeuuwwwnddddnnuuuuessdswwnnnneesswuwwddee
+K11n29,11,nonalt,62,,,True,snappy+alexander,1:1001,uuneeuuwwdnndwwwssdseennnnuussswdddeeenuuwwwuueeedssddnwnddssu
+K11n3,11,nonalt,62,,,True,snappy+alexander,1:1004,wwwddenneeeddwwuwsseuueedndwnnuussdsswuuunndddddwwuuuessseuenn
+K11n31,11,nonalt,62,,,True,snappy+alexander,1:1001,ueeuunwwwddeedsssuwunnnnuuswssdddeeeuuwwswwnneeusseddnnnndwdss
+K11n32,11,nonalt,62,,,True,snappy+alexander,1:1001,wwwuuussddddeennnuussdeddwwuuseuuwussddnnnnuuesssdwwwnneeeendd
+K11n33,11,nonalt,62,,,True,snappy+alexander,1:1002,uunnddddwwuuuseeendnwwwdddsssuunennnuussdseesswwnddnwwsseueenu
+K11n35,11,nonalt,62,,,True,snappy+alexander,1:1001,nnunwwsswuueeeeddwwdwnwuuessseennnnnuussdwdddneeuuuwwusssddded
+K11n36,11,nonalt,62,,,True,snappy+alexander,1:1001,nnnuussseddndddwwuuuueeesddwwwwnunennddssueeuuwwnwddeedssssuun
+K11n40,11,nonalt,62,,,True,snappy+alexander,1:1001 3:3008,wwnnneuueeedsdwwwuwnneesssssddnnnnueusuussddndddwwuuuueeedsdww
+K11n41,11,nonalt,62,,,True,snappy+alexander,1:1002,wuueeeedddwwuusueunnddsssswwnnnnneedssswwwdnneeuuuusssddddwnnu
+K11n43,11,nonalt,62,,,True,snappy+alexander,1:1002,uneeennnuwussddddneeuuuwwwwsddddeeeuunwwwwsseesuunndnnddssswsu
+K11n45,11,nonalt,62,,,True,snappy+alexander,1:1001,ededdnnnwwssssuunnendddwwwussesuunnnddsdwwuueeeeeesswwnwwwuuee
+K11n46,11,nonalt,62,,,True,snappy+alexander,1:1006,eneeeddwwwwunneeesssswddnnnuuuussdddesswwnwwnnneeusssswddnnuuu
+K11n47,11,nonalt,62,,,True,snappy+alexander,1:1001,uuswsddddeeeuuusuwwwddeeeennwwnuussdssddnnnenuuswwwwssseenndnn
+K11n52,11,nonalt,62,,,True,snappy+alexander,1:1001,sessssuunndeddwwwunnueeusueeddwwwwunueeedsssdwwdddnnuusuunnndd
+K11n55,11,nonalt,62,,,True,snappy+alexander,1:1001,dwdddwwuuuuunnddsesdswwnwuuneeendddssseeeuuwwwwwnndeeeesssuunn
+K11n59,11,nonalt,62,,,True,snappy+alexander,1:1001,ssswwwndddeeuuuussdddnwnnnnnuussdwwssseenneennwwwussdddneeuuue
+K11n6,11,nonalt,62,,,True,snappy+alexander,1:1002,nwwsssssuunnndedsssddwnnueesuuwwwddeednnnuuueedsdwwwwsuueeendn
+K11n66,11,nonalt,62,,,True,snappy+alexander,1:1001,wwusseeeeeddwwunuwussswwnneueseddddwwuuuuwnndedddeeeussswwnnnn
+K11n68,11,nonalt,62,,,True,snappy+alexander,1:1003,wwwddeeeennwwswusssueeneuuwwddddeesuuuwnnnddddsssuunnwnneeussw
+K11n69,11,nonalt,62,,,True,snappy+alexander,1:1001,eeennwnuussdddnwddnnuuusssddennwwwuuuseeeenddwwwssuuunnddswsse
+K11n7,11,nonalt,62,,,True,snappy+alexander,1:1003,uuwwsdddssuuwunnnndddssuuswwnneeeesuuwwwdddseeennnnwwwsseedeeu
+K11n71,11,nonalt,62,,,True,snappy+alexander,1:1001,wdssddndeeuuwwwwdsdeeeunnnuussuwwwsddednnuuuussddnwnnedeseeuuw
+K11n72,11,nonalt,62,,,True,snappy+alexander,1:1001,nnnwwssdeeeuuunwwddddsssueeeunnnwuwsussdedndeeuuwwwwddedssuunn
+K11n75,11,nonalt,62,,,True,snappy+alexander,1:1001,wwddeeusuunnnnddssuwuueesdeennwwsddssuuuennddnwwwdsssseeuennww
+K11n76,11,nonalt,62,,,True,snappy+alexander,1:1003,uwwwsddsssuunnueedeesswwnddnnuuuessddswwnwwuueednndnwwsseeeenn
+K11n77,11,nonalt,62,,,True,snappy+alexander,1:1001,wwdnnneuussssddnnuwwwdwsseennnnnuuwssdddeeeuuwwnwwssseddeeeeuu
+K11n78,11,nonalt,62,,,True,snappy+alexander,1:1007,nnuwwwsdwddeeuuuunnddddwwusueedeennwwwsssseeneeuuwwdnnddsessuu
+K11n81,11,nonalt,62,,,True,snappy+alexander,1:1001,dssuueedennwwnnuusssseennwdwswwuueeeddddnnuuwwwdsseesswuunnndd
+K11n89,11,nonalt,62,,,True,snappy+alexander,1:1002,neuuuuwwdddddnnuuseeesswuwwwunneesssdwddwnnneenuussdssswwnnede
+K11n93,11,nonalt,62,,,True,snappy+alexander,1:1001,wwwnwnneessussseennwuwnneendddswwwuueeesusswdddnnuuuunndddsess
+10_109,10,,64,64,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1002,uwsssseendddnnuwwwuusueeeeeddwwnnnwwsseuuussdddseeunnnddswwdnnuu
+10_118,10,,64,64,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nneeussseeeddwwuwwwwuueeeneddwdssuuswwnnnnedeeessswswwnuuunndddw
+10_120,10,,64,64,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wdwssssdeeeennnunwwsssssddnnneuuuwwwwddeeeseddwwuuuuunndddeeuunw
+10_13,10,,64,62,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,nneuuwwuunnddddwwuueseddwwuuueeesssddwwnnnnneesssseddwwuuussddne
+10_81,10,,64,64,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,esdswdwwuuunnddesssssuunnndeeesswwwwunueeeddddnnwuuussdwwwnneene
+10_90,10,,64,64,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,wssssuuuennneedddwwuuwwsdddeeuuueuuwwdddnwwssueeesdswwnneeennnwd
+10_96,10,,64,64,Rechnitzer et al. table (data/rechnitzer_SC_minimal.csv),True,snappy+alexander,1:1001,neesssdsdwwnnnueuuwswwddeeeeessuwwwwnnnuuessdddwddeeuussuunndnwn
+K11a174,11,alt,64,,,True,snappy+alexander,1:1008,eunuussddddeeuueeennwwwwssswwnnndeessseennnnuussdeddwwuuuwwwwdde
+K11a175,11,alt,64,,,True,snappy+alexander,1:1006,ssseeeeennwwswuueeddddwwwuuuunnddsdwwuueeeesssddnnnddsswuunnnwwu
+K11a182,11,alt,64,,,True,snappy+alexander,1:1004,wddddnnuusuuwwddsddnenuussseennnnuussdseennwwwwsswwddneeeeeuuusw
+K11a184,11,alt,64,,,True,snappy+alexander,1:1003,ssuunuuuwwddddeeeeuuennwwssswwwwnuneesssddnnnneessseennwuuwwdddd
+K11a195,11,alt,64,,,True,snappy+alexander,1:1002,esswwwuuunnddsddwwdnnuussuueeeedddnnwuusssswwnnnwwddeedssuunneee
+K11a307,11,alt,64,,,True,snappy+alexander,1:1001 2:2007,eeesswwssdeennwwwnnnneesdssssuuunnddeddwwuuuunnddddeesuuwwdwwuue
+K11a313,11,alt,64,,,True,snappy+alexander,1:1001,uwwwnneeeesuuuwwddnnddsssssuunneeennwwsdddwwuuunueesssddwwddneeu
+K11a333,11,alt,64,,,True,snappy+alexander,1:1002,wwwuueeseennnnwwwsseedeeuuwwwwssddnnddsseuunnnuunndedssuuussdddd
+K11a338,11,alt,64,,,True,snappy+alexander,1:1008,eeesswuuunnnddddssuuesswwnnnnnnuussdwwsseeeeunuwwddeennwwwussddd
+K11a342,11,alt,64,,,True,snappy+alexander,1:1005,dsssddnneeddswwwuunnuusssuunndeeddwwwddeessddennuusuuwwwuueeunnd
+K11a343,11,alt,64,,,True,snappy+alexander,1:1001 2:2005,ndwwddsswwnnnueedddssuwuueennuussdeeddwwnnnwwssuwwddeeeeeuussuun
+K11a349,11,alt,64,,,True,snappy+alexander,1:1001,seennneeeesswwwuwwdddeeeneuuuuwwdddddssuuuuennnnddssssswwnnnwuws
+K11a358,11,alt,64,,,True,snappy+alexander,1:1004,sswwwsseessuunnndddnnuuennwwssussdddssuueeuunwwddeennwwwnuneedde
+K11a363,11,alt,64,,,True,snappy+alexander,1:1001,nneessddeeuuuwwwwwdddeeuusseennneesdswwnnwwuuussedddwwnnwwsuseen
+K11a364,11,alt,64,,,True,snappy+alexander,1:1001,wwwuuwnneessuunndedssedennwwsssddnnnwuussswwnneuueeedddwwddeseuu
+K11a367,11,alt,64,,,True,non-hyperbolic: alexander+HFK,1:1001,wwwsddssessuunndeenneuuwwddnnuwussddnwwsseeddwssuueeunnddeeuuwnn
+K11a73,11,alt,64,,,True,snappy+alexander,1:1002,eeeeuuwwwswwnneeedddssuuuunnnnwwssesuunnddddsssseennnuuuwwwsdddd
+K11a90,11,alt,64,,,True,snappy+alexander,1:1001,nneueeddwwwwwuueeusuwwddeeedddnnuuunwnddssuuwusssddnnnneeessssww
+K11a98,11,alt,64,,,True,snappy+alexander,1:1007,nnuussueeddwwwdddeeeeuuwwdnddssuuuuunnuwwddeeeddssswwnnnwuwsseen
+K11n136,11,nonalt,64,,,True,snappy+alexander,1:1001,wwuuuwwwsddeeeuesswwnnnnuwuussdddndeneessswuuuwnnwwssdeeneeedddn
+K11n148,11,nonalt,64,,,True,snappy+alexander,1:1001,unnnwwssseddddnnuuuuuenedddssdwwwwuueeeesswwwdnnnneueseeddwwussu
+K11n168,11,nonalt,64,,,True,snappy+alexander,1:1001,uuuuwwdddddssuuuuennneesdsswwdnnnwwssswuuenedeedssuwwwnnwddeeene
+K11n174,11,nonalt,64,,,True,snappy+alexander,1:1002,uuuuwwddddessuuunnnndedddsswswuuenneeeuuwwdwwwsseeeennnndwdwsses
+K11n177,11,nonalt,64,,,True,snappy+alexander,1:1001,sssdddnnuwnnneueeesswwwwnuueeedddssswwwdnneuennnuussssdddnnwuuus
+K11n180,11,nonalt,64,,,True,snappy+alexander,1:1001,ssseeunnneuuwwdddnwwsssuuueeddddwnwwuueeedeeuuwnnwwsssswwnnndeed
+K11n184,11,nonalt,64,,,True,snappy+alexander,1:1001,ennddddwwsuuueeesddwwwwwuueeesdddnnunwuwsssseeennnennwwssswsuune
+K11n185,11,nonalt,64,,,True,snappy+alexander,1:1001,wdddddssuwuunnnnddssseeeuuuwnnwwwsdddssseeeunnnnwwwwsseeeueneuuw
+K11n44,11,nonalt,64,,,True,snappy+alexander,1:1001,dwnnuusueeeendnwwwsssseennnunndddssswuwwwnneeeeeddwwusuuuussdddw
+K11a100,11,alt,66,,,True,snappy+alexander,1:1002,uusssswwwdddssuunennnneeedsswwwwwsseeeeunnwuussddnddnnuuuueeddwdnn
+K11a103,11,alt,66,,,True,snappy+alexander,1:1002,uunennwwwsssddnenuusssseenndnwwwwuueeeeuuwwdsdeeesddwwuuunnnddddss
+K11a106,11,alt,66,,,True,snappy+alexander,1:1001,uwusssuunndwwddeeeeeddwwuwnneesssswwnwddeeuuuuuwwunnddssdsddennneu
+K11a107,11,alt,66,,,True,snappy+alexander,1:1004,usswwnnnnnuuswsdddeeuuwuueedddnnwuussssdddeeunnnuwwwwwsseeeeeeddww
+K11a11,11,alt,66,,,True,snappy+alexander,1:1003,ssddnennwwssswwddddeeuuwnwwsseeeeennwwdwsssuunnnuueeesddwddnnuuuuu
+K11a111,11,alt,66,,,True,snappy+alexander,1:1006,wdwwddeeeddwswuueeeuuuuwwddeneesswwwdddnnnuuuwussddnnneesssssuunnn
+K11a112,11,alt,66,,,True,snappy+alexander,1:1002,eddddnnnwwwusssseenneeddwwuwwwuueeeeesuswwnnnddddnnuuswsddssuuuuue
+K11a113,11,alt,66,,,True,snappy+alexander,1:1005,uwwdssswwnnnneedeennwwwsssuuussddddneennnuusssuwwwwddeeesddnnuueeu
+K11a114,11,alt,66,,,True,snappy+alexander,1:1001,uunnnnueedsssdddwwuwsseennnnnuusueeddwwwwwsseeeseennwwuuwwddddsseu
+K11a115,11,alt,66,,,True,snappy+alexander,1:1002,uwwwsuunndddnddssuuwwuueeesdddwdwwuueeseennndwwwsssuunnnneedssdeeu
+K11a118,11,alt,66,,,True,snappy+alexander,1:1003,eunuuwwdddddeeeuuwwussddnnnddssueunnnwuuussseenndwwwnnedesswwwssee
+K11a12,11,alt,66,,,True,snappy+alexander,1:1002,eessdwwwnneeenndwwssesuussdwdnnuuunnnnddssueuuwwdddddeeuunuwwwssee
+K11a127,11,alt,66,,,True,snappy+alexander,1:1001 3:3001,eneuuwwdddssuunuuuwwddennnddssusssuunnnwdddwssuueeeednnnwwwwssedee
+K11a128,11,alt,66,,,True,snappy+alexander,1:1008,wwwuueeeenddddwwwwuueussddnnnddsseuunuussseennwnuussddddnnneeussww
+K11a129,11,alt,66,,,True,snappy+alexander,1:1001 2:2005,uneesswwwwunnneesssesswwnnndwwuueeeuuwwsddeeendddnwwuuuussesddddnn
+K11a13,11,alt,66,,,True,snappy+alexander,1:1002,nnwddssswwnneddeeuneesswwwnnwwsseuueeeennwwswuueedddddnnuuwssssuun
+K11a130,11,alt,66,,,True,snappy+alexander,1:1007,wssswsseennnueesddwwwddneeuuwwwuuuneeddddssswuuuunndnwwsseeeednnnw
+K11a133,11,alt,66,,,True,snappy+alexander,1:1008,nneeeesswwnunnddddwssuuuuwwddesseennneeddwwuwnneesssuuuswwdddwwuue
+K11a134,11,alt,66,,,True,snappy+alexander,1:1001,uuuwwddssswwnnenddssuuuunndnwwsseeeennnddssuseennwwwuuwwsdddseeeen
+K11a138,11,alt,66,,,True,snappy+alexander,1:1002,dennnnwwsssssuunnnwwwddeeueeddeeuuwswddwwuuuunnddddeeuunwwwsssseee
+K11a139,11,alt,66,,,True,snappy+alexander,1:1001 3:3001,deennwwsddssseeuuuwnnnddnwwusssseeneuuwwdddwddeeuusseennnwwwwwuuee
+K11a140,11,alt,66,,,True,snappy+alexander,1:1001,wwwwnneuueeeesswwnunnddssssddwnnneesuuuuswwnddnnwwssedddeeuuneessw
+K11a141,11,alt,66,,,True,snappy+alexander,1:1004,wwddeeeeennwuuuwwddddeesuuennwwwwssssueennnnnddsssdssuunnwddssuunu
+K11a142,11,alt,66,,,True,snappy+alexander,1:1008,sswwnnneeennwwusseeeesswwwwddwwuuenedddeeuussueunnddsdwwnnnuuussdd
+K11a145,11,alt,66,,,True,snappy+alexander,1:1008,uuuunndeedddnwwwussswwunneessseennnnuussdwwwdddeeenuneesswwwnddssu
+K11a152,11,alt,66,,,True,snappy+alexander,1:1001 2:2006,dsdwwuueeeuuwwwwwnneesussdddseenunnnnwwssswsseenddnnnuuuuwwsdddeee
+K11a154,11,alt,66,,,True,snappy+alexander,1:1002,eesswwwwsseenddnnnwwsuseeesswwnuunnnwddesddeeuuuunnddswsuuuwwddene
+K11a156,11,alt,66,,,True,snappy+alexander,1:1001 2:2003,sssseenunwwsssuunndwdddeeuuuuunnddsesswwwunnnddeeeuuswwuwwddeenndd
+K11a158,11,alt,66,,,True,snappy+alexander,1:1002,uuennnuussssswwnnueenedddesswwwuuuunndddddesssuunnwwnneeeesswdddww
+K11a160,11,alt,66,,,True,snappy+alexander,1:1001,wwwnuuueeeedddssuwwnuuunnddsdednnuusssswwnnnnddssuswwnneeeeeesswwd
+K11a161,11,alt,66,,,True,snappy+alexander,1:1004,ndeessseuuunnwwnddsdwwuueeenuussddeesswwnwddwnwuueedddeeuuwsswwnnn
+K11a163,11,alt,66,,,True,snappy+alexander,1:1002,wnneuuwwdndedddeeuuwuueseddwwwwnneeeeuuwwdnddssssuuuwnnnneedsssssw
+K11a164,11,alt,66,,,True,snappy+alexander,1:1002,uunnddddsdwwuuuueeeneddddwwwusssuunnnneesssddnnneesswuwwwnwwsseeeu
+K11a165,11,alt,66,,,True,snappy+alexander,1:1002,ennnnwnwwsseedeeuuunwwwdddssseuuunndnnueussddneesswwwwwdddeeuuwsse
+K11a166,11,alt,66,,,True,snappy+alexander,1:1001,wnuuueeseendnwwsssdddnnuusesddnnuuuuuwwsddnnnddssuswwnneeeeedsswww
+K11a169,11,alt,66,,,True,snappy+alexander,1:1004,uussdddddwwuusueeennnnwwwssesdssuunnneeeddwwwwwdsseennnuuunnddsesu
+K11a170,11,alt,66,,,True,snappy+alexander,1:1005,uueeeeddwwwnwwsssseennwdwwuueeennneesssswwwddennneuuuussdddddwnwuu
+K11a171,11,alt,66,,,True,snappy+alexander,1:1002,nnwwssssuuuunenddssswwnnenneddddssuuuwwwnneeseeeddwwwwuuuuseeedddn
+K11a176,11,alt,66,,,True,snappy+alexander,1:1002 2:2006,uuuuussdddneeuuwwwwddessseenneesuswwnnnnnwwssswddeeeseuuuwwddddnnn
+K11a177,11,alt,66,,,True,snappy+alexander,1:1002,uueeennnddsssdseennwwwuuuussdddsesuunnddenddnnuuuwwwsssseeennwwdww
+K11a178,11,alt,66,,,True,snappy+alexander,1:1001 2:2006,esswuwwddeeeeesuswwwwwddeeusseennnuuuwwddddnnuuuessssdddwwunnunnne
+K11a179,11,alt,66,,,True,snappy+alexander,1:1001,ssuuuussdddeneuuwwwwnnneeedssssswwnnnuuwwdndeeuunnddsdseeeuuwwdndd
+K11a180,11,alt,66,,,True,snappy+alexander,1:1001,wdndddeeuuwnwwsseeeddwwsuueeeuuwwunnddsswsseennnnnddwssssuuuuenndw
+K11a181,11,alt,66,,,True,snappy+alexander,1:1004,wddeeeddwwuwnneessssswwnneddwwuuueeeuuunndddwddwssseuuunnnuneessww
+K11a183,11,alt,66,,,True,snappy+alexander,1:1004,eesuuuwwwwdddwswuueedeeeeennwwsdssuunnnnwwsssswdwnnneeseusuunndddd
+K11a185,11,alt,66,,,True,snappy+alexander,1:1005,ddeeeeeennwwwwwusssueeedddnnuunneddssuussswwnnnddnnuuswsddssuunuww
+K11a187,11,alt,66,,,True,snappy+alexander,1:1004,uueedddddssuunuueenddwssuwwwdnnnueeesseddwwwwwuueedssuunnnnnddssuw
+K11a188,11,alt,66,,,True,snappy+alexander,1:1002,nndeeessuwuuuwwddeddssuuunnnnddsdwwuueeenndddssuueusswwwssdeennwwn
+K11a189,11,alt,66,,,True,snappy+alexander,1:1005,eddwsswddeeennnuwwwwsseessddnnunnnuusussedddddnnuusueeddwwwwuuuuue
+K11a190,11,alt,66,,,True,snappy+alexander,1:1001,nuuesssddnnnddsssddnnueeuuwwwwuuseeeennwwswuueedddsddnnddssuwwuuun
+K11a192,11,alt,66,,,True,snappy+alexander,1:1003 2:2001,uussswddeeuuuunnddsddeesuuennwwssssddnnunnwwwuueseeeddesswwwwnndnn
+K11a193,11,alt,66,,,True,snappy+alexander,1:1001,dssueuuwwddddssseennneuessswwnnnnuwwwsseeeeddeeuuswwdddwwuuuunnnnd
+K11a194,11,alt,66,,,True,snappy+alexander,1:1001 2:2001,ssseennuwwssswuuunndddddeeuuuuunnddswwwsssseennwdwwuueeeeennwwnddd
+K11a197,11,alt,66,,,True,snappy+alexander,1:1004,wwwwunneesssddddnnuuunnnwwssedeesssswwnnndwwuueeuunndddwsssdeeeeuu
+K11a198,11,alt,66,,,True,snappy+alexander,1:1003,uunnddsdwwuueeeesswsddnnndedssuunnnwwwussseeeeennwwwsuueeddddwwwuu
+K11a199,11,alt,66,,,True,snappy+alexander,1:1003,nddswwsssdseeennwwwwuueeeesdswwnneennuwwnddssuuuueeddwdddssuuuunnn
+K11a201,11,alt,66,,,True,snappy+alexander,1:1007,ddnnuuuuuwwddddwwuueseddeeesuunwwnnwwusseennndddssusswwnnneeeessws
+K11a203,11,alt,66,,,True,snappy+alexander,1:1001,wddddeeuunwwwussswwunneesseedddnnnnuusssueeddwwwwwuuueeddsseennnuw
+K11a204,11,alt,66,,,True,snappy+alexander,1:1003,ueeeunndwdddwwuuunenddssssseuuunndeeddwwuwwwnneeeessssswwnneddwwuu
+K11a205,11,alt,66,,,True,snappy+alexander,1:1001,uussseennueeddwwwwwnneeeenuuuwwddddssssuuueednnnwwuwnneesssddddwwu
+K11a206,11,alt,66,,,True,snappy+alexander,1:1001,euueeeddwwnnnuwwsssseennueussddnnddwwuuuwwddeddennuusueeddwwwwsseu
+K11a207,11,alt,66,,,True,snappy+alexander,1:1002 2:2008,nueussesswwnnnwwsuseennneeesswwnuussdddddwwnuuuueeendddwwwwsseendn
+K11a210,11,alt,66,,,True,snappy+alexander,1:1001,sswwwwuueeunnddsssddnndnwwwsseeeenuuuuwwussddnnnddsssddnnuwuueenee
+K11a211,11,alt,66,,,True,snappy+alexander,1:1001,ddssddddwwnuuueeeuuwwwnddeeeddwwwwsseendnneuussesswwnnnnuusssuunne
+K11a215,11,alt,66,,,True,snappy+alexander,1:1003,dnnnddssssueeennnwwwwwsseeedssuunnnuwwddddeeeeeuuuwwddnddssuuuuuww
+K11a22,11,alt,66,,,True,snappy+alexander,1:1001 2:2002,wdddeeesuuunndddnnwuussdddssuuneennwwwwswsseenndnnuussssseeennwwuw
+K11a220,11,alt,66,,,True,snappy+alexander,1:1001 2:2001,eennuwwssswwsddnnnneuuwussddwddeeuuuussddnwwunneeueedddwwuwnneesss
+K11a221,11,alt,66,,,True,snappy+alexander,1:1002,wwndddssssuuunnddswsuunnddddeeuuuuunneddssswwwwnneeendnwwsseeeeuuw
+K11a223,11,alt,66,,,True,snappy+alexander,1:1001,sddnnnnuuswwwsssueednndddeeunuwwnuussseeddwwwwwuueedsddnnuuuueedds
+K11a224,11,alt,66,,,True,snappy+alexander,1:1002,ussseendnwwwwwuueeeuuwswddeeedddswwuuuunnnddssddnnwuussssdeenndnnu
+K11a225,11,alt,66,,,True,snappy+alexander,1:1004,ddwwunnneesswssuuuuwwddwnneessseennwnndddwwusueeeuuwwssswwnneddeee
+K11a226,11,alt,66,,,True,snappy+alexander,1:1001,wwnneeesussuunnnnwwssessuunndeeddwwwdddsseuunnnuuuuessdwwddeeeddww
+K11a230,11,alt,66,,,True,snappy+alexander,1:1001,ddwnnwddeeesswwnwddeeuuuuuwssuunwnddsswwnndeesdddennnuusswwsuuueee
+K11a232,11,alt,66,,,True,snappy+alexander,1:1001,essseennwuuunnddswswddeeennnuusssswdddnnuueeuuwwwnddddeeeuuwwnwwss
+K11a239,11,alt,66,,,True,snappy+alexander,1:1001,nwnnnuussssseennnnnddssdwwwuuusueeeeddwwwwwnneeeeeddwwusuuuussdddd
+K11a240,11,alt,66,,,True,snappy+alexander,1:1004,nnunwnneessuueedddwwwwwsdseennnuuueesseenndwwssswwwndddeeuuuuswsdd
+K11a242,11,alt,66,,,True,snappy+alexander,1:1001,usseddnnuuueesddwwwwnnueedddeedssuunnuuswssddnnnnddssueeuuwwnnwwss
+K11a246,11,alt,66,,,True,snappy+alexander,1:1002,eesddnnuuenndwwsuuuwwdddesssuunnnnwwssdeenneesdesswwsuunndddwswuue
+K11a247,11,alt,66,,,True,snappy+alexander,1:1001,uunwwssuunndwwddesssdwdnnuuuennuussdeeddnddssuuwnnddwssuwwnneeseee
+K11a249,11,alt,66,,,True,snappy+alexander,1:1001,nwwsssdddeeuuuunwwnnwwsddsseseeeennwwwwuwwnneesuueeddddssssuunnnen
+K11a25,11,alt,66,,,True,snappy+alexander,1:1003,dwdsseeeuuwussddnnnneuusssdwwwnnnneesseeuuwwdwwwddeeddssuunuuunndd
+K11a252,11,alt,66,,,True,snappy+alexander,1:1005,eennnnwwssswuueeenndwdddssuuusuunnddeeddwwwnwwsseessuunnnwdddssuue
+K11a257,11,alt,66,,,True,snappy+alexander,1:1004,eendnwwwnneesuussdddnnnneeseuuwwwwsdddeeuuuunnddsddennuusssuswwwss
+K11a258,11,alt,66,,,True,snappy+alexander,1:1006,wwuuueeddsdddnnneesswuwnnnuussdwdddeeuuuususwwnnwwsdseennndeeessww
+K11a259,11,alt,66,,,True,snappy+alexander,1:1001,ssddddssueuuunndeeeddwwussswwnnennwwdsseeeeunnuuuwwddwwsseeeunnnww
+K11a260,11,alt,66,,,True,snappy+alexander,1:1007,essswwnnwddeeuuueesddwwuuuswwddwwuuneedddennnuusswwssseennunwnddee
+K11a261,11,alt,66,,,True,snappy+alexander,1:1001 2:2004,uueeeessuwwwwddddeeuuusuunndddnneuussdssdwwwwnneennuussdsssddnnnnw
+K11a262,11,alt,66,,,True,snappy+alexander,1:1002,eeeeeuuwwwswdddwwuuesseennnnneessssdwwndnnueuuussddddswwuuuwwddenn
+K11a264,11,alt,66,,,True,snappy+alexander,1:1001,uuesswsseennnnnwuussssddddnnuwuuuueeddeesswwnwwwnneeeuessdddwwwdnn
+K11a265,11,alt,66,,,True,snappy+alexander,1:1002,wwsuseennwnneeeesswwssuunndnnnddsssseuuwwwdddneeenuuuuwwdddddssuun
+K11a267,11,alt,66,,,True,snappy+alexander,1:1002,uuuswsssddneennnnwwsssdddeeuuwuuuuwwddddneeeeuuwwwwwsseeesddndnnnu
+K11a268,11,alt,66,,,True,snappy+alexander,1:1001,dddeeeunnuussssswwnnnnnddssueuuussddddnnndeeuuwwwwwsseeeeeuuwwwnwd
+K11a269,11,alt,66,,,True,snappy+alexander,1:1001,wwnwwunneeeddddssuuuuuwnnnddsseeeddwwwwuuuuueeddwsssddnnnnneesssus
+K11a27,11,alt,66,,,True,snappy+alexander,1:1003,nnnneesssdddeeuunwwwwwuueeeednddsssswwnnnnuuuussdddwwsseeenddwwuuu
+K11a270,11,alt,66,,,True,snappy+alexander,1:1003,nuuessddnnnddsssswwnnnuusswdddneeeeuuuuwwwwddeeeseennwwwdddssuuuun
+K11a271,11,alt,66,,,True,snappy+alexander,1:1001,suuueuuwwddssddnnunnneesssswwwusuunnddddneeeeuuwwwwuwsseeennndddds
+K11a272,11,alt,66,,,True,snappy+alexander,1:1001,uueeuuwwsswwnnennnddssssuuueeddnnnwwwwsseeesdednnwwwuuuueedddnddss
+K11a279,11,alt,66,,,True,snappy+alexander,1:1001,nneeusuueseddwwuuwwdndnwwsseeedssuunnnunnddssddwwuuuneeeesssdwwwdn
+K11a28,11,alt,66,,,True,snappy+alexander,1:1002,neddssuuuwwwwwddeeeeseennwwnwwsuuussdddsesuunndddnnuunwwsssseeennn
+K11a280,11,alt,66,,,True,snappy+alexander,1:1002,wssswwnnnneuuussddwwdddeeennuwwsseeeuuwnnnwwsseddddssuuuuwunneeedd
+K11a282,11,alt,66,,,True,snappy+alexander,1:1003,nuuuwwddddssuuuueneddwwuwwddeeennnuussssssddnnueennnwwwwsssseeednn
+K11a285,11,alt,66,,,True,snappy+alexander,1:1001,nnnneeeeesuswwwwwwddeeeennnuussuuwwdddddssuuueunnneedsdddwwuusssww
+K11a293,11,alt,66,,,True,snappy+alexander,1:1001,dwwnwuueeeeddwnnnwwwsseeuuussddndddnnuuunnddwssuussswddneneeeuuwss
+K11a308,11,alt,66,,,True,snappy+alexander,1:1001,sdddsseuunndndnwwssssuunndnnwwssseeeeenunwwwwddwswuueedddeenuunuus
+K11a310,11,alt,66,,,True,snappy+alexander,1:1002,ssssuuseennwwwndddeeeennwwnuussdddssuunuuussddswwnneeenndddnnuusww
+K11a311,11,alt,66,,,True,snappy+alexander,1:1002,desswwnnnwwnndeesswwwsseeeeuuuwwddsddnwnuuwuueeddddnnuuuswssseenne
+K11a312,11,alt,66,,,True,snappy+alexander,1:1001,nddeeuuuwwwussddddnnnnwwsseuenneessswwwwuueeeunndddddwwuuusssseenn
+K11a323,11,alt,66,,,True,snappy+alexander,1:1001,ssdedeeennwuuswwdwwnneeeeesswdddwwuuennnuussdsssddnnnwuuunnddwssuu
+K11a325,11,alt,66,,,True,snappy+alexander,1:1001,nuuueeussddnnnddssssswwunneeeennwwwnwwsseeddeeuuuuwwunnddssssddnwn
+K11a330,11,alt,66,,,True,snappy+alexander,1:1001,ueeeussdddssuuwnndddwnnueeeussswwwnnnnneesssdeeuuwwwunnddddssuwwnu
+K11a331,11,alt,66,,,True,snappy+alexander,1:1002,uuseedsssuunnnuussdwdnnnddswwwsseenuuueeeddwwdddwwuuuseeeeddwwwnnn
+K11a334,11,alt,66,,,True,snappy+alexander,1:1005,eeeuuuwwddnnwwssssuunneddsseennneessuwwnnwwdddsswuwuueeeddddwnwuue
+K11a336,11,alt,66,,,True,snappy+alexander,1:1003,nneenuusssswsddnnuuwwdddeeeuueennwwwnddssuuuueedddssuwwwnnwwsdseen
+K11a339,11,alt,66,,,True,snappy+alexander,1:1005,unnddsddwwuueseddeeuuennwwsssswwnuunndeeeddesswwnnnwwssseuuswwnnee
+K11a34,11,alt,66,,,True,snappy+alexander,1:1002 2:2002,nnnnwwwwsseddseeennuwuuuwwdddwsseennnnuusssseddsddnnuueeuuwwdwssee
+K11a340,11,alt,66,,,True,snappy+alexander,1:1001 2:2005,wwwwddeeedeeuuwwnuussdddddwwusuunnnuussdednnddsssswwnnueeseennnuus
+K11a341,11,alt,66,,,True,snappy+alexander,1:1001,deesswwsseeeddnndwwuuwwdndeeuuuuussddddwnnneesssdeeuuwwssuunnnwwnn
+K11a345,11,alt,66,,,True,snappy+alexander,1:1003,nnuussdssuunwnddddeeesswwwsuunndwwuueeeeddddnnuuuwwwsssdeesddnnuun
+K11a346,11,alt,66,,,True,snappy+alexander,1:1001 2:2006,eedddeddwwusswwnnneuuuesssddnnwwnneeedsssdwwuuueeenndwwdnnuussswuu
+K11a348,11,alt,66,,,True,snappy+alexander,1:1001,uuuwsssssddnnnnnneessssuswwwdndeeuuwwwnneeeeeddwwwwusuuueedddddnnu
+K11a35,11,alt,66,,,True,snappy+alexander,1:1001,nuuuueseeedddswwuuuunndddessswwnnnnwwsssueennneesswddwwwwuueedsddn
+K11a352,11,alt,66,,,True,snappy+alexander,1:1001,nnnnueeuuussdddwwwddeeeesuunneuuwwwwddedddssuuuunnnneessseddwwssww
+K11a355,11,alt,66,,,True,snappy+alexander,1:1008,uuussdddennuuunnddnnwwssseeessuwwwssdeennwwnuneeennwwddwwusueeddss
+K11a359,11,alt,66,,,True,snappy+alexander,1:1001,uuwwddeseuuuunnuueeddwnddsssedennwwssswwnnneuueenuuwsswwddeeedddww
+K11a36,11,alt,66,,,True,snappy+alexander,1:1003 2:2003,nnwwssseeeennnnuussdseennwwwwssueeendddwwwwuuueeddnddssuuussddnwnu
+K11a360,11,alt,66,,,True,snappy+alexander,1:1005,ddsswdddeeuuuuuuwwwddeessdddnnneessuwwnnwuueedesswwwuunnueussddnnn
+K11a361,11,alt,66,,,True,snappy+alexander,1:1004,wnddssuwwddeeednnuussueunnddsssswwwnnnueeeeddwwwdssuuusseddnnuuunn
+K11a362,11,alt,66,,,True,snappy+alexander,1:1001,ddssuunuwwuueenddwwwnddssddnneuusseeennwwuuusssddnnddwwwuueenneess
+K11a365,11,alt,66,,,True,snappy+alexander,1:1007,ddeennwwnuussdddsssuunwwuueeesddnnnddnnuuswwussssddneeeuuwwsuunndd
+K11a37,11,alt,66,,,True,snappy+alexander,1:1003,ddddsseuuunnnnddnneuussdddswsuuseennnnwwwsseeueeddwwwwwsseeenuuuww
+K11a4,11,alt,66,,,True,snappy+alexander,1:1003,ddeeeuuwuunnddsdssddnnwuussswuuunenddnwwsssseennwdwwuueeeeennwwwsd
+K11a40,11,alt,66,,,True,snappy+alexander,1:1002,nnuwuuwwddeseeeesswwnwwddeeeuuuuwwdwsseennnnnwwssussedddnnddessuun
+K11a46,11,alt,66,,,True,snappy+alexander,1:1003 2:2001,sssdddeeunuwwwwssdeeennnnuwwwsdseeddwwsuueussddnnnnuuuueeddwdnnuus
+K11a5,11,alt,66,,,True,snappy+alexander,1:1002,nwwwuueendddssuuneuuuwwwsddeeeeddswwuuunnnnwwssesuunnddddsssseennd
+K11a52,11,alt,66,,,True,snappy+alexander,1:1001,dnnnneeeesswwwddssuunuwwddeeennnnuusssuuwwwddeeuneeddddwwuuuwusssd
+K11a53,11,alt,66,,,True,snappy+alexander,1:1002,esssswwwddnneeeennwwsuuuussdddddnenuunwwsseeeuuwwwwdsdessuunndnnne
+K11a54,11,alt,66,,,True,snappy+alexander,1:1001,sseeeeedddwwuusswwnnennnuussssdddeennwwwuuuueedddneeessswwnnunwwww
+K11a55,11,alt,66,,,True,snappy+alexander,1:1002,wunnnddssseeeddnwwuuuussddddwnndwwuueeneesssswwnneddwwunnuuueeessw
+K11a59,11,alt,66,,,True,snappy+alexander,1:1002,edennwwssssueennnwddddssswuuneeueuuwwddsddnwddeenuuwwnneuesswwwuue
+K11a6,11,alt,66,,,True,snappy+alexander,1:1006,nwwwwsseendnnuussssueedddnnneuusssswwnneueeddwwwdwwnuuueeddddeeuuw
+K11a62,11,alt,66,,,True,snappy+alexander,1:1005,eeuuueeddneedsswuunnwwsssdeeennwddwwuunnwwssseeeussddnnnnwwuuwswdd
+K11a66,11,alt,66,,,True,snappy+alexander,1:1002,ssddennuusssuuwnnndwdddssuuuuueeddwswwnnnwddeseeeeuuwwwuwwddennees
+K11a68,11,alt,66,,,True,snappy+alexander,1:1003,nnnndeeeesssuuswwnnwwwddeeeeueesswwnuuwwddddnnuuueeddwdnnuusssssww
+K11a69,11,alt,66,,,True,snappy+alexander,1:1001,wwuuuuunndddddwwuueseeeuuwwwwdddenneesssseuuwwwnnnneesssussddnnedd
+K11a7,11,alt,66,,,True,snappy+alexander,1:1001 2:2004,seennwwwwwsuuwsseennneedssswwnnnwwsseuueeddddennnuuwssueeddddwwuue
+K11a71,11,alt,66,,,True,snappy+alexander,1:1002 2:2003,ddwwuuuwunnnnddssssseeeunnwwwwwnneeedddssuunuuuwwddddeeessssuunnde
+K11a72,11,alt,66,,,True,snappy+alexander,1:1001,neesssswdwndnneuuuussddddswwuuuunnddsdwwuueeeneeeddwwwwwussseennnn
+K11a74,11,alt,66,,,True,snappy+alexander,1:1006,eeeesswwwuussdddennwwwusseseennwddnnuuuueedddnnuuwsssswwwwddeeunnn
+K11a75,11,alt,66,,,True,snappy+alexander,1:1002,sswwnnnnwuwsseennneuesswwwdddeeeeuuwwdnddssuuueedsdwwuuuunnnddedss
+K11a77,11,alt,66,,,True,snappy+alexander,1:1005,eeennnnwwsssddnnuwusuwwddeeeeeeuuwwwsssdwdnnuuueeddddnnuuuwwwdssse
+K11a78,11,alt,66,,,True,snappy+alexander,1:1006,nwwwnndeesswsddnnuuuussdsssddnnuwuueeeeddwwusuunnddddnwwsssueeeunn
+K11a80,11,alt,66,,,True,snappy+alexander,1:1002,dssswuuuwwdddnwnneesssssuunnnwndddeeeeuuwwdnddssuuuesswwwwnneennee
+K11a81,11,alt,66,,,True,snappy+alexander,1:1006,usssswwnnnnndeeesswwuuussddddnwwuuueeeeddwwwsddnnuennnuussdwddeeuu
+K11a82,11,alt,66,,,True,snappy+alexander,1:1001,edeeddwwwsuunnnnnddssuswwnneeeessssuunnwdddwwnuuueeddddsssuunwwuue
+K11a84,11,alt,66,,,True,snappy+alexander,1:1001,dddwwuuuennddssssuunwwwnneedeeesswwwsuuennnuussdwdnnwnddssuuueeedd
+K11a85,11,alt,66,,,True,snappy+alexander,1:1001,ndddwssuueeeeuuwwwuuneeddwwwddeeunuusssddddnnnnwwssedeeuuussswwnnn
+K11a86,11,alt,66,,,True,snappy+alexander,1:1001 2:2006,ddeeuuwnnwwwuswsseennnnddsssdssuunnnwwsdseeeenneuuwwdddwwsuuuueedd
+K11a87,11,alt,66,,,True,snappy+alexander,1:1004,ennwwwwwuueeeesdddesswuwnndnnuuuussddnennwwsssdddwwuuuennddssseeeu
+K11a88,11,alt,66,,,True,snappy+alexander,1:1001 3:3002,dsswuuunnnnddswsssseennwdwwuueeeeennwwwwwddseeuuwuueeedddnwnuussdd
+K11a9,11,alt,66,,,True,snappy+alexander,1:1006,swwnneeeeuuwwwsdddseenuunnnnwwnuussddssesuunnndddnnuuswwsseedddssu
+K11a91,11,alt,66,,,True,snappy+alexander,1:1004,dddeeuuwswwnnnnueenddwssuuwuueeddddssseuuwnnwwwddeeueennwwnuussssd
+K11a94,11,alt,66,,,True,snappy+alexander,1:1003,dnnneesuuuwsssuwwnneeeddwnnwwsssueuunnddddwddeeuuneesswwwwwuueedsd
+K11a96,11,alt,66,,,True,snappy+alexander,1:1002 2:2008,uusssseeeddwwsuuunnddswddndeeuuwwwnuuueeddddssesuunnnnwwwwsseendnn
+K11a97,11,alt,66,,,True,snappy+alexander,1:1003,uuwwnddeeedddwwuussuunnndddwdwssueeenneeusswwnnnwwssssddnnuwuuseee
+K11a99,11,alt,66,,,True,snappy+alexander,1:1002 2:2004,wdsssseennwdwwuueeeuenndddwssswuuunnnnddseseddwwuuuwuueeddeennwwsw
+K11a1,11,alt,68,,,True,snappy+alexander,1:1001,nnddsssesswwnnuueendddwswwswuueeedddnwnuuuuwwddsessuunndnneeeesswwnu
+K11a10,11,alt,68,,,True,snappy+alexander,1:1004,nnuuuessssddnnnwwwdnnnuusssueedenndwwwwddseeuuwwuueedssseeeunuwwdddd
+K11a101,11,alt,68,,,True,snappy+alexander,1:1001,uwwdddnnnuuuussdddeeueeddnwwuuuwwwwddeeeneesssuswwnnnnnwwsssdsseeenu
+K11a102,11,alt,68,,,True,snappy+alexander,1:1001,esusswwnnnnwwsuseennneessswdddnnuuuueeddwswuuussddddeeuuuwnwwwndddee
+K11a104,11,alt,68,,,True,snappy+alexander,1:1003,eddswwwnneedddeeuuwuueesddwdwnnnwuuusssseednnnwwwwddeeuennwwssssuuue
+K11a105,11,alt,68,,,True,snappy+alexander,1:1001,nneddwwwwuueedsddnenneuuwwwsssueuunnddddddeeuuwnnuussdsseuunwwwsseed
+K11a108,11,alt,68,,,True,snappy+alexander,1:1001,wwwuueeedsddsdddwwuuunnnuussssddennnddssseenunwwwwuueeuuwwsddeeeennw
+K11a109,11,alt,68,,,True,snappy+alexander,1:1002,ssddeeusuwwddddnnnnuussdwddeeuuuussdswwnnnwnnueesswswddeeeennwwwuuue
+K11a110,11,alt,68,,,True,snappy+alexander,1:1001,wwdwwwuueeeeuesswwnnnddddeeuuuwnnddssssuuuuwwddwdnndedssuunnneeeessw
+K11a116,11,alt,68,,,True,snappy+alexander,1:1001,nnuueedddnwwwnuuseesswwwwddeeeeeenunwwsdddwwuuuuussddwnnneenddssssuu
+K11a117,11,alt,68,,,True,snappy+alexander,1:1005,seeennnnwdddssuueeuuwwwwddndeeesswwnunnneesswuuussdddswsuunndnnwwsse
+K11a119,11,alt,68,,,True,snappy+alexander,1:1001,nnnndddssuuswwndneeennwuwsseeuessdssuunnneddwwuuwwdddseeuuuueesddwww
+K11a120,11,alt,68,,,True,snappy+alexander,1:1003,nnnuwwdddssseenuneesswwwnddwwuuuueeeedddnwwuwwwssueennwnneessuusesdd
+K11a121,11,alt,68,,,True,snappy+alexander,1:1001,wwuuunneddsssseeeeddnwwwuuuuwnndwwsseeneeeddddssuunuennwwssussddnnnw
+K11a122,11,alt,68,,,True,snappy+alexander,1:1002,uueeeuunwwddeeedddnnuwusssessuwwndddnnuunuussseddswwnnnndeeeesswwwww
+K11a123,11,alt,68,,,True,snappy+alexander,1:1001,deeessswddnnuuuuseeddnnnnwwsuuessdswwnnnneesdddssuswwnneeeeuuwwwuwwd
+K11a124,11,alt,68,,,True,snappy+alexander,1:1005,wddddddssuunennwwwuueeeeesuswwnnndwddwdssseesuuunndnnnwwsssseeenuuuw
+K11a125,11,alt,68,,,True,snappy+alexander,1:1005,nnnuussdsssddwnndeeuuuuwwwsddddeeunnwuuuussddnwnneeeesssdwwwswwnneee
+K11a126,11,alt,68,,,True,snappy+alexander,1:1001,ssswwnwddeeuuuunnwddwddeeuunwuwssssddennnneesseuuwwwuwwddeeeddeenuuw
+K11a131,11,alt,68,,,True,snappy+alexander,1:1001,wwsuuuwnnddneenddssssuunwwwnuneesddddeeuuuuuwswdwsseennnnnwddseeessw
+K11a132,11,alt,68,,,True,snappy+alexander,1:1001,sswsddnnuuuunwwsssdddeneesuuwnwwwwddeneuuwuueeddnnddssussswwnnnneeee
+K11a135,11,alt,68,,,True,snappy+alexander,1:1001,eedeeennwwwwsssdssuunendddnnuuuueedddssswwuwwddeeenuuunnnnddssswwwuu
+K11a136,11,alt,68,,,True,snappy+alexander,1:1007,nnnneeeeuuswwwddddwdssuuneeeuuuunnddsesswwwdddnwwuuueeennnddssusssww
+K11a137,11,alt,68,,,True,snappy+alexander,1:1002,dsssddnnnnueuseeddwwuwwwwsseeeeennnuuswswwdddssuwunndddeeeuuueuuwnwd
+K11a14,11,alt,68,,,True,snappy+alexander,1:1008,ueunnddssssuunuuunneddssswwdnnwuueeeedddswwwwuuennddeeueesswwndddwwu
+K11a143,11,alt,68,,,True,snappy+alexander,1:1001,sddeeuuwuuuwwddddneessswwwuueedsddnnuueuennwwsswwunneesswssddnnwnnee
+K11a144,11,alt,68,,,True,snappy+alexander,1:1001,wnneueeeuuuwwddwwnneeeussseennwdwssswwdnddeeuuwuwunnddnnueussdddsssw
+K11a146,11,alt,68,,,True,snappy+alexander,1:1002,ddwnwddeeuuunnnwwsssswsddnnuuueeeenddwwwwwsseedennnuuuusssddnnueussd
+K11a147,11,alt,68,,,True,snappy+alexander,1:1001,euuwwdndddwddeeuuueuuwssdddnwwunneeeeddwwuwnneessssuwwsddnnnneuuusss
+K11a148,11,alt,68,,,True,snappy+alexander,1:1001,dnnuunnwwssessseuennnedddnnuuwssseuuwwwnndddeeeesswwwwwuueneuussdddd
+K11a149,11,alt,68,,,True,snappy+alexander,1:1001,seenuuunndddswwwwuueeeeennwwwdwssssddennnuuuunneddssseesswwndddwwuue
+K11a15,11,alt,68,,,True,snappy+alexander,1:1003,sswwnnnnddssseuuuwwwnddeddeeuuwssswwnneddwwuuueenuussddddwnnnueeeues
+K11a150,11,alt,68,,,True,snappy+alexander,1:1001,wwdddnneddssuunuwwsseeeeunndddwwwnnueuussssseddnnnnnunwwsseeeesswwuu
+K11a151,11,alt,68,,,True,snappy+alexander,1:1007,eeuuwnnnnwwssssdeeneuuwwwuueneddwwwddddeeuuwnwwsseeeusuunnnddddwsses
+K11a153,11,alt,68,,,True,snappy+alexander,1:1001,uuwwdddnnnwwsuuueeeendnwwsssuuwnnddsssseennuunnddddsdwwuunwwsseeeees
+K11a155,11,alt,68,,,True,snappy+alexander,1:1001,dssswuuneeennnnddwsssuuuuwwdddnnneeseddwwuuuussssddnwwunneeeueeddwww
+K11a157,11,alt,68,,,True,snappy+alexander,1:1005,uuwwsddenneeeessswwnneddnwwsssuunuueedddwwwwnuuesseennnnddssddwwuueu
+K11a16,11,alt,68,,,True,snappy+alexander,1:1002,ennnunenddssueeddwwwusseennnuwwwwssesuunndddwdssuuuneeedddwwuwwssuee
+K11a162,11,alt,68,,,True,snappy+alexander,1:1002,nnnneuuwssuuuwwddeddddeeuuunuwwwwddeeunuussssdddneeennwwnwwussseesdd
+K11a167,11,alt,68,,,True,snappy+alexander,1:1001,euuueedddddwwuwnneessseuennwwsssuunnnnwddsddwssuuunneeeesswwwuwwndde
+K11a168,11,alt,68,,,True,snappy+alexander,1:1001,wwdddssuunwndddnneuuuswwssdeeeeennwwwwnnueesssssddnnnnnwwssedseeuuuu
+K11a17,11,alt,68,,,True,snappy+alexander,1:1004,seenndnwwwuueendddssuuneeesssdwdnnuuuuuwwddeseeeddwwwwuuuennwnwddsss
+K11a172,11,alt,68,,,True,snappy+alexander,1:1004,dddwwsuuuuwnneeeddwssswwnnnneeeddwwusuunuussddwwddeeesddnnuunnuussse
+K11a18,11,alt,68,,,True,snappy+alexander,1:1001,sssuwwwnnnuusseddddnnueuseeddwwuwwwuueeueeennwwdsssssddnnueuuunndddd
+K11a186,11,alt,68,,,True,snappy+alexander,1:1001 2:2004,uenndddnnuuwssdddwsseeeunnunwwwssswwdnneeseddwwuuuueeesddndeeuuwwwsu
+K11a19,11,alt,68,,,True,snappy+alexander,1:1002,eddswwwdwwuueenneessessdwwwwnnnuusseeeddddwwuuusuunenddsssddnnnnuuue
+K11a191,11,alt,68,,,True,snappy+alexander,1:1001,swwdwwuueeessdwdnddeeuuuwwuunnnwddsssdsdeenneesswuwnnnuuuuwwddeneeds
+K11a196,11,alt,68,,,True,snappy+alexander,1:1001,eddnnuususssuwwnddddeeeeeuuwnwdddssuunuuuwwdssddnnnneeesssuwwwwwnnee
+K11a2,11,alt,68,,,True,snappy+alexander,1:1004,wnndeeseddwwuuunueedddwsssuswwnneeeeuuwwwsdddseeuunnnennwwssuussddnw
+K11a20,11,alt,68,,,True,snappy+alexander,1:1008,wwuwswwuueedssddnnnwuussueeeenddwdssuuuunnddsesswwnnndddwwusueeeednn
+K11a200,11,alt,68,,,True,snappy+alexander,1:1001,ddssesswwnddnnnuussuuunwwddeeeeddwwwdsdeeuuwwwuuuennddsssdseenuuunnn
+K11a202,11,alt,68,,,True,snappy+alexander,1:1001,ssssdwdnnuussuunndwwdddssuuennnnnuussssdeeeddwwwwwnneeeuuuuwwdndeeed
+K11a208,11,alt,68,,,True,snappy+alexander,1:1002,ssddddeeussuuwnndeeddswwunnnuuuuwwdsdeeuueneddwsssdwwwnneeeeuuwnnwws
+K11a209,11,alt,68,,,True,snappy+alexander,1:1004,uuuwwddnnneeeesswwwsddnnneesuuuuswwdsseennwnnnddssddwwuueuuwwddseees
+K11a21,11,alt,68,,,True,snappy+alexander,1:1001,dddssddnneuussesuunndddwwwuueenneuussseenndwwwnwwsseeuueeddsdwwwuunn
+K11a212,11,alt,68,,,True,snappy+alexander,1:1001,nwdwwuuesseennnennddsssuuuwwwwsddennneeeeddwwuwsuuuussddddennueessww
+K11a213,11,alt,68,,,True,snappy+alexander,1:1002,unuussseenddnneesswswwwwnnndeeessdwwuuuwuueeddssddnnndeeuuuwwwwwddee
+K11a214,11,alt,68,,,True,snappy+alexander,1:1001,uussdeeennwwuuwwwdddssuuennnnneessessddswsuunndwwwwnneeeeneuuwwdddss
+K11a216,11,alt,68,,,True,snappy+alexander,1:1001,wwwuueesdddnnuuuuuesssddnneennwwwwdsssuueeeddnwnnnuussswuueendddddsw
+K11a217,11,alt,68,,,True,snappy+alexander,1:1002,uuussseennnndwwwsseeesswsddnnuuuueeddddnnuuwwunnddssswsseeeennwwdnww
+K11a218,11,alt,68,,,True,snappy+alexander,1:1005,nwdwwuuennnuussssdeenndddsswuusuunndwwwnneeeeesdswwnuuuwwddddessseen
+K11a219,11,alt,68,,,True,snappy+alexander,1:1001,sssuunnnnnwdddeseuuessswwwddeenuuwwwnnnneesswuwwddseeuuueedddennwwss
+K11a222,11,alt,68,,,True,snappy+alexander,1:1001,nnddssueesswwwuuuwnndnnwwsseseeeedddnnuwwwwuuueedsdddnwnuussssseennn
+K11a228,11,alt,68,,,True,snappy+alexander,1:1001,nddssueuuwwddsesdswwnuuunnddddeeneuuwwwwsssseenddndnnuusswwwuueeeenn
+K11a229,11,alt,68,,,True,snappy+alexander,1:1001,sswwnnddssusuwwnnnuuunnddsesswwddeeeeuuuwwwwnneeusssddddssuuennnnede
+K11a23,11,alt,68,,,True,snappy+alexander,1:1004,uuesssdddwwuueneeennnwwsswuuneedddeeuuwswdddwwwnneeusssesswwnnddnnuu
+K11a231,11,alt,68,,,True,snappy+alexander,1:1001,wnneddwwuuuuseedddwnnnuuuussddswwnneeennwuwsseeeeddwwwwnneeseussdssw
+K11a233,11,alt,68,,,True,snappy+alexander,1:1001,nddsssssuuwnuunndddddeeuuwswwwuueeeedddsdwwuueeennnwwwwsusssueendnnn
+K11a234,11,alt,68,,,True,snappy+alexander,1:1001,uuwnnddeeussdddwwusswwnuunneeennddssssdwwuuswwnneeuunnddsesseeennwws
+K11a235,11,alt,68,,,True,snappy+alexander,1:1005,ddwwuuuwswdddssuuennnnneessseennnwdwssswwnwwsseednnnueuueeddeeuuwswd
+K11a237,11,alt,68,,,True,snappy+alexander,1:1002,eennwwswwndneessssddneeeuuwwssuunnndddddssuunwwusueeeddnnnwwwuuusesd
+K11a238,11,alt,68,,,True,snappy+alexander,1:1002,ddwwwsuunnuwwddseeesddnnwuuneesssuuwwuueenddwwwdnnddeesuuuusssddnnee
+K11a24,11,alt,68,,,True,snappy+alexander,1:1001,nnwdwwuueeeeuuswwddddennnnuussusseennnwwwdsdddeeuuuuunnddsdwwwssssee
+K11a241,11,alt,68,,,True,snappy+alexander,1:1001,sswwwwnnndddnnuusesddssueeuuussdwdnnnnndwwwsseeedsswuunuuwwddneeueee
+K11a243,11,alt,68,,,True,snappy+alexander,1:1001,uneeddwdnnuusssseennuunnddnnuusesdddwswwwuueeeeennwwwsdseesuswwddwwu
+K11a245,11,alt,68,,,True,snappy+alexander,1:1001,wuueeeuuwwwwdssueeddddeneuuwwwwwuueedsseennnnuusswddnnddsswsseennndw
+K11a248,11,alt,68,,,True,snappy+alexander,1:1001,wwwddddneesssuunuuueeddddwwwwwnneesddeeuuwuueeesswwwwdnnneessssuunnn
+K11a250,11,alt,68,,,True,snappy+alexander,1:1001,nwwdddssuueenednnwwwwsseeseeuunnnnwdddssuueeuuwwwsddnnnneesswuuussdd
+K11a251,11,alt,68,,,True,snappy+alexander,1:1004,swwssseeeennnuwuussddddeeuunwwdddwwuuuueeennwdwwddesssssuunnnnunndds
+K11a253,11,alt,68,,,True,snappy+alexander,1:1001,deeuuuseennnuwwdddeeeusuuwwdnnwwsssssddnnnnneuesswwwwsseeeenuuwwwddd
+K11a254,11,alt,68,,,True,snappy+alexander,1:1004,ueeennddwswwwsseessuunndnnnddsssswuueeendnnuwuussddddeeunuwwdddwwuuu
+K11a255,11,alt,68,,,True,snappy+alexander,1:1001,unnddwssuusseddeddwwussuunnneueeddwwwwwsseeeuennnnwwwsssdddseeunnnuu
+K11a256,11,alt,68,,,True,snappy+alexander,1:1001,ueuuussddddddnnuusuwwuueeeeddddwwwswsuueeennneesswuwnnnwwsssssddnnnn
+K11a26,11,alt,68,,,True,snappy+alexander,1:1001,dwwwwuueneedssssswwnnnnnwuusssdddeeeddwnwuueuuwwwsseeedddnnnnuusueed
+K11a263,11,alt,68,,,True,snappy+alexander,1:1001,eesswuuwwddndeeuuesswssddnnuwwwwuueedssueunnddnnwwsssueeeeddwwdnnunn
+K11a266,11,alt,68,,,True,snappy+alexander,1:1001,uwuueeessseennnnwwdwdddssuuuuueeeeddwwwswwnnnnedesssseuuuunndddddwww
+K11a273,11,alt,68,,,True,snappy+alexander,1:1001,dddddnnuuuuuseeddwwwsseeeennnwwnnddssussssuunnnnneddwwwssdeeseuuuuww
+K11a276,11,alt,68,,,True,snappy+alexander,1:1002,ddseednnuuuwwdnddssswwwuueeeennnuwwssssdwdnnneeeneesswwddwwuuuwuueed
+K11a277,11,alt,68,,,True,snappy+alexander,1:1001,uuwsseenndnnnwwnnueesswwwsseeeeddwwwnnneuuusssssddwnnnuuueeddwdddssu
+K11a278,11,alt,68,,,True,snappy+alexander,1:1001,dneesssswwwddeeusuwwwnnneeedeeuuwwwssssddnnnnneuunwwsssdddeeuuuunnwd
+K11a281,11,alt,68,,,True,snappy+alexander,1:1001 3:3001,nneeesdddsswuuunndnnnwwssedeeesuswwwwwddeeeuesswwnnnuuunndddwssssuun
+K11a283,11,alt,68,,,True,snappy+alexander,1:1001,ddssssuuuunndeeeddwnwwwdsdeeuuussswwnnnnnneessuussdwwwddeeeeunnunwwd
+K11a284,11,alt,68,,,True,snappy+alexander,1:1001,sddnwwwnneddseeuuueuuwwdddnnneessssuwwsddnnneeeuuwwwwsddwnneeeuuusss
+K11a286,11,alt,68,,,True,snappy+alexander,1:1001,eesuuussddwddnnuunnuussdwwwsseeeseddnnwwwuuuueeddeennwwwussssddnnndn
+K11a287,11,alt,68,,,True,snappy+alexander,1:1001,dwnwuuessseennnnnddssssueennnwwwwsswuueeeneddddwwuuuuussdddddneeuuww
+K11a288,11,alt,68,,,True,snappy+alexander,1:1001,nnnddnneesswsssswwnnndneeeesswwwwwuueeeenddddwwuuuuwnneedddsssswuuuu
+K11a289,11,alt,68,,,True,snappy+alexander,1:1002,nnnnueeesssddnwwwwuuuseedddednnuuuuuwswddswwnneeednnuussseeeddwwssww
+K11a29,11,alt,68,,,True,snappy+alexander,1:1003,swwwwndddnneuuunnwddssuuuessddswwnnnneeesssssuuenndddnwwwwwuueeeeees
+K11a290,11,alt,68,,,True,snappy+alexander,1:1001,uuuswwnneeeueseddddnwwusssuunnuuwwdddseeeeennwwwnuwussseednnnddssdww
+K11a291,11,alt,68,,,True,snappy+alexander,1:1002,ddssddnnnwuussswwnneuuneeddedesswwwwuuwnneesseennndwdsswddeeuuueuuww
+K11a292,11,alt,68,,,True,snappy+alexander,1:1004,wswuuennneedssseuuwnwwwddesseeeddwnnnwuuuuussddddddeeuuwssuunnneddww
+K11a294,11,alt,68,,,True,snappy+alexander,1:1001,ssddnnnnnuuueedssswddndwwuuwsseeeennwuuwswdddwnneueeeeuuwwdnnwwssses
+K11a295,11,alt,68,,,True,snappy+alexander,1:1002,wnneesseeddwwwwsuuuneeeennwwwsddddssuunwwsseeeennnuuwussddddssuuwnnn
+K11a296,11,alt,68,,,True,snappy+alexander,1:1001,wddddeeeuuennwwwusssueenndddessuwwwwwnneeeunnddssssddnnuwusssueunnuw
+K11a297,11,alt,68,,,True,snappy+alexander,1:1001,nnnwwssssssueennwwwwnneeeeeddwwwdsseuunuuuwwddddeednnuuuuswssesddenn
+K11a299,11,alt,68,,,True,snappy+alexander,1:1003,uwwuwsseeeesswwnddnnnneeussswwwsseenuunnnwwsddddeeuuueuuwwddneeeddww
+K11a3,11,alt,68,,,True,snappy+alexander,1:1001,ddwsswwnnnueuussddddwwunueednnneuuussddsseennwnnnwwssedeeuuwwwwsseee
+K11a30,11,alt,68,,,True,snappy+alexander,1:1001,eednnndddessuuuuwwdsddnnnneesswdwwuuuusussddnnwndneeseeesswwnwwwsuue
+K11a301,11,alt,68,,,True,snappy+alexander,1:1001,dnnunnnuussswsddeeeeuuwwwdnwwnneeeessssuunnnwwwddddeeuuunuussdddssdw
+K11a302,11,alt,68,,,True,snappy+alexander,1:1001,ueeunnwwwwddesedeeuuwuuswwddddnneuuennwwssswsseeednnnnwuuussdsssddnn
+K11a303,11,alt,68,,,True,snappy+alexander,1:1002,seuuwwdddwdnneeesuuuwsssddnnnnnnwwsseueeessswwwwnnnnedddssuuwwuueede
+K11a304,11,alt,68,,,True,snappy+alexander,1:1001,ssussdeddeenuuuwwdwwwnnedesssseenndnwwwuuuneeddddssuuneeeusswwnnnnww
+K11a305,11,alt,68,,,True,snappy+alexander,1:1001,deeesswwwdddnnnuuennwwssssdeeeuuuuwwdddndwwuueneeussssddnnndnnwuuuss
+K11a306,11,alt,68,,,True,snappy+alexander,1:1001,ddwnnnnnueesssssddnnueennwwwuuussddddwwuueuussddnedeednnuuuwwwwssees
+K11a309,11,alt,68,,,True,snappy+alexander,1:1001,wsssdsseuunndddnnuuuunndneesssdsdwwwwusseeennndnnuuuuwwsddeeueeddwww
+K11a31,11,alt,68,,,True,snappy+alexander,1:1004,eddwwuwnwddeeuuueeennwwswuueeddddwwunuuessssdwddwnnnneeussssswwnunee
+K11a314,11,alt,68,,,True,snappy+alexander,1:1002,ssdddddeeuuuuunnwddssssddnnnnuwwswuueeeennwwwdssssedeeennwwwdnnuusuu
+K11a315,11,alt,68,,,True,snappy+alexander,1:1002,dsswwwnnnndeeeeussuswwdddnnnnuussswsuunndddddeeuuuueesddwwwwwwuueeee
+K11a316,11,alt,68,,,True,snappy+alexander,1:1002,deddwwuunnuuueeddsssdwwsuunnnwnneesseeddwwuwwwsseeesddnnnwwsuuuueedd
+K11a317,11,alt,68,,,True,snappy+alexander,1:1001,nndeeeeddwwwdwwuueesseennnnnddssdwwuuuuussdwddnnneeeeddwwusssuuuswuw
+K11a319,11,alt,68,,,True,snappy+alexander,1:1002,uwwwnddnwwsseesseennneeusswwnnnwwwsdddssuuuneenuussddddwswwnneeeeeuu
+K11a32,11,alt,68,,,True,snappy+alexander,1:1001,sswwwdddwwuuuuneeddwwwsseeeennnennwwssdeesuuwunndddwwsssssuunnnneeee
+K11a320,11,alt,68,,,True,snappy+alexander,1:1002,ddenneessswuuseennndddwwuuuueeusswdddswwnnnwddseeuueeeuuwwunnddsswww
+K11a321,11,alt,68,,,True,snappy+alexander,1:1001 2:2007,dneeennwwwunueeddwwwwsseeddeeuuuuwuwwddeennnddsssssuunwwddnnuuuesssd
+K11a322,11,alt,68,,,True,snappy+alexander,1:1002,uueesdddwswwwuueeeeueeddwwwnnnwwussedddssuuuseenennnwwsussddswwnnnne
+K11a324,11,alt,68,,,True,snappy+alexander,1:1001,dwwusssddwnnnuununnddsesuuussdwwwddeeeeunnnwwwssssdddeeuuwuuunndeeed
+K11a326,11,alt,68,,,True,snappy+alexander,1:1001,swwnnennnuussssddddnneuuuuuwwwddneeeesssddnwwwnuuunwwdsseeeeueeddwws
+K11a327,11,alt,68,,,True,snappy+alexander,1:1001,euuwswwnnnneeeesswwwdddssuunuuunnddddeeuuusssddwnnnnnuussswwwdddseee
+K11a328,11,alt,68,,,True,snappy+alexander,1:1004,eessueedddwssswwnnnnuuueedsswddnddssuuuuwwndddeeeeuuwnwwwwsseenunwnn
+K11a329,11,alt,68,,,True,snappy+alexander,1:1001,nnneedssssddwnnnuuuuwwdddsswddeeeeuuwswwdnnwuueeeueeddwwwdddssuunuuu
+K11a33,11,alt,68,,,True,snappy+alexander,1:1001,eedddnnuunnwwwdsssdeeueennwwuuuwwddednnuussssedssuunnnddwwwddeeususu
+K11a335,11,alt,68,,,True,snappy+alexander,1:1002,ndwwddeeussswwwwuueeunnddsssddennuusuunnddeeddwwunnwwsssussuunndeeen
+K11a337,11,alt,68,,,True,snappy+alexander,1:1001,eeedddwnnnuuuuusswddddddeeuuwsseennnwwwnneuessswssuunnnwnneesdswwwss
+K11a344,11,alt,68,,,True,snappy+alexander,1:1002,swwwdddeeuuwnnneeeuuwnwwsssssdddnneuuuuunndddnddssuuwwuueeenneddwsss
+K11a347,11,alt,68,,,True,snappy+alexander,1:1003,ddeseussedddnnuunneesssdwwwwuunnneesseeeddwwussswwnneuunnedddwwuuuww
+K11a350,11,alt,68,,,True,snappy+alexander,1:1002,wnnnneesssdddwwuueuuuussddddneennwwwwuueeesssdddnwnnnuuuuwssseeeddww
+K11a351,11,alt,68,,,True,snappy+alexander,1:1002,neuuuueenddwwuuusssddddwnnwnuusessseennnnndwwsswwsseeneeeuuwwwwdddde
+K11a354,11,alt,68,,,True,snappy+alexander,1:1002,wwsssseeseennwwuunndddsssswuunnddsddnnuuwwuueeeessdddnwwwnneuuseennw
+K11a356,11,alt,68,,,True,snappy+alexander,1:1001,ennnuuswwwdddwwuuueseddedneeeuuwwnuussddddssuwunnnnwwsswwndneessseee
+K11a357,11,alt,68,,,True,snappy+alexander,1:1001,uswwwnddeednnuuueedssswwnuussddddwwuuennnnneessueeddwwwwdssusseennnu
+K11a366,11,alt,68,,,True,snappy+alexander,1:1001,nwddssuusesddnwwwwddeeusseennndwwuunueeesswwsdddwwunnneessdeeunuwuun
+K11a39,11,alt,68,,,True,snappy+alexander,1:1001,wdwwwuueeesdddddswwnnnuuuussdddswwnneeeeesswwnddwwuuuseennnuussseenn
+K11a41,11,alt,68,,,True,snappy+alexander,1:1001,eesswwnwwuwnneesssdddwnnuuuueeeesswwndnenddwsssswwnnedeeuuuuuwnnddds
+K11a42,11,alt,68,,,True,snappy+alexander,1:1003,uunndddwwwsuueeeennnnuwwswddwssesddnnuuuwnneesseddnnuusueeddwwwssses
+K11a43,11,alt,68,,,True,snappy+alexander,1:1001,uuuussddndeeuuwwwwdddessuunnnnnnwwssedeeenuuwwwddwsssseeeeunnnwnddss
+K11a44,11,alt,68,,,True,snappy+alexander,1:1002,ddennneeeuuuuwwdddsdednnuusssswwnwddeeuuuuussddwnnneeeuennwwsssswwwd
+K11a45,11,alt,68,,,True,snappy+alexander,1:1003,dnneeenddnnwwussssuuwwwnneedennwwsssuuueeddnnwdddeeueesswwnuuuwwsssd
+K11a47,11,alt,68,,,True,snappy+alexander,1:1001 2:2001,uuuwnwwddeeeesswwwunnnddsssddnnueusssswwnnnnddssuseuueunndwwwddeeeeu
+K11a48,11,alt,68,,,True,snappy+alexander,1:1005,wndddeenuusssssdwwnneuuunnddswssedddnnnnuuseeesswwndddwwsuueeenuuuww
+K11a49,11,alt,68,,,True,snappy+alexander,1:1007,dnneessssddnwwnneuuuwwdddwwsuueedddeeuuwnnwwssseueenuussdddneeuuwwwn
+K11a50,11,alt,68,,,True,snappy+alexander,1:1001,wuuuwwddeseuuueeunndwdssssddnnueeunuwwusseddnnnddsssuwwwnnneeseeddww
+K11a51,11,alt,68,,,True,snappy+alexander,1:1001 2:2008,nnnwwsssueeeeunnnwwwwdsseennnuuessddddwwuuuuseeeeddwwusuunnwddsssddn
+K11a56,11,alt,68,,,True,snappy+alexander,1:1001,unneddssswwnnenndnddssuuwuuseeedndddnnuwussddssuunwwdnneeeesswwwsuuu
+K11a57,11,alt,68,,,True,snappy+alexander,1:1003,wwwwdndeeeuuuuuwwddssddnnnnuusuuwwddessueennnwwsswddeeedndwwuueeeess
+K11a58,11,alt,68,,,True,snappy+alexander,1:1001,unueeddwwwsseenddnnunwuwwdsdeeuuuuuwwdndeeesssuwwnnnndddssseeesswwnu
+K11a60,11,alt,68,,,True,snappy+alexander,1:1001,eesseesuunnddnnwuuussddddssuuneennuwwwwwdsseennnneesswddwswuuuwwdden
+K11a61,11,alt,68,,,True,snappy+alexander,1:1002,ssdddddnnuunnwwsssdeeesuswwnnndwwuueeeneesswwwsseeunnwnnwdddeeusuuuw
+K11a63,11,alt,68,,,True,snappy+alexander,1:1003,wddssdeeueunnwwswuueeddddessswuuunndwwwddneeusssseennwddeeuuuwwwunnn
+K11a64,11,alt,68,,,True,snappy+alexander,1:1004,eennneeedesswwnnnwuussdddwwsuuueeeendddwswuusseennwnuussdddwwnnwuwss
+K11a65,11,alt,68,,,True,snappy+alexander,1:1003,uuueesseennwdddwssuunnneesswuuwwddnnwndddseesesuuwwwwnneesdddnnuusws
+K11a67,11,alt,68,,,True,snappy+alexander,1:1002,nnnnnwddsddssuuuwnneeeessswwwwdnneuuuesedddeneuuwwdddwwwnneeusssssuu
+K11a70,11,alt,68,,,True,snappy+alexander,1:1006,eneuuwwwwddedssuunnnnedennwwssseuuussddndddnnnuuuesssseddwnnwwwssuee
+K11a76,11,alt,68,,,True,snappy+alexander,1:1001,sssuuunnnneddwwwussedddeeuuuuuwwdnddwsssseeennwwdwwuueeeeennwwnnddss
+K11a79,11,alt,68,,,True,snappy+alexander,1:1001,uueeseddwwwdwwuueeennwwussesssddnnuwuueeddddnnunwwssssueeennndndwwsu
+K11a8,11,alt,68,,,True,snappy+alexander,1:1003,sueeuennnnwwsssssddnnuwwnneeeuuuussddddeeuuuswwwnneeeedsswwnnwwwddds
+K11a83,11,alt,68,,,True,snappy+alexander,1:1001,uussddddeeeeuuwwwnnndwwsssseenndnwwwuueseddwwuuueeeeddddessuunnnwwwu
+K11a89,11,alt,68,,,True,snappy+alexander,1:1001,nennwwwddddeeesusuuwwnnnneessdwwnwwsdseennneesswsddnnuuuuuussdddssuu
+K11a92,11,alt,68,,,True,snappy+alexander,1:1001,eussddnnddddssuunennwwssswwnneueseeenuusswddddnwwwuuuueeedesswwwnnnu
+K11a93,11,alt,68,,,True,snappy+alexander,1:1001,nuuuuwwdddddeeeesswwnwdnnuusssuunndnnuusssedennwwwwdsseeeedddswsuunn
+K11a95,11,alt,68,,,True,snappy+alexander,1:1003,dwwddeeueennwuwwswuueedddnneuesswddssusswwnnnnnwuuesssdeeesddwwuuunn
+K11a159,11,alt,70,,,True,snappy+alexander,1:1001,nnnnwwwdnneesswsdseennwwwddeesuuuuuseeddwwwwusueeddddwnnnnuuuussdsssee
+K11a173,11,alt,70,,,True,snappy+alexander,1:1001,dwnwuuunenddssssdwwuuunnddnnwwssessseennddnnwwuuueeeeddwwwswwsuueeeeed
+K11a227,11,alt,70,,,True,snappy+alexander,1:1001,eddssswwsddnnnnuuueseeddwwwwwnneeesuswussseddnwwwdnnneuussdddeeuuuuunn
+K11a236,11,alt,70,,,True,snappy+alexander,1:1001,wwnuuuuneeddwwwwsssddnnuwuueeddnndeeuuussdeeddwwuswwwwdnneeeunneessssd
+K11a244,11,alt,70,,,True,snappy+alexander,1:1001,ddwwuuunwuwssdddeeuesswwwuuenndeennnddsssswuuunnwdwwsseessddnnunnneese
+K11a274,11,alt,70,,,True,snappy+alexander,1:1001,wddeeussuunnnwuwwddeeedddsssueunnnnnwwssssdeeeuuwwwuwnnndddeeuuuusswdd
+K11a275,11,alt,70,,,True,snappy+alexander,1:1001,wssswuunneeeessdwwwnwddeeeeunnnwuwssdddssuunuussdednnndeeuuswwuunndddw
+K11a298,11,alt,70,,,True,snappy+alexander,1:1001,ddnnwunnnnneedsswwwwsseeeuuessdwwddnnnndeesuuwuuwwddddeeunnuusessswuss
+K11a300,11,alt,70,,,True,snappy+alexander,1:1001,eddswwusuunnnnneesssuwwwddeddwwuuseeeuuunnnddddssssdwwnunneueeeuuwwdsd
+K11a318,11,alt,70,,,True,snappy+alexander,1:1001,eeddwwwuwwnneesdddeeuunueuuwwdddwwsuuueeddssddnnneeusuwssuunndnnwwssse
+K11a332,11,alt,70,,,True,snappy+alexander,1:1001,dddddwwsuuuueeeeddwwwsssuunnuueeddwdddwnnwwsusesueeennnnwwssswuuseennn
+K11a353,11,alt,70,,,True,snappy+alexander,1:1001,sswdwnneeeeennwwwwdsssuuuwnneeedddssuunendddwwwwuuuseuunnddsdednnuusss
+K11a38,11,alt,70,,,True,snappy+alexander,1:1001,eedeeddswwnwnuusssseeednnwnddswsuuuuwwnddeeuuueeddwsdssuunnnnnddwswwuu
