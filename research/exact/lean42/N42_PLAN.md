@@ -182,3 +182,25 @@ x-mirror of w.
 * Nodes (window 8..N/2+2): n = 26: 271 333 (was 317 509), 8.5 s; n = 28: 1 038 988 (was 1 238 918), 35 s.
   Self-test values in `lean42-enum.yml` updated (n = 22: 10 912 nodes, n = 24: 60 600 nodes, 37 words;
   the 19 removed words at n = 24 are x-mirrors of kept ones).
+
+**29 Nov 2026, the final theorem and the paper.** `L42.no_short2` (file `L42/Final.lean`): for a knot class T and
+a target t (bound L <= 48, quandles with the colouring counts of the knot), `TopHypQ T t` (colouring counts are
+invariant; paper Theorem 5.2, proved there from the Wirtinger presentation, not in Lean) and `CompCert2 t rcMain`
+(the computation) imply that every word of T has >= L letters. Axioms: propext, Classical.choice, Quot.sound.
+* `L42/Col/Diagram.lean`: the diagram of the 5_2 proof with crossing signs; linear quandles ((Z/p)^k, T);
+  `colCount` (number of solutions of the colouring rows modulo p).
+* `L42/Col/Count.lean`: `count_cert`, a certificate (free coordinates, kernel basis, row combinations) shows
+  that there are exactly p^m solutions. `L42/Col/Check.lean`: `elimCert` (Gaussian elimination, unproved),
+  `countCert_sound`, `sepCheck_sound`.
+* `L42/Targets.lean`: 18 targets 3_1 ... 8_20 (8_20 needs (Z/3)^3 with a Jordan block) and the run
+  configuration `rcMain` (parts 1, ..., 4 at 30, 16 at 32, 64, 256, 1024, 4096, 16384 at 42).
+  `L42/TargetsTest.lean`: the counts on representative polygons and the square case, by `#guard`.
+* `check42 N R` (L42Check.lean) prints `checkPart2 t rcMain N R` for every target. Cost: about 10% on top of
+  the search. Local runs n <= 32: `tools/run_local42.sh`, logs in `out/lean42/local/`.
+* Nodes with DMON8, window 8..N/2+2: n = 28: 1.04e6, n = 30: 5.23e6 (198 s, one core). Projection for
+  n = 42: about 5e10 nodes, 250-300 runner-hours; n = 40 about 55.
+* Runs on Actions (workflow `lean42-enum.yml`, request entries with `"exe": "check42"`; at most 256 jobs per
+  run): wave A = n = 34, 36, 38, 40 (240 jobs, pushed 29 Nov); wave B = n = 42 with per_job 64 (256 jobs),
+  after wave A. The U2 n = 46 runs of `dmon2-validate` (512 parts) share the 20 concurrent runners.
+* Paper: `research/exact/paper2/len44.tex` (build: pdflatex, bibtex, pdflatex x2; `python3 make_tables.py`
+  regenerates the run and bound tables and `numbers.tex` from the logs).
