@@ -1,0 +1,21 @@
+%=====================================================================================================
+\section{Discussion}\label{sec:discussion}
+
+\emph{Composite knots.} The lower-bound theorem does not assume that the target is prime, and the two
+composite knots $3_1\#3_1$ and $3_1\#3_1^*$ are targets like the others. They cannot be separated from each other
+by linear quandles (their Alexander modules agree), but they do not need to be: both have length $40$, and
+each is separated from the shorter knots. The next composite knot, $3_1\#4_1$, is not a target. Adding it needs quandles that separate it
+from all shorter knots (for example $(5;4)$, which gives $4_1$ and $3_1\#4_1$ the count $25$ but $3_1$ the count
+$5$, does not separate it from $4_1$; one also needs a quandle that sees the trefoil summand) and, for an exact
+value, the search for $44$ edges.
+
+\emph{The invariance hypothesis.} \cref{thm:inv} is proved in the text, from the Wirtinger presentation of the
+knot group, but not in Lean. Formalising it would mean formalising the knot group of a polygonal knot, or the
+Reidemeister moves for diagrams of lattice polygons; \lean{Lean42/Gauss.lean} contains the combinatorial half
+(the moves R1--R3 preserve the colouring count of a Gauss code), and the geometric half, that a $\Delta$-move
+changes the diagram by such moves, is the remaining step.
+
+\emph{Further tests.} The search for $44$ edges costs about five times that for $42$. The experiments behind
+this paper suggest more normal-form tests of the same kind, which move an arc of the polygon across an empty
+region (a face of the bounding box, or a level of the height function). Each needs a $\Delta$-move argument
+like the one that justifies corner flips in~\cite{CS52}; they would be \dmon9 and beyond.

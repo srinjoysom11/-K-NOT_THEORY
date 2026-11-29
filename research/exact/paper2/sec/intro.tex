@@ -1,0 +1,43 @@
+%=====================================================================================================
+\section{Introduction}\label{sec:intro}
+
+A knot can be built from unit sticks along the edges of the cubic lattice $\Z^3$. The least number of sticks it
+needs is its \emph{minimal lattice length} $\Len(K)$. Diao proved $\Len(3_1)=24$~\cite{Diao93}. Scharein,
+Ishihara, Arsuaga, Diao, Shimokawa and Vazquez found short polygons for all knots up to ten crossings and
+outlined proofs of $\Len(4_1)=30$ and $\Len(5_1)=34$~\cite{Sch09}. In the first paper of this
+series~\cite{CS52} we proved $\Len(5_2)=36$, with a search whose completeness, the \emph{PanDMONium theorem},
+is checked in Lean.
+
+This paper pushes the same method to polygons of $42$ edges. The aim is the lower bounds of
+\cref{tab:bounds}: together with known polygons~\cite{Sch09,CS52} they give $\Len(K)$ exactly for every knot
+with at most six crossings and for $3_1\#3_1$, $3_1\#3_1^*$, $8_{19}$, $7_1$, $7_3$, $7_4$, $7_7$ and $8_{20}$, and
+$44\le\Len(K)\le46$ for $7_2$, $7_5$, $7_6$. Each lower bound $\Len(K)\ge L$ is an instance of one Lean theorem,
+\lean{no\_short2} (\cref{thm:lower}), whose only hypotheses are a finite computation and the classical fact
+that colourings by a finite quandle are a knot invariant (\cref{thm:inv}, proved in the text). The status of
+the computation is given in \cref{sec:results}: \RunStatus
+
+\emph{What is new.} The search of~\cite{CS52} could not reach $42$ edges: its cost grows by a factor of about
+five per two edges. Four changes make the difference.
+\begin{enumerate}
+\item A new normal-form test, the mirror rule \dmon8 (\cref{sec:dmon8}). Among a shortest polygon and its
+mirror image in the $x$-direction, which have the same length, letter counts and potentials, it keeps the one
+whose canonical word is smaller, whenever the canonical word of the mirror image can be read off directly.
+\item A two-ended search (\cref{sec:search}). The word is grown from both of its ends at the lowest vertex,
+and each node extends the end with fewer possible letters. The curtain, corner and mirror tests become
+\emph{obligations} at both ends.
+\item Two bounds on the rest of the word: the axis-ordered travel bound (T5), which combines the sorted letter
+counts \dmon5 with the distances the rest of the walk must travel on each axis, and the walk bound GW3 (T6),
+a depth-first search for a relaxed walk that meets the obligations.
+\item Colourings by linear quandles $(\Z/p)^k$ (\cref{sec:colour}) with exact counts certified by Gaussian
+elimination, which separate each target from every shorter knot type; for $8_{20}$ this needs a
+$3\times3$ matrix.
+\end{enumerate}
+The \dmon tests (Dynamic Midwalk Obligation Neutralizer) are now \dmon1--\dmon8, and the completeness of the
+search for them is the second version of the PanDMONium theorem (\cref{thm:pandmonium}). Each search test is
+tagged with the DMON tests it implements.
+
+\emph{Plan.} \Cref{sec:prelim} restates what we use from~\cite{CS52}. \Cref{sec:dmon8} introduces \dmon8 and
+proves the normal-form theorem. \Cref{sec:search} describes the search and proves the PanDMONium theorem.
+\Cref{sec:colour} proves the invariance of colourings and the exact count of certified solutions.
+\Cref{sec:bound} proves the lower-bound theorem, \cref{sec:results} reports the computation, and
+\cref{sec:lean} the formalisation.

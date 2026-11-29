@@ -1,0 +1,47 @@
+%=====================================================================================================
+\section{The lower bound theorem}\label{sec:bound}
+
+\begin{definition}[Run configuration and the computation; Lean \lean{RunCfg}, \lean{rcMain}, \lean{CompCert2}]\label{def:comp}
+A \emph{run configuration} gives, for each length $N$, a split depth $D(N)$, a number of parts $M(N)\ge1$ and a
+GW3 window, and a state budget. The configuration used here (\lean{rcMain}) has $M(N)=1$ for $N\le28$ and
+$M(30)=4$, $M(32)=16$, $M(34)=64$, $M(36)=256$, $M(38)=1024$, $M(40)=4096$, $M(42)=16384$; $D(N)=8$ for
+$N\le34$ and $D=9,10,11,12$ for $N=36,38,40,42$; the GW3 window $8\le R\le N/2+2$; the budget $10^5$.
+For a target $K$ with bound $L$, the \emph{computation} for $K$ is the statement
+\begin{enumerate}[label=(\alph*)]
+\item every polygon word of length $4$ passes the separation test of $K$, and
+\item for every even $N$ with $4\le N<L$ and every part $r<M(N)$, every word returned by part $r$ of the
+search for length $N$ passes the separation test of $K$.
+\end{enumerate}
+\end{definition}
+
+Part (b) is one Boolean value per pair $(N,r)$, \lean{checkPart2 K rcMain N r}, the conjunction of the separation
+tests over the returned list (\lean{compCert2\_of\_checks}). The program \lean{check42 N r} evaluates exactly
+this term for all targets at once and prints one line \texttt{RESULT n=$N$ r=$r$ \dots\ target=$K$ ok=true}
+per target (\cref{sec:results}). Part (a) is checked when the library is built (\lean{L42/TargetsTest.lean}).
+
+\begin{theorem}[Lower bound; Lean \lean{no\_short2}]\label{thm:lower}
+Let $T$ be a knot class and $K$ a target with $L\le48$. Suppose that
+\begin{enumerate}[label=(\roman*)]
+\item every regular diagram of every word of $T$ has, for each quandle of $K$, a number of colourings in the
+listed set of $K$ (\lean{TopHypQ}), and
+\item the computation for $K$ holds.
+\end{enumerate}
+Then every word of $T$ has at least $L$ letters.
+\end{theorem}
+\begin{proof}
+Let $u\in T$ have fewer than $L$ letters. By \cref{thm:nf2} there is $w\in T$ with $|w|\le|u|<L$ that has length
+$4$ or passes \dmon1--\dmon8. In the first case $w$ is a polygon word of length $4$ (K1), so it passes the
+separation test by (a). In the second case $N=|w|$ is even, $4\le N<L\le48$ and in fact $N\le46$, so by
+\cref{thm:pandmonium} $w$ is returned by some part of the search for length $N$, and it passes the separation
+test by (b). In both cases some regular diagram of $w$ has, for some quandle of $K$, a number of colourings that
+is not in the listed set (\cref{thm:count}), against (i).
+\end{proof}
+
+\begin{corollary}\label{cor:lower}
+If the computation for the target $K$ holds, then $\Len(K)\ge L$.
+\end{corollary}
+\begin{proof}
+Apply \cref{thm:lower} to $T=T_K$, the polygon words of type $K$ or $K^*$. It is a knot class
+(\cref{sec:prelim}; Lean \lean{knotClass}), and (i) holds by \cref{thm:inv} and the counts of
+\cref{tab:targets}.
+\end{proof}

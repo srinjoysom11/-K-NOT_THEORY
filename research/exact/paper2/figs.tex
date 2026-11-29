@@ -1,0 +1,66 @@
+% TikZ figures for len44.tex
+\definecolor{zverm}{HTML}{D55E00}\definecolor{zblue}{HTML}{0072B2}
+\tikzset{
+  edge/.style={line width=1.4pt, line cap=round, color=black!85},
+  vtx/.style={circle, fill=black, inner sep=1.4pt},
+  ray/.style={circle, draw=zverm, fill=white, inner sep=1.6pt, line width=0.9pt},
+  lbl/.style={font=\footnotesize},
+  stp/.style={-{Stealth[length=2.4mm]}, line width=0.8pt, color=zblue},
+  ovr/.style={-{Stealth[length=2.6mm]}, line width=1.4pt},
+  und/.style={line width=1.4pt},
+}
+
+% ---------------------------------------------------------------- the mirror rule
+% w = eeenwnwwss in the plane z = 0 (x to the right, y up), and its mirror image translated by (3,0,0)
+\newcommand{\FigTau}{%
+\begin{tikzpicture}[scale=0.95]
+\begin{scope}
+  \draw[help lines, black!12] (-0.5,-0.5) grid (5.5,2.5);
+  \draw[edge] (0,0) -- (3,0) -- (3,1) -- (2,1) -- (2,2) -- (0,2) -- (0,0);
+  \foreach \x in {0,1,2,3} \node[vtx] at (\x,0) {};
+  \foreach \p in {(3,1),(2,1),(2,2),(1,2),(0,2),(0,1)} \node[vtx] at \p {};
+  \node[ray] at (4,0) {}; \node[ray] at (5,0) {};
+  \node[lbl, below] at (0,-0.1) {$v_0$}; \node[lbl, below] at (1,-0.1) {$v_1$};
+  \node[lbl, below] at (2,-0.1) {$v_2$}; \node[lbl, below] at (3,-0.1) {$v_3$};
+  \node[lbl, left] at (-0.1,1) {$v_{n-1}$}; \node[lbl, right] at (3.1,1) {$v_4$};
+  \node[lbl, below, color=zverm] at (4.5,-0.1) {ray $x>3$};
+  \draw[stp] (0.2,0.3) -- (0.8,0.3);
+  \draw[->, black!50] (4.3,1.7) -- (5.0,1.7) node[lbl, right] {$x$};
+  \draw[->, black!50] (4.3,1.7) -- (4.3,2.4) node[lbl, above] {$y$};
+  \node[lbl] at (2.5,-1.1) {(a) $w=\word{eeenwnwwss}$, $\lead(w)=3$};
+\end{scope}
+\begin{scope}[xshift=7.8cm]
+  \draw[help lines, black!12] (-0.5,-0.5) grid (3.5,2.5);
+  \draw[edge] (0,0) -- (3,0) -- (3,2) -- (1,2) -- (1,1) -- (0,1) -- (0,0);
+  \foreach \x in {0,1,2,3} \node[vtx] at (\x,0) {};
+  \foreach \p in {(0,1),(1,1),(1,2),(2,2),(3,2),(3,1)} \node[vtx] at \p {};
+  \node[lbl, below] at (0,-0.1) {$\sigma v_3$}; \node[lbl, below] at (1,-0.1) {$\sigma v_2$};
+  \node[lbl, below] at (2,-0.1) {$\sigma v_1$}; \node[lbl, below] at (3,-0.1) {$\sigma v_0$};
+  \node[lbl, left] at (-0.1,1) {$\sigma v_4$}; \node[lbl, right] at (3.1,1) {$\sigma v_{n-1}$};
+  \draw[stp] (0.2,0.3) -- (0.8,0.3);
+  \node[lbl] at (1.5,-1.1) {(b) $\tau(w)=\word{eeennwwsws}$};
+\end{scope}
+\end{tikzpicture}}
+
+% ---------------------------------------------------------------- a crossing and its colouring relation
+\newcommand{\FigCrossing}{%
+\begin{tikzpicture}[scale=1.0]
+\begin{scope}
+  \draw[ovr] (-1.3,0) -- (1.3,0);
+  \node[lbl, above] at (1.0,0.05) {$g$};
+  \draw[und] (0,-1.3) -- (0,-0.22);
+  \draw[und, -{Stealth[length=2.6mm]}] (0,0.22) -- (0,1.3);
+  \node[lbl, right] at (0.08,-0.9) {$i$};
+  \node[lbl, right] at (0.08,0.9) {$o$};
+  \node[lbl] at (0,-1.8) {(a) sign $+1$: $x_o=x_i\triangleright x_g$};
+\end{scope}
+\begin{scope}[xshift=5cm]
+  \draw[ovr] (-1.3,0) -- (1.3,0);
+  \node[lbl, above] at (1.0,0.05) {$g$};
+  \draw[und] (0,1.3) -- (0,0.22);
+  \draw[und, -{Stealth[length=2.6mm]}] (0,-0.22) -- (0,-1.3);
+  \node[lbl, right] at (0.08,0.9) {$i$};
+  \node[lbl, right] at (0.08,-0.9) {$o$};
+  \node[lbl] at (0,-1.8) {(b) sign $-1$: $x_i=x_o\triangleright x_g$};
+\end{scope}
+\end{tikzpicture}}

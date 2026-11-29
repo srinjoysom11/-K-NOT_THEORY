@@ -1,0 +1,63 @@
+%=====================================================================================================
+\section{The formalisation}\label{sec:lean}
+
+All results of \cref{sec:dmon8,sec:search,sec:colour,sec:bound} are proved in Lean~4~\cite{Lean4} (version
+4.25.2), in the project \lean{research/exact/lean42}. The search and its proof (library \lean{L42}) use only
+the Lean core library, so that they build quickly on a fresh computer; the geometric facts about knots
+(library \lean{Lean42}) use Mathlib~\cite{Mathlib}.
+
+\emph{What is checked.} The command \lean{\#print axioms} reports, for \lean{L42.no\_short2} and for
+\lean{L42.SP.shortest\_found}, only the three standard axioms \lean{propext}, \lean{Classical.choice} and
+\lean{Quot.sound}. No file of \lean{L42} contains \lean{sorry}, \lean{admit}, \lean{native\_decide},
+\lean{implemented\_by} or \lean{extern}. Both facts are checked by the job \texttt{proof} of the workflow
+\texttt{lean42-enum.yml} on every run.
+
+\emph{The statement.} A reader who wants to know what is proved needs to read only the definitions in
+\lean{Lean42/Spec.lean} (words, polygons, \dmon1--\dmon7, \lean{KnotClass}), \lean{L42/Spec2.lean} (\dmon8),
+\lean{L42/Col/Diagram.lean} (diagrams, linear quandles, \lean{colCount}), and the statement of
+\lean{no\_short2} with \lean{TopHypQ}, \lean{CompCert2}, \lean{sepW} and \lean{runPart} in
+\lean{L42/Final.lean}; the targets and the run configuration are in \lean{L42/Targets.lean}. The programs
+\lean{searchPart}, \lean{elimCert} and the test \lean{certOk} are definitions that these statements mention; they
+need not be read, because the theorems hold for whatever they compute.
+
+\emph{The two hypotheses.} \lean{no\_short2} has two hypotheses besides \lean{KnotClass}. \lean{CompCert2} is the
+finite computation; it is discharged by running \lean{check42} (\cref{sec:results}). \lean{TopHypQ} is the
+invariance of colourings, \cref{thm:inv}; it is a statement about knot groups and is not formalised. For the
+class \lean{KnotType P} of polygons $\Delta$-equivalent to a fixed polygon $P$, \lean{Lean42.knotClass} proves
+\lean{KnotClass}.
+
+\begin{table}[t]
+\centering
+\caption{Results and their Lean names. ``Uses'' lists the results each proof depends on.}
+\label{tab:lean}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.4cm}X}
+\toprule
+result & Lean name (file) & uses\\
+\midrule
+knot classes & \lean{knotClass} (\lean{Lean42/Knot.lean}) & $\Delta$-moves for flips and U-turns (\lean{Lean42/Moves.lean}, \lean{Lean42/Square.lean})\\
+\cref{thm:nf1} & \lean{exists\_survivor} (\lean{L42/NormalForm.lean}) & curtain and corner lemmas (\lean{L42/NF/})\\
+\cref{lem:sigmaG,lem:tau} & \lean{countAxis\_sgx}, \lean{psiW\_map\_sgx}, \lean{tau\_closed}, \lean{tau\_lex}, \lean{tau\_orient} (\lean{L42/NF/Tau.lean}) & potentials, rotations (\lean{L42/NF/Potential.lean}, \lean{L42/NF/Canon.lean})\\
+\cref{thm:nf2} & \lean{exists\_survivor2} (\lean{L42/NormalForm2.lean}) & \cref{thm:nf1,lem:tau}\\
+\cref{lem:oblmet,lem:raymet} & \lean{headStep\_ok}, \lean{tailStep\_ok}, \lean{tauStep\_ok} (\lean{L42/SP/Step.lean}, \lean{L42/SP/Tau.lean}) & state of $w$ (\lean{L42/SP/State.lean}), obligations (\lean{L42/SP/Obl.lean})\\
+T5, \cref{lem:trav} & \lean{trav\_le}, \lean{aotOk\_gap} (\lean{L42/SP/Aot.lean}) & \lean{count\_even}\\
+\cref{lem:gw} & \lean{gwSound}, \lean{toEnd\_adm}, \lean{hObl\_adm} (\lean{L42/SP/GW/}) & \lean{gwDfs\_sound}, \lean{gInv}, \lean{legD\_le}\\
+T7 & \lean{leafOk\_true} (\lean{L42/SP/Leaf.lean}) & \dmon3--\dmon7\\
+\cref{thm:pandmonium} & \lean{search\_complete} (\lean{L42/SP/Dfs.lean}) & all of the above\\
+\cref{thm:count} & \lean{count\_cert} (\lean{L42/Col/Count.lean}) & \lean{length\_le\_of\_inj}, \lean{expand\_restrict}, \lean{expand\_ok}\\
+\cref{lem:sep} & \lean{sepCheck\_sound}, \lean{sepW\_sound} (\lean{L42/Col/Check.lean}, \lean{L42/Final.lean}) & \cref{thm:count}\\
+\cref{thm:lower} & \lean{no\_short2} (\lean{L42/Final.lean}) & \cref{thm:nf2,thm:pandmonium,lem:sep}\\
+counts of \cref{tab:targets} & \lean{repOk}, checked by \lean{\#guard} (\lean{L42/TargetsTest.lean}) & \lean{countCert\_sound}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\emph{Size.} \lean{L42/NF} (normal form) has about $1600$ lines, \lean{L42/SP} (the search and its proof) about
+$4800$, \lean{L42/Col} (colourings) about $900$, and \lean{Lean42} (knots, $\Delta$-moves, the class
+\lean{KnotType}) about $4900$.
+
+\emph{From the program to the theorem.} \lean{CompCert2} is a statement about the value of the Lean term
+\lean{runPart rcMain N r}. The executable \lean{check42} is compiled from the same definitions and prints the value
+of \lean{checkPart2 K rcMain N r} for every target. As in~\cite{CS52}, we rely on the Lean compiler to evaluate
+these closed terms correctly; the kernel does not re-evaluate them (that would take years). Each log records the
+SHA-256 hash of the binary, the source commit, and the hash of the list of returned words.

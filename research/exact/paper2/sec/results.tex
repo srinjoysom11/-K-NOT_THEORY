@@ -1,0 +1,27 @@
+%=====================================================================================================
+\section{The computation and the results}\label{sec:results}
+
+\emph{How the computation is run.} For each even $N\le42$ and each part $r<M(N)$, the program
+\lean{check42 N r} (\lean{L42Check.lean}) is run once, on a GitHub-hosted runner (workflow
+\texttt{lean42-enum.yml}; four parts at a time on its four processors) or, for $N\le32$, on a single computer
+with the script \texttt{tools/run\_local42.sh}. Each run writes the returned words and a log with one
+\texttt{RESULT} line per target, the number of search nodes, the SHA-256 hashes of the binary and of the word
+list, the arguments and the source commit. The collected logs are in \texttt{research/exact/out/lean42/}.
+\Cref{tab:runs} summarises them.
+
+\input{sec/runs_table.tex}
+
+\emph{Growth.} The number of nodes grows by a factor of $4$ to $5$ per two edges
+(\cref{tab:runs}). This is the expected behaviour of a search tree whose branching is cut by local tests:
+the number of self-avoiding polygons of length $N$ grows like $\mu^N$ with $\mu\approx4.68$ for $\Z^3$~\cite{MS93}, that
+is, by $\mu^2\approx22$ per two edges, and the tests remove a fraction of the branches that is roughly constant
+per level. A straight line through $\log(\text{nodes})$ against $N$ fits the measured lengths with a slope of
+$\log 4.7$ per two edges; we use it only to plan the computation, not in any proof.
+
+\input{sec/bounds_table.tex}
+
+\emph{Upper bounds.} The values in the column ``polygon'' are lengths of explicit polygons: for $3_1$ to $7_7$
+and $8_{19}$, $8_{20}$ those of~\cite[Table~A1]{Sch09}; for $5_2$ the $36$-edge polygon of~\cite{CS52}; for the
+two composite knots the $40$-edge polygons in \texttt{research/exact/out/witness40.txt}. For $7_1$, $7_3$, $7_4$,
+$7_7$ and $8_{20}$ our own search found $44$-edge polygons, identified by the simplified diagram and the
+Alexander and Jones polynomials (\texttt{research/exact/out/dmon2/U2\_n44\_types/}).

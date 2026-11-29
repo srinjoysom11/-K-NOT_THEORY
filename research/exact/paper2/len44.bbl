@@ -1,0 +1,73 @@
+\begin{thebibliography}{10}
+
+\bibitem{BZ}
+Gerhard Burde and Heiner Zieschang.
+\newblock {\em Knots}, volume~5 of {\em de Gruyter Studies in Mathematics}.
+\newblock de Gruyter, 2nd edition, 2003.
+
+\bibitem{CS52}
+Chaitanya Chhabra and Srinjoy Som.
+\newblock The knot $5_2$ needs 36 steps on the cubic lattice, 2026.
+\newblock Preprint; source and Lean proof in the repository
+  \url{https://github.com/srinjoysom11/-K-NOT_THEORY}, directory
+  \texttt{research/exact}.
+
+\bibitem{Lean4}
+Leonardo de~Moura and Sebastian Ullrich.
+\newblock The {L}ean 4 theorem prover and programming language.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer, 2021.
+\newblock \href {https://doi.org/10.1007/978-3-030-79876-5_37}
+  {\path{doi:10.1007/978-3-030-79876-5_37}}.
+
+\bibitem{Diao93}
+Yuanan Diao.
+\newblock Minimal knotted polygons on the cubic lattice.
+\newblock {\em Journal of Knot Theory and Its Ramifications}, 2(4):413--425,
+  1993.
+\newblock \href {https://doi.org/10.1142/S0218216593000234}
+  {\path{doi:10.1142/S0218216593000234}}.
+
+\bibitem{Joy82}
+David Joyce.
+\newblock A classifying invariant of knots, the knot quandle.
+\newblock {\em Journal of Pure and Applied Algebra}, 23(1):37--65, 1982.
+\newblock \href {https://doi.org/10.1016/0022-4049(82)90077-9}
+  {\path{doi:10.1016/0022-4049(82)90077-9}}.
+
+\bibitem{MS93}
+Neal Madras and Gordon Slade.
+\newblock {\em The Self-Avoiding Walk}.
+\newblock Birkh{\"a}user, 1993.
+
+\bibitem{Mat82}
+S.~V. Matveev.
+\newblock Distributive groupoids in knot theory.
+\newblock {\em Mathematics of the USSR-Sbornik}, 47(1):73--83, 1984.
+\newblock \href {https://doi.org/10.1070/SM1984v047n01ABEH002630}
+  {\path{doi:10.1070/SM1984v047n01ABEH002630}}.
+
+\bibitem{Rol76}
+Dale Rolfsen.
+\newblock {\em Knots and Links}.
+\newblock Publish or Perish, 1976.
+
+\bibitem{Sch09}
+Robert Scharein, Kai Ishihara, Javier Arsuaga, Yuanan Diao, Koya Shimokawa, and
+  Mariel Vazquez.
+\newblock Bounds for the minimum step number of knots in the simple cubic
+  lattice.
+\newblock {\em Journal of Physics A: Mathematical and Theoretical},
+  42(47):475006, 2009.
+\newblock \href {https://doi.org/10.1088/1751-8113/42/47/475006}
+  {\path{doi:10.1088/1751-8113/42/47/475006}}.
+
+\bibitem{Mathlib}
+{The mathlib Community}.
+\newblock The {L}ean mathematical library.
+\newblock In {\em Proceedings of the 9th ACM SIGPLAN International Conference
+  on Certified Programs and Proofs (CPP 2020)}, pages 367--381, 2020.
+\newblock \href {https://doi.org/10.1145/3372885.3373824}
+  {\path{doi:10.1145/3372885.3373824}}.
+
+\end{thebibliography}

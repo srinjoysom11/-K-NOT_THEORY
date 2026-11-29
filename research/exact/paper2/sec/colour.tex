@@ -1,0 +1,243 @@
+%=====================================================================================================
+\section{Ruling out the extra words: colourings by linear quandles}\label{sec:colour}
+
+The search returns, for each length $N$, a list of words that contains every word passing
+\dmon1--\dmon8, and more. To prove $\Len(K)\ge L$ we must show that no returned word of length $N<L$ is a
+polygon of type $K$. \cite{CS52} did this for $K=5_2$ with Fox $7$-colourings: every diagram of $5_2$ has a
+non-constant one. Here there are $18$ targets, and some returned words are knotted (trefoils, figure-eight
+knots, \dots), so we need invariants that separate each target from every knot type that is shorter
+than it. Counts of colourings by linear quandles do this, and the counts can be certified exactly.
+
+\subsection{Diagrams}\label{sec:diagrams}
+
+The diagram of a word is the one of~\cite[\S2.3]{CS52}, with one more datum per crossing. Fix a direction
+$D=(D_x,D_y,D_z)$ with no zero coordinate. A point $p=(x,y,z)$ is drawn at
+$\pi(p)=(D_zx-D_xz,\ D_zy-D_yz)$ and has height $h(p)=D_xx+D_yy+D_zz$. The diagram is \emph{regular} if no
+edge is drawn as a point, two edges with a common vertex meet only there, two other edges are drawn
+disjoint or crossing in one point interior to both with different heights, and no three edges are drawn
+through one point. These conditions are checked edge pair by edge pair with exact integer arithmetic
+(Lean \lean{diagram}, which returns the crossings or reports that the diagram is not regular).
+
+At a crossing the edge of larger height is the \emph{over-edge}. The \emph{sign} of a crossing is the sign of
+$r_o\times r_u$, the cross product of the drawn directions of the over-edge and the under-edge. This is the
+usual sign of an oriented crossing, or its negative at every crossing of the diagram (the map $\pi$ may
+reverse the orientation of the drawing plane; this depends only on $D$).
+
+\emph{Arcs.} Walk along the polygon from $v_0$ and number the $c$ under-passages $u_0,\dots,u_{c-1}$ in
+the order met. If $c\ge1$, arc $e$ runs from $u_e$ to $u_{e+1}$ (indices mod $c$): it is the piece of the
+drawing between two consecutive under-passages, drawn as one unbroken line. The crossing with under-passage
+$u_e$ has \emph{incoming arc} $e-1$, \emph{outgoing arc} $e$, and \emph{over-arc} the arc that contains its
+over-passage.
+
+\subsection{Linear quandles and their colourings}
+
+\begin{definition}[Linear quandle]\label{def:lq}
+Let $p\ge2$ and $k\ge1$ be integers and $T$ a $k\times k$ matrix over $\Z/p$ such that $T$ and $I-T$ are
+invertible. The \emph{linear quandle} $Q(p,T)$ is the set $M=(\Z/p)^k$ with the operation
+\[ x\triangleright y = Tx+(I-T)y , \qquad\text{and}\qquad x\triangleright^{-1}y=T^{-1}x+(I-T^{-1})y . \]
+For $k=1$, $T=(t)$, it is the Alexander quandle $\Z/p$ with $x\triangleright y=tx+(1-t)y$ (for a prime $p$ the
+conditions say $t\ne0,1$); for $t=-1$ it is the quandle of Fox $p$-colourings, $x\triangleright y=2y-x$.
+\end{definition}
+In words, $x\triangleright y$ is $x$ ``pushed through'' $y$: the colour of an under-strand changes when it
+passes under a strand of colour $y$, and $\triangleright^{-1}$ undoes it: $(x\triangleright y)\triangleright^{-1}y
+=T^{-1}(Tx+(I-T)y)+(I-T^{-1})y=x$. For every quandle of this paper the two conditions hold: $t\notin\{0,1\}$
+modulo a prime, and for the $3\times3$ Jordan block $T$ of eigenvalue $2$ modulo $3$ both $T$ and $I-T$ are
+triangular with non-zero diagonal ($2$ and $-1$).
+
+\begin{definition}[Colouring; Lean \lean{qRows}, \lean{colCount}]\label{def:colouring}
+Let a regular diagram have $c\ge1$ crossings. A \emph{colouring} by $Q(p,T)$ assigns a vector $x_e\in M$ to
+every arc $e$ such that at every crossing, with incoming arc $i$, outgoing arc $o$ and over-arc $g$,
+\[
+x_o = x_i\triangleright x_g \ \text{ if the sign is } +1,\qquad
+x_i = x_o\triangleright x_g \ \text{ if the sign is } -1 .
+\]
+$\col_{p,T}(D,w)$ is the number of colourings of the diagram of $w$ along $D$; for a diagram without
+crossings we set it to $1$ (Lean counts the one vector of length $0$; such diagrams do not occur for the
+targets, \cref{thm:inv}).
+\end{definition}
+
+\Cref{fig:crossing} shows the two kinds of crossing. Each relation is $k$ linear equations over $\Z/p$
+in the $kc$ unknowns, so the colourings are the solutions of a homogeneous linear system with $kc$ rows
+and $kc$ columns. In Lean a colouring is a list of $kc$ numbers in $[0,p)$, the system is the list of rows
+\lean{qRows}, and \lean{colCount} is the number of lists in $[0,p)^{kc}$ that solve all rows modulo $p$.
+
+\begin{figure}[t]
+\centering
+\FigCrossing
+\caption{The colouring relation at a crossing. The over-arc $g$ is drawn unbroken; the under-strand is
+broken into the incoming arc $i$ and the outgoing arc $o$. (a) Sign $+1$: the outgoing colour is
+$x_i\triangleright x_g$. (b) Sign $-1$: the incoming colour is $x_o\triangleright x_g$, equivalently
+$x_o=x_i\triangleright^{-1}x_g$. The sign is that of the cross product of the over-direction and the
+under-direction.}
+\label{fig:crossing}
+\end{figure}
+
+\subsection{The number of colourings is an invariant}
+
+We follow the proof of~\cite[Theorem~5.1]{CS52} for Fox colourings. There the colours became the
+reflections of the dihedral group $D_7$; here they become affine maps of $M$.
+
+\emph{The group $A_T$.} Let $A_T$ be the group of affine maps $x\mapsto Sx+b$ of $M$ with $S$ a power of
+$T$ and $b\in M$, and let $\ell:A_T\to\langle T\rangle$ send a map to its linear part $S$; $\ell$ is a
+homomorphism, since the linear part of a composite is the product of the linear parts. For $a\in M$ let
+\[ \varphi_a(x)=x\triangleright a=T(x-a)+a . \]
+Then (i) $\varphi_a$ is the only map in $A_T$ with linear part $T$ that fixes $a$ (two such maps differ by a
+translation that fixes $a$, so by nothing); (ii) $\varphi_a=\varphi_{a'}$ only if $a=a'$, because
+$\varphi_a(0)=(I-T)a$ and $I-T$ is invertible; (iii) every map in $A_T$ with linear part $T$ is some
+$\varphi_a$: $x\mapsto Tx+b$ is $\varphi_a$ for $a=(I-T)^{-1}b$; (iv) for $\psi\in A_T$,
+$\psi\varphi_a\psi^{-1}=\varphi_{\psi(a)}$: the left side has linear part $T$ (the linear part of $\psi$ is a
+power of $T$, which commutes with $T$) and fixes $\psi(a)$, so (i) applies. In particular
+$\varphi_g\varphi_a\varphi_g^{-1}=\varphi_{a\triangleright g}$ and $\varphi_g^{-1}\varphi_a\varphi_g=\varphi_{a\triangleright^{-1}g}$,
+since $\varphi_g^{-1}(a)=T^{-1}(a-g)+g=a\triangleright^{-1}g$.
+
+\emph{The knot group.} Let $G=\pi_1(\R^3\setminus K)$. For a regular diagram of the oriented knot $K$ with
+arcs $x_1,\dots,x_c$, $c\ge1$, the Wirtinger presentation~\cite[Ch.~3]{BZ},~\cite[Ch.~3, \S D]{Rol76}
+generates $G$ by loops $x_1,\dots,x_c$, one around each arc, with one relation per crossing,
+$x_{\mathrm{out}}=x_{\mathrm{over}}^{\varepsilon}x_{\mathrm{in}}x_{\mathrm{over}}^{-\varepsilon}$, where
+$\varepsilon=\eta\cdot(\text{sign of the crossing})$ for a constant $\eta=\pm1$ that depends only on the
+convention orienting the loops. Sending every generator to $1$ is a homomorphism $\lambda:G\to\Z$ (both
+sides of each relation have exponent sum $1$). \emph{Every surjective homomorphism $\beta:G\to\Z$ is $\pm\lambda$}:
+each relation makes $x_{\mathrm{out}}$ conjugate to $x_{\mathrm{in}}$, and following the knot every arc is
+followed by the next, so all generators are conjugate and $\beta$ takes one value $v$ on them; they generate
+$G$, so $v\Z=\Z$ and $v=\pm1$.
+
+\begin{theorem}[Invariance; compare Joyce~\cite{Joy82}, Matveev~\cite{Mat82}]\label{thm:inv}
+For a non-trivial knot type $K$ fix a knot $K_0$ of type $K$ and put
+$c_K(T)=|\{\varphi:\pi_1(\R^3\setminus K_0)\to A_T \text{ a homomorphism with } \ell\circ\varphi=T^{\lambda_0}\}|$,
+with $\lambda_0$ the homomorphism above for some orientation of $K_0$. Then for every polygon word $w$ whose
+polygon has type $K$ or $K^*$ and every direction $D$ for which the diagram is regular,
+$\col_{p,T}(D,w)\in\{c_K(T),c_K(T^{-1})\}$.
+\end{theorem}
+\begin{proof}
+Write $\mathrm{Hom}_T(G,\lambda)$ for the set of homomorphisms $\varphi:G\to A_T$ with
+$\ell\circ\varphi=T^{\lambda}$.
+
+\emph{Step 1: the knot.} Let $K_1$ be the polygon of $w$, $G_1$ its group and $\lambda_1$ the homomorphism for
+the orientation of $K_1$ given by $w$. There is a homeomorphism $h$ of $\R^3$ with $h(K_0)=K_1$ (composed with a
+reflection if $K_1$ has type $K^*$). It induces an isomorphism $h_*:G_0\to G_1$ (after a change of base point).
+$\lambda_1\circ h_*$ is a surjective homomorphism $G_0\to\Z$, so it is $\delta\lambda_0$ with $\delta=\pm1$. Hence
+$\varphi\mapsto\varphi\circ h_*$ is a bijection from $\mathrm{Hom}_T(G_1,\lambda_1)$ to
+$\mathrm{Hom}_T(G_0,\delta\lambda_0)=\mathrm{Hom}_{T^\delta}(G_0,\lambda_0)$ (note that $A_{T^{-1}}=A_T$, as
+the powers of $T$ and of $T^{-1}$ are the same, and $T^{\delta\lambda}=(T^{\delta})^{\lambda}$). So
+$|\mathrm{Hom}_T(G_1,\lambda_1)|=c_K(T^{\delta})$.
+
+\emph{Step 2: the diagram.} $K_1$ is non-trivial, so its diagram has $c\ge1$ crossings (a diagram without
+crossings shows an unknot~\cite[proof of Theorem~5.1]{CS52}). Let $x_1,\dots,x_c$ be the Wirtinger generators of
+the arcs. An assignment of colours $a_i$ to the arcs gives the assignment $x_i\mapsto\varphi_{a_i}$. By (iv) the
+relation at a crossing becomes $\varphi_{a_{\mathrm{out}}}=\varphi_{a_{\mathrm{in}}\triangleright^{\varepsilon}a_{\mathrm{over}}}$,
+and by (ii) it holds exactly when $a_{\mathrm{out}}=a_{\mathrm{in}}\triangleright^{\varepsilon}a_{\mathrm{over}}$.
+For $\eta=1$ this is the colouring rule of \cref{def:colouring} (for a negative crossing,
+$a_{\mathrm{out}}=a_{\mathrm{in}}\triangleright^{-1}a_{\mathrm{over}}$ is equivalent to
+$a_{\mathrm{in}}=a_{\mathrm{out}}\triangleright a_{\mathrm{over}}$). So a colouring defines a homomorphism, and
+$\ell(\varphi_{a_i})=T=T^{\lambda_1(x_i)}$, so it lies in $\mathrm{Hom}_T(G_1,\lambda_1)$. Conversely an element of
+$\mathrm{Hom}_T(G_1,\lambda_1)$ sends each $x_i$ to a map with linear part $T$, which is $\varphi_{a_i}$ for exactly
+one $a_i$ by (ii) and (iii), and the relations say that $(a_i)$ is a colouring. These are inverse bijections,
+so $\col_{p,T}(D,w)=|\mathrm{Hom}_T(G_1,\lambda_1)|$. For $\eta=-1$ the rule $a_{\mathrm{out}}=a_{\mathrm{in}}\triangleright^{-\mathrm{sign}}a_{\mathrm{over}}$
+is the colouring rule for $T^{-1}$ (because $\triangleright^{-1}$ for $T$ is $\triangleright$ for $T^{-1}$), and the same
+argument gives $\col_{p,T}(D,w)=|\mathrm{Hom}_{T^{-1}}(G_1,\lambda_1)|$.
+
+With Step 1, $\col_{p,T}(D,w)$ is $c_K(T^{\pm1})$.
+\end{proof}
+
+The proof uses the Wirtinger presentation and nothing about Reidemeister moves; it also shows that the sign
+convention of the diagram (which may depend on $D$) and the orientation of $w$ can only exchange $T$ and
+$T^{-1}$.
+
+\subsection{The targets and their counts}\label{sec:targets}
+
+For each target $K$, \cref{tab:targets} lists the claimed bound $L$ and one to three linear quandles with
+the set $\{c_K(T),c_K(T^{-1})\}$ (for these quandles the two numbers coincide). The counts were computed
+from a diagram of a representative polygon of $K$ (the minimal-diagram seed polygons for the prime knots up
+to $7_7$ and for $8_{20}$, the $40$-edge polygons of $3_1\#3_1$ and $3_1\#3_1^*$, the $42$-edge polygon of $8_{19}$), by the
+certified computation of \cref{sec:certificates}; Lean recomputes them at build time on all six projection
+directions (\lean{L42/TargetsTest.lean}).
+
+\emph{A second check.} For $k=1$ the count is $p^{1+e}$, where $e$ is the number of invariant factors of the
+Alexander module of $K$ that vanish at $t$ modulo $p$. For the prime knots here the module is cyclic, so
+$e=1$ when the Alexander polynomial $\Delta_K(t)\equiv0\pmod p$ and $e=0$ otherwise. For example
+$\Delta_{7_1}(t)=t^6-t^5+t^4-t^3+t^2-t+1$ and, modulo $29$ with $t=4$, the powers $4^0,\dots,4^6$ are
+$1,4,16,6,24,9,7$, so $\Delta_{7_1}(4)\equiv7-9+24-6+16-4+1=29\equiv0$, and $c_{7_1}=29^2=841$. We
+compared all $4301$ counts of the $17$ prime knots $0_1,\dots,8_{20}$ for every Alexander quandle with prime
+modulus $p\le43$ with this rule; all agree.
+
+Each quandle in \cref{tab:targets} separates $K$ from every knot type $J$ with $\Len(J)<L$: the sets
+$\{c_J(T),c_J(T^{-1})\}$ and $\{c_K(T),c_K(T^{-1})\}$ are disjoint. The types with $\Len<44$ are the unknot,
+$3_1$ ($24$), $4_1$ ($30$), $5_1$ ($34$), $5_2$ ($36$), $6_1,6_2,6_3,3_1\#3_1,3_1\#3_1^*$ ($40$) and $8_{19}$
+($42$)~\cite{Sch09,CS52}. This is not used in the proof (the proof only uses the computed counts); it explains
+why the check below succeeds.
+
+\emph{Why a $3\times3$ matrix for $8_{20}$.} The Alexander polynomial of $8_{20}$ is
+$(t^2-t+1)^2=\Delta_{3_1}^2$, and for every prime $p$ and every $t$ the Alexander quandle gives $8_{20}$ the
+count of $3_1$ ($p$ or $p^2$). The module $M=(\Z/3)^3$ with $T$ the Jordan block of eigenvalue $2$ sees the
+square: modulo $3$, $t^2-t+1=(t+1)^2$, and $T+I$ is the nilpotent matrix $N$ with $N^2\ne0$, $N^3=0$. The
+equations of a cyclic Alexander module $\Lambda/(f)$ ask $f(T)$ to vanish on the colour difference, so the count is
+$|M|\cdot|\ker f(T)|$: for $3_1$, $\ker N^2$ has $9$ elements and the count is $27\cdot9=243$; for $8_{20}$,
+$f=(t+1)^4$, $N^4=0$, and the count is $27\cdot27=729$.
+
+\input{sec/targets_table.tex}
+
+\subsection{Certificates for the number of colourings}\label{sec:certificates}
+
+\emph{The problem.} The number of colourings is the number of solutions in $[0,p)^{N'}$, $N'=kc$, of a
+linear system modulo $p$. Counting them by enumeration is impossible ($29^{40}$ candidates), and Gaussian
+elimination is a program whose correctness we would have to prove. Instead the program produces a
+\emph{certificate}, a short Boolean test checks it, and a theorem says what a correct certificate implies.
+
+\begin{definition}[Certificate; Lean \lean{certOk}]\label{def:cert}
+Let $R$ be a list of rows of length $N'$ over $[0,p)$. A certificate consists of
+\begin{enumerate}[label=(C\arabic*)]
+\item a list $F=(f_0,\dots,f_{m-1})$ of coordinates, the \emph{free} coordinates;
+\item for each $a<m$ a vector $\mu_a$ of length $N'$ that solves $R$ modulo $p$, with
+$\mu_a[f_b]=1$ if $a=b$ and $0$ otherwise (\lean{basisOk});
+\item for each coordinate $j\notin F$, multipliers $\ell^{(j)}_i$ such that, modulo $p$ and in every
+coordinate,
+$\sum_i\ell^{(j)}_iR_i = e_j-\sum_{a<m}\mu_a[j]\,e_{f_a}$ (\lean{boundOk}).
+\end{enumerate}
+\end{definition}
+(C2) says that for each free coordinate there is a solution that is $1$ there and $0$ at the other free
+coordinates. (C3) says that the equations imply $x_j=\sum_a\mu_a[j]x_{f_a}$ for every other coordinate $j$:
+the free coordinates determine the solution.
+
+\begin{theorem}[Exact count; Lean \lean{count\_cert}]\label{thm:count}
+If a certificate for $R$ is correct, then $R$ has exactly $p^m$ solutions in $[0,p)^{N'}$.
+\end{theorem}
+\begin{proof}
+Let $S$ be the set of solutions in $[0,p)^{N'}$. Define $r:S\to[0,p)^m$, $r(x)=(x_{f_0},\dots,x_{f_{m-1}})$,
+and $s:[0,p)^m\to[0,p)^{N'}$, $s(y)=\bigl(\sum_a y_a\mu_a\bigr)\bmod p$ (each coordinate reduced to $[0,p)$).
+
+\emph{$s(y)$ is a solution.} For a row $\rho$ of $R$, $\rho\cdot s(y)\equiv\sum_a y_a(\rho\cdot\mu_a)\equiv0$, since
+each $\mu_a$ solves $R$ (C2) and reducing coordinates modulo $p$ does not change a dot product modulo $p$.
+
+\emph{$r(s(y))=y$.} Coordinate $f_b$ of $s(y)$ is $\bigl(\sum_ay_a\mu_a[f_b]\bigr)\bmod p=y_b\bmod p=y_b$ by (C2).
+
+\emph{$s(r(x))=x$ for $x\in S$.} Let $j$ be a coordinate. If $j=f_b$, coordinate $j$ of $s(r(x))$ is
+$x_{f_b}=x_j$, as just shown. If $j\notin F$, take the dot product of both sides of (C3) with $x$. The left
+side is $\sum_i\ell^{(j)}_i(R_i\cdot x)\equiv0$ because $x$ solves $R$. The right side is
+$x_j-\sum_a\mu_a[j]x_{f_a}$. So $x_j\equiv\sum_a\mu_a[j]x_{f_a}\pmod p$, and since $0\le x_j<p$, $x_j$ equals
+coordinate $j$ of $s(r(x))$.
+
+So $r$ and $s$ are inverse bijections between $S$ and $[0,p)^m$, and $|S|=p^m$. (In Lean, where sets are
+lists, the two injections $r$ and $s$ give $|S|\le p^m$ and $p^m\le|S|$ by a pigeonhole lemma,
+\lean{length\_le\_of\_inj}.) The modulus need not be prime.
+\end{proof}
+
+The program (\lean{elimCert}) is Gaussian elimination modulo the prime $p$ that also records the row
+combinations: it brings $R$ to reduced row echelon form $E=LR$. The columns without a pivot are $F$. For a free
+column $f$, $\mu_f$ is $1$ at $f$, $0$ at the other free columns, and $-E_{rf}$ at the pivot column of each row
+$r$; the multipliers of the pivot column of row $r$ are row $r$ of $L$, since that row of $E$ is
+$e_{\mathrm{pivot}}+\sum_fE_{rf}e_f$. Only the Boolean test \lean{certOk} is trusted, through \cref{thm:count}.
+
+\begin{definition}[Separation test; Lean \lean{sepCheck}, \lean{sepW}]\label{def:sep}
+A word $w$ \emph{passes the separation test} of a target $K$ if, for one quandle $Q(p,T)$ of $K$ in
+\cref{tab:targets} and one of the six directions $D$ of~\cite{CS52} ($(7,13,31)$, $(-28,-45,32)$, $(1,-19,40)$,
+$(11,-37,12)$, $(5,17,23)$, $(-3,29,19)$), the diagram of $w$ along $D$ is regular, the elimination
+certificate for its colouring system is correct, and $p^m$ is not in the listed set for $K$.
+\end{definition}
+
+\begin{lemma}[Lean \lean{sepCheck\_sound}, \lean{sepW\_sound}]\label{lem:sep}
+If $w$ passes the separation test of $K$, then $w$ is not a polygon word of type $K$ or $K^*$.
+\end{lemma}
+\begin{proof}
+By \cref{thm:count}, $\col_{p,T}(D,w)=p^m$, which is not in $\{c_K(T),c_K(T^{-1})\}$. By \cref{thm:inv}, every
+regular diagram of a polygon of type $K$ or $K^*$ has a count in that set.
+\end{proof}

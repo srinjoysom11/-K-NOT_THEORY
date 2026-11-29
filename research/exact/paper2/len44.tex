@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,positioning}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\newcommand{\AuthorsCS}{Chaitanya Chhabra and Srinjoy Som}
+\newcommand{\AuthorsSC}{Srinjoy Som and Chaitanya Chhabra}
+\newcommand{\AuthorsHere}{\ifodd\value{page}\AuthorsCS\else\AuthorsSC\fi}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\AuthorsHere}
+\fancyhead[R]{\footnotesize Minimal lattice lengths up to 44 steps}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[L]{\footnotesize\AuthorsHere}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\usepackage{flafter}
+\usepackage[hidelinks,pdfauthor={Chaitanya Chhabra and Srinjoy Som},pdftitle={Minimal lattice lengths of knots up to 44 steps, with a search checked in Lean}]{hyperref}
+\usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+\emergencystretch=1.5em
+\setlength{\parskip}{0.3em}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Len}{\operatorname{Len}}
+\newcommand{\word}[1]{\texttt{#1}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\dmon}[1]{\textup{DMON#1}}
+\newcommand{\psiZ}{\psi_Z}
+\newcommand{\psiY}{\psi_Y}
+\newcommand{\rev}{\operatorname{rev}}
+\newcommand{\keyw}{\operatorname{key}}
+\newcommand{\lead}{\operatorname{lead}}
+\newcommand{\col}{\operatorname{col}}
+\input{figs.tex}
+\input{numbers.tex}
+
+\title{Minimal lattice lengths of knots up to 44 steps,\\ with a search checked in Lean}
+\author{Chaitanya Chhabra\thanks{Co-first authors with equal contributions. The order of the two names
+alternates from page to page: on every odd page it is Chhabra, Som, and on every even page Som, Chhabra.}
+\and Srinjoy Som\footnotemark[1]}
+\date{}
+
+\begin{document}
+\maketitle
+\input{sec/abstract.tex}
+\tableofcontents
+\input{sec/intro.tex}
+\input{sec/prelim.tex}
+\input{sec/dmon8.tex}
+\input{sec/search.tex}
+\input{sec/colour.tex}
+\input{sec/bound.tex}
+\input{sec/results.tex}
+\input{sec/lean.tex}
+\input{sec/discussion.tex}
+
+\section*{Acknowledgements}
+We thank Professor K.~V.~Srikanth. The diagrams in this paper were prepared with the help of Claude
+(Anthropic).
+
+\bibliographystyle{plainurl}
+\bibliography{len44}
+
+\end{document}

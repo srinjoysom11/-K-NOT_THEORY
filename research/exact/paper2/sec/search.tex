@@ -1,0 +1,288 @@
+%=====================================================================================================
+\section{The two-ended search and the PanDMONium theorem}\label{sec:search}
+
+For a length $N\le46$ the search lists words of length $N$ and returns every word that passes
+\dmon1--\dmon8, and possibly some others. Extra words do no harm: \cref{sec:colour} rules them out.
+\Cref{thm:pandmonium} at the end of this section proves that no word passing \dmon1--\dmon8 is missed.
+The search of~\cite{CS52} built a word from its first letter on. Here the word is built from both ends,
+because each end closes curtains and creates obligations, and checking both ends early prunes more.
+
+\subsection{The state}\label{sec:state}
+
+\emph{Why two ends.} A word in canonical position starts and ends at the lowest vertex $v_0$. Its first
+letters $w_0,w_1,\dots$ and its last letters $w_{N-1},w_{N-2},\dots$ are two walks out of the origin that
+must meet. Growing both, and choosing at each node the end with fewer possible next letters, finds a dead
+end sooner than growing one end.
+
+\begin{definition}[Node]\label{def:node}
+A \emph{node} of the search for length $N$ consists of
+\begin{itemize}
+\item a \emph{head} $w_0\cdots w_{H-1}$ and a \emph{tail} $w_{N-T}\cdots w_{N-1}$, with $H+T<N$; they
+determine the head vertices $v_0,\dots,v_H$ and the tail vertices $v_{N-T},\dots,v_{N-1},v_N=v_0$ (the tail
+vertices are computed backwards from $v_N=0$);
+\item the \emph{ends} $a=v_H$ and $b=v_{N-T}$, and the number $R=N-H-T$ of missing letters;
+\item the set of \emph{placed vertices} $\{v_0,\dots,v_H\}\cup\{v_{N-T},\dots,v_{N-1}\}$;
+\item the letter counts per axis of the placed letters;
+\item a list of \emph{obligations} (\cref{def:obl}) and a flag that records whether the mirror rule has been
+decided (\cref{sec:taurule}).
+\end{itemize}
+The \emph{gap} of a word $w$ at this node is the walk $v_H,v_{H+1},\dots,v_{N-T}$ from $a$ to $b$ with
+$R$ letters; its \emph{inner vertices} are $v_{H+1},\dots,v_{N-T-1}$.
+\end{definition}
+
+The root has $H=T=0$ and $a=b=0$. A \emph{head step} with letter $d$ appends $w_H=d$ and moves $a$ to
+$a+d$; a \emph{tail step} with letter $d$ prepends $w_{N-T-1}=d$ and moves $b$ to $b-d$. Because the word
+is cyclic, the letters $w_{N-T},\dots,w_{N-1},w_0,\dots,w_{H-1}$ are consecutive; the tests read them in
+this cyclic order through the origin, so a curtain or a corner that contains the origin is seen as soon as
+its letters are placed.
+
+\emph{The node of $w$.} For a fixed word $w$ of length $N$ and $H+T<N$, the \emph{node of $w$ with $H$
+head and $T$ tail letters} is the node whose head and tail are those letters of $w$, whose counts are
+theirs, and whose obligations are those that the steps below create along $w$. We show that each test
+accepts every step from a node of $w$ to the next node of $w$, when $w$ passes \dmon1--\dmon8.
+
+\subsection{Obligations}\label{sec:obligations}
+
+\emph{The problem.} \dmon6, \dmon7 and \dmon8 say that some point of a small set is a vertex. The set is
+known as soon as a few letters are placed, but the vertex may come much later. An obligation records the
+set, and the tests check that the rest of the word can still visit it.
+
+\begin{definition}[Obligation]\label{def:obl}
+An \emph{obligation} is a finite list of lattice points, its \emph{sites}. It is \emph{met} by a word
+if one of its sites is an inner vertex of the gap.
+\end{definition}
+
+Obligations are created by a step that places a new vertex $x$:
+\begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
+\item[Curtain obligation (\dmon6).] Let $d$ be the new letter. Scan the placed letters from the new one
+backwards (for a head step; forwards for a tail step) for the first letter on the axis of $d$. If it is
+$-d$, the letters in between form the sideways part of a curtain $a',s_1,\dots,s_k,-a'$ (with $a'$ the
+first letter of the stretch in the cyclic order). Its interior points are known. If one of them is a
+placed vertex, nothing is added. Otherwise the interior points that are allowed (that is, $>0$, see
+below) form a new obligation; if there are none, the step is rejected.
+\item[Corner obligation (\dmon7).] If the two letters $p,q$ at a placed vertex $v_i$, $i\ne0$, form one of
+the four patterns of \dmon7, the point $v_{i-1}+q$ must be a vertex. If it is placed, nothing is added;
+if it is not $>0$, the step is rejected; otherwise $[v_{i-1}+q]$ becomes an obligation.
+\item[Ray obligation (\dmon8).] See \cref{sec:taurule}.
+\end{description}
+When the new vertex $x$ is a site of an obligation, that obligation is dropped: it is met.
+
+\begin{lemma}[Obligations of $w$ are met; Lean \lean{headStep\_ok}, \lean{tailStep\_ok}]\label{lem:oblmet}
+Let $w$ pass \dmon1--\dmon8. Every obligation of every node of $w$ is met by $w$, and no step from a
+node of $w$ to the next node of $w$ is rejected by the creation rules.
+\end{lemma}
+\begin{proof}
+\emph{Curtain.} The stretch found by the scan is a curtain of $w$. By \dmon6 one of its interior points
+is a vertex $v_j$ of $w$. If $v_j$ is placed, no obligation is added. Otherwise $v_j$ is not one of the
+placed vertices, so it is an inner vertex of the gap; it is $>0$ by \dmon3 (it is not $v_0$, which is
+placed); so it is among the allowed interior points, the list is not empty and the obligation is met.
+\emph{Corner.} The same, with \dmon7 in place of \dmon6.
+\emph{Ray.} \Cref{lem:raymet}.
+\emph{Dropping.} An obligation is dropped only when a site has become a placed vertex; the obligations
+that remain had no placed site when they were created and have none now, so the vertex of $w$ that meets
+them is still an inner vertex of the gap.
+\end{proof}
+
+\subsection{The mirror rule in the search}\label{sec:taurule}
+
+Let $k=\lead(w)$; it is known as soon as the head contains a letter other than $\word{e}$. The letters of
+$\tau(w)$ are then known in terms of those of $w$:
+\begin{itemize}
+\item if $k=0$, $\tau(w)=\sigma(w)$, which differs from $w$ first at the first letter on the $x$-axis;
+there $w$ has $\word{w}$ and $\tau(w)$ has $\word{e}$ (so $\keyw(w)>\keyw(\tau(w))$), or the reverse;
+\item if $k\ge1$, $\tau(w)$ starts with $k$ letters $\word{e}$, like $w$, and its letter number $k+j$ is
+$\sigma(-w_{N-1-j})$ for $0\le j<N-k$ (this is the definition of $\rev$ and $\rho^k$).
+\end{itemize}
+So $w$ and $\tau(w)$ can be compared letter by letter as long as the letters needed are placed (Lean
+\lean{tauCmp}): at position $k+j$ one needs $w_{k+j}$ (head or tail) and $w_{N-1-j}$ (tail or head).
+
+\begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
+\item[Mirror test (\dmon8).] At a node where the comparison was undecided and now shows
+$\keyw(w)>\keyw(\tau(w))$ on the placed letters (the first differing position is placed), the word cannot
+be ray-free. If some point $(x,0,0)$ with $k<x\le24$ is a placed vertex, nothing is added; otherwise these
+points form a new obligation, the \emph{ray obligation}. The flag records that the comparison is decided.
+\end{description}
+
+\begin{lemma}[The ray obligation is met; Lean \lean{tauStep\_ok}, \lean{tauCmp\_two}]\label{lem:raymet}
+Let $w$ pass \dmon1--\dmon8. If the mirror test adds the ray obligation at a node of $w$, then some inner
+vertex of the gap lies on it.
+\end{lemma}
+\begin{proof}
+The placed letters of $w$ decide the comparison, and every word with these letters has the same first
+differing position with its mirror word, so $\keyw(w)>\keyw(\tau(w))$ (the first differing letter decides,
+\cref{sec:dmon8}). By \dmon8, $w$ is not ray-free: some vertex $v_j$ of $w$ is $(x,0,0)$ with $x>k$. A walk
+that closes after $N$ steps reaches no point at Manhattan distance more than $N/2$ from its start, so
+$x\le N/2\le23\le24$. The obligation was added, so $v_j$ is not placed: it is an inner vertex of the gap.
+\end{proof}
+
+\subsection{The tests}\label{sec:tests}
+
+Each test is run when a step creates a new node; if it fails, the node is discarded with everything
+below it. Each test is tagged with the DMON tests whose consequences it checks. For each we prove that
+it accepts every node of a word $w$ that passes \dmon1--\dmon8 (with $N\le46$).
+
+The search uses a fixed box: points with $|x|,|y|\le31$ and $-3\le z\le28$. A point is \emph{allowed} if
+it lies in the box and is $>0$ in the order $(z,y,x)$. Every vertex $v_j$, $j\ne0$, of $w$ is allowed: it
+is $>0$ by \dmon3, and its coordinates are at most $N/2\le23$ in absolute value, with $z\ge0$.
+
+\begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
+\item[T1, cheap step filter (\dmon1, \dmon2, \dmon3, \dmon5, \dmon6).] The new letter $d$ is not the
+opposite of the previous letter or of the letter before it (in the cyclic order through the origin); the
+new vertex is not placed and is allowed; its Manhattan distance to the other end is at most the number of
+letters still missing after the step; and the counts can still be sorted: the $z$-count is at most the
+$y$-count plus the missing letters, the $y$-count at most the $x$-count plus the missing letters, and
+$N\ge2\max(\#_y,\#_z)+\#_z$.
+\end{description}
+\begin{proof}[Soundness]
+For $w$: $d=-w_{i-1}$ would make $v_{i+1}=v_{i-1}$ (\dmon2), and $d=-w_{i-2}$ would make
+$w_{i-2},w_{i-1},w_i$ a curtain with $k=1$, which has no interior points (\dmon6). The new vertex is a vertex
+of $w$ that was not placed (\dmon2), and it is allowed (above). The gap closes, so the distance is at most
+the missing letters (\dmon1). The final counts of $w$ are sorted (\dmon5) and add up to $N$; the placed
+counts grow by at most the missing letters, which gives the first two inequalities, and
+$N=\#_x+\#_y+\#_z\ge2\#_y+\#_z$ gives the third, since the placed counts are at most the final ones.
+\end{proof}
+
+\begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
+\item[T2, direction at the origin (\dmon4).] When both $w_0$ and $w_{N-1}$ are placed,
+$w_0<-w_{N-1}$.
+\item[T3, reachable obligations (\dmon1, \dmon2, \dmon6, \dmon7, \dmon8).] Every obligation has a site $s$
+with $|a-s|_1+|s-b|_1\le R$ that has at least two \emph{usable} neighbours, a neighbour being usable if it
+is $a$, $b$, or a point that is not placed and is allowed.
+\end{description}
+\begin{proof}[Soundness]
+T2 is \dmon4. For T3, let $s=v_j$ be the inner vertex of the gap that meets the obligation
+(\cref{lem:oblmet}). The gap walk goes from $a$ to $s$ in $j-H$ steps and from $s$ to $b$ in $N-T-j$
+steps, and a walk is at least as long as the Manhattan distance between its ends; the sum is $R$. The
+neighbours $v_{j-1}$ and $v_{j+1}$ are inner vertices of the gap or ends; inner vertices are not placed
+(\dmon2) and are allowed. They are distinct (\dmon2), so $s$ has two usable neighbours.
+\end{proof}
+
+\emph{Travel on one axis.} The next two tests bound the number of steps that the gap walk makes on one
+axis. Consider the coordinate $c$ of one axis. The gap walk starts at $c_a=c(a)$, ends at $c_b=c(b)$, and
+visits points with coordinates $l\le\min(c_a,c_b)$ and $h\ge\max(c_a,c_b)$. Its projection to the axis is a
+walk on the line, and the number of steps the gap walk makes on this axis is the length of that walk.
+
+\begin{lemma}[Travel on a line; Lean \lean{trav\_le}]\label{lem:trav}
+A walk on $\Z$ from $c_a$ to $c_b$ that visits $l$ and $h$, with $l\le c_a,c_b\le h$, has at least
+\[ \mathrm{trav}(c_a,c_b,l,h)=\min\bigl((c_a-l)+(h-l)+(h-c_b),\ (h-c_a)+(h-l)+(c_b-l)\bigr) \]
+steps.
+\end{lemma}
+\begin{proof}
+Suppose the walk visits $l$ before $h$ (the other case is the same with the roles of $l$ and $h$ exchanged,
+which gives the second term). Cut the walk at its first visit to $l$ and its first visit to $h$ after it.
+The three pieces go from $c_a$ to $l$, from $l$ to $h$, and from $h$ to $c_b$. A walk on $\Z$ with unit steps
+has at least as many steps as the distance between its ends. So the walk has at least
+$(c_a-l)+(h-l)+(h-c_b)$ steps, which is at least the minimum.
+\end{proof}
+
+\begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
+\item[T4, span of the single sites (\dmon6, \dmon7).] If there are at least two obligations, the sum over the
+three axes of $\mathrm{trav}(c_a,c_b,l,h)$, with $[l,h]$ the smallest interval that contains $c_a$, $c_b$ and the
+coordinates of every obligation with one site, is at most $R$.
+\item[T5, axis-ordered travel (\dmon1, \dmon5, \dmon6, \dmon7, \dmon8).] For each axis, let $t$ be the travel
+bound of that axis: $\mathrm{trav}$ of the interval of T4 on this axis, raised for every obligation with
+several sites to the least $\mathrm{trav}$ obtained by adding one of its sites to the interval. Let $L$ be the
+least even number $\ge$ (placed count on the axis $+\,t$), and $L_x,L_y,L_z$ these numbers. The test is
+$\max(L_x,L_y,L_z)+\max(L_y,L_z)+L_z\le N$.
+\end{description}
+\begin{proof}[Soundness]
+The gap walk of $w$ visits every single site (the site is the inner vertex that meets the obligation) and
+some site of every other obligation (\cref{lem:oblmet}). So on each axis its projection visits the ends of
+the interval of T4, and for each obligation with several sites also the coordinate of one of its sites;
+\cref{lem:trav} bounds its number of steps on that axis from below by $\mathrm{trav}$ of the interval, and by
+the least $\mathrm{trav}$ over the sites of each other obligation. For T4, the steps of the gap walk on the
+three axes add up to $R$. For T5, the final count of $w$ on the axis is the placed count plus the steps of
+the gap walk on that axis, so it is at least the placed count plus $t$; and it is even, because the walk
+closes (the parity argument of \cref{sec:prelim}, axis by axis). So the final counts satisfy
+$\#_x\ge L_x$, $\#_y\ge L_y$, $\#_z\ge L_z$. By \dmon5, $\#_z\le\#_y\le\#_x$, hence $\#_y\ge\max(L_y,L_z)$ and
+$\#_x\ge\max(L_x,L_y,L_z)$, and the three counts add up to $N$.
+\end{proof}
+
+\begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
+\item[T6, the walk bound GW3 (\dmon1, \dmon2, \dmon3, \dmon6, \dmon7, \dmon8).] When $R$ lies in a fixed window
+$[\ell_{\min},\ell_{\max}]$, the search looks for a \emph{relaxed gap walk} (\cref{def:rw}) for up to six of the
+obligations, by a depth-first search with a lower bound and a memory of failed states, and with a budget
+of $10^5$ states. The node is discarded only if the search ends, within the budget, without finding
+one.
+\end{description}
+
+\begin{definition}[Relaxed gap walk; Lean \lean{RW}]\label{def:rw}
+For a node and a set $\mathcal O$ of obligations, a \emph{relaxed gap walk} is a walk of exactly $R$ letters
+from $a$ to $b$ such that (i) every point it visits strictly before $b$, other than $a$, is allowed, not
+placed and not $b$; (ii) no letter is the opposite of the letter before it or of the letter two before it,
+also across $a$ (the head letters before $a$ count) and across $b$ (the tail letters after $b$ count);
+(iii) it visits a site of every obligation in $\mathcal O$.
+\end{definition}
+
+The walk is relaxed because it may visit a point twice: requiring self-avoidance would make the search
+much more expensive, and the relaxation is enough to prune most nodes.
+
+\begin{lemma}[GW3 is sound; Lean \lean{gwOk\_true}, \lean{gwSound}]\label{lem:gw}
+At a node of $w$, the gap of $w$ is a relaxed gap walk for every set of obligations. GW3 accepts the node.
+\end{lemma}
+\begin{proof}
+The gap has $R$ letters and goes from $a$ to $b$. (i) Its points before $b$ other than $a$ are inner vertices:
+not placed (\dmon2), allowed (\dmon3 and the box), and not $b$ (\dmon2). (ii) A letter opposite to the one
+before it repeats a vertex (\dmon2); a letter opposite to the one two before it closes a curtain with
+$k=1$ (\dmon6). (iii) is \cref{lem:oblmet}. So a relaxed gap walk exists. The depth-first search of GW3
+explores all relaxed gap walks, except where it prunes. It prunes a state (a point $q$ reached after $j$
+letters, the set of obligations met, and the last two letters) only if a lower bound on the number of
+letters still needed from $q$ exceeds $R-j$. The lower bound is the largest of: the Manhattan distance to $b$
+through the cells from which $b$ can be entered (a cell next to $b$, reached without a forbidden turn);
+and, for the obligations not met, a Held--Karp bound, the least sum of leg lengths of a path that visits a
+site of each of them and ends at an entry cell of $b$. A leg between two sites is counted as their
+Manhattan distance, plus $2$ unless both sites have a free neighbour towards the other (a walk of exactly
+the Manhattan distance makes its first step from $u$ towards $v$ and its last step into $v$ from the
+direction of $u$, and a longer walk has the same parity, so it is at least $2$ longer). Each of these is
+at most the length of every relaxed walk that completes the state (Lean \lean{toEnd\_adm}, \lean{hObl\_adm}), so no completion
+of a relaxed walk is pruned. A remembered failed state has no completion of the right length, and the
+completions of a state depend only on the state. If the budget runs out, GW3 accepts. So GW3 rejects only
+if no relaxed gap walk exists, and it accepts the node of $w$.
+\end{proof}
+
+\begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
+\item[T7, the finished word (\dmon1--\dmon7).] When $R=1$, the last letter is the step from $a$ to $b$, if
+they are adjacent. The finished word is returned if it passes \dmon3--\dmon7, checked on the whole word
+(\dmon1 and \dmon2 hold by construction).
+\end{description}
+T7 accepts $w$ because $w$ passes \dmon3--\dmon7 (Lean \lean{leafOk\_true}). T7 does not check \dmon8; a
+word that fails only \dmon8 may be returned, which does no harm.
+
+\emph{The choice of the end.} At a node with $H+T\ge4$ the search counts, for each end, the letters that
+pass T1 there, and extends the end with fewer (the head if they are equal). If an end has none, the node
+is discarded. For $H+T<4$ it alternates: head, tail, head, tail.
+
+\emph{Parts.} To spread the work over many computers, the search for length $N$ is split into $M$ parts.
+Part $r<M$ runs the same search, except that at the nodes with $H+T=D$ (the \emph{split depth}) it
+continues only if the key of the node, the number $\sum$ of its letters in base $7$ (head letters, a
+separator $6$, then the tail letters), is $\equiv r\pmod M$. Every node at depth $D$ lies in exactly one
+part.
+
+\subsection{The PanDMONium theorem}
+
+\begin{theorem}[PanDMONium, second version; Lean \lean{search\_complete}]\label{thm:pandmonium}
+Let $N\le46$ and let $w$ be a word of length $N$ that passes \dmon1--\dmon8. For every split depth $D$, every
+number of parts $M\ge1$, every GW3 window and budget, $w$ is returned by part $r$ of the search for length
+$N$, where $r$ is the key of the node of $w$ at depth $D$ modulo $M$ (or $r=0$ if $D\ge N$).
+\end{theorem}
+\begin{proof}
+We show by induction on $H+T$ that the search visits a node of $w$ with $H$ head and $T$ tail letters for some
+$H,T$, for every value $H+T=0,1,\dots,N-1$. The root is the node of $w$ with $H=T=0$. Let the search visit a
+node of $w$ with $H+T=t<N-1$, so $R=N-t\ge2$.
+\emph{The end is chosen.} The letters $w_H$ (at the head) and $w_{N-T-1}$ (at the tail) pass T1 (its soundness
+proof), so each end has at least one letter, and the node is not discarded. Let the search extend the head
+(the tail is the same with $w_{N-T-1}$ in place of $w_H$).
+\emph{The letter of $w$ passes.} The search tries all six letters, among them $d=w_H$. The step with $d$
+leads to the node of $w$ with $H+1$ head letters: its head, vertices and counts are those of $w$ by
+definition, and its obligations are those created along $w$. The step passes T1--T5 and the creation rules
+of the obligations (the soundness proofs above and \cref{lem:oblmet,lem:raymet}), and GW3 if it is run
+(\cref{lem:gw}).
+\emph{The part.} If $t+1=D$, the node of $w$ at depth $D$ has key $\equiv r\pmod M$ by the choice of $r$, so part
+$r$ continues.
+This completes the induction. At the node of $w$ with $H+T=N-1$, the ends are $v_H$ and $v_{H+1}$, adjacent with
+letter $w_H$, and T7 returns $w$.
+\end{proof}
+
+In Lean the induction is carried out on the actual program, \lean{searchPart}, which also restores the
+array of placed vertices after each child; the proof (\lean{L42/SP/}, about $4800$ lines) has no
+hypotheses beyond the statement.
