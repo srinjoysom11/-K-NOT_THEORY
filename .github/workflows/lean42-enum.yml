@@ -4,6 +4,10 @@ name: lean42-enum
 # Started by a change to research/exact/lean42/ci/request.json on this branch:
 #   {"runs": [{"n": 30, "split": 8, "m": 64, "per_job": 4, "from": 0, "to": 64,
 #              "gwlo": 4, "gwhi": 28, "gwlim": 100000}, ...]}
+# or, for the proof runs (check42 uses the configuration rcMain of L42/Targets.lean):
+#   {"runs": [{"n": 42, "m": 16384, "per_job": 64, "exe": "check42", "from": 0, "to": 16384}]}
+# "parts": [r1, r2, ...] instead of from/to runs exactly those parts (to re-run missing ones).
+# At most 256 jobs per request (GitHub's matrix limit); research/exact/lean42/tools/gha42.py writes requests.
 # Job `proof` builds the library L42 (every proof is checked by the Lean kernel) and prints the axioms of
 # the main theorem; it fails unless they are exactly propext, Classical.choice and Quot.sound.
 # Each `run` job builds the executable search42 from the same sources, checks it on n = 22 and n = 24,
@@ -31,12 +35,15 @@ jobs:
           req = json.load(open('research/exact/lean42/ci/request.json'))
           inc = []
           for r in req["runs"]:
-              lo, hi, pj = r.get("from", 0), r.get("to", r["m"]), r.get("per_job", 4)
-              for k in range(lo, hi, pj):
-                  parts = " ".join(str(x) for x in range(k, min(k + pj, hi)))
-                  inc.append({"n": r["n"], "split": r.get("split", 8), "m": r["m"], "parts": parts, "first": k,
-                              "gwlo": r.get("gwlo", 4), "gwhi": r.get("gwhi", r["n"] - 2),
+              pj = r.get("per_job", 4)
+              ps = [int(x) for x in r["parts"]] if "parts" in r else list(range(r.get("from", 0), r.get("to", r["m"])))
+              assert all(0 <= x < r["m"] for x in ps)
+              for k in range(0, len(ps), pj):
+                  grp = ps[k:k + pj]
+                  inc.append({"n": r["n"], "split": r.get("split", 8), "m": r["m"], "parts": " ".join(map(str, grp)),
+                              "first": grp[0], "gwlo": r.get("gwlo", 4), "gwhi": r.get("gwhi", r["n"] - 2),
                               "gwlim": r.get("gwlim", 100000), "exe": r.get("exe", "search42")})
+          assert 0 < len(inc) <= 256, len(inc)
           print("matrix=" + json.dumps({"include": inc}))
           PY
   proof:
