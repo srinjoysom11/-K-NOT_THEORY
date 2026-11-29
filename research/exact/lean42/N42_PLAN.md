@@ -165,3 +165,20 @@ the GW3 set-up (27% of the time) and of `endD` (17%).
 Actions: `research/exact/lean42/ci/` builds L42 and `search42` without Mathlib (L42 imports only core, Std and
 `Lean42.Spec`). Job `proof` checks every proof and the axiom list; `run` jobs self-test at n = 22, 24 and
 run parts; `collect` writes `research/exact/out/lean42/`.
+
+**29 Nov 2026, DMON8 (tau) proved.** The normal form of the second paper is `Survive2 w := Survive w ∧
+TauOK w` (`L42/Spec2.lean`). `TauOK`: if the bottom row of w (vertices with y = z = 0) is its initial run of
+k = `leadE w` letters e, then w is not larger (base-6 `key`) than `tauWord w`, the canonical word of the
+x-mirror of w.
+* `L42/NF/Tau.lean`: the x-reflection keeps the class, the length, the sorted axis counts and psi_Z, psi_Y;
+  `tauWord w` is in canonical position (`tau_lex`) and orientation (`tau_orient`) when the bottom row is
+  ray-free.
+* `L42/NormalForm2.lean`: `exists_survivor2`, every knot class has a shortest word with `Survive2`
+  (the key-least canonical word of the minimiser class G).
+* `L42/SP/Tau.lean`: the search compares the placed letters of both ends with the mirror (`tauCmp`); when they
+  show w > tauWord w it adds the obligation "some cell of the ray y = z = 0, x > k is occupied" unless one is
+  already occupied (`tauStep`); `tauStep_ok` proves this obligation true for every `Survive2` word.
+* `shortest_found` now uses `exists_survivor2`; axioms unchanged (`propext, Classical.choice, Quot.sound`).
+* Nodes (window 8..N/2+2): n = 26: 271 333 (was 317 509), 8.5 s; n = 28: 1 038 988 (was 1 238 918), 35 s.
+  Self-test values in `lean42-enum.yml` updated (n = 22: 10 912 nodes, n = 24: 60 600 nodes, 37 words;
+  the 19 removed words at n = 24 are x-mirrors of kept ones).

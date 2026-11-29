@@ -83,10 +83,10 @@ jobs:
         run: |
           lake build search42
           ./.lake/build/bin/search42 22 8 1 0 4 20 100000 > t22.txt 2> t22.log; cat t22.log
-          grep -q 'N=22 part=0/1 nodes=15796 words=0 ' t22.log
+          grep -q 'N=22 part=0/1 nodes=10912 words=0 ' t22.log
           ./.lake/build/bin/search42 24 8 1 0 4 22 100000 > t24.txt 2> t24.log; cat t24.log
-          grep -q 'N=24 part=0/1 nodes=89115 words=56 ' t24.log
-          test "$(sort t24.txt | sha256sum | cut -c1-12)" = 68677cd28f76
+          grep -q 'N=24 part=0/1 nodes=60600 words=37 ' t24.log
+          test "$(sort t24.txt | sha256sum | cut -c1-12)" = c044e2b9665a
       - name: run parts
         working-directory: research/exact
         run: |

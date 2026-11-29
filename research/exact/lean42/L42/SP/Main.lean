@@ -1,13 +1,15 @@
 /-
-  L42.SP.Main — the search for length N finds a shortest polygon of every knot type.
+  L42.SP.Main — the search for length N finds a shortest polygon of every knot type (the PanDMONium
+  theorem of the second paper).
 
-  `exists_survivor` (the normal form, PanDMONium with DMON1-DMON7) gives, for a word w0 of a knot class T,
-  a word w of T that is not longer and has length 4 or `Survive`.  `search_complete` puts every `Survive`
+  `exists_survivor2` (the normal form with DMON1-DMON8, L42/NormalForm2.lean) gives, for a word w0 of a
+  knot class T, a word w of T that is not longer and has length 4 or `Survive2` (`Survive` and the mirror
+  rule `TauOK`).  `search_complete` puts every `Survive`
   word of length N <= 46 into the output of one of the M parts of the search for length N; its premise
   `GwSound` (GW3 accepts every node of a `Survive` word) is `gwSound` of `L42.SP.GW.Gap`.
 -/
 import L42.SP.GW.Gap
-import L42.NormalForm
+import L42.NormalForm2
 
 namespace L42.SP
 open Lean42.Spec L42
@@ -20,10 +22,10 @@ theorem shortest_found (T : List Nat → Prop) (hT : KnotClass T) (split M lo hi
     (w0 : List Nat) (h0 : T w0) (hlen : w0.length ≤ 46) :
     ∃ w, T w ∧ w.length ≤ w0.length ∧
       (w.length = 4 ∨ ∃ r, r < M ∧ w ∈ (searchPart (cfgOf w.length split M r lo hi lim)).out) := by
-  obtain ⟨w, hTw, hle, h4 | hS⟩ := exists_survivor T hT w0 h0
+  obtain ⟨w, hTw, hle, h4 | ⟨hS, hτ⟩⟩ := exists_survivor2 T hT w0 h0
   · exact ⟨w, hTw, hle, Or.inl h4⟩
   · have hN : w.length ≤ 46 := by omega
-    obtain ⟨r, hr, hmem⟩ := search_complete hS hN (cfgOf w.length split M 0 lo hi lim) hM rfl
+    obtain ⟨r, hr, hmem⟩ := search_complete hS hN hτ (cfgOf w.length split M 0 lo hi lim) hM rfl
       (gwSound hS hN lim)
     exact ⟨w, hTw, hle, Or.inr ⟨r, hr, hmem⟩⟩
 

@@ -14,6 +14,7 @@
     views `fwdL`, `fwdV` and the corner at v_{N-T}.
 -/
 import L42.SP.Aot
+import L42.SP.Tau
 
 namespace L42.SP
 open Lean42.Spec L42
@@ -323,7 +324,7 @@ theorem curtain_tail {nx : Nat} (hO : OccIs w s.H (s.T + 1) (occ' occ nx)) (m a 
 
 /-! ## The steps -/
 
-theorem headStep_ok : ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) = some s' ∧
+theorem headStep_ok (hτ : TauOK w) : ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) = some s' ∧
     s'.H = s.H + 1 ∧ s'.T = s.T ∧ s'.hdE = Pv w (s.H + 1) ∧
     Good w (occ.set! (Pv w (s.H + 1)) true) s' := by
   have h6 := hS.1.2.1
@@ -374,16 +375,21 @@ theorem headStep_ok : ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.
     · rw [if_neg hH] at hx; exact absurd hx (by simp)
   obtain ⟨p2, hp2, hf2⟩ := addCorner_ok (pend := p1) hcs
   have hP2 : ∀ ob ∈ p2, ∃ x ∈ ob, Gap w (s.H + 1) s.T x := fun ob h => (hf2 ob h).elim (hP1 ob) id
-  have hobl : oblOk occ (Pv w (s.H + 1)) (Pv w (s.H + 1)) s.tlE (w.length - s.H - s.T - 1) p2 = true := by
+  let s1 : St := { s with H := s.H + 1, hp := Pv w (s.H + 1) :: s.hp, hd := dir w s.H :: s.hd, c := s.c.inc (axis (dir w s.H)) }
+  let tq := tauStep occ w.length s1 (Pv w (s.H + 1)) p2
+  have hP3 : ∀ ob ∈ tq.2, ∃ x ∈ ob, Gap w (s.H + 1) s.T x := fun ob h =>
+    (tauStep_ok hS hN hτ (H := s.H + 1) (T := s.T) (by omega) (s1 := s1)
+      (by show dir w s.H :: s.hd = _; rw [hG.hd, hdW_succ]) hG.td hO p2 ob h).elim (hP2 ob) id
+  have hobl : oblOk occ (Pv w (s.H + 1)) (Pv w (s.H + 1)) s.tlE (w.length - s.H - s.T - 1) tq.2 = true := by
     rw [tlE_eq hG, show w.length - s.H - s.T - 1 = w.length - s.T - (s.H + 1) by omega]
-    exact oblOk_gap hS hN hO (by omega) hP2
+    exact oblOk_gap hS hN hO (by omega) hP3
   have hc' : s.c.inc (axis (dir w s.H)) = cntOf (placed w (s.H + 1) s.T) := by
     rw [hG.c, inc_cntOf _ (dir_lt h6 _)]; exact (cntOf_eq (placed_head w hgap)).symm
-  have haot : aotOk w.length (s.c.inc (axis (dir w s.H))) (Pv w (s.H + 1)) s.tlE p2 = true := by
+  have haot : aotOk w.length (s.c.inc (axis (dir w s.H))) (Pv w (s.H + 1)) s.tlE tq.2 = true := by
     rw [tlE_eq hG, hc']
-    exact aotOk_gap hS hN (by omega) p2 hP2
+    exact aotOk_gap hS hN (by omega) tq.2 hP3
   refine ⟨⟨s.H + 1, s.T, Pv w (s.H + 1) :: s.hp, dir w s.H :: s.hd, s.tp, s.td,
-    s.c.inc (axis (dir w s.H)), p2⟩, ?_, rfl, rfl, rfl, ?_⟩
+    s.c.inc (axis (dir w s.H)), tq.2, tq.1⟩, ?_, rfl, rfl, rfl, ?_⟩
   · unfold headStep
     simp only [headCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4]
     rw [hp1]
@@ -398,12 +404,12 @@ theorem headStep_ok : ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.
       c := by
         show s.c.inc (axis (dir w s.H)) = _
         rw [hG.c, inc_cntOf _ (dir_lt h6 _)]; exact (cntOf_eq (placed_head w hgap)).symm
-      pend := hP2
+      pend := hP3
       size := by rw [size_set]; exact hG.size
       occ := fun q => by rw [occAt_set_Pv hS hN hG.size (by omega)]; exact hO q }
 
 
-theorem tailStep_ok :
+theorem tailStep_ok (hτ : TauOK w) :
     ∃ s', tailStep occ w.length s (dir w (w.length - s.T - 1)) (w.length - s.H - s.T) = some s' ∧
       s'.H = s.H ∧ s'.T = s.T + 1 ∧ s'.tlE = Pv w (w.length - s.T - 1) ∧
       Good w (occ.set! (Pv w (w.length - s.T - 1)) true) s' := by
@@ -458,19 +464,25 @@ theorem tailStep_ok :
     · rw [if_neg hT] at hx; exact absurd hx (by simp)
   obtain ⟨p2, hp2, hf2⟩ := addCorner_ok (pend := p1) hcs
   have hP2 : ∀ ob ∈ p2, ∃ x ∈ ob, Gap w s.H (s.T + 1) x := fun ob h => (hf2 ob h).elim (hP1 ob) id
+  let s1 : St := { s with T := s.T + 1, tp := Pv w (w.length - s.T - 1) :: s.tp, td := dir w (w.length - s.T - 1) :: s.td, c := s.c.inc (axis (dir w (w.length - s.T - 1))) }
+  let tq := tauStep occ w.length s1 (Pv w (w.length - s.T - 1)) p2
+  have hP3 : ∀ ob ∈ tq.2, ∃ x ∈ ob, Gap w s.H (s.T + 1) x := fun ob h =>
+    (tauStep_ok hS hN hτ (H := s.H) (T := s.T + 1) (by omega) (s1 := s1) hG.hd
+      (by show dir w (w.length - s.T - 1) :: s.td = _; rw [hG.td, tdW_succ w s.T (by omega)])
+      hO p2 ob h).elim (hP2 ob) id
   have hobl : oblOk occ (Pv w (w.length - s.T - 1)) s.hdE (Pv w (w.length - s.T - 1))
-      (w.length - s.H - s.T - 1) p2 = true := by
+      (w.length - s.H - s.T - 1) tq.2 = true := by
     rw [hdE_eq hG, show w.length - s.H - s.T - 1 = w.length - (s.T + 1) - s.H by omega,
       show w.length - s.T - 1 = w.length - (s.T + 1) by omega]
-    exact oblOk_gap hS hN hO (by omega) hP2
+    exact oblOk_gap hS hN hO (by omega) hP3
   have hc' : s.c.inc (axis (dir w (w.length - s.T - 1))) = cntOf (placed w s.H (s.T + 1)) := by
     rw [hG.c, inc_cntOf _ (dir_lt h6 _)]; exact (cntOf_eq (placed_tail w hgap)).symm
   have haot : aotOk w.length (s.c.inc (axis (dir w (w.length - s.T - 1)))) s.hdE
-      (Pv w (w.length - s.T - 1)) p2 = true := by
+      (Pv w (w.length - s.T - 1)) tq.2 = true := by
     rw [hdE_eq hG, hc', show w.length - s.T - 1 = w.length - (s.T + 1) by omega]
-    exact aotOk_gap hS hN (by omega) p2 hP2
+    exact aotOk_gap hS hN (by omega) tq.2 hP3
   refine ⟨⟨s.H, s.T + 1, s.hp, s.hd, Pv w (w.length - s.T - 1) :: s.tp,
-    dir w (w.length - s.T - 1) :: s.td, s.c.inc (axis (dir w (w.length - s.T - 1))), p2⟩,
+    dir w (w.length - s.T - 1) :: s.td, s.c.inc (axis (dir w (w.length - s.T - 1))), tq.2, tq.1⟩,
     ?_, rfl, rfl, rfl, ?_⟩
   · unfold tailStep
     simp only [tailCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4]
@@ -486,7 +498,7 @@ theorem tailStep_ok :
       c := by
         show s.c.inc (axis (dir w (w.length - s.T - 1))) = _
         rw [hG.c, inc_cntOf _ (dir_lt h6 _)]; exact (cntOf_eq (placed_tail w hgap)).symm
-      pend := hP2
+      pend := hP3
       size := by rw [size_set]; exact hG.size
       occ := fun q => by rw [occAt_set_Pv hS hN hG.size (by omega)]; exact hO q }
 

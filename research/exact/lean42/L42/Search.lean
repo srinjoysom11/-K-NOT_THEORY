@@ -33,6 +33,7 @@
 -/
 import Std.Data.HashMap
 import Lean42.Spec
+import L42.Spec2
 
 namespace L42
 
@@ -111,6 +112,8 @@ structure St where
   td : List Nat
   c : Cnt
   pend : List Ob
+  /-- DMON8: 0 = the comparison of w with its x-mirror is not decided yet, 1 = it is (and handled) -/
+  tau : Nat
 
 @[inline] def St.hdE (s : St) : Nat := s.hp.headD ORG
 @[inline] def St.tlE (s : St) : Nat := s.tp.headD ORG
@@ -262,6 +265,57 @@ def aotOk (N : Nat) (c : Cnt) (a b : Nat) (pl : List Ob) : Bool :=
   let x := max L0 y
   decide (x + y + L2 ≤ (N : Int))
 
+/-! ## DMON8: the mirror rule tau
+
+The word w is compared with `tauWord w`, the canonical word of its x-mirror (Lean42.Spec.tauWord), at the
+letters already placed: hw = w_0 ... w_{H-1}, tr = w_{N-1}, w_{N-2}, ..., w_{N-T}.  With k = the number of
+leading e letters (known once the head has a letter other than e):
+* k = 0: tauWord w = sigma w, so the first x-letter of w decides (w > tau w if it is w, the west letter);
+* k >= 1: letter k + j of tauWord w is sigma (rev w_{N-1-j}), and letters 0..k-1 of both are e.
+If the known letters show w > tauWord w, DMON8 says the bottom row of w is not the initial run of e
+letters: some vertex lies on the ray y = z = 0, x > k.  If no placed vertex lies there, the ray becomes an
+obligation of the gap.  The test never prunes by itself; the obligation tests do. -/
+
+/-- letter i of the word, if it is placed -/
+def letAt (N : Nat) (hw tr : List Nat) (i : Nat) : Option Nat :=
+  if i < hw.length then hw[i]? else if N - tr.length ≤ i ∧ i < N then tr[N - 1 - i]? else none
+
+/-- k = 0: the first x-letter from position i on decides (0 undecided, 1 w <= tau w, 2 w > tau w) -/
+def cmp0 (N : Nat) (hw tr : List Nat) : Nat → Nat → Nat
+  | 0, _ => 1
+  | f + 1, i => match letAt N hw tr i with
+    | none => 0
+    | some c => if c < 2 then (if c = 1 then 2 else 1) else cmp0 N hw tr f (i + 1)
+
+/-- k >= 1: compare w_{k+j} with sigma (rev w_{N-1-j}) from j on -/
+def cmpK (N k : Nat) (hw tr : List Nat) : Nat → Nat → Nat
+  | 0, _ => 1
+  | f + 1, j => match letAt N hw tr (k + j), letAt N hw tr (N - 1 - j) with
+    | some a, some b =>
+      if a = Lean42.Spec.sgx (rv b) then cmpK N k hw tr f (j + 1)
+      else if Lean42.Spec.sgx (rv b) < a then 2 else 1
+    | _, _ => 0
+
+/-- the comparison of w with tauWord w on the placed letters -/
+def tauCmp (N : Nat) (hw tr : List Nat) : Nat :=
+  if Lean42.Spec.leadE hw = hw.length then 0
+  else if Lean42.Spec.leadE hw = 0 then cmp0 N hw tr N 0
+  else cmpK N (Lean42.Spec.leadE hw) hw tr (N - Lean42.Spec.leadE hw) 0
+
+/-- the cells of the ray y = z = 0, k < x <= 24 -/
+def raySites (k : Nat) : Ob := ((List.range 24).filter fun x => k < x + 1).map fun x => ORG + x + 1
+
+/-- DMON8 after a step that placed nx (`occ` without nx): the new tau state and the obligations -/
+def tauStep (occ : Array Bool) (N : Nat) (s1 : St) (nx : Nat) (p : List Ob) : Nat × List Ob :=
+  if s1.tau ≠ 0 then (s1.tau, p)
+  else
+    match tauCmp N s1.hd.reverse s1.td.reverse with
+    | 0 => (0, p)
+    | 2 =>
+      let ray := raySites (Lean42.Spec.leadE s1.hd.reverse)
+      if ray.any (fun c => occ' occ nx c) then (1, p) else (1, ray :: p)
+    | _ => (1, p)
+
 /-! ## Steps -/
 
 structure Cfg where
@@ -305,8 +359,10 @@ def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) : Option St :=
         match addCorner occ nx cs p1 with
         | none => none
         | some p2 =>
-          if oblOk occ nx nx s.tlE (R - 1) p2 && aotOk N (s.c.inc (axis d)) nx s.tlE p2 then
-            some { s with H := s.H + 1, hp := nx :: s.hp, hd := d :: s.hd, c := s.c.inc (axis d), pend := p2 }
+          let s1 : St := { s with H := s.H + 1, hp := nx :: s.hp, hd := d :: s.hd, c := s.c.inc (axis d) }
+          let tq := tauStep occ N s1 nx p2
+          if oblOk occ nx nx s.tlE (R - 1) tq.2 && aotOk N (s.c.inc (axis d)) nx s.tlE tq.2 then
+            some { s1 with pend := tq.2, tau := tq.1 }
           else none
 
 /-- a tail step with letter e = w_{n-T-1}: the new tail vertex is v_{n-T-1} = Tl - e -/
@@ -326,8 +382,10 @@ def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) : Option St :=
         match addCorner occ nx cs p1 with
         | none => none
         | some p2 =>
-          if oblOk occ nx s.hdE nx (R - 1) p2 && aotOk N (s.c.inc (axis e)) s.hdE nx p2 then
-            some { s with T := s.T + 1, tp := nx :: s.tp, td := e :: s.td, c := s.c.inc (axis e), pend := p2 }
+          let s1 : St := { s with T := s.T + 1, tp := nx :: s.tp, td := e :: s.td, c := s.c.inc (axis e) }
+          let tq := tauStep occ N s1 nx p2
+          if oblOk occ nx s.hdE nx (R - 1) tq.2 && aotOk N (s.c.inc (axis e)) s.hdE nx tq.2 then
+            some { s1 with pend := tq.2, tau := tq.1 }
           else none
 
 /-! ## The GW3 walk bound -/
@@ -631,7 +689,7 @@ def dfs (cfg : Cfg) : (fuel : Nat) → (occ : Array Bool) → (s : St) → (acc 
 /-- the whole search for length N, part r of M (split at H + T = split) -/
 def searchPart (cfg : Cfg) : Acc :=
   let occ0 := (Array.replicate NS false).set! ORG true
-  let s0 : St := ⟨0, 0, [ORG], [], [ORG], [], ⟨0, 0, 0⟩, []⟩
+  let s0 : St := ⟨0, 0, [ORG], [], [ORG], [], ⟨0, 0, 0⟩, [], 0⟩
   (dfs cfg cfg.N occ0 s0 { nodes := 0, out := [] }).2
 
 end L42
