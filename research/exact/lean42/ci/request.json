@@ -1,4 +1,1 @@
-{"runs": [{"n": 34, "m": 64, "per_job": 4, "exe": "check42"},
-          {"n": 36, "m": 256, "per_job": 8, "exe": "check42"},
-          {"n": 38, "m": 1024, "per_job": 16, "exe": "check42"},
-          {"n": 40, "m": 4096, "per_job": 32, "exe": "check42"}]}
+{"runs": [{"n": 42, "m": 16384, "per_job": 64, "exe": "check42", "from": 0, "to": 16384}]}
