@@ -1,0 +1,169 @@
+name: lean42-enum
+# The proved search for lengths n <= 46 (research/exact/lean42/L42/Search.lean, theorem
+# L42.SP.shortest_found) on GitHub-hosted runners.
+# Started by a change to research/exact/lean42/ci/request.json on this branch:
+#   {"runs": [{"n": 30, "split": 8, "m": 64, "per_job": 4, "from": 0, "to": 64,
+#              "gwlo": 4, "gwhi": 28, "gwlim": 100000}, ...]}
+# Job `proof` builds the library L42 (every proof is checked by the Lean kernel) and prints the axioms of
+# the main theorem; it fails unless they are exactly propext, Classical.choice and Quot.sound.
+# Each `run` job builds the executable search42 from the same sources, checks it on n = 22 and n = 24,
+# and runs `per_job` parts in parallel (runners have 4 vCPUs):
+#   search42 N SPLIT M R GWLO GWHI GWLIM   (part R of M, split by the key of the node at depth SPLIT)
+# The collect job commits every finished part to research/exact/out/lean42/.
+on:
+  push:
+    branches: [claude/great-einstein-snvnnb]
+    paths: [research/exact/lean42/ci/request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          req = json.load(open('research/exact/lean42/ci/request.json'))
+          inc = []
+          for r in req["runs"]:
+              lo, hi, pj = r.get("from", 0), r.get("to", r["m"]), r.get("per_job", 4)
+              for k in range(lo, hi, pj):
+                  parts = " ".join(str(x) for x in range(k, min(k + pj, hi)))
+                  inc.append({"n": r["n"], "split": r.get("split", 8), "m": r["m"], "parts": parts, "first": k,
+                              "gwlo": r.get("gwlo", 4), "gwhi": r.get("gwhi", r["n"] - 2),
+                              "gwlim": r.get("gwlim", 100000)})
+          print("matrix=" + json.dumps({"include": inc}))
+          PY
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: install Lean 4.25.2 (official release from GitHub)
+        run: |
+          curl -sSL -o /tmp/lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.25.2/lean-4.25.2-linux.tar.zst
+          official=$(curl -sS -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/leanprover/lean4/releases/tags/v4.25.2 \
+            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-4.25.2-linux.tar.zst"))')
+          echo "official release digest: $official"
+          test "$official" = "sha256:$(sha256sum /tmp/lean.tar.zst | cut -c1-64)"
+          mkdir -p /opt/lean && tar --zstd -xf /tmp/lean.tar.zst -C /opt/lean
+          echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
+      - name: check the proofs and the axioms
+        working-directory: research/exact/lean42/ci
+        run: |
+          lean --version
+          lake build L42
+          lake env lean Axioms.lean | tee axioms.txt
+          grep -qx "'L42.SP.shortest_found' depends on axioms: \[propext, Classical.choice, Quot.sound\]" axioms.txt
+          ! grep -rn "sorry\|admit\|native_decide\|implemented_by\|extern" ../L42 ../Lean42/Spec.lean ../L42Main.lean
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: install Lean 4.25.2 (official release from GitHub)
+        run: |
+          curl -sSL -o /tmp/lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.25.2/lean-4.25.2-linux.tar.zst
+          official=$(curl -sS -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/leanprover/lean4/releases/tags/v4.25.2 \
+            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-4.25.2-linux.tar.zst"))')
+          test "$official" = "sha256:$(sha256sum /tmp/lean.tar.zst | cut -c1-64)"
+          mkdir -p /opt/lean && tar --zstd -xf /tmp/lean.tar.zst -C /opt/lean
+          echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
+      - name: build and self-test
+        working-directory: research/exact/lean42/ci
+        run: |
+          lake build search42
+          ./.lake/build/bin/search42 22 8 1 0 4 20 100000 > t22.txt 2> t22.log; cat t22.log
+          grep -q 'N=22 part=0/1 nodes=15796 words=0 ' t22.log
+          ./.lake/build/bin/search42 24 8 1 0 4 22 100000 > t24.txt 2> t24.log; cat t24.log
+          grep -q 'N=24 part=0/1 nodes=89115 words=56 ' t24.log
+          test "$(sort t24.txt | sha256sum | cut -c1-12)" = 68677cd28f76
+      - name: run parts
+        working-directory: research/exact
+        run: |
+          mkdir -p l42parts
+          bin=./lean42/ci/.lake/build/bin/search42
+          for r in ${{ matrix.parts }}; do
+            base=l42parts/n${{ matrix.n }}.part${r}_${{ matrix.m }}
+            (
+              s=$(date +%s)
+              $bin ${{ matrix.n }} ${{ matrix.split }} ${{ matrix.m }} $r ${{ matrix.gwlo }} ${{ matrix.gwhi }} ${{ matrix.gwlim }} > $base.txt 2> $base.log
+              st=$?
+              e=$(date +%s)
+              echo "status=$st binsha=$(sha256sum $bin | cut -c1-64) txtsha=$(sha256sum $base.txt | cut -c1-64)" >> $base.log
+              echo "args=${{ matrix.n }} ${{ matrix.split }} ${{ matrix.m }} $r ${{ matrix.gwlo }} ${{ matrix.gwhi }} ${{ matrix.gwlim }}" >> $base.log
+              echo "seconds=$((e-s)) host=github-actions commit=$GITHUB_SHA" >> $base.log
+            ) &
+          done
+          wait
+          cat l42parts/*.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: l42_n${{ matrix.n }}_m${{ matrix.m }}_from${{ matrix.first }}
+          path: research/exact/l42parts/
+          retention-days: 30
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: merge and commit
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5 6 7 8; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset -q --hard FETCH_HEAD
+            mkdir -p research/exact/out/lean42/parts
+            cp artifacts/*.txt artifacts/*.log research/exact/out/lean42/parts/ 2>/dev/null || true
+            python3 - <<'PY'
+          import glob, os, re
+          d = "research/exact/out/lean42"
+          sets = set()
+          for f in glob.glob(d + "/parts/n*.part*_*.log"):
+              g = re.match(r"n(\d+)\.part(\d+)_(\d+)\.log$", os.path.basename(f))
+              if g: sets.add((int(g.group(1)), int(g.group(3))))
+          for n, m in sorted(sets):
+              parts = [f"{d}/parts/n{n}.part{k}_{m}" for k in range(m)]
+              done = [p for p in parts if os.path.exists(p + ".log") and os.path.exists(p + ".txt")
+                      and "status=0 " in open(p + ".log").read()]
+              words = sorted({w.strip() for p in done for w in open(p + ".txt") if w.strip()})
+              nodes = states = secs = 0
+              for p in done:
+                  t = open(p + ".log").read()
+                  nodes += int(re.search(r"nodes=(\d+)", t).group(1))
+                  states += int(re.search(r"gwStates=(\d+)", t).group(1))
+                  secs += int(re.search(r"seconds=(\d+)", t).group(1))
+              status = "COMPLETE" if len(done) == m else f"INCOMPLETE {len(done)} of {m} parts"
+              missing = [k for k in range(m) if parts[k] not in done]
+              with open(f"{d}/n{n}.m{m}.summary.txt", "w") as f:
+                  f.write(f"n={n} parts={m} {status} words={len(words)} nodes_sum={nodes} gwStates_sum={states} "
+                          f"part_seconds_sum={secs}\n")
+                  if missing: f.write("missing " + " ".join(map(str, missing[:200])) + "\n")
+              if len(done) == m:
+                  open(f"{d}/n{n}.txt", "w").write("".join(w + "\n" for w in words))
+              print(n, m, status, len(words))
+          PY
+            git add research/exact/out/lean42
+            git commit -q -m "lean42-enum: parts from GitHub Actions run $GITHUB_RUN_ID" || exit 0
+            git push origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            sleep $((RANDOM % 30 + 10))
+          done
+          exit 1

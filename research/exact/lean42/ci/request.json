@@ -1,0 +1,1 @@
+{"runs": [{"n": 32, "split": 8, "m": 16, "per_job": 4, "from": 0, "to": 16, "gwlo": 4, "gwhi": 30, "gwlim": 100000}]}
