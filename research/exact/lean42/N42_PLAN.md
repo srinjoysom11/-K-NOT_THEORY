@@ -133,3 +133,35 @@ Still to do for n = 42: (1) the v1 tests are DMON1-DMON7 and GW3 only, and the v
 2000-3000 runner-hours; the new DMONs (tau, face rules, primeness-free plane rules) and the bounds `aotm`,
 `walkc` must be added to `Survive`/the search with their proofs (stages B, C); (2) the statement about the
 runs (each part's output, as for `CompCert` in the 5_2 proof) and the Phase 4 invariants on the output words.
+
+**29 Nov 2026, program v2 (proved).** Three changes, each with its soundness proof, `lake build L42` clean,
+axioms of `shortest_found` still `propext, Classical.choice, Quot.sound`:
+* `aotOk` (file `L42/SP/Aot.lean`, search tag DMON5 + travel): per axis, the gap walk travels at least the
+  1-D tour over the single sites and one site of every other obligation (`trav`, `axNeed`); the final
+  count of an axis is even (`count_even`: total variation and total change have the same parity) and the
+  three counts are sorted with sum N. Halves the nodes (n = 24: 181 153 -> 89 115).
+* GW3 lower bounds (files `GW/Leg.lean`, `GW/Walk.lean`, `GW/Build.lean`, `GW/Gap.lean`): the end distance
+  goes through the cells two letters before Tl (`endD`, C++ `-w3ent 2`); a leg between two sites costs the
+  distance plus two unless both ends have a free neighbour toward the other (`legD`, `legD_le`: parity plus
+  the first and last step of a leg of exactly the distance, C++ `-w3nb 4`); the obligation bound is tested
+  before the end distance (`GW.prune`). Paths of the relaxed walk now record exact unit steps, free cells
+  and the cell two letters before b. Obligation bits come from a table (`bit`): `1 <<< i` on `Nat` ran
+  through GMP.
+* Outputs equal the C++ lists at every n tested (24: 56, 26: 168, 28: 712, 30: 2782 words, same sha256).
+
+Cost (this container, 4 cores shared with a C++ job): n = 26: 317 509 nodes, 12.8 s; n = 28: 1 238 918 nodes,
+57 s; n = 30: 6 423 740 nodes, 315 s (49 us per node, 40 GW3 states per call). The node counts track C++
+`-aot -aotm` (ratio 3.6-5.2 per +2; the C++ c2 runs give 4.1 at 32 -> 34 and 5.0 at 34 -> 36). Projection
+for n = 42: about 3.5e10 nodes at 50-70 us, i.e. 500-700 core-hours, 120-170 four-core runner-hours, plus
+about a third for n <= 40. To be fixed by the first Actions run (workflow `lean42-enum.yml`).
+
+Tried and not kept (measured at n = 26): primeness-free plane debt (`-aotc` with two crossings per plane:
+0 extra nodes cut, the travel bound already implies it); per-axis counts in the walk (`-walkc`: 1.34x fewer
+nodes but the same time, its per-state test costs what it saves); reuse of the parent's walk (`-w3inc`:
+5% faster); trying children in heuristic order (14% fewer states, 2x slower). The next factor must come from
+the normal-form DMONs (tau, face rules, S4/S5: U2 visits 3x fewer nodes at n = 26) or from engineering of
+the GW3 set-up (27% of the time) and of `endD` (17%).
+
+Actions: `research/exact/lean42/ci/` builds L42 and `search42` without Mathlib (L42 imports only core, Std and
+`Lean42.Spec`). Job `proof` checks every proof and the axiom list; `run` jobs self-test at n = 22, 24 and
+run parts; `collect` writes `research/exact/out/lean42/`.
