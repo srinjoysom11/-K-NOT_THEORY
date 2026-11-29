@@ -21,3 +21,8 @@ globs = ["L42.+"]
 name = "search42"
 root = "L42Main"
 moreLeancArgs = ["-O3", "-march=native"]
+
+[[lean_exe]]
+name = "check42"
+root = "L42Check"
+moreLeancArgs = ["-O3", "-march=native"]

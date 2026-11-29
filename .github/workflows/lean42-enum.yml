@@ -36,7 +36,7 @@ jobs:
                   parts = " ".join(str(x) for x in range(k, min(k + pj, hi)))
                   inc.append({"n": r["n"], "split": r.get("split", 8), "m": r["m"], "parts": parts, "first": k,
                               "gwlo": r.get("gwlo", 4), "gwhi": r.get("gwhi", r["n"] - 2),
-                              "gwlim": r.get("gwlim", 100000)})
+                              "gwlim": r.get("gwlim", 100000), "exe": r.get("exe", "search42")})
           print("matrix=" + json.dumps({"include": inc}))
           PY
   proof:
@@ -60,7 +60,8 @@ jobs:
           lake build L42
           lake env lean Axioms.lean | tee axioms.txt
           grep -qx "'L42.SP.shortest_found' depends on axioms: \[propext, Classical.choice, Quot.sound\]" axioms.txt
-          ! grep -rn "sorry\|admit\|native_decide\|implemented_by\|extern" ../L42 ../Lean42/Spec.lean ../L42Main.lean
+          grep -qx "'L42.no_short2' depends on axioms: \[propext, Classical.choice, Quot.sound\]" axioms.txt
+          ! grep -rn "sorry\|admit\|native_decide\|implemented_by\|extern" ../L42 ../Lean42/Spec.lean ../L42Main.lean ../L42Check.lean
   run:
     needs: plan
     runs-on: ubuntu-latest
@@ -81,7 +82,10 @@ jobs:
       - name: build and self-test
         working-directory: research/exact/lean42/ci
         run: |
-          lake build search42
+          lake build search42 check42
+          ./.lake/build/bin/check42 24 0 > c24.txt 2> c24.log; cat c24.log
+          grep -q 'N=24 part=0/1 nodes=75515 words=37 ' c24.log
+          test "$(grep -c 'ok=true' c24.log)" = 17
           ./.lake/build/bin/search42 22 8 1 0 4 20 100000 > t22.txt 2> t22.log; cat t22.log
           grep -q 'N=22 part=0/1 nodes=10912 words=0 ' t22.log
           ./.lake/build/bin/search42 24 8 1 0 4 22 100000 > t24.txt 2> t24.log; cat t24.log
@@ -91,12 +95,17 @@ jobs:
         working-directory: research/exact
         run: |
           mkdir -p l42parts
-          bin=./lean42/ci/.lake/build/bin/search42
+          bin=./lean42/ci/.lake/build/bin/${{ matrix.exe }}
           for r in ${{ matrix.parts }}; do
             base=l42parts/n${{ matrix.n }}.part${r}_${{ matrix.m }}
+            [ "${{ matrix.exe }}" = check42 ] && base=l42parts/c${{ matrix.n }}.part${r}_${{ matrix.m }}
             (
               s=$(date +%s)
-              $bin ${{ matrix.n }} ${{ matrix.split }} ${{ matrix.m }} $r ${{ matrix.gwlo }} ${{ matrix.gwhi }} ${{ matrix.gwlim }} > $base.txt 2> $base.log
+              if [ "${{ matrix.exe }}" = check42 ]; then
+                $bin ${{ matrix.n }} $r > $base.txt 2> $base.log
+              else
+                $bin ${{ matrix.n }} ${{ matrix.split }} ${{ matrix.m }} $r ${{ matrix.gwlo }} ${{ matrix.gwhi }} ${{ matrix.gwlim }} > $base.txt 2> $base.log
+              fi
               st=$?
               e=$(date +%s)
               echo "status=$st binsha=$(sha256sum $bin | cut -c1-64) txtsha=$(sha256sum $base.txt | cut -c1-64)" >> $base.log
@@ -132,7 +141,7 @@ jobs:
             git fetch origin "$GITHUB_REF_NAME"
             git reset -q --hard FETCH_HEAD
             mkdir -p research/exact/out/lean42/parts
-            cp artifacts/*.txt artifacts/*.log research/exact/out/lean42/parts/ 2>/dev/null || true
+            cp artifacts/n*.txt artifacts/*.log research/exact/out/lean42/parts/ 2>/dev/null || true
             python3 - <<'PY'
           import glob, os, re
           d = "research/exact/out/lean42"
@@ -160,6 +169,30 @@ jobs:
               if len(done) == m:
                   open(f"{d}/n{n}.txt", "w").write("".join(w + "\n" for w in words))
               print(n, m, status, len(words))
+          # check42 parts: only the logs are kept (they hold the RESULT lines and the sha256 of the words)
+          csets = set()
+          for f in glob.glob(d + "/parts/c*.part*_*.log"):
+              g = re.match(r"c(\d+)\.part(\d+)_(\d+)\.log$", os.path.basename(f))
+              if g: csets.add((int(g.group(1)), int(g.group(3))))
+          for n, m in sorted(csets):
+              logs = [f"{d}/parts/c{n}.part{k}_{m}.log" for k in range(m)]
+              done = [p for p in logs if os.path.exists(p) and "status=0 " in open(p).read()]
+              ok, bad, nodes, words, secs = {}, {}, 0, 0, 0
+              for p in done:
+                  t = open(p).read()
+                  for tg, v in re.findall(r"RESULT n=\d+ r=\d+ m=\d+ target=(\S+) ok=(\w+)", t):
+                      (ok if v == "true" else bad)[tg] = (ok if v == "true" else bad).get(tg, 0) + 1
+                  nodes += int(re.search(r"nodes=(\d+)", t).group(1))
+                  words += int(re.search(r"words=(\d+)", t).group(1))
+                  secs += int(re.search(r"seconds=(\d+)", t).group(1))
+              status = "COMPLETE" if len(done) == m else f"INCOMPLETE {len(done)} of {m} parts"
+              with open(f"{d}/c{n}.m{m}.summary.txt", "w") as f:
+                  f.write(f"n={n} parts={m} {status} words={words} nodes_sum={nodes} part_seconds_sum={secs}\n")
+                  for tg in sorted(set(ok) | set(bad)):
+                      f.write(f"target={tg} ok_parts={ok.get(tg, 0)} false_parts={bad.get(tg, 0)}\n")
+                  missing = [k for k in range(m) if logs[k] not in done]
+                  if missing: f.write("missing " + " ".join(map(str, missing[:200])) + "\n")
+              print("c", n, m, status, words)
           PY
             git add research/exact/out/lean42
             git commit -q -m "lean42-enum: parts from GitHub Actions run $GITHUB_RUN_ID" || exit 0

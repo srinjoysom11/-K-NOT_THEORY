@@ -22,3 +22,9 @@ name = "search42"
 srcDir = ".."
 root = "L42Main"
 moreLeancArgs = ["-O3", "-march=native"]
+
+[[lean_exe]]
+name = "check42"
+srcDir = ".."
+root = "L42Check"
+moreLeancArgs = ["-O3", "-march=native"]
