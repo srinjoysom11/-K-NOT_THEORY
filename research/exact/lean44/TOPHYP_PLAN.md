@@ -1,0 +1,84 @@
+# Plan: TopHypQ as a theorem (30 Nov 2026)
+
+Goal. Remove the hypothesis `TopHypQ T t` (L42/Final.lean) from `no_short2`, so that paper 2 depends
+only on Lean theorems and the computation. This file records the analysis; the sources are the
+lean44 copy of lean42 (the lean42 directory is frozen). Read first: `PHASE3_PLAN.md` (the geometry),
+`STATUS.md`, `RESUME.md`.
+
+## 1. What has to be proved
+
+`TopHypQ T t` says: for every quandle `(q, allowed)` of the target t, every direction D, every word w
+of the class T, and every regular diagram `cs = diagram D w`: `colCount q cs ∈ allowed`.
+
+`T = KnotType P` is the class of polygons joined to the target polygon P (or to one of its 48 lattice
+images) by Delta-moves, rotation, reversal and translation (`Lean42/Delta.lean`, `Equiv`).
+
+The paper's proof (paper2, "The number of colourings is an invariant") uses homeomorphisms of R^3 and
+the Wirtinger presentation of the knot group. Lean has neither for knot complements, so that proof
+cannot be ported. The route that works is combinatorial: a Delta-move changes a diagram by Reidemeister
+moves and planar moves, and the Gauss-code count is invariant under those (`Lean42/Gauss.lean`, done).
+
+## 2. A reduction that removes work
+
+`sepW_sound` uses `TopHypQ` at one direction only: the D returned by `sepCheck_sound`, which is one of
+the six fixed directions `colDirs` (L42/Col/Check.lean). So it is enough to prove
+
+  `TopHypQ6 T t`: the statement of `TopHypQ` for `D ∈ colDirs`.
+
+Then no statement about all directions is needed, and direction independence for a single polygon (the
+wall-crossing analysis of PHASE3_PLAN.md, 800-1200 lines) is replaced by a finite computation:
+
+* The allowed counts of a target are those of its reference polygon P_K. For each target, compute the
+  count of P_K for every direction in the orbit of `colDirs` under the 48 lattice symmetries (6 x 24
+  lines = 144 directions, up to sign), with the existing certified counter `countCert`. This is one more
+  Boolean per target, run next to `CompCert2` (needs P_K regular for these directions; check first).
+* For a word w of T, w is Equiv to some symmetric image sigma(P_K). Invariance at the fixed direction D
+  then compares w with sigma(P_K) at the same D, which is P_K at sigma^-1 D, in the list above.
+
+## 3. The invariance theorem to prove
+
+(INV) Let D be one of the fixed directions. If P and P' are simple polygons, both regular for D, and
+`Equiv P P'`, then the colouring counts of their diagrams at D agree, up to the exchange T <-> T^-1
+(sign convention and orientation; every list of `allowed` is closed under it, see Targets.lean).
+
+Intermediate polygons of an `Equiv` chain need not be regular for D. Chosen route (the one recommended
+in PHASE3_PLAN.md, simplified by section 2):
+
+1. For a chain P_0, ..., P_m take the rational direction d = D + eps * eta, with eta fixed. For each
+   simple polygon the set of eps that make it non-regular for d is finite (every condition is a nonzero
+   polynomial in eps). So an eps outside a finite set makes the whole chain regular for d, and a small
+   eps keeps P_0 and P_m regular with the same Gauss code as at D (openness).
+2. Every Delta-move of the chain is between d-regular polygons; subdivide its triangle into
+   elementary triangles (PHASE3_PLAN C2b) and show that each elementary move is planar, R1, R2 or R3
+   (C2c). Over Q with a concrete d there are no clusters of features.
+3. Compose: count(P_0, d) = count(P_m, d), then use openness at both ends.
+
+## 4. Milestones (lines are estimates from PHASE3_PLAN.md and the analysis above)
+
+| # | Milestone | Lines | State |
+|---|---|---|---|
+| M1 | Gauss code of a polygon with intrinsic crossing names; rotation, reversal, translation (C0) | 300 | not started |
+| M2 | Bridge: `L42.Col.diagram` / `colCount` equal the Gauss-code count `colG` of M1 for the Alexander quandle (arcs, signs, the T <-> T^-1 convention) | 800 | not started |
+| M3 | Finiteness of bad eps; openness at the ends; the chain-wide direction (section 3, step 1) | 1100 | not started |
+| M4 | Lemma H (heights over a free triangle) and the subdivision into elementary triangles (C2a, C2b) | 1000 | not started |
+| M5 | The elementary moves: case analysis 2.1-2.4, 3.1-3.3, 4, 6 of PHASE3_PLAN C2c | 2000-3000 | not started |
+| M6 | Degenerate Delta-moves (collinear triangle) and the 48 symmetries (`Equiv.map`) | 400 | not started |
+| M7 | The finite computation of section 2 and `topHypQ6`; `no_short2` without hypothesis | 500 | not started |
+
+Total about 6000-7000 lines of Lean. M5 is the bulk and the risk; M1 and M2 can be done first and are
+useful whatever happens, because they tie the executable statement of the paper to the proved algebra.
+
+## 5. Rules
+
+* New Lean files go into this directory (`lean44/`), never into `lean42/` or `lean/`.
+* No `sorry`, `axiom`, `native_decide`, `implemented_by`. Unfinished files go to `wip/`, outside the
+  library. `#print axioms` must show only propext, Classical.choice, Quot.sound.
+* Writing rules of `CLAUDE.md`: each file opens with what it proves and which book section it follows
+  (Burde-Zieschang, Def. 1.6, 1.7, 1.11; Lickorish Ch. 1); every case written out.
+
+## 6. Environment (30 Nov)
+
+Toolchain `leanprover/lean4:v4.25.2` is installed (elan from GitHub, archive unpacked by hand). The
+Mathlib cache hosts `mathlib4.lean-cache.cloud` and `lakecache.blob.core.windows.net` are blocked and the
+user declined to allow them, so Mathlib is built from source (`lake update`, then `lake build Lean42`,
+about 70 minutes on 4 cores; `.lake/` is git-ignored).
