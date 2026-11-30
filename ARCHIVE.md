@@ -20,9 +20,10 @@ Files are at the same paths as in the main repository.
 | `LICENSE` | MIT for code, CC BY 4.0 for the paper and data |
 | `MANIFEST.sha256` | the SHA-256 of every file of the first archive commit |
 
-The second commit of this branch adds the paper (`research/exact/paper/`: TeX source, bibliography,
-figures, PDF). The paper's links point to the first commit, which has everything they refer to; the paper
-itself cannot be part of the commit that it names.
+The second commit of this branch adds the paper (`research/exact/paper/`: TeX source, bibliography, figures
+and the scripts that draw them, PDF). The links of the paper point to the first commit,
+`3f1ccefff59996486b93a2e10ce981a663ead563`, which has everything they refer to; the paper cannot be part of
+the commit that it names. To check a link, compare the file with `MANIFEST.sha256`.
 
 ## What to run
 
