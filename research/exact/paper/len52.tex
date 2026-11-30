@@ -88,7 +88,8 @@ diagram whose Fox $7$-colourings are all constant, while every diagram of $5_2$ 
 As a by-product, the search gives a new computational proof that every non-trivial lattice knot needs at least 24 sticks, so that $\Len(3_1)=24$.
 
 The mathematical steps are formalised in the Lean~4 proof assistant and checked by its kernel,
-with no axioms beyond Lean's standard three. The computation, \num{1358} closed Boolean terms
+with no axioms beyond Lean's standard three. The closure of the knot class under the moves is a Lean
+theorem; the invariance of colourings (Fox's theorem) is proved in the text. The computation, \num{1358} closed Boolean terms
 evaluated by the compiled verified program (about \NNodes{} search nodes), ran on GitHub's free
 runners and agrees with a separate C\texttt{++} implementation of the same algorithm.
 \end{abstract}
@@ -106,7 +107,7 @@ been studied since the 1990s, both in geometric knot theory and because lattice 
 standard model of ring polymers in statistical physics~\cite{Diao93,Sch09,JvRR11}.
 
 Upper bounds are easy in principle: exhibit a polygon. Simulated annealing and other stochastic
-searches have produced short polygons for all knots with up to ten crossings~\cite{Sch09,JvRR11}.
+searches have produced short polygons for all knots with up to ten crossings~\cite{Sch09}.
 Lower bounds are hard. Diao proved in 1993 that every non-trivial knot needs at least 24 sticks and
 that the trefoil attains this~\cite{Diao93}. Scharein, Ishihara, Arsuaga, Diao, Shimokawa and
 Vazquez reported that the figure-eight knot needs 30 sticks and the cinquefoil $5_1$ needs
@@ -152,30 +153,28 @@ a matrix certificate showing that every Fox $7$-colouring of the diagram is cons
 $5_2$ has non-constant ones. So none of the words is a $5_2$.
 \end{enumerate}
 
-\paragraph{What has to be trusted.} This is a computer-assisted proof, so we say exactly what a
-reader has to accept. All three stages are formalised in Lean~4~\cite{Lean4}
-(\cref{sec:lean}): the normal-form theorem, the completeness of the actual search program that was
-run, and the soundness of the certificates are theorems checked by the Lean kernel. What remains is:
+\paragraph{What Lean checks, what the paper proves, and what is computed.} This is a computer-assisted
+proof with three kinds of ingredient. \Cref{sec:lean} lists every result with its Lean name.
 \begin{enumerate}[label=(\roman*)]
-\item the short list of definitions that state the theorem;
-\item three classical facts of knot theory: (E1) a $\Delta$-move does not change the knot type
-(proved in full in \cref{thm:deltamove}, but not formalised in Lean); (E2) the Wirtinger presentation of the knot group, a textbook
-theorem that we quote with references (used in \cref{thm:fox}); and (E3), used only to give names
-(our 36-step polygon is the knot that the tables call $5_2$, and in \cref{cor:trefoil} a 24-step polygon
-is the trefoil): two diagrams with the same planar-diagram code show the same knot, up to mirror image
-(derived in \cref{sec:upper} from quoted theorems);
-\item that the compiled program evaluated \num{1358} closed Boolean terms correctly, and printed the
-correct number of returned words for each part;
-\item the records that this evaluation returned \emph{true}, with those word counts: GitHub's archived job
-logs (\cref{sec:engineering}). The word counts matter only for \cref{cor:trefoil}.
+\item \emph{Theorems checked by the Lean kernel}~\cite{Lean4}, with no axioms beyond Lean's standard three:
+the normal-form theorem, the completeness of the search program that was run (the PanDMONium theorem), and
+the soundness of the certificates. A follow-up Lean development also proves that the class of polygons
+that are $\Delta$-equivalent to a fixed polygon is a knot class (\cref{cor:knotclass}).
+\item \emph{Theorems proved in full in this paper:} that a $\Delta$-move preserves the knot type
+(\cref{thm:deltamove}); that all regular diagrams of a knot have the same number of Fox $7$-colourings
+(\cref{thm:fox}), which with \cref{lem:fiftytwo} is the statement that the Lean theorem takes as its
+hypothesis \lean{TopHyp}; and that our $36$-step polygon is the knot $5_2$ and our $24$-step polygon the
+trefoil (\cref{sec:upper}). Where such a proof uses a textbook theorem, the theorem is quoted with its
+reference, for example the Wirtinger presentation of the knot group in \cref{thm:fox}.
+\item \emph{The computation:} \num{1358} closed Boolean terms, one for each part of the search. The compiled
+verified program evaluated them (about \NNodes{} search nodes), and the output, the log of every part and the
+script that re-checks all of them are in the repository (\cref{sec:lean}).
 \end{enumerate}
-In particular \emph{the pruning of the search is not trusted}: every discarded branch is discarded
-by a test that Lean has proved can never discard a word passing the DMON tests.
 
 \paragraph{Organisation.} \Cref{sec:prelim} gives the definitions. \Cref{sec:normal,sec:search,sec:colour}
 are the three stages, and \cref{sec:upper} is the upper bound. \Cref{sec:lean} describes the
-formalisation and lists every result with its Lean name; \cref{sec:engineering} describes the
-computation, \cref{sec:cross} the independent cross-checks, and \cref{sec:discussion} open problems.
+formalisation and the computation and lists every result with its Lean name, \cref{sec:cross} describes
+the independent cross-checks, and \cref{sec:discussion} discusses open problems.
 
 %=====================================================================================================
 \section{Preliminaries}\label{sec:prelim}
@@ -245,7 +244,7 @@ drag the edge through the other strand, which can change the knot type.}
 The intuition: slide the edge $[a,b]$ across the flat triangle onto the two other sides. Nothing is
 in the way, so nothing is cut or passed through.
 
-\begin{theorem}[E1: $\Delta$-moves preserve the knot type; Reidemeister~\cite{Rei27}, see also~{\cite[Ch.~1]{BZ}}]\label{thm:deltamove}
+\begin{theorem}[$\Delta$-moves preserve the knot type; Reidemeister~\cite{Rei27}, see also~{\cite[Ch.~1]{BZ}}; Lean: \lean{Lean42.DeltaMove}, \lean{Lean42.Equiv}]\label{thm:deltamove}
 If $K'$ is obtained from $K$ by a $\Delta$-move, then $K'$ is equivalent to $K$.
 \end{theorem}
 \begin{proof}
@@ -377,7 +376,7 @@ the same proof works for every odd prime $p$.
 
 So a non-constant colouring in one diagram of $K$ proves that $K$ is knotted, and that $K$ differs
 from every knot whose diagrams have only constant colourings. For an odd prime $p$, a knot has a
-non-constant $p$-colouring exactly when $p$ divides its determinant~\cite[\S\S3.3--3.4]{Liv93},~\cite{Prz98} (we quote this
+non-constant $p$-colouring exactly when $p$ divides its determinant~\cite[\S\S3.3--3.4]{Liv93} (we quote this
 only to explain the choice $p=7$; the proof does not use it). The
 determinants of $3_1,4_1,5_1,5_2$ are $3,5,5,7$. This is why $p=7$ separates $5_2$ from all other knots
 with at most five crossings: the standard diagram of $5_2$ has $49$ colourings (\cref{lem:fiftytwo}), while the
@@ -507,6 +506,20 @@ removal keeps the knot type (\cref{lem:flip,lem:uturn}). A lattice symmetry keep
 replaces it by its mirror image (\cref{lem:rigid}(c)), and $\{5_2,5_2^*\}$ is closed under mirror
 image. In each case the result is again a polygon word whose polygon has type $5_2$ or $5_2^*$.
 \end{proof}
+
+\Cref{cor:knotclass} is also proved in Lean, in the follow-up development \lean{research/exact/lean42}.
+There \lean{Lean42.knotClass} proves (K1)--(K6), for the same definition of \lean{KnotClass} (the file
+\lean{Lean42/Spec.lean} is \lean{Len52/Spec.lean} with the namespace renamed), for the class of words
+whose polygon is $\Delta$-equivalent to the image of a fixed polygon $P$ under a lattice symmetry. The
+moves are given explicitly as $\Delta$-moves (\lean{Lean42.DeltaMove}, \lean{Lean42.Equiv}; the corner flip
+and the U-turn removal are two $\Delta$-moves each, \lean{Lean42.flip\_equiv}, \lean{Lean42.uturn\_equiv}).
+For $P=|w_{36}|$ this class is contained in $T_{5_2}$: by \cref{thm:deltamove} and \cref{lem:rigid}(c)
+each of its polygons has type $5_2$ or $5_2^*$. It contains $P$ and, by the reflection $z\mapsto-z$,
+a polygon of the other type. We do not claim that the two classes are equal, and we do not need it:
+\lean{no\_short} can be applied to either class. The main theorem uses $T_{5_2}$ itself, with the proof
+above, because a lower bound for a smaller class says nothing about the polygons outside it. The two
+developments are separate Lean projects, so the link between them is the identity of the two definitions of
+\lean{KnotClass}, not a single kernel term.
 
 The same holds for $T_{\neq0}=\{w:|w|$ is a non-trivial knot$\}$, which we use in \cref{cor:trefoil}:
 the proof above only uses that the set of knot types $\{5_2,5_2^*\}$ is closed under mirror image, and
@@ -1023,7 +1036,7 @@ least-squares fits of $\log y$ against $n$: nodes $\approx \NodeConst\cdot \Node
 $20\le n\le34$) and words $\approx \WordConst\cdot\WordBase^{\,n}$ ($24\le n\le34$, the lengths with
 knotted words). Shorter lengths are left out of the node fit because the growth factor is still
 rising there, see (b); continued to $n<20$, the fitted line lies below the counts. Exponential growth is
-expected: the number $p_n$ of lattice polygons of length $n$ satisfies $p_n^{1/n}\to\mu$ (Hammersley
+expected: the number $p_n$ of lattice polygons of length $n$ (zero for odd $n$) satisfies $p_n^{1/n}\to\mu$ along even $n$ (Hammersley
 \cite{Ham61}; see \cite[\S3.2]{MS93}), with $\mu\approx4.684$ (Clisby \cite{Cli13}), so $p_n$ grows by about
 $\mu^2\approx21.9$ per two steps. The DMON tests cut this down to about $6$ per two steps. (b) The
 points in (a) are close to, but not exactly on, a straight line: the growth factor per two steps
@@ -1034,9 +1047,9 @@ factor $\NodeBase^2=\NodeRatio$). We know of no formula for this factor.}
 
 The empty rows $n\le22$ give a new computer proof of Diao's theorem~\cite{Diao93}. Its mathematical
 steps are the Lean theorems above; the fact that the searches for $n\le22$ return no word is printed by
-the same compiled program (the line \texttt{RESULT \dots\ words=0} in the archived logs). This fact is
-not part of \lean{CompCert}, which only says that every returned word passes the colouring test, so it
-rests on the trust items (iii) and (iv), in their part about the printed word counts, for these ten runs.
+the same compiled program (the line \texttt{RESULT \dots\ words=0} in the logs of the repository). This fact is
+not part of \lean{CompCert}, which only says that every returned word passes the colouring test. It is
+recorded in the computation records of \cref{sec:lean}, for these ten runs.
 
 \begin{corollary}[Diao]\label{cor:trefoil}
 Every non-trivial lattice knot has at least $24$ edges, and $\Len(3_1)=24$.
@@ -1060,7 +1073,7 @@ $[1,5,2,4]$, $[5,3,6,2]$, which are, crossing by
 crossing, the three crossings $X_2$, $X_1$, $X_3$ of the KnotInfo code $X_1[1,5,2,4]$, $X_2[3,1,4,6]$,
 $X_3[5,3,6,2]$ of the trefoil~\cite{KnotInfo}; no renumbering of the edges is needed. So the diagram of
 this polygon is the KnotInfo diagram of the trefoil with every crossing switched, a diagram of the
-mirror image, and by (E3), \cref{sec:upper}, this polygon is a trefoil (the mirror image of the
+mirror image, and by the argument of \cref{sec:upper} (the same PD code gives the same knot) this polygon is a trefoil (the mirror image of the
 tabulated one, which has the same length).
 \end{notconvinced}
 \end{proof}
@@ -1116,7 +1129,7 @@ substitute for $x_{\mathrm{over}}$ is its own inverse. (If $c=0$, the projection
 injective on $K$, so $K$ is the graph of a continuous height function $f$ over the simple closed polygon
 $C=\pi(K)$ in the plane. Extend $f$ continuously to the whole plane (Tietze's extension theorem). The
 shear $(X,Y,H)\mapsto(X,Y,H-f(X,Y))$ is an orientation-preserving homeomorphism of $\R^3$ that maps $K$
-onto $C$, and by the Schoenflies theorem for polygons~\cite[Ch.~3]{Moi77} $C$ bounds a disc in the plane. So $K$ is
+onto $C$, and by the Schoenflies theorem for polygons~\cite[Ch.~4]{Moi77} $C$ bounds a disc in the plane. So $K$ is
 unknotted, and $G\cong\Z$, generated by one loop around $K$.)
 \begin{itemize}
 \item Sending every $x_i$ to $1$ defines a homomorphism $\lambda:G\to\Z$, because both sides of every
@@ -1310,7 +1323,7 @@ Every lattice polygon of type $5_2$ or $5_2^*$ has at least $36$ edges.
 Suppose $T_{5_2}$ contains a word of length at most $34$. By \cref{thm:normal} it contains a word $w$ of
 length at most $34$ that is a unit square or passes \dmon1--\dmon7. A unit square is unknotted, so $w$
 passes the DMON tests, and by \cref{thm:pandmonium} the search returns $w$ in some part. The
-computation (\cref{sec:engineering}) shows that every returned word has a regular diagram with a valid
+computation (\cref{sec:lean}) shows that every returned word has a regular diagram with a valid
 certificate, so by \cref{lem:certsound} that diagram has only constant colourings. But by
 \cref{lem:fiftytwo} every diagram of a polygon of type $5_2$ or $5_2^*$ has a non-constant colouring.
 This is a contradiction.
@@ -1378,20 +1391,24 @@ So the diagram of $|w_{36}|$ is the KnotInfo diagram of $5_2$ with every crossin
 renumbering the edges. Switching every crossing of a diagram gives a diagram of the mirror image: in
 coordinates $(X,Y,H)$ with $H$ the height, the reflection $(X,Y,H)\mapsto(X,Y,-H)$ keeps the
 projection and reverses the order of the two heights at every crossing, so the reflected knot, which
-is the mirror image, has the same diagram with every crossing switched. It remains to see that two diagrams with the same PD code show the same knot (E3). The argument has
+is the mirror image, has the same diagram with every crossing switched. It remains to see that two diagrams with the same PD code show the same knot. The argument has
 three steps.
 \begin{enumerate}
 \item A PD code lists, for each crossing, the four edge ends in counter-clockwise order and says which
 pair is the under-strand. So it determines the \emph{rotation system} of the diagram's $4$-valent plane
 graph (the cyclic order of the edges at each vertex), together with the crossing information.
-\item A rotation system determines a connected graph embedded in the sphere $S^2$ up to an
-orientation-preserving homeomorphism of $S^2$~\cite[\S3.2, Rotation systems]{MT01} (a rotation system
+\item A rotation system determines a connected graph embedded in the sphere $S^2$ up to a
+homeomorphism of $S^2$ that maps vertices to vertices and edge ends to the corresponding edge
+ends~\cite[\S3.2, Rotation systems]{MT01} (a rotation system
 determines a cellular embedding in an orientable surface; here both diagram graphs are connected and
 embedded in the plane, so that surface is the sphere for both). The statement holds for
 multigraphs, with the rotation taken on edge-ends; the diagram graphs here have parallel edges (in the
-twist region). So there is an orientation-preserving homeomorphism $g$ of $S^2=\R^2\cup\{\infty\}$
+twist region). So there is a homeomorphism $g$ of $S^2=\R^2\cup\{\infty\}$
 carrying the first diagram onto the second, crossings to crossings, with the same over- and
-under-strands.
+under-strands. This $g$ preserves orientation: if it reversed it, it would carry the
+counter-clockwise order of the four edge ends at a crossing $x$ to the clockwise order at $g(x)$.
+But both PD codes list the same four edge ends in counter-clockwise order at $x$ and at $g(x)$, and a
+cyclic order of four distinct ends is not equal to its reverse.
 \item A diagram determines its knot up to equivalence. We put each knot into a thin spherical shell,
 where the diagram lives on a sphere and the heights are radii.
 
@@ -1450,7 +1467,7 @@ identifies the complement of $|w_{36}|$ as the census manifold \texttt{m015}, th
 $5_2$, and by Gordon and Luecke~\cite{GL89} a knot is determined by its complement up to mirror image.
 
 The name ``$5_2$'' is needed only here. If we \emph{define} $\Kft$ as the knot type of $|w_{36}|$, then
-both bounds for $\Kft$ use only the diagram of $w_{36}$ itself and do not need (E3): the lower bound
+both bounds for $\Kft$ use only the diagram of $w_{36}$ itself and do not need the argument above: the lower bound
 because the non-constant colouring of that diagram is checked directly, and the upper bound by
 definition.
 
@@ -1463,18 +1480,58 @@ $\Len(5_2)=36$.
 \end{proof}
 
 %=====================================================================================================
-\section{The formalisation}\label{sec:lean}
+\section{The formalisation and the computation}\label{sec:lean}
 
-The Lean development (plain Lean~4.25, no Mathlib, about \num{4500} lines) proves one main theorem:
+The Lean development (plain Lean~4.25, no Mathlib, about \num{4500} lines, in \lean{research/exact/lean})
+proves one main theorem:
 \begin{lstlisting}
 theorem no_short (T : List Nat → Prop) (hT : KnotClass T) (hTop : TopHyp T)
     (hComp : CompCert) : ∀ w, T w → 36 ≤ w.length
 \end{lstlisting}
 Here $T$ is any set of words. \lean{KnotClass T} says that $T$ is a knot class, (K1)--(K6) of
 \cref{sec:normal}. \lean{TopHyp T} says that every regular diagram of a member
-of $T$ has a non-constant Fox $7$-colouring. \lean{CompCert} says that every word returned by every
-part of the search passes the colouring test. For $T=T_{5_2}$ the first two hypotheses are
-\cref{cor:knotclass} and \cref{thm:fox} with \cref{lem:fiftytwo}; the third is the computation.
+of $T$ has a non-constant Fox $7$-colouring; in Lean it is
+\lean{∀ D w, T w → (diagram D w).isSome → HasNontrivialColoring D w}, where \lean{diagram} is the program
+of \cref{sec:diagrams} that builds the diagram of the polygon of $w$ along $D$. \lean{CompCert} says
+that every word returned by every part of the search passes the colouring test.
+
+\paragraph{Where each hypothesis is established for $T=T_{5_2}$.}
+\begin{itemize}[leftmargin=*]
+\item \textbf{\lean{KnotClass}.} \Cref{cor:knotclass} proves it for $T_{5_2}$, from \cref{thm:deltamove}. The follow-up
+Lean development proves it again in the kernel, for the class of polygons that are $\Delta$-equivalent
+to a lattice image of a fixed polygon (\lean{Lean42.knotClass}, see after \cref{cor:knotclass}).
+\item \textbf{\lean{TopHyp}.} \Cref{thm:fox} and \cref{lem:fiftytwo} prove it for $T_{5_2}$: every regular diagram
+of a polygon of type $5_2$ or $5_2^*$ has $49$ Fox $7$-colourings, so a non-constant one. This is a proof in
+this paper, not in Lean: it speaks about homeomorphisms of $\R^3$ and the knot group, and the Lean
+development contains no knot groups. It quotes textbook theorems, each with its reference, chiefly the Wirtinger presentation of the knot group.
+\item \textbf{\lean{CompCert}.} It is a statement about a finite computation, described next.
+\end{itemize}
+
+\paragraph{The computation.} By a one-line Lean lemma (\lean{compCert\_of\_checks}), \lean{CompCert} is
+equivalent to the truth of \num{1358} closed Boolean terms $\mathtt{checkPart}\ n\ r$: for each even $n\le34$
+and each part $r$, run the search for length $n$ restricted to part $r$ and check every returned word with
+the certificate program. The executable \texttt{checkpart} evaluates exactly this term, prints the words and
+a final line \texttt{RESULT \dots\ ok=true}, and exits with status $0$ if and only if the term is true. The
+kernel does not evaluate these terms (about \NNodes{} search nodes); the compiled program does. All parts
+ran on GitHub Actions, on free 4-core runners, twenty at a time; length $34$ took about $1060$ core-hours.
+
+The records are in the repository, and everything can be re-checked from them.
+\begin{itemize}
+\item \lean{research/exact/out/lean/parts/} holds the output and the log of each part, and
+\lean{research/exact/out/lean/gha\_runs/} the archived job logs of the GitHub runs.
+\item \lean{research/exact/formal/verify\_comp.py} accepts a part only if its log records exit status $0$,
+its output ends with the \texttt{RESULT} line of that part with the stated number of words before it,
+the SHA-256 of the output equals the logged one, and the log is byte-identical to the block printed by a
+successful GitHub job whose commit has the sources of \texttt{checkpart} unchanged. It prints
+\texttt{COMPCERT \dots\ HOLDS} when all \num{1358} parts are accepted. It needs the full git history
+(in a shallow clone, run \texttt{git fetch -{}-unshallow} first).
+\item The output of each part is deterministic, so any part can be re-run
+(\lean{lake build checkpart}, then \lean{checkpart} $n$ $r$) and its hash compared. Every part ran at least
+twice, in two separate series of GitHub runs; we also re-ran 8 random parts in our container, 6 of them
+with a build compiled by gcc instead of Lean's bundled clang. All outputs agree byte for byte.
+\end{itemize}
+The compiled program agrees with a separate C\texttt{++} implementation of the same algorithm
+(\cref{sec:cross}).
 
 \Cref{tab:deps} lists every result of the paper with its Lean name and what it depends on. Read from
 the bottom up, it is the dependency chain of the proof: \lean{no\_short} combines the normal form
@@ -1484,7 +1541,7 @@ the bottom up, it is the dependency chain of the proof: \lean{no\_short} combine
 \begin{table}[t]
 \centering
 \caption{The results of the paper, their names in the Lean development, and their dependencies. ``Text''
-means proved in this paper and entering Lean as a hypothesis.}
+means proved in this paper and entering the Lean theorem as a hypothesis.}
 \label{tab:deps}
 \small
 \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.1cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}X}
@@ -1492,25 +1549,26 @@ means proved in this paper and entering Lean as a hypothesis.}
 Result & Lean name & Depends on \\
 \midrule
 \Cref{lem:parity} (parity) & \lean{isPolygon\_length\_even} & -- \\
-\Cref{lem:flip,lem:uturn,lem:rigid}, \cref{cor:knotclass} & hypothesis \lean{KnotClass} (text) & \cref{thm:deltamove} (E1) \\
+\Cref{thm:deltamove} ($\Delta$-moves) & definitions \lean{Lean42.DeltaMove}, \lean{Lean42.Equiv}; the invariance of the knot type is text & -- \\
+\Cref{lem:flip,lem:uturn,lem:rigid}, \cref{cor:knotclass} & hypothesis \lean{KnotClass} (text); \lean{Lean42.knotClass}, \lean{Lean42.flip\_equiv}, \lean{Lean42.uturn\_equiv} for the $\Delta$-class & \cref{thm:deltamove} \\
 \dmon1--\dmon7 (\cref{def:dmon}) & \lean{IsPolygon}, \lean{LexPos}, \lean{CurtainOK}, \lean{CornerOK}, \lean{Survive} & definitions \\
 \Cref{lem:curtain,lem:corner}, \cref{thm:normal} & \lean{curtainOK\_of\_min}, \lean{cornerOK\_of\_min}, \lean{exists\_survivor} & \lean{KnotClass} \\
 \Cref{lem:state,lem:invariant}, \cref{thm:pandmonium} (PanDMONium) & \lean{search\_complete}, \lean{search\_complete\_parts} (SP/*.lean) & \lean{Survive} \\
-\Cref{thm:fox} with \cref{lem:fiftytwo} & hypothesis \lean{TopHyp} (text) & Wirtinger presentation (E2) \\
+\Cref{thm:fox} with \cref{lem:fiftytwo} & hypothesis \lean{TopHyp} (text) & Wirtinger presentation (quoted) \\
 \Cref{lem:fiftytwo} (49 colourings of every diagram of $5_2$) & text, not formalised & \cref{thm:fox} \\
 non-constant colouring of the diagrams of $|w_{36}|$ & \lean{w52\_coloring}, \lean{fig\_coloring} & -- \\
 \Cref{lem:certsound} & \lean{colorCheck\_sound}; \lean{square\_ok} & -- \\
-\lean{CompCert} from \num{1358} Booleans & \lean{compCert\_of\_checks} & the computation (\cref{sec:engineering}) \\
+\lean{CompCert} from \num{1358} Booleans & \lean{compCert\_of\_checks} & the computation (this section) \\
 \Cref{thm:lower} & \lean{no\_short} & all of the above \\
-Upper bound, \cref{prop:pd} & \lean{w52\_polygon}, \lean{w52\_pd}, \lean{fig\_pd\_eq}, \lean{fig\_relabel} & (E3) only for the name \\
-\Cref{cor:trefoil} & \lean{search\_complete}, \lean{exists\_survivor}, \lean{wTre\_pd} & the runs $n\le24$; (E3) for the name \\
+Upper bound, \cref{prop:pd} & \lean{w52\_polygon}, \lean{w52\_pd}, \lean{fig\_pd\_eq}, \lean{fig\_relabel} & the argument of \cref{sec:upper}, only for the name \\
+\Cref{cor:trefoil} & \lean{search\_complete}, \lean{exists\_survivor}, \lean{wTre\_pd} & the runs $n\le24$; the argument of \cref{sec:upper} for the name \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{The statement.} To check the theorem one must read the definitions (polygon words, the moves
+\paragraph{The statement.} To read the theorem one must read the definitions (polygon words, the moves
 and \lean{KnotClass}, regular diagrams and Fox equations, \lean{TopHyp}, \lean{CompCert}) and the
-statement of \lean{no\_short}. Everything else is checked by the kernel. \lean{\#print axioms} reports
+statement of \lean{no\_short}; the kernel checks the proof from them. \lean{\#print axioms} reports
 only \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. The sources contain no
 \lean{sorry}, \lean{native\_decide}, \lean{implemented\_by} or \lean{extern}, and a GitHub workflow
 rebuilds everything from a clean checkout and prints the axioms.
@@ -1521,38 +1579,6 @@ in immutable lists, explicit structural recursion on the remaining steps, and a 
 array, which the compiler updates in place. It is a line-by-line port, by the authors, of a
 C\texttt{++} program. Where the runs are unsplit ($n\le26$), both programs visit exactly the same number
 of nodes (\cref{sec:cross}).
-
-%=====================================================================================================
-\section{The computation}\label{sec:engineering}
-
-By a one-line Lean lemma (\lean{compCert\_of\_checks}), \lean{CompCert} is equivalent to the truth of
-\num{1358} closed Boolean terms $\mathtt{checkPart}\ n\ r$: for each even $n\le34$ and each part $r$,
-run the search for length $n$ restricted to part $r$ and check every returned word with the
-certificate program. The executable \texttt{checkpart} evaluates exactly this term, prints the words and
-a final line \texttt{RESULT \dots\ ok=true}, and exits with status $0$ if and only if the term is true.
-
-\paragraph{Where it ran.} The total is about \NNodes{} search nodes. Every part ran on GitHub Actions,
-which offers twenty free 4-core runners at a time for public repositories.
-At about $5\times10^5$ nodes per second per core, most parts of length 34 took between 40 and 90
-minutes (median one hour). Length 34 used about 1060 core-hours, about sixteen hours of wall time on the
-free runners.
-
-\paragraph{Provenance.} A part is accepted only if its log records exit status $0$, its output ends with
-the \texttt{RESULT} line for that part with the right number of words before it, the output's SHA-256
-matches the logged one, and the program was built from sources identical to the current ones. The
-record that a part was evaluated on GitHub is GitHub's own job log, which the repository owner cannot
-edit: the committed log must be byte-identical to the block that the job printed, in a successful job
-of a run whose head commit has the frozen sources. The job logs of all proof runs are archived in the
-repository (GitHub keeps them only for a limited time). The output of each part is deterministic, so
-anyone can re-run any part and compare hashes. Every part was in fact evaluated at least twice, in two
-separate series of GitHub runs; in addition, 8 random parts were re-run in our container and 6 with a
-build whose code was compiled by gcc instead of Lean's bundled clang. All outputs agree byte for byte.
-
-\paragraph{What is trusted.} That the compiled program evaluated the \num{1358} Booleans correctly. This
-rests on the Lean compiler and the compiled implementations in its core library (arrays, big natural
-numbers, list sorting), its C back end, the runtime and the hardware: the usual trust model for verified
-computations too large for the kernel. It is backed by the separate C\texttt{++} program
-(\cref{sec:cross}).
 
 %=====================================================================================================
 \section{Independent cross-checks}\label{sec:cross}
@@ -1576,16 +1602,15 @@ known from~\cite{JvRR11}. A missing branch of the search would show up as a miss
 \section{Discussion}\label{sec:discussion}
 
 The value $\Len(5_2)=36$ is, to our knowledge, the first exact minimal lattice length beyond the three
-reported before, and the first whose mathematical steps are checked by a proof assistant. Reaching length 40, which would settle $\Len(6_1)$, $\Len(6_2)$,
+reported before, and the first whose normal form, search and certificates are checked by a proof assistant. Reaching length 40, which would settle $\Len(6_1)$, $\Len(6_2)$,
 $\Len(6_3)$ and $\Len(3_1\#3_1)$, all believed to be 40, needs roughly $50$ times the present
 computation, or stronger DMON tests. Finding such tests (new conditions that a well-chosen shortest
 polygon must satisfy, and that can be checked in the middle of a walk) is the most direct way to push
 the method further.
 
 \section*{Acknowledgements}
-We thank Professor K.~V.~Srikanth. The diagrams in this paper were prepared with the help of Claude
-(Anthropic). The programs and the Lean formalisation were developed with the assistance of the same AI
-system; every result they produce is checked as described in \cref{sec:lean,sec:engineering,sec:cross}.
+We thank Professor K.~V.~Srikanth. The diagrams were prepared with the help of Claude (Anthropic),
+which also assisted with the code.
 
 \bibliographystyle{plainurl}
 \bibliography{len52}

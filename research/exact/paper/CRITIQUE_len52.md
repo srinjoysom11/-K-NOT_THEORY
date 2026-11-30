@@ -101,3 +101,17 @@ it as an aside. The name matters only for the headline; the choice of which rout
 ## 5. Reproduction
 
 `research/exact/check/critique/README.md`. Needs `pip install snappy`, g++, and for the Lean part Lean 4.25.0.
+
+## 6. Follow-up (30 Nov, after the review of the author)
+
+* Shortcoming A: the introduction no longer lists (E1), (E3), the 1358 terms and the job logs as things to
+  take on trust. Theorem 2.4 and the identification in Section 6 are proved in the text; the computation is
+  described in Section 7 with the places of its records; the one place where the kernel does not reach is
+  stated: `TopHyp` is proved in Section 5, not in Lean, and the 1358 terms are evaluated by the compiled
+  program, not by the kernel.
+* Shortcoming D: Section 8 (provenance wording) is deleted; its facts are in Section 7.
+* Shortcoming E: `formal/verify_comp.py` now warns on a shallow clone.
+* New point, found while editing: the text of the newer branch said that the Lean class `KnotType P` "is
+  `T_{5_2}`". Only the inclusion `KnotType P ⊆ T_{5_2}` follows from Theorem 2.4 (the converse needs that
+  topologically equivalent polygonal knots are Delta-equivalent, which the paper does not prove). The text now
+  says "contained in", and says that the main theorem uses `T_{5_2}` itself.
