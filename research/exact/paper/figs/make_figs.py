@@ -43,6 +43,17 @@ class Placer:
             if self.L: d = min(d, 0.8 * np.min(np.linalg.norm(np.array(self.L) - p, axis=1)))
             return d
         p = max(cands, key=score); self.L.append(p); return p
+    def best_wide(self, rings, hw, ok):
+        """rings: lists of candidates, nearest first; hw: half-width of the label. Take the first ring
+        whose best candidate keeps the whole label (centre and both ends) at distance >= ok."""
+        def score(p):
+            d = min(np.min(np.linalg.norm(self.C - (p + np.array([dx, 0.0])), axis=1)) for dx in (-hw, 0.0, hw))
+            if self.L: d = min(d, 0.8 * np.min(np.linalg.norm(np.array(self.L) - p, axis=1)))
+            return d
+        for cands in rings:
+            p = max(cands, key=score)
+            if score(p) >= ok: break
+        self.L.append(p); return p
 
 
 def dense(polys, k=12):
@@ -255,12 +266,15 @@ def fig_std52():
     for e in range(D.c):
         a = D.unders[e]; b = D.unders[(e + 1) % D.c]
         if b <= a: b += D.N
-        cands = []
-        for fr in np.linspace(0.25, 0.75, 11):
-            s = (a + fr * (b - a)) % D.N
-            x = point(D.P, s); t = tangent(D.P, s); t = t / np.linalg.norm(t)
-            for sg in (1, -1): cands.append(x + sg * 0.27 * np.array([-t[1], t[0]]))
-        y = pl.best(cands)
+        rings = []
+        for off in (0.27, 0.36, 0.45):
+            cands = []
+            for fr in np.linspace(0.25, 0.75, 11):
+                s = (a + fr * (b - a)) % D.N
+                x = point(D.P, s); t = tangent(D.P, s); t = t / np.linalg.norm(t)
+                for sg in (1, -1): cands.append(x + sg * off * np.array([-t[1], t[0]]))
+            rings.append(cands)
+        y = pl.best_wide(rings, hw=0.27, ok=0.16)
         nm = arcname[e]
         axs[1].text(y[0], y[1], f"{nm}$={val[nm]}$", fontsize=7.5, ha="center", va="center",
                     color=COL[val[nm]], fontweight="bold")
@@ -300,11 +314,15 @@ def fig_pdcompare():
         (i0, t0), (i1, t1) = pas[e][0], pas[(e + 1) % m][0]
         a, b = i0 + t0, i1 + t1
         if b <= a: b += n
-        cands = []
-        for sv in np.linspace(a + 0.25, b - 0.25, max(3, int((b - a) * 6))):
-            x, d = at(sv); d = d / np.linalg.norm(d); nr = np.array([-d[1], d[0]])
-            for sg in (1, -1): cands.append(x + sg * 0.55 * nr)
-        y = pl.best(cands)
+        hw = 0.32 if shift(e + 1) >= 10 else 0.16
+        rings = []
+        for off in (0.55, 0.7, 0.85):
+            cands = []
+            for sv in np.linspace(a + 0.25, b - 0.25, max(3, int((b - a) * 6))):
+                x, d = at(sv); d = d / np.linalg.norm(d); nr = np.array([-d[1], d[0]])
+                for sg in (1, -1): cands.append(x + sg * off * nr)
+            rings.append(cands)
+        y = pl.best_wide(rings, hw=hw, ok=0.38)
         ax.text(y[0], y[1], str(shift(e + 1)), fontsize=7.5, ha="center", va="center", color="#1f3b73")
     for k, (i, t, j, u) in enumerate(cr):
         x = P[i] + float(t) * (P[(i + 1) % n] - P[i])
@@ -489,6 +507,11 @@ def fit(ns, ys):
     return math.exp(b), math.exp(a)     # y ~ C * q^n
 
 
+def sci(x, d=2):
+    m, e = f"{x:.{d}e}".split("e")
+    return f"{m}\\times 10^{{{int(e)}}}"
+
+
 def fig_growth(rows):
     ns = sorted(n for n in rows if rows[n][2] == rows[n][3] and n >= 6)
     nodes = [rows[n][0] for n in ns]
@@ -501,11 +524,11 @@ def fig_growth(rows):
     ax.semilogy(ns, nodes, "o", color=COL[0], ms=4, label="search nodes")
     xx = np.linspace(20, 34, 50)
     ax.semilogy(xx, Cn * qn ** xx, "-", color=COL[0], lw=0.9, alpha=0.8,
-                label="fit $%.2g\\cdot %.3f^{\\,n}$" % (Cn, qn))
+                label="fit $%s\\cdot %.3f^{\\,n}$" % (sci(Cn), qn))
     ax.semilogy(wn, words, "s", color=COL[1], ms=4, label="words returned")
     xw = np.linspace(24, 34, 50)
     ax.semilogy(xw, Cw * qw ** xw, "-", color=COL[1], lw=0.9, alpha=0.8,
-                label="fit $%.2g\\cdot %.3f^{\\,n}$" % (Cw, qw))
+                label="fit $%s\\cdot %.3f^{\\,n}$" % (sci(Cw), qw))
     ax.set_xlabel("length $n$"); ax.set_xticks(ns); ax.tick_params(labelsize=7)
     ax.grid(alpha=0.3, which="major"); ax.legend(fontsize=6.5, frameon=False, loc="upper left")
     ax.set_title("(a)", loc="left", fontsize=9)

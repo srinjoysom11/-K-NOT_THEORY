@@ -14,3 +14,8 @@ SS and CC picks up a few knots again.
   `no_short` in `Main.lean`).
 - **Computation record:** [`research/exact/out/lean/COMPCERT.txt`](research/exact/out/lean/COMPCERT.txt);
   how to check it: [`research/exact/HANDOFF.md`](research/exact/HANDOFF.md).
+
+## Licence
+
+Code is MIT-licensed; papers, figures, documentation and data are CC BY 4.0. Third-party files keep
+their own terms. See [LICENSE](LICENSE).

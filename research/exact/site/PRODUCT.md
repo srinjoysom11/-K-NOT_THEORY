@@ -55,7 +55,7 @@ plain technical English; every figure checkable.
   fig_pd_eq, fig_relabel, wTre_pd; axioms propext, Classical.choice, Quot.sound only.
 - Trusted: definitions; E1 (proved), E2 Wirtinger (quoted), E3 (naming only); compiled evaluation;
   GitHub job logs.
-- Acknowledgements: Professor K. V. Srikanth; diagrams prepared with the help of Claude.
+- Acknowledgements: Professor K. V. Srikanth; diagrams prepared with the help of Claude, which also assisted with the code.
 
 ## Accessibility
 
