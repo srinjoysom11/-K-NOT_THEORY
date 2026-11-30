@@ -78,6 +78,8 @@ def fmt_num(s):
         return g
     return s
 
+ARCHIVE_SHA = re.search(r"\\newcommand\{\\ArchiveSHA\}\{([0-9a-f]{40})\}", src).group(1)
+ARCHIVE_URL = re.search(r"\\newcommand\{\\ArchiveURL\}\{([^}]*)\}", src).group(1)
 MACROS = {}
 for m in re.finditer(r"\\newcommand\{\\(\w+)\}\{(.*)\}\s*$", nums, re.M):
     MACROS[m.group(1)] = m.group(2)
@@ -97,6 +99,13 @@ def expand(t):
     t = re.sub(r"\\Len(?![a-z])", r"\\operatorname{Len}", t)
     t = t.replace("\\Kft", "K_{5_2}").replace("\\Z", "\\mathbb{Z}").replace("\\R{", "\\mathbb{R}{")
     t = re.sub(r"\\R(?![a-zA-Z])", r"\\mathbb{R}", t)
+    # links into the frozen archive (the macros \viewsrc, \viewfile, \viewtree, \viewroot and \ArchiveSHA of len52.tex)
+    base = ARCHIVE_URL + "/%s/" + ARCHIVE_SHA + "/"
+    t = re.sub(r"\\viewsrc\{([^}]*)\}\{(\d+)\}", lambda m: f" \\href{{{base % 'blob'}research/exact/{m.group(1)}#L{m.group(2)}}}{{(view source)}}", t)
+    t = re.sub(r"\\viewfile\{([^}]*)\}", lambda m: f" \\href{{{base % 'blob'}research/exact/{m.group(1)}}}{{(view source)}}", t)
+    t = re.sub(r"\\viewtree\{([^}]*)\}", lambda m: f" \\href{{{base % 'tree'}research/exact/{m.group(1)}}}{{(view source)}}", t)
+    t = re.sub(r"\\viewroot\{([^}]*)\}", lambda m: f" \\href{{{base % 'blob'}{m.group(1)}}}{{(view source)}}", t)
+    t = t.replace("\\ArchiveSHA", ARCHIVE_SHA)
     t = re.sub(r"\\(lean|word)\{", r"\\texttt{", t)
     t = t.replace("C\\texttt{++}", "C++")
     return t
