@@ -57,7 +57,7 @@ in PHASE3_PLAN.md, simplified by section 2):
 
 | # | Milestone | Lines | State |
 |---|---|---|---|
-| M1 | Gauss code of a polygon with intrinsic crossing names; rotation, reversal, translation (C0) | 300 | not started |
+| M1 | Gauss code of a polygon with intrinsic crossing names; rotation, translation (C0). Reversal is covered by `inv` (both orientations) | 300 | **done** (`Lean42/PolyGauss.lean`, 310 lines: `gevs_rotate`, `colP_rotate`, `colP_translate`, `parDistinct_translate`; axioms propext, Classical.choice, Quot.sound) |
 | M2 | Bridge: `L42.Col.diagram` / `colCount` equal the Gauss-code count `colG` of M1 for the Alexander quandle (arcs, signs, the T <-> T^-1 convention) | 800 | not started |
 | M3 | Finiteness of bad eps; openness at the ends; the chain-wide direction (section 3, step 1) | 1100 | not started |
 | M4 | Lemma H (heights over a free triangle) and the subdivision into elementary triangles (C2a, C2b) | 1000 | not started |
