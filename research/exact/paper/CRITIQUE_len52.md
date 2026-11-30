@@ -115,3 +115,7 @@ it as an aside. The name matters only for the headline; the choice of which rout
   `T_{5_2}`". Only the inclusion `KnotType P ⊆ T_{5_2}` follows from Theorem 2.4 (the converse needs that
   topologically equivalent polygonal knots are Delta-equivalent, which the paper does not prove). The text now
   says "contained in", and says that the main theorem uses `T_{5_2}` itself.
+* Shortcoming G (the correspondence between the description and the code can only be seen by reading the
+  sources): every Lean name, record, script and workflow that the paper quotes now has a "(view source)"
+  link to a frozen commit (branch `archive/len52-v1`, first commit `3f1ccef`), which keeps only the cited files.
+  `verify_comp.py` prints HOLDS and `lake build Len52 checkpart` succeeds in a checkout of that commit.

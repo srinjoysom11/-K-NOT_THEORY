@@ -42,14 +42,14 @@
 \begin{scope}[xshift=10.0cm]
   \fill[tri] (0,0) -- (2,0) -- (1.1,1.25) -- cycle;
   \draw[knot] (-0.9,-0.7) .. controls (-0.5,-0.2) .. (0,0) -- (2,0) .. controls (2.5,0.2) .. (2.9,0.8);
-  \draw[knot] (0.70,-0.9) -- (0.76,0.40);
+  \draw[knot] (0.72,-0.45) -- (0.76,0.40);
   \draw[knot,densely dotted] (0.76,0.40) -- (0.80,1.0);
   \draw[knot] (0.80,1.0) -- (0.86,2.2);
   \node[circle,fill=zverm,inner sep=1.3pt] at (0.765,0.5) {};
   \node[vtx] at (0,0) {}; \node[vtx] at (2,0) {};
   \node[lbl,below] at (-0.05,-0.05) {$a$}; \node[lbl,below] at (2,-0.05) {$b$};
   \node[lbl,right] at (1.35,1.25) {$c$}; \node[free] at (1.1,1.25) {};
-  \node[lbl,align=center] at (1,-1.15) {(c) not allowed: another\\ part of $K$ pierces $abc$};
+  \node[lbl,align=center,anchor=north] at (1,-0.6) {(c) not allowed: another\\ part of $K$ pierces $abc$};
 \end{scope}
 \end{tikzpicture}}
 
@@ -231,7 +231,7 @@
   \node[lbl,above] at (1,2.05) {$v_{j+2}$}; \node[lbl,above] at (2,2.05) {$v_{j+3}$}; \node[lbl,above] at (3,2.05) {$v_{j+4}$};
   \node[lbl,above] at (4,2.05) {$v_{j+5}$};
   \foreach \p in {(1,1),(2,1),(3,1)} \node[site] at \p {};
-  \node[lbl,zverm,align=center] at (1.5,0.35) {sites $v_{j+t}-a$, $t=2,3,4$};
+  \node[lbl,zverm,anchor=east] at (2.8,0.3) {sites $v_{j+t}-a$, $t=2,3,4$};
   \draw[edge, densely dashed, black!50] (4,1) -- (4,0) -- (3,0) -- (3,0.88);
   \node[lbl,black!60,right] at (4.05,0) {later};
   \node[lbl,left] at (-1.5,1) {$\cdots$};
@@ -267,7 +267,7 @@
   \draw[zverm,thick,-{Stealth}] (5,0.35) -- (1,0.35) -- (1,0.6) -- (8,0.6) -- (8,0.85) -- (3,0.85);
   \fill[zverm] (5,0.35) circle (1.6pt);
   \node[lbl,zverm,anchor=west] at (9.6,0.6) {$l$ first: $a_1=(c-l)+(h-l)+h$};
-  \draw[zblue,thick,-{Stealth}] (5,-0.55) -- (8,-0.55) -- (8,-0.8) -- (1,-0.8) -- (1,-1.05) -- (3,-1.05);
-  \fill[zblue] (5,-0.55) circle (1.6pt);
-  \node[lbl,zblue,anchor=west] at (9.6,-0.8) {$h$ first: $a_2=(h-c)+(h-l)-l$};
+  \draw[zblue,thick,-{Stealth}] (5,-0.8) -- (8,-0.8) -- (8,-1.05) -- (1,-1.05) -- (1,-1.3) -- (3,-1.3);
+  \fill[zblue] (5,-0.8) circle (1.6pt);
+  \node[lbl,zblue,anchor=west] at (9.6,-1.05) {$h$ first: $a_2=(h-c)+(h-l)-l$};
 \end{tikzpicture}}
