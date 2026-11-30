@@ -1,0 +1,22 @@
+walk calls=506266333 with_ray=76053791 dead=269004006 sitefull=0 sitefull_by_ray=0 limit=2575 limit_with_ray=5 skip=0 states=31467830273
+w3 R1=8 calls=225873 dead=152305 (0.674) states/call=6.7 limit=0 states/dead=4.9 states/alive=10.4
+w3 R1=9 calls=306692 dead=216264 (0.705) states/call=7.0 limit=0 states/dead=5.2 states/alive=11.3
+w3 R1=10 calls=428251 dead=303927 (0.710) states/call=7.8 limit=0 states/dead=6.0 states/alive=12.3
+w3 R1=11 calls=661529 dead=466462 (0.705) states/call=7.8 limit=0 states/dead=6.1 states/alive=11.7
+w3 R1=12 calls=1070694 dead=722120 (0.674) states/call=7.8 limit=0 states/dead=6.7 states/alive=10.2
+w3 R1=13 calls=2057028 dead=1261117 (0.613) states/call=7.2 limit=0 states/dead=7.0 states/alive=7.6
+w3 R1=14 calls=4290875 dead=2514742 (0.586) states/call=7.4 limit=0 states/dead=7.8 states/alive=6.8
+w3 R1=15 calls=9407713 dead=4901679 (0.521) states/call=7.5 limit=0 states/dead=9.1 states/alive=5.8
+w3 R1=16 calls=19373796 dead=10464876 (0.540) states/call=9.3 limit=0 states/dead=11.2 states/alive=7.1
+w3 R1=17 calls=34494172 dead=17456377 (0.506) states/call=11.5 limit=0 states/dead=15.0 states/alive=7.9
+w3 R1=18 calls=52232824 dead=27525626 (0.527) states/call=15.9 limit=0 states/dead=20.8 states/alive=10.4
+w3 R1=19 calls=65650386 dead=33746404 (0.514) states/call=22.4 limit=0 states/dead=30.9 states/alive=13.4
+w3 R1=20 calls=70029096 dead=36272832 (0.518) states/call=33.3 limit=0 states/dead=47.2 states/alive=18.4
+w3 R1=21 calls=63622132 dead=31995742 (0.503) states/call=50.0 limit=0 states/dead=73.3 states/alive=26.4
+w3 R1=22 calls=49665306 dead=24328178 (0.490) states/call=75.6 limit=3 states/dead=113.0 states/alive=39.7
+w3 R1=23 calls=33871765 dead=15679131 (0.463) states/call=115.0 limit=21 states/dead=177.9 states/alive=60.8
+w3 R1=24 calls=19835453 dead=8354494 (0.421) states/call=186.0 limit=272 states/dead=306.7 states/alive=98.2
+w3 R1=25 calls=24293710 dead=17277812 (0.711) states/call=477.7 limit=2279 states/dead=576.1 states/alive=235.4
+w3inc witness_reused=111951488 deadfirst_pruned=74210499 w3fast_big_reruns=0 witness_before_setup=19385120 repaired=0
+fulltests=711813702 N=46 alt=4 tasks=6044 part=425/512 nodes=894213520 closed=56352 candidates=11609 survivors=86 bfs_limit_hits=31 tour_giveups=519965961 tau_decided=83068 tau_rayobs=81331 tau_leafcuts=0
+seconds=1924 src=enum_u.cpp srcsha=37ab3543266481b7 opts=-face -plane4 -aotp -crank -adapt 1 -tourcap 0 -mstonly -ax1d -hk 5 -hkw -cycleaf -tau 1 -tauz 1 -tauax 1 -walk 8 23 -gwv 1 -walkc 2 -pre1 -w3ent 2 -w3nb 4 -w3inc 2 -walk 8 25 words=86 commit=98c5fd1a445cfaa7c89cf12a82317b92aea20b61
