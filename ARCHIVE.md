@@ -1,9 +1,9 @@
 # Archive: "The knot 5_2 needs 36 steps on the cubic lattice"
 
 This branch is a frozen copy of the files that the paper cites. It contains nothing else. The paper
-(`research/exact/paper/len52.pdf`, source `len52.tex`) links every Lean theorem, every record of the
-computation and every script it quotes to a file of this commit, with a "(view source)" link that carries
-the commit hash, so the link cannot change.
+(`research/exact/paper/len52.pdf`, source `len52.tex`) links every Lean name, every record of the
+computation and every script it quotes to a file of the first commit of this branch: the name or path
+itself, printed in orange, is the link, and the link carries the commit hash, so it cannot change.
 
 Files are at the same paths as in the main repository.
 
@@ -23,7 +23,7 @@ Files are at the same paths as in the main repository.
 The second commit of this branch adds the paper (`research/exact/paper/`: TeX source, bibliography, figures
 and the scripts that draw them, PDF). The links of the paper point to the first commit,
 `3f1ccefff59996486b93a2e10ce981a663ead563`, which has everything they refer to; the paper cannot be part of
-the commit that it names. To check a link, compare the file with `MANIFEST.sha256`.
+the commit that it names. To check a link, compare the file with `MANIFEST.sha256` (this file, `ARCHIVE.md`, was edited after the manifest was made).
 
 ## What to run
 

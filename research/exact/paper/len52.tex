@@ -54,13 +54,15 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\lean}[1]{\texttt{#1}}
 % Links to the frozen archive (branch archive/len52-v1, ARCHIVE.md there). Every link carries the commit hash.
-\definecolor{srclink}{RGB}{0,84,166}
+\definecolor{srclink}{RGB}{176,82,20}
 \newcommand{\ArchiveSHA}{3f1ccefff59996486b93a2e10ce981a663ead563}
 \newcommand{\ArchiveURL}{https://github.com/srinjoysom11/-K-NOT_THEORY}
-\newcommand{\viewsrc}[2]{\ \href{\ArchiveURL/blob/\ArchiveSHA/research/exact/#1\#L#2}{\textcolor{srclink}{\textup{(view source)}}}}
-\newcommand{\viewfile}[1]{\ \href{\ArchiveURL/blob/\ArchiveSHA/research/exact/#1}{\textcolor{srclink}{\textup{(view source)}}}}
-\newcommand{\viewtree}[1]{\ \href{\ArchiveURL/tree/\ArchiveSHA/research/exact/#1}{\textcolor{srclink}{\textup{(view source)}}}}
-\newcommand{\viewroot}[1]{\ \href{\ArchiveURL/blob/\ArchiveSHA/#1}{\textcolor{srclink}{\textup{(view source)}}}}
+% \lsrc{file}{line}{text}, \lfile{file}{text}, \ltree{directory}{text}, \lroot{path from the repository root}{text}:
+% the text is the link (file and directory names are relative to research/exact)
+\newcommand{\lsrc}[3]{\href{\ArchiveURL/blob/\ArchiveSHA/research/exact/#1\#L#2}{\textcolor{srclink}{#3}}}
+\newcommand{\lfile}[2]{\href{\ArchiveURL/blob/\ArchiveSHA/research/exact/#1}{\textcolor{srclink}{#2}}}
+\newcommand{\ltree}[2]{\href{\ArchiveURL/tree/\ArchiveSHA/research/exact/#1}{\textcolor{srclink}{#2}}}
+\newcommand{\lroot}[2]{\href{\ArchiveURL/blob/\ArchiveSHA/#1}{\textcolor{srclink}{#2}}}
 \newcommand{\Kft}{K_{5_2}}
 \newcommand{\dmon}[1]{\textup{DMON#1}}
 \newcommand{\psiZ}{\psi_Z}
@@ -172,7 +174,7 @@ that are $\Delta$-equivalent to a fixed polygon is a knot class (\cref{cor:knotc
 \item \emph{Theorems proved in full in this paper:} that a $\Delta$-move preserves the knot type
 (\cref{thm:deltamove}); that all regular diagrams of a knot have the same number of Fox $7$-colourings
 (\cref{thm:fox}), which with \cref{lem:fiftytwo} is the statement that the Lean theorem takes as its
-hypothesis \lean{TopHyp}\viewsrc{lean/Len52/Statement.lean}{29}; and that our $36$-step polygon is the knot $5_2$ and our $24$-step polygon the
+hypothesis \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}}; and that our $36$-step polygon is the knot $5_2$ and our $24$-step polygon the
 trefoil (\cref{sec:upper}). Where such a proof uses a textbook theorem, the theorem is quoted with its
 reference, for example the Wirtinger presentation of the knot group in \cref{thm:fox}.
 \item \emph{The computation:} \num{1358} closed Boolean terms, one for each part of the search. The compiled
@@ -212,7 +214,7 @@ a segment lies on exactly two of the segments. Every
 lattice polygon is a translate of $|w|$ for some polygon word $w$: start at any vertex and read off the
 steps.
 
-\begin{lemma}[Parity; Lean: \lean{isPolygon\_length\_even}\viewsrc{lean/Len52/NormalForm.lean}{21}]\label{lem:parity}
+\begin{lemma}[Parity; Lean: \lsrc{lean/Len52/NormalForm.lean}{21}{\texttt{isPolygon\_length\_even}}]\label{lem:parity}
 Every polygon word has even length.
 \end{lemma}
 \begin{proof}
@@ -253,7 +255,7 @@ drag the edge through the other strand, which can change the knot type.}
 The intuition: slide the edge $[a,b]$ across the flat triangle onto the two other sides. Nothing is
 in the way, so nothing is cut or passed through.
 
-\begin{theorem}[$\Delta$-moves preserve the knot type; Reidemeister~\cite{Rei27}, see also~{\cite[Ch.~1]{BZ}}; Lean: \lean{Lean42.DeltaMove}\viewsrc{lean42/Lean42/Delta.lean}{39}, \lean{Lean42.Equiv}\viewsrc{lean42/Lean42/Delta.lean}{51}]\label{thm:deltamove}
+\begin{theorem}[$\Delta$-moves preserve the knot type; Reidemeister~\cite{Rei27}, see also~{\cite[Ch.~1]{BZ}}; Lean: \lsrc{lean42/Lean42/Delta.lean}{39}{\texttt{Lean42.DeltaMove}}, \lsrc{lean42/Lean42/Delta.lean}{51}{\texttt{Lean42.Equiv}}]\label{thm:deltamove}
 If $K'$ is obtained from $K$ by a $\Delta$-move, then $K'$ is equivalent to $K$.
 \end{theorem}
 \begin{proof}
@@ -395,7 +397,7 @@ unknot, the trefoil, the figure-eight knot and $5_1$ have only the $7$ constant 
 \section{Stage one: a normal form for a shortest polygon}\label{sec:normal}
 
 In this section $T$ is a \emph{knot class}: a set of words that behaves like ``the words of a given knot
-type, up to mirror image''. Precisely, $T$ is a knot class (Lean: \lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147}) if the following hold; the
+type, up to mirror image''. Precisely, $T$ is a knot class (Lean: \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}}) if the following hold; the
 moves in (K2)--(K6) are defined in \cref{lem:flip,lem:uturn,lem:rigid} below, and the definition is used
 only after them.
 \begin{enumerate}[label=(K\arabic*)]
@@ -505,7 +507,7 @@ with determinant $1$, a rotation. So $M|w|$ is a rotation of the mirror image $S
 of $|w|^*$.
 \end{proof}
 
-\begin{corollary}[Closure properties; Lean: \lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147}]\label{cor:knotclass}
+\begin{corollary}[Closure properties; Lean: \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}}]\label{cor:knotclass}
 The set $T_{5_2}$ is a knot class: it satisfies (K1)--(K6).
 \end{corollary}
 \begin{proof}
@@ -516,12 +518,12 @@ replaces it by its mirror image (\cref{lem:rigid}(c)), and $\{5_2,5_2^*\}$ is cl
 image. In each case the result is again a polygon word whose polygon has type $5_2$ or $5_2^*$.
 \end{proof}
 
-In a follow-up Lean development, the theorem \lean{Lean42.knotClass}\viewsrc{lean42/Lean42/Knot.lean}{93} proves the conditions
-(K1)--(K6) of \cref{cor:knotclass}, for the same definition of \lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147} (the file
-\lean{Lean42/Spec.lean}\viewfile{lean42/Lean42/Spec.lean} is \lean{Len52/Spec.lean}\viewfile{lean/Len52/Spec.lean} with the namespace renamed), for the class of words
+In a follow-up Lean development, the theorem \lsrc{lean42/Lean42/Knot.lean}{93}{\texttt{Lean42.knotClass}} proves the conditions
+(K1)--(K6) of \cref{cor:knotclass}, for the same definition of \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}} (the file
+\lfile{lean42/Lean42/Spec.lean}{\texttt{Lean42/Spec.lean}} is \lfile{lean/Len52/Spec.lean}{\texttt{Len52/Spec.lean}} with the namespace renamed), for the class of words
 whose polygon is $\Delta$-equivalent to the image of a fixed polygon $P$ under a lattice symmetry. The
-moves are given explicitly as $\Delta$-moves (\lean{Lean42.DeltaMove}\viewsrc{lean42/Lean42/Delta.lean}{39}, \lean{Lean42.Equiv}\viewsrc{lean42/Lean42/Delta.lean}{51}; the corner flip
-and the U-turn removal are two $\Delta$-moves each, \lean{Lean42.flip\_equiv}\viewsrc{lean42/Lean42/Moves.lean}{31}, \lean{Lean42.uturn\_equiv}\viewsrc{lean42/Lean42/Moves.lean}{146}).
+moves are given explicitly as $\Delta$-moves (\lsrc{lean42/Lean42/Delta.lean}{39}{\texttt{Lean42.DeltaMove}}, \lsrc{lean42/Lean42/Delta.lean}{51}{\texttt{Lean42.Equiv}}; the corner flip
+and the U-turn removal are two $\Delta$-moves each, \lsrc{lean42/Lean42/Moves.lean}{31}{\texttt{Lean42.flip\_equiv}}, \lsrc{lean42/Lean42/Moves.lean}{146}{\texttt{Lean42.uturn\_equiv}}).
 For $P=|w_{36}|$ this class is contained in $T_{5_2}$, by \cref{thm:deltamove} and \cref{lem:rigid}(c), and it
 contains $P$ and its mirror image. It equals $T_{5_2}$ by the converse of \cref{thm:deltamove} quoted after its
 proof; the proof of \cref{thm:main} does not use this, since it applies \cref{cor:knotclass} to $T_{5_2}$
@@ -760,7 +762,7 @@ vertex'', and the set is known as soon as a few consecutive letters are known. T
 satisfies the condition, however, may be visited much later in the walk. This is what the search
 exploits in \cref{sec:obligations}.
 
-\begin{theorem}[Normal form; Lean: \lean{exists\_survivor}\viewsrc{lean/Len52/NormalForm.lean}{24}]\label{thm:normal}
+\begin{theorem}[Normal form; Lean: \lsrc{lean/Len52/NormalForm.lean}{24}{\texttt{exists\_survivor}}]\label{thm:normal}
 Let $T$ be a knot class. If $T$ contains a word $u$, then $T$
 contains a word $w$, not longer than $u$, that has length $4$ or passes \dmon1--\dmon7.
 \end{theorem}
@@ -775,7 +777,7 @@ reversal keeps $v_0$: \dmon4. \dmon6 is \cref{lem:curtain} (all words of $W$ hav
 \end{proof}
 
 The words of length $4$ are the unit squares. A unit square bounds a flat disc, so it is an unknot and
-is not in $T_{5_2}$ or $T_{\ne0}$; in Lean, \lean{square\_ok}\viewsrc{lean/Len52/Coloring.lean}{497} checks that every unit square passes the
+is not in $T_{5_2}$ or $T_{\ne0}$; in Lean, \lsrc{lean/Len52/Coloring.lean}{497}{\texttt{square\_ok}} checks that every unit square passes the
 colouring test of \cref{sec:certificates}.
 
 %=====================================================================================================
@@ -901,7 +903,7 @@ that are left.}
 
 \subsection{The PanDMONium theorem}
 
-\begin{theorem}[PanDMONium; Lean: \lean{search\_complete}\viewsrc{lean/Len52/SearchProof.lean}{20}]\label{thm:pandmonium}
+\begin{theorem}[PanDMONium; Lean: \lsrc{lean/Len52/SearchProof.lean}{20}{\texttt{search\_complete}}]\label{thm:pandmonium}
 The search with the DMON tests is complete: every word of length $n\le34$ that passes \dmon1--\dmon7 is
 returned by the search for length $n$.
 \end{theorem}
@@ -913,8 +915,8 @@ To balance the work over many computers, the runs for $n\ge28$ were split into $
 runs the same search, except that at depth $9$ it continues only if the $9$-letter prefix, read as a
 base-$6$ number with $w_0$ as the most significant digit, is $\equiv r\pmod M$. Every prefix lies in
 exactly one part, so the parts together return exactly the words of the unsplit search. The Lean
-theorem is stated for the part that contains $w$ (\lean{search\_complete}\viewsrc{lean/Len52/SearchProof.lean}{20}) and for all parts together
-(\lean{search\_complete\_parts}\viewsrc{lean/Len52/SearchProof.lean}{27}); this changes nothing in the mathematics.
+theorem is stated for the part that contains $w$ (\lsrc{lean/Len52/SearchProof.lean}{20}{\texttt{search\_complete}}) and for all parts together
+(\lsrc{lean/Len52/SearchProof.lean}{27}{\texttt{search\_complete\_parts}}); this changes nothing in the mathematics.
 \end{remark}
 
 The proof shows that no test ever discards a prefix of $w$. Since the search tries all six letters at
@@ -930,7 +932,7 @@ its head is $v_i$, and its counts and first/most recent letters are those of thi
 \end{lemma}
 \begin{proof}
 By induction on $i$: each step adds the new head to the occupied set and updates the counts and letters,
-and after the search returns from a child it removes the head it added. (Lean: \lean{dfs}\viewsrc{lean/Len52/Search.lean}{191} returns its
+and after the search returns from a child it removes the head it added. (Lean: \lsrc{lean/Len52/Search.lean}{191}{\texttt{dfs}} returns its
 occupancy array unchanged, SP/Code.lean.)
 \end{proof}
 
@@ -1031,7 +1033,7 @@ shows how the search grows.
 parts, and the number of distinct words returned. Every returned word passed the colouring test of
 \cref{sec:certificates}. For split runs the node sums count the shallow part of the tree once per part.
 No word of length at most $22$ passes the DMON tests. The same numbers are in the record of the check of the
-computation, \lean{out/lean/COMPCERT.txt}\viewfile{out/lean/COMPCERT.txt}.}
+computation, \lfile{out/lean/COMPCERT.txt}{\texttt{out/lean/COMPCERT.txt}}.}
 \label{tab:runs}
 \input{figs/growth_table.tex}
 \end{table}
@@ -1055,8 +1057,8 @@ factor $\NodeBase^2=\NodeRatio$). We know of no formula for this factor.}
 
 The empty rows $n\le22$ give a new computer proof of Diao's theorem~\cite{Diao93}. Its mathematical
 steps are the Lean theorems above; the fact that the searches for $n\le22$ return no word is printed by
-the same compiled program (the line \texttt{RESULT \dots\ words=0} in the output of each part, for example $n=22$\viewfile{out/lean/parts/n22_check.part0_1.txt}). This fact is
-not part of \lean{CompCert}\viewsrc{lean/Len52/Cert.lean}{29}, which only says that every returned word passes the colouring test. It is
+the same compiled program (the line \texttt{RESULT \dots\ words=0} in the output of each part, for example \lfile{out/lean/parts/n22_check.part0_1.txt}{that of $n=22$}). This fact is
+not part of \lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}}, which only says that every returned word passes the colouring test. It is
 recorded in the computation records of \cref{sec:lean}, for these ten runs.
 
 \begin{corollary}[Diao]\label{cor:trefoil}
@@ -1072,7 +1074,7 @@ knotted lattice polygon has at least $24$ edges. Since $24$-edge trefoils exist,
 \begin{notconvinced}
 The 24-step polygon
 $\word{eeeuuswwdnneeesswwnuwwdd}$, one of the words returned at $n=24$, has a three-crossing diagram
-whose PD code (\cref{sec:diagrams}) along $(7,13,31)$ is (Lean: \lean{wTre\_pd}\viewsrc{lean/Len52/Figure.lean}{58}; it is the polygon of
+whose PD code (\cref{sec:diagrams}) along $(7,13,31)$ is (Lean: \lsrc{lean/Len52/Figure.lean}{58}{\texttt{wTre\_pd}}; it is the polygon of
 \cref{fig:certex})
 \[ [6,3,1,4],\ [4,1,5,2],\ [2,5,3,6]. \]
 In all three crossings the over-strand enters along the second entry ($3\to4$, $1\to2$, $5\to6$), so
@@ -1096,7 +1098,7 @@ is checked by one product of small integer matrices (\cref{lem:certsound}).
 
 \subsection{The number of colourings is a knot invariant}
 
-\begin{theorem}[Fox; with \cref{lem:fiftytwo} it gives the Lean hypothesis \lean{TopHyp}\viewsrc{lean/Len52/Statement.lean}{29}]\label{thm:fox}
+\begin{theorem}[Fox; with \cref{lem:fiftytwo} it gives the Lean hypothesis \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}}]\label{thm:fox}
 For a knot $K$, all regular diagrams of $K$ and of its mirror image $K^*$ have the same number of Fox
 $7$-colourings.
 \end{theorem}
@@ -1239,13 +1241,13 @@ assignments gives the same $49$.)
 
 For the theorem we need less: only that some diagram of a polygon of type $5_2$ has a non-constant
 colouring, because \cref{thm:fox} then transfers it to every diagram. For the 36-step polygon this is
-checked directly in Lean: its diagram along $(1,-19,40)$ (\lean{w52\_coloring}\viewsrc{lean/Len52/Coloring.lean}{528}) and along $(1,-1,4)$,
-the one drawn in \cref{fig:polygon} (\lean{fig\_coloring}\viewsrc{lean/Len52/Figure.lean}{27}), both have the colouring $(0,1,3,4,2)$. The
+checked directly in Lean: its diagram along $(1,-19,40)$ (\lsrc{lean/Len52/Coloring.lean}{528}{\texttt{w52\_coloring}}) and along $(1,-1,4)$,
+the one drawn in \cref{fig:polygon} (\lsrc{lean/Len52/Figure.lean}{27}{\texttt{fig\_coloring}}), both have the colouring $(0,1,3,4,2)$. The
 count of $49$ is not formalised; it is not needed. In this form the argument never uses the name ``$5_2$'' (see \cref{sec:upper}).
 
 \subsection{Certificates that a diagram has only constant colourings}\label{sec:certificates}
 
-For each returned word $w$, the program \lean{colorCheck}\viewsrc{lean/Len52/Coloring.lean}{330} produces a regular diagram of $|w|$ and proves
+For each returned word $w$, the program \lsrc{lean/Len52/Coloring.lean}{330}{\texttt{colorCheck}} produces a regular diagram of $|w|$ and proves
 that all its Fox $7$-colourings are constant. We describe each part, and then work through an example.
 
 \emph{The projection.} Fix a direction $D=(D_x,D_y,D_z)\in\Z^3$ with no zero coordinate. A point
@@ -1278,7 +1280,7 @@ $L$ such that
 and $e_k$ is the $k$-th unit row vector. It then multiplies $L$ by $F$ and \emph{checks} the identity
 entry by entry. The elimination is not trusted: if it produced a wrong $L$, the check would fail.
 
-\begin{lemma}[Soundness of certificates; Lean: \lean{colorCheck\_sound}\viewsrc{lean/Len52/Coloring.lean}{332}]\label{lem:certsound}
+\begin{lemma}[Soundness of certificates; Lean: \lsrc{lean/Len52/Coloring.lean}{332}{\texttt{colorCheck\_sound}}]\label{lem:certsound}
 If the check $LF\equiv E$ succeeds, every Fox $7$-colouring of the diagram is constant.
 \end{lemma}
 \begin{proof}
@@ -1324,7 +1326,7 @@ the walk from $v_0$ (black dot) meets them.}
 
 \subsection{The lower bound}
 
-\begin{theorem}[Lower bound; Lean: \lean{no\_short}\viewsrc{lean/Len52/Main.lean}{22}]\label{thm:lower}
+\begin{theorem}[Lower bound; Lean: \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}}]\label{thm:lower}
 Every lattice polygon of type $5_2$ or $5_2^*$ has at least $36$ edges.
 \end{theorem}
 \begin{proof}
@@ -1342,22 +1344,22 @@ This is a contradiction.
 
 The word
 \[ w_{36}=\word{eeennuwwwwssseennwuueedddnnuuswsswdd} \]
-is a polygon word of length $36$ (Lean: \lean{w52\_polygon}\viewsrc{lean/Len52/Coloring.lean}{520}, \lean{w52\_length}\viewsrc{lean/Len52/Coloring.lean}{518}). Let $\Kft$ be the knot
+is a polygon word of length $36$ (Lean: \lsrc{lean/Len52/Coloring.lean}{520}{\texttt{w52\_polygon}}, \lsrc{lean/Len52/Coloring.lean}{518}{\texttt{w52\_length}}). Let $\Kft$ be the knot
 type of $|w_{36}|$. We show that $\Kft$ is the knot called $5_2$ in the tables, or its mirror image;
 since $\Len(K)=\Len(K^*)$, this gives $\Len(5_2)\le36$, and with \cref{thm:lower}, \cref{thm:main}.
 
 \emph{The diagram.} The projection of $|w_{36}|$ along $D=(1,-1,4)$ is regular and has five crossings
-(\cref{fig:polygon}b, \cref{fig:pdcompare}a; Lean: \lean{fig\_crossings}\viewsrc{lean/Len52/Figure.lean}{20}). We use this direction because
+(\cref{fig:polygon}b, \cref{fig:pdcompare}a; Lean: \lsrc{lean/Len52/Figure.lean}{20}{\texttt{fig\_crossings}}). We use this direction because
 in it the crossings are well separated from each other and from the vertices, so the drawing is easy
 to read. The certificate program's own list uses $(1,-19,40)$; its diagram has the same five crossings,
-on the same pairs of edges, and the same PD code (Lean: \lean{w52\_pd\_eq}\viewsrc{lean/Len52/PD.lean}{146}, \lean{fig\_pd\_eq}\viewsrc{lean/Len52/Figure.lean}{22}).
+on the same pairs of edges, and the same PD code (Lean: \lsrc{lean/Len52/PD.lean}{146}{\texttt{w52\_pd\_eq}}, \lsrc{lean/Len52/Figure.lean}{22}{\texttt{fig\_pd\_eq}}).
 
 \emph{Its PD code.} Number the $10$ edges of the diagram along the walk, starting at $v_0$, as in
 \cref{sec:diagrams} (edge $1$ begins at the first passage after $v_0$). The PD code
-computed from the projection (Lean: \lean{fig\_pd\_eq}\viewsrc{lean/Len52/Figure.lean}{22}) is
+computed from the projection (Lean: \lsrc{lean/Len52/Figure.lean}{22}{\texttt{fig\_pd\_eq}}) is
 \[ [10,3,1,4],\ [6,1,7,2],\ [2,7,3,8],\ [4,9,5,10],\ [8,5,9,6]. \]
 
-\begin{proposition}[Lean: \lean{fig\_relabel}\viewsrc{lean/Len52/Figure.lean}{35}, \lean{w52\_pd}\viewsrc{lean/Len52/PD.lean}{150}]\label{prop:pd}
+\begin{proposition}[Lean: \lsrc{lean/Len52/Figure.lean}{35}{\texttt{fig\_relabel}}, \lsrc{lean/Len52/PD.lean}{150}{\texttt{w52\_pd}}]\label{prop:pd}
 Switching all five crossings of this code and adding $6$ to every edge label (mod $10$, labels
 $1,\dots,10$) gives the KnotInfo code of $5_2$, crossing by crossing.
 \end{proposition}
@@ -1490,73 +1492,74 @@ $\Len(5_2)=36$.
 %=====================================================================================================
 \section{The formalisation and the computation}\label{sec:lean}
 
-The Lean development (plain Lean~4.25, no Mathlib, about \num{4500} lines, in \lean{research/exact/lean}\viewtree{lean})
+The Lean development (plain Lean~4.25, no Mathlib, about \num{4500} lines, in \ltree{lean}{\texttt{research/exact/lean}})
 proves one main theorem:
 \begin{lstlisting}
 theorem no_short (T : List Nat → Prop) (hT : KnotClass T) (hTop : TopHyp T)
     (hComp : CompCert) : ∀ w, T w → 36 ≤ w.length
 \end{lstlisting}
-Here $T$ is any set of words. \lean{KnotClass T}\viewsrc{lean/Len52/Spec.lean}{147} says that $T$ is a knot class, (K1)--(K6) of
-\cref{sec:normal}. \lean{TopHyp T}\viewsrc{lean/Len52/Statement.lean}{29} says that every regular diagram of a member
+Here $T$ is any set of words. \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass T}} says that $T$ is a knot class, (K1)--(K6) of
+\cref{sec:normal}. \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp T}} says that every regular diagram of a member
 of $T$ has a non-constant Fox $7$-colouring; in Lean it is
-\lean{$\forall$ D w, T w $\to$ (diagram D w).isSome $\to$ HasNontrivialColoring D w}, where \lean{diagram}\viewsrc{lean/Len52/Diagram.lean}{119} is the program
-of \cref{sec:diagrams} that builds the diagram of the polygon of $w$ along $D$. \lean{CompCert}\viewsrc{lean/Len52/Cert.lean}{29} says
+\lean{$\forall$ D w, T w $\to$ (diagram D w).isSome $\to$ HasNontrivialColoring D w}, where \lsrc{lean/Len52/Diagram.lean}{119}{\texttt{diagram}} is the program
+of \cref{sec:diagrams} that builds the diagram of the polygon of $w$ along $D$. \lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}} says
 that every word returned by every part of the search passes the colouring test.
 
 \paragraph{Where each hypothesis is established for $T=T_{5_2}$.}
 \begin{itemize}[leftmargin=*]
-\item \textbf{\lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147}.} \Cref{cor:knotclass} proves it for $T_{5_2}$, from \cref{thm:deltamove}. The follow-up
+\item \textbf{\lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}}.} \Cref{cor:knotclass} proves it for $T_{5_2}$, from \cref{thm:deltamove}. The follow-up
 Lean development proves it again in the kernel, for the class of polygons that are $\Delta$-equivalent
-to a lattice image of a fixed polygon (\lean{Lean42.knotClass}\viewsrc{lean42/Lean42/Knot.lean}{93}, see after \cref{cor:knotclass}).
-\item \textbf{\lean{TopHyp}\viewsrc{lean/Len52/Statement.lean}{29}.} \Cref{thm:fox} and \cref{lem:fiftytwo} prove it for $T_{5_2}$: every regular diagram
+to a lattice image of a fixed polygon (\lsrc{lean42/Lean42/Knot.lean}{93}{\texttt{Lean42.knotClass}}, see after \cref{cor:knotclass}).
+\item \textbf{\lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}}.} \Cref{thm:fox} and \cref{lem:fiftytwo} prove it for $T_{5_2}$: every regular diagram
 of a polygon of type $5_2$ or $5_2^*$ has $49$ Fox $7$-colourings, so a non-constant one. This is a proof in
 this paper, not in Lean: it speaks about homeomorphisms of $\R^3$ and the knot group, and the Lean
 development contains no knot groups. It quotes textbook theorems, each with its reference, chiefly the Wirtinger presentation of the knot group.
-\item \textbf{\lean{CompCert}\viewsrc{lean/Len52/Cert.lean}{29}.} It is a statement about a finite computation, described next.
+\item \textbf{\lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}}.} It is a statement about a finite computation, described next.
 \end{itemize}
 
-\paragraph{The computation.} By a one-line Lean lemma (\lean{compCert\_of\_checks}\viewsrc{lean/Len52/Cert.lean}{38}), \lean{CompCert}\viewsrc{lean/Len52/Cert.lean}{29} is
+\paragraph{The computation.} By a one-line Lean lemma (\lsrc{lean/Len52/Cert.lean}{38}{\texttt{compCert\_of\_checks}}), \lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}} is
 equivalent to the truth of \num{1358} closed Boolean terms $\mathtt{checkPart}\ n\ r$: for each even $n\le34$
 and each part $r$, run the search for length $n$ restricted to part $r$ and check every returned word with
 the certificate program. The executable \texttt{checkpart} evaluates exactly this term, prints the words and
 a final line \texttt{RESULT \dots\ ok=true}, and exits with status $0$ if and only if the term is true. The
 kernel does not evaluate these terms (about \NNodes{} search nodes); the compiled program does. All parts
-ran on GitHub Actions, with the workflow \lean{.github/workflows/lean-enum.yml}\viewroot{.github/workflows/lean-enum.yml}, on free 4-core runners,
+ran on GitHub Actions, with the workflow \lroot{.github/workflows/lean-enum.yml}{\texttt{.github/workflows/lean-enum.yml}}, on free 4-core runners,
 twenty at a time; length $34$ took about $1060$ core-hours.
 
 The records are in the repository, and everything can be re-checked from them.
 \begin{itemize}
-\item \lean{research/exact/out/lean/parts/}\viewtree{out/lean/parts} holds the output and the log of each part, and
-\lean{research/exact/out/lean/gha\_runs/}\viewtree{out/lean/gha_runs} the archived job logs of the GitHub runs.
-\item \lean{research/exact/formal/verify\_comp.py}\viewfile{formal/verify_comp.py} accepts a part only if its log records exit status $0$,
+\item \ltree{out/lean/parts}{\texttt{research/exact/out/lean/parts/}} holds the output and the log of each part, and
+\ltree{out/lean/gha_runs}{\texttt{research/exact/out/lean/gha\_runs/}} the archived job logs of the GitHub runs.
+\item \lfile{formal/verify_comp.py}{\texttt{research/exact/formal/verify\_comp.py}} accepts a part only if its log records exit status $0$,
 its output ends with the \texttt{RESULT} line of that part with the stated number of words before it,
 the SHA-256 of the output equals the logged one, and the log is byte-identical to the block printed by a
 successful GitHub job whose commit has the sources of \texttt{checkpart} unchanged. It prints
 \texttt{COMPCERT \dots\ HOLDS} when all \num{1358} parts are accepted, and writes the table of results,
-part by part, in \lean{out/lean/COMPCERT.txt}\viewfile{out/lean/COMPCERT.txt}. It needs the full git history
+part by part, in \lfile{out/lean/COMPCERT.txt}{\texttt{out/lean/COMPCERT.txt}}. It needs the full git history
 (in a shallow clone, run \texttt{git fetch -{}-unshallow} first).
 \item The output of each part is deterministic, so any part can be re-run
-(\lean{lake build checkpart}, then \lean{checkpart}\viewfile{lean/CheckMain.lean} $n$ $r$) and its hash compared. Every part ran at least
+(\lean{lake build checkpart}, then \lfile{lean/CheckMain.lean}{\texttt{checkpart}} $n$ $r$) and its hash compared. Every part ran at least
 twice, in two separate series of GitHub runs; we also re-ran 8 random parts in our container, recorded in
-\lean{out/lean/REPRO.txt}\viewfile{out/lean/REPRO.txt}, and some parts with a build compiled by gcc instead of Lean's bundled clang,
-recorded in \lean{out/lean/COMPILER\_CHECK.txt}\viewfile{out/lean/COMPILER_CHECK.txt}. All outputs agree byte for byte.
+\lfile{out/lean/REPRO.txt}{\texttt{out/lean/REPRO.txt}}, and some parts with a build compiled by gcc instead of Lean's bundled clang,
+recorded in \lfile{out/lean/COMPILER_CHECK.txt}{\texttt{out/lean/COMPILER\_CHECK.txt}}. All outputs agree byte for byte.
 \end{itemize}
 The compiled program agrees with a separate C\texttt{++} implementation of the same algorithm
 (\cref{sec:cross}).
 
-\paragraph{The archive.} Every ``(view source)'' link of this paper points into one commit of the repository,
+\paragraph{The archive.} Every Lean name, file name and directory name that is printed in orange in this paper is a link to its source,
+which is in one commit of the repository,
 \begin{center}\texttt{\ArchiveSHA}\end{center}
 and the commit is frozen: it is the first commit of the branch
 \texttt{archive/len52-v1}, which keeps only the files that this paper cites (the Lean sources, the records of the
-computation, the scripts and the two workflows). Its file \lean{ARCHIVE.md}\viewroot{ARCHIVE.md} says
-what each file is and how to re-run the proof and the check of the computation, and \lean{MANIFEST.sha256}\viewroot{MANIFEST.sha256} lists
+computation, the scripts and the two workflows). Its file \lroot{ARCHIVE.md}{\texttt{ARCHIVE.md}} says
+what each file is and how to re-run the proof and the check of the computation, and \lroot{MANIFEST.sha256}{\texttt{MANIFEST.sha256}} lists
 the SHA-256 of every file. The branch keeps the history of the repository, because the GitHub runs are
 identified by their commits.
 
 \Cref{tab:deps} lists every result of the paper with its Lean name and what it depends on. Read from
-the bottom up, it is the dependency chain of the proof: \lean{no\_short}\viewsrc{lean/Len52/Main.lean}{22} combines the normal form
-(which needs only \lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147}), PanDMONium (which needs only \dmon1--\dmon7, called
-\lean{Survive}\viewsrc{lean/Len52/Spec.lean}{110} in Lean), the certificate lemma and the computation.
+the bottom up, it is the dependency chain of the proof: \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}} combines the normal form
+(which needs only \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}}), PanDMONium (which needs only \dmon1--\dmon7, called
+\lsrc{lean/Len52/Spec.lean}{110}{\texttt{Survive}} in Lean), the certificate lemma and the computation.
 
 \begin{table}[t]
 \centering
@@ -1568,30 +1571,30 @@ means proved in this paper and entering the Lean theorem as a hypothesis.}
 \toprule
 Result & Lean name & Depends on \\
 \midrule
-\Cref{lem:parity} (parity) & \lean{isPolygon\_length\_even}\viewsrc{lean/Len52/NormalForm.lean}{21} & -- \\
-\Cref{thm:deltamove} ($\Delta$-moves) & definitions \lean{Lean42.DeltaMove}\viewsrc{lean42/Lean42/Delta.lean}{39}, \lean{Lean42.Equiv}\viewsrc{lean42/Lean42/Delta.lean}{51}; the invariance of the knot type is text & -- \\
-\Cref{lem:flip,lem:uturn,lem:rigid}, \cref{cor:knotclass} & hypothesis \lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147} (text); \lean{Lean42.knotClass}\viewsrc{lean42/Lean42/Knot.lean}{93}, \lean{Lean42.flip\_equiv}\viewsrc{lean42/Lean42/Moves.lean}{31}, \lean{Lean42.uturn\_equiv}\viewsrc{lean42/Lean42/Moves.lean}{146} for the $\Delta$-class & \cref{thm:deltamove} \\
-\dmon1--\dmon7 (\cref{def:dmon}) & \lean{IsPolygon}\viewsrc{lean/Len52/Spec.lean}{82}, \lean{LexPos}\viewsrc{lean/Len52/Spec.lean}{88}, \lean{CurtainOK}\viewsrc{lean/Len52/Spec.lean}{96}, \lean{CornerOK}\viewsrc{lean/Len52/Spec.lean}{103}, \lean{Survive}\viewsrc{lean/Len52/Spec.lean}{110} & definitions \\
-\Cref{lem:curtain,lem:corner}, \cref{thm:normal} & \lean{curtainOK\_of\_min}\viewsrc{lean/Len52/NF/Moves.lean}{83}, \lean{cornerOK\_of\_min}\viewsrc{lean/Len52/NF/Moves.lean}{132}, \lean{exists\_survivor}\viewsrc{lean/Len52/NormalForm.lean}{24} & \lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147} \\
-\Cref{lem:state,lem:invariant}, \cref{thm:pandmonium} (PanDMONium) & \lean{search\_complete}\viewsrc{lean/Len52/SearchProof.lean}{20}, \lean{search\_complete\_parts}\viewsrc{lean/Len52/SearchProof.lean}{27} (files \lean{SP/*.lean}\viewtree{lean/Len52/SP}) & \lean{Survive}\viewsrc{lean/Len52/Spec.lean}{110} \\
-\Cref{thm:fox} with \cref{lem:fiftytwo} & hypothesis \lean{TopHyp}\viewsrc{lean/Len52/Statement.lean}{29} (text) & Wirtinger presentation (quoted) \\
+\Cref{lem:parity} (parity) & \lsrc{lean/Len52/NormalForm.lean}{21}{\texttt{isPolygon\_length\_even}} & -- \\
+\Cref{thm:deltamove} ($\Delta$-moves) & definitions \lsrc{lean42/Lean42/Delta.lean}{39}{\texttt{Lean42.DeltaMove}}, \lsrc{lean42/Lean42/Delta.lean}{51}{\texttt{Lean42.Equiv}}; the invariance of the knot type is text & -- \\
+\Cref{lem:flip,lem:uturn,lem:rigid}, \cref{cor:knotclass} & hypothesis \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}} (text); \lsrc{lean42/Lean42/Knot.lean}{93}{\texttt{Lean42.knotClass}}, \lsrc{lean42/Lean42/Moves.lean}{31}{\texttt{Lean42.flip\_equiv}}, \lsrc{lean42/Lean42/Moves.lean}{146}{\texttt{Lean42.uturn\_equiv}} for the $\Delta$-class & \cref{thm:deltamove} \\
+\dmon1--\dmon7 (\cref{def:dmon}) & \lsrc{lean/Len52/Spec.lean}{82}{\texttt{IsPolygon}}, \lsrc{lean/Len52/Spec.lean}{88}{\texttt{LexPos}}, \lsrc{lean/Len52/Spec.lean}{96}{\texttt{CurtainOK}}, \lsrc{lean/Len52/Spec.lean}{103}{\texttt{CornerOK}}, \lsrc{lean/Len52/Spec.lean}{110}{\texttt{Survive}} & definitions \\
+\Cref{lem:curtain,lem:corner}, \cref{thm:normal} & \lsrc{lean/Len52/NF/Moves.lean}{83}{\texttt{curtainOK\_of\_min}}, \lsrc{lean/Len52/NF/Moves.lean}{132}{\texttt{cornerOK\_of\_min}}, \lsrc{lean/Len52/NormalForm.lean}{24}{\texttt{exists\_survivor}} & \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}} \\
+\Cref{lem:state,lem:invariant}, \cref{thm:pandmonium} (PanDMONium) & \lsrc{lean/Len52/SearchProof.lean}{20}{\texttt{search\_complete}}, \lsrc{lean/Len52/SearchProof.lean}{27}{\texttt{search\_complete\_parts}} (files \ltree{lean/Len52/SP}{\texttt{SP/*.lean}}) & \lsrc{lean/Len52/Spec.lean}{110}{\texttt{Survive}} \\
+\Cref{thm:fox} with \cref{lem:fiftytwo} & hypothesis \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}} (text) & Wirtinger presentation (quoted) \\
 \Cref{lem:fiftytwo} (49 colourings of every diagram of $5_2$) & text, not formalised & \cref{thm:fox} \\
-non-constant colouring of the diagrams of $|w_{36}|$ & \lean{w52\_coloring}\viewsrc{lean/Len52/Coloring.lean}{528}, \lean{fig\_coloring}\viewsrc{lean/Len52/Figure.lean}{27} & -- \\
-\Cref{lem:certsound} & \lean{colorCheck\_sound}\viewsrc{lean/Len52/Coloring.lean}{332}; \lean{square\_ok}\viewsrc{lean/Len52/Coloring.lean}{497} & -- \\
-\lean{CompCert}\viewsrc{lean/Len52/Cert.lean}{29} from \num{1358} Booleans & \lean{compCert\_of\_checks}\viewsrc{lean/Len52/Cert.lean}{38} & the computation (this section) \\
-\Cref{thm:lower} & \lean{no\_short}\viewsrc{lean/Len52/Main.lean}{22} & all of the above \\
-Upper bound, \cref{prop:pd} & \lean{w52\_polygon}\viewsrc{lean/Len52/Coloring.lean}{520}, \lean{w52\_pd}\viewsrc{lean/Len52/PD.lean}{150}, \lean{fig\_pd\_eq}\viewsrc{lean/Len52/Figure.lean}{22}, \lean{fig\_relabel}\viewsrc{lean/Len52/Figure.lean}{35} & the argument of \cref{sec:upper}, only for the name \\
-\Cref{cor:trefoil} & \lean{search\_complete}\viewsrc{lean/Len52/SearchProof.lean}{20}, \lean{exists\_survivor}\viewsrc{lean/Len52/NormalForm.lean}{24}, \lean{wTre\_pd}\viewsrc{lean/Len52/Figure.lean}{58} & the runs $n\le24$; the argument of \cref{sec:upper} for the name \\
+non-constant colouring of the diagrams of $|w_{36}|$ & \lsrc{lean/Len52/Coloring.lean}{528}{\texttt{w52\_coloring}}, \lsrc{lean/Len52/Figure.lean}{27}{\texttt{fig\_coloring}} & -- \\
+\Cref{lem:certsound} & \lsrc{lean/Len52/Coloring.lean}{332}{\texttt{colorCheck\_sound}}; \lsrc{lean/Len52/Coloring.lean}{497}{\texttt{square\_ok}} & -- \\
+\lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}} from \num{1358} Booleans & \lsrc{lean/Len52/Cert.lean}{38}{\texttt{compCert\_of\_checks}} & the computation (this section) \\
+\Cref{thm:lower} & \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}} & all of the above \\
+Upper bound, \cref{prop:pd} & \lsrc{lean/Len52/Coloring.lean}{520}{\texttt{w52\_polygon}}, \lsrc{lean/Len52/PD.lean}{150}{\texttt{w52\_pd}}, \lsrc{lean/Len52/Figure.lean}{22}{\texttt{fig\_pd\_eq}}, \lsrc{lean/Len52/Figure.lean}{35}{\texttt{fig\_relabel}} & the argument of \cref{sec:upper}, only for the name \\
+\Cref{cor:trefoil} & \lsrc{lean/Len52/SearchProof.lean}{20}{\texttt{search\_complete}}, \lsrc{lean/Len52/NormalForm.lean}{24}{\texttt{exists\_survivor}}, \lsrc{lean/Len52/Figure.lean}{58}{\texttt{wTre\_pd}} & the runs $n\le24$; the argument of \cref{sec:upper} for the name \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{The statement.} To read the theorem one must read the definitions (polygon words, the moves
-and \lean{KnotClass}\viewsrc{lean/Len52/Spec.lean}{147}, regular diagrams and Fox equations, \lean{TopHyp}\viewsrc{lean/Len52/Statement.lean}{29}, \lean{CompCert}\viewsrc{lean/Len52/Cert.lean}{29}) and the
-statement of \lean{no\_short}\viewsrc{lean/Len52/Main.lean}{22}; the kernel checks the proof from them. \lean{\#print axioms} reports
+and \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}}, regular diagrams and Fox equations, \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}}, \lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}}) and the
+statement of \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}}; the kernel checks the proof from them. \lean{\#print axioms} reports
 only \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. The sources contain no
 \lean{sorry}, \lean{native\_decide}, \lean{implemented\_by} or \lean{extern}, and a GitHub workflow,
-\lean{.github/workflows/lean-proof.yml}\viewroot{.github/workflows/lean-proof.yml},
+\lroot{.github/workflows/lean-proof.yml}{\texttt{.github/workflows/lean-proof.yml}},
 rebuilds everything from a clean checkout and prints the axioms.
 
 \paragraph{The program is the proof object.} \Cref{thm:pandmonium} is proved about the very program
@@ -1606,14 +1609,14 @@ of nodes (\cref{sec:cross}).
 
 None of the following is needed for the proof; each one tests it.
 \begin{itemize}
-\item \textbf{A second implementation.} The C\texttt{++} enumerator \lean{enum.cpp}\viewfile{enum.cpp} in its cross-check mode implements
+\item \textbf{A second implementation.} The C\texttt{++} enumerator \lfile{enum.cpp}{\texttt{enum.cpp}} in its cross-check mode implements
 the same algorithm separately (the Lean search is a port of it by the authors). For every length it
 returns the same set of words, and for unsplit runs ($n\le26$) exactly the same number of nodes. For
 split runs the two programs split differently, so only the words are compared.
 \item \textbf{Independent re-implementations of the definitions.} A Python implementation of the
-projection and the colouring count, \lean{formal/projections.py}\viewfile{formal/projections.py}, finds exactly $7$ colourings for every returned word,
+projection and the colouring count, \lfile{formal/projections.py}{\texttt{formal/projections.py}}, finds exactly $7$ colourings for every returned word,
 and a Python implementation of \dmon1--\dmon7, written from the Lean definitions alone,
-\lean{formal/crosscheck/survive.py}\viewfile{formal/crosscheck/survive.py}, accepts every returned word.
+\lfile{formal/crosscheck/survive.py}{\texttt{formal/crosscheck/survive.py}}, accepts every returned word.
 \item \textbf{The trefoil census.} Of the 56 words returned at length 24, 50 have non-constant
 $3$-colourings, so they are knotted (the other 6 have only constant $3$-colourings). The closure of
 these 50 under corner flips and lattice symmetries is the full set of 3328 shortest trefoil polygons
