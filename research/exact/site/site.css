@@ -51,6 +51,9 @@ body {
 a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: .18em;
   text-decoration-color: color-mix(in srgb, var(--c0) 60%, transparent); }
 a:hover { text-decoration-color: var(--c0); text-decoration-thickness: 2px; }
+/* links to the frozen archive: a warm brown-orange (contrast 5.2 on white) */
+a.src { color: #b05214; text-decoration-color: color-mix(in srgb, #b05214 55%, transparent); }
+a.src:hover { text-decoration-color: #b05214; }
 html { scrollbar-color: var(--rule-2) var(--ground); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track { background: var(--ground); }
