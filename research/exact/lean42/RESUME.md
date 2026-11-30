@@ -1,7 +1,49 @@
-# RESUME: how to continue the Lean proof (Phase 3 next)
+# RESUME: how to continue the Lean work of paper 2 (updated 30 Nov 2026)
 
-Read in this order: this file, `STATUS.md`, `PHASE3_PLAN.md`, `PLAN.md`, the repository `CLAUDE.md`
-(proofs not outlines, define before use). Branch: `claude/great-einstein-snvnnb`.
+Branch: `claude/great-einstein-snvnnb`. Read section 0 first, then `research/exact/HANDOFF.md` (section
+"NOW"), `research/exact/GHA.md`, and the repository `CLAUDE.md` (writing rules). Sections 1-6 below are the
+older notes on the toolchain and on the optional formalisation of TopHyp; they are still correct.
+
+## 0. State on 30 Nov 2026, and what to do next
+
+**The proof is complete.** `L42.no_short2` (L42/Final.lean) and `L42.SP.shortest_found` (L42/SP/Main.lean)
+depend only on propext, Classical.choice, Quot.sound (`ci/Axioms.lean`). The PanDMONium theorem for
+DMON1-DMON8 is `L42.SP.search_complete` (L42/SP/Dfs.lean). The hypotheses of `no_short2`:
+* `KnotClass T`: a theorem for `T = KnotType P` (`Lean42.knotClass`, Lean42/Knot.lean).
+* `TopHypQ T t`: the invariance of quandle colourings (Joyce), proved in the paper's text, not in Lean.
+* `CompCert2 t rcMain`: the computation, one Boolean per (length, part), printed by `check42 N R`.
+
+**Do not edit this directory** (the run logs are tied to the binary built from it). New Lean work goes
+to `research/exact/lean44/` (see its RESUME.md).
+
+**What is missing: the runs for n = 40 and n = 42.**
+* Done: n <= 38, every part ok=true (logs `research/exact/out/lean42/local/`, run on the container).
+* The user forbade local runs for n >= 40: GitHub Actions only (workflow `lean42-enum.yml`,
+  request `ci/request.json`; full instructions in `research/exact/GHA.md`).
+* In the queue (30 Nov, 00:30 UTC), behind the user's U2 n = 46 runs: wave A, run 46279788652
+  (n = 34, 36, 38, 40; pushed 29 Nov 15:41 UTC; unstarted jobs are cancelled by GitHub after 24 hours
+  in the queue) and wave B, run 46323443475 (n = 42, 256 jobs x 64 parts).
+
+**Steps when results arrive** (the collect job commits `research/exact/out/lean42/parts/*.log`):
+1. `git fetch origin claude/great-einstein-snvnnb && git merge --no-edit FETCH_HEAD`
+2. `python3 tools/gha42.py status` (which lengths are complete; parts with ok=false are listed. An
+   ok=false means some returned word is not separated from that target by its quandles, so the bound for
+   that target is not proved: identify the word and report it; re-running does not change it.)
+3. For gaps (cancelled or failed jobs): `python3 tools/gha42.py missing 40` (or 42), then commit and
+   push `ci/request.json` (the script prints the three git commands). Keep each request under the
+   24-hour queue limit (jobs x minutes per job / 20 < 1440).
+4. `cd ../paper2 && python3 make_tables.py` rewrites `runs_table.tex`, `bounds_table.tex`,
+   `numbers.tex`; then `pdflatex len44 && bibtex len44 && pdflatex len44 && pdflatex len44`; commit the
+   tables, `numbers.tex` and `len44.pdf`.
+5. With n <= 40 complete the bound for 8_19 (L = 42) is proved; with n <= 42 the eight targets with
+   L = 44 (7_1, ..., 7_7, 8_20) are. Upper bounds are in `make_tables.py` (`UPPER`): equality holds for
+   the targets whose upper bound equals L.
+
+**Fresh container: building check42 without Mathlib.** `ci/` holds a Mathlib-free lakefile with the same
+sources (`srcDir = ".."`): `cd ci && lake build L42 check42` (a few minutes; the binary is
+`ci/.lake/build/bin/check42`). This is what the workflow builds. The top-level lakefile also builds
+`Lean42` (needs Mathlib, section 1).
+
 
 ## 1. Toolchain from scratch (fresh container)
 * Lean `leanprover/lean4:v4.25.2`, Mathlib tag `v4.25.2` as a **git dependency** (see
@@ -51,7 +93,7 @@ See the table in `STATUS.md` ("What is proved, file by file"). Key names:
 * Which word is P_K: seeds.json words for 7_1..7_7, 8_19, 8_20; `out/witness40.txt` for 6_1, 6_2, 6_3,
   3_1#3_1, 3_1#-3_1; `out/witness42_8_19.txt`. (The 44-edge witnesses of 7_x, 8_20 do not exist in the repo.)
 
-## 3. Exact next step (about 200 lines, `Lean42/Diagram.lean` or a new `Lean42/PolyGauss.lean`)
+## 3. Optional, not needed for paper 2: formalising TopHyp. Next step (about 200 lines, `Lean42/Diagram.lean` or a new `Lean42/PolyGauss.lean`)
 Build the Gauss code of a polygon with **intrinsic crossing names** so that rotation and translation of
 the vertex list become `colG_rotate` and `colG_rename`:
 1. For an edge `e : Pt × Pt` of `es = edges L` define `evsOn es e : List (GEv ((Pt×Pt)×(Pt×Pt)))`: the
@@ -88,7 +130,8 @@ Total remaining for Phase 3: about 4000-6000 lines of Lean.
 * No `sorry`, `axiom`, `native_decide` or `implemented_by` in `Lean42/` (grep before committing).
   `#print axioms` of main theorems must show only `propext`, `Classical.choice`, `Quot.sound`
   (`Lean42/Check.lean` and the end of `Gauss.lean`).
-* Do not touch `research/exact/lean/` (frozen) or `.github/workflows/`; commit only `research/exact/lean42`
+* Do not touch `research/exact/lean/` (frozen) or `.github/workflows/` (except `lean42-enum.yml` and
+  `dmon2-bench.yml`); `research/exact/lean42` is frozen since 29 Nov (section 0); commit only the files you changed
   (other agents share the working tree): `git add research/exact/lean42 && git commit -m "..." -- research/exact/lean42`.
   Commit messages end with the two trailer lines given in the task; no model names in files.
 * Commit after each file that builds; files that do not build yet go to `research/exact/lean42/wip/`

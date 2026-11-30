@@ -1,6 +1,8 @@
 # lean44: the Lean search of paper 2 with the plane test (DMON9)
 
-A copy of `research/exact/lean42` (frozen: its run logs are tied to its binary) with two changes.
+A copy of `research/exact/lean42` (frozen: its run logs are tied to its binary) with two changes. The
+files PLAN.md, PHASE3_PLAN.md, N42_PLAN.md, STATUS.md are copies of the lean42 notes; the current notes
+for this directory are this README and RESUME.md.
 
 1. **Unboxed coordinates (C3).** GW3 stores end points as `structure C3 {x y z : UInt32}` instead of
    triples.  Proved; same output.
