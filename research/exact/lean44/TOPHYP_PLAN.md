@@ -110,3 +110,21 @@ Toolchain `leanprover/lean4:v4.25.2` is installed (elan from GitHub, archive unp
 Mathlib cache hosts `mathlib4.lean-cache.cloud` and `lakecache.blob.core.windows.net` are blocked and the
 user declined to allow them, so Mathlib is built from source (`lake update`, then `lake build Lean42`,
 about 70 minutes on 4 cores; `.lake/` is git-ignored).
+
+## 7. CompCert cannot become a kernel theorem with the present search (30 Nov, measured)
+
+Request: make both hypotheses of `Len52.no_short` theorems. `TopHyp` can (sections 3-4); `CompCert` cannot, for size.
+
+* `CompCert` is 1358 closed Boolean terms, about 2.27e12 search nodes. The compiled program does 5e5 nodes per second per core.
+* The kernel (`decide +kernel`, Lean 4.25.0, `ulimit -s unlimited`, `maxHeartbeats 0`) on the smallest parts of
+  `Len52.checkPart`: n = 10 (1 189 nodes) aborts with "Stack overflow detected"; n = 6 (41 nodes) did not finish in
+  9 minutes. So the kernel is at least six orders of magnitude slower than the compiled program, and 2.27e12
+  nodes is out of reach by about a factor 1e6 or more, before any restructuring of the search for the kernel.
+* The only other kernel-free route, `native_decide`, adds the axiom `Lean.ofReduceBool` and trusts the compiler,
+  which the rules of this repository forbid and which does not make the computation a kernel theorem anyway.
+* What would work: a much smaller search (new DMON tests that cut the nodes by about 1e6 before n = 34), or a
+  certificate format that the kernel checks in time linear in a small object. Neither exists.
+
+`TopHyp` for `Len52` needs, in addition to M2-M7, a bridge from `Len52.diagram` (paper 1, Mathlib-free, integer
+data) to the Gauss-code count of `Lean42/PolyGauss.lean`: the Fox rows `2 x_over - x_in - x_out` over `Z/7` are the
+dihedral quandle `R_7` colourings of the arcs, and `HasNontrivialColoring` is "count > 7".
