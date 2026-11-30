@@ -31,6 +31,12 @@ sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "crosscheck"))
 from projections import colorings
 import survive as SV
 
+# A shallow clone lacks the commits of the GitHub runs, so every GitHub-attested part would be rejected.
+if subprocess.run(["git", "-C", REPO, "rev-parse", "--is-shallow-repository"], capture_output=True,
+                  text=True).stdout.strip() == "true":
+    print("WARNING: this is a shallow clone, so the commits of the GitHub runs are missing and every part "
+          "will be rejected. Run `git fetch --unshallow` first.", file=sys.stderr)
+
 LENGTHS = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34]
 def parts(n): return {34: 1024, 32: 256, 30: 64, 28: 2}.get(n, 1)      # = Len52.parts
 SOURCES = ["research/exact/lean/Len52/Spec.lean", "research/exact/lean/Len52/Diagram.lean",
@@ -121,7 +127,7 @@ def main():
                 hits = [e for e in evidence.get((n, r, M), []) if e[3] == log]
                 good = [e for e in hits if e[2] == c.group(1) and same_sources(e[2]) and workflow_ok(e[2])]
                 if not hits: why = "no identical block in the archived GitHub job logs"
-                elif not good: why = "GitHub run at a commit with other sources or another run job"
+                elif not good: why = "GitHub run at a commit with other sources or another run job (or the commit is missing: shallow clone?)"
                 else: runs.add(good[0][0]); third += 1
             else:
                 sm = re.search(r"src=(\w+)", log)
