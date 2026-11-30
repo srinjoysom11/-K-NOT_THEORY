@@ -1,0 +1,9 @@
+n=42 parts=16384 COMPLETE words=2841461 nodes_sum=61091560049 part_seconds_sum=62475649
+target=7_1 ok_parts=16384 false_parts=0
+target=7_2 ok_parts=16384 false_parts=0
+target=7_3 ok_parts=16384 false_parts=0
+target=7_4 ok_parts=16384 false_parts=0
+target=7_5 ok_parts=16384 false_parts=0
+target=7_6 ok_parts=16384 false_parts=0
+target=7_7 ok_parts=16384 false_parts=0
+target=8_20 ok_parts=16384 false_parts=0
