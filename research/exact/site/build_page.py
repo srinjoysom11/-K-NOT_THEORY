@@ -99,12 +99,14 @@ def expand(t):
     t = re.sub(r"\\Len(?![a-z])", r"\\operatorname{Len}", t)
     t = t.replace("\\Kft", "K_{5_2}").replace("\\Z", "\\mathbb{Z}").replace("\\R{", "\\mathbb{R}{")
     t = re.sub(r"\\R(?![a-zA-Z])", r"\\mathbb{R}", t)
-    # links into the frozen archive (the macros \viewsrc, \viewfile, \viewtree, \viewroot and \ArchiveSHA of len52.tex)
+    # links into the frozen archive: \lsrc{file}{line}{text}, \lfile{file}{text}, \ltree{dir}{text}, \lroot{path}{text}
+    # of len52.tex; the text is the link (one level of braces inside the text)
     base = ARCHIVE_URL + "/%s/" + ARCHIVE_SHA + "/"
-    t = re.sub(r"\\viewsrc\{([^}]*)\}\{(\d+)\}", lambda m: f" \\href{{{base % 'blob'}research/exact/{m.group(1)}#L{m.group(2)}}}{{(view source)}}", t)
-    t = re.sub(r"\\viewfile\{([^}]*)\}", lambda m: f" \\href{{{base % 'blob'}research/exact/{m.group(1)}}}{{(view source)}}", t)
-    t = re.sub(r"\\viewtree\{([^}]*)\}", lambda m: f" \\href{{{base % 'tree'}research/exact/{m.group(1)}}}{{(view source)}}", t)
-    t = re.sub(r"\\viewroot\{([^}]*)\}", lambda m: f" \\href{{{base % 'blob'}{m.group(1)}}}{{(view source)}}", t)
+    TXT = r"((?:[^{}]|\{[^{}]*\})*)"
+    t = re.sub(r"\\lsrc\{([^}]*)\}\{(\d+)\}\{" + TXT + r"\}", lambda m: f"\\href{{{base % 'blob'}research/exact/{m.group(1)}#L{m.group(2)}}}{{{m.group(3)}}}", t)
+    t = re.sub(r"\\lfile\{([^}]*)\}\{" + TXT + r"\}", lambda m: f"\\href{{{base % 'blob'}research/exact/{m.group(1)}}}{{{m.group(2)}}}", t)
+    t = re.sub(r"\\ltree\{([^}]*)\}\{" + TXT + r"\}", lambda m: f"\\href{{{base % 'tree'}research/exact/{m.group(1)}}}{{{m.group(2)}}}", t)
+    t = re.sub(r"\\lroot\{([^}]*)\}\{" + TXT + r"\}", lambda m: f"\\href{{{base % 'blob'}{m.group(1)}}}{{{m.group(2)}}}", t)
     t = t.replace("\\ArchiveSHA", ARCHIVE_SHA)
     t = re.sub(r"\\(lean|word)\{", r"\\texttt{", t)
     t = t.replace("C\\texttt{++}", "C++")
@@ -344,5 +346,7 @@ toc_html = "\n".join(f'<li><a href="#{i}" data-sec="{k + 1}"><span class="toc-n"
                      for k, (i, t) in enumerate(toc))
 page = (tpl.replace("{{ABSTRACT}}", ABS).replace("{{BODY}}", H).replace("{{TOC}}", toc_html)
         .replace("{{REFS}}", "\n".join(refs_html)).replace("{{TITLE}}", title_meta))
+# links into the frozen archive get a class, so that the style sheet can colour them
+page = re.sub(r'<a href="(' + re.escape(ARCHIVE_URL) + r'/(?:blob|tree)/' + ARCHIVE_SHA + r'/[^"]*)"', r'<a class="src" href="\1"', page)
 open(os.path.join(HERE, "index.html"), "w").write(page)
 print("index.html:", len(page), "bytes;", len(FIGS), "figures;", len(toc), "sections")
