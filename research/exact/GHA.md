@@ -118,9 +118,8 @@ branch). Results land in the folder named under "output".
   limit, but only if nothing big is queued before it. Otherwise use `--waves 2`.
 * After the runs: `python3 research/exact/paper2/make_tables.py` rebuilds the tables of the paper from
   the logs, then compile `research/exact/paper2/len44.tex` (pdflatex, bibtex, pdflatex, pdflatex).
-* The same runs can be done on any Linux machine with Lean 4.25.2:
-  `cd research/exact/lean42 && lake build check42 && tools/run_local42.sh 40` (4 parts at a time,
-  restartable: finished parts are skipped; logs go to `research/exact/out/lean42/local/`).
+* Lengths n <= 38 were also run locally (`tools/run_local42.sh`, logs in `research/exact/out/lean42/local/`).
+  From n = 40 on, the proof runs are done on GitHub Actions only.
 
 ### 4.1a `research/exact/lean44` — the faster search with the plane test (no workflow yet)
 

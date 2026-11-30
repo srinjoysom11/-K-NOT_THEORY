@@ -88,7 +88,8 @@ diagram whose Fox $7$-colourings are all constant, while every diagram of $5_2$ 
 As a by-product, the search gives a new computational proof that every non-trivial lattice knot needs at least 24 sticks, so that $\Len(3_1)=24$.
 
 The mathematical steps are formalised in the Lean~4 proof assistant and checked by its kernel,
-with no axioms beyond Lean's standard three. The computation, \num{1358} closed Boolean terms
+with no axioms beyond Lean's standard three. The closure of the knot class under the moves is a Lean
+theorem; the invariance of colourings (Fox's theorem) is proved in the text. The computation, \num{1358} closed Boolean terms
 evaluated by the compiled verified program (about \NNodes{} search nodes), ran on GitHub's free
 runners and agrees with a separate C\texttt{++} implementation of the same algorithm.
 \end{abstract}
@@ -507,6 +508,15 @@ removal keeps the knot type (\cref{lem:flip,lem:uturn}). A lattice symmetry keep
 replaces it by its mirror image (\cref{lem:rigid}(c)), and $\{5_2,5_2^*\}$ is closed under mirror
 image. In each case the result is again a polygon word whose polygon has type $5_2$ or $5_2^*$.
 \end{proof}
+
+\Cref{cor:knotclass} is also proved in Lean, in the follow-up development \lean{research/exact/lean42}.
+There \lean{Lean42.knotClass} proves (K1)--(K6), for the same definition of \lean{KnotClass} (the file
+\lean{Lean42/Spec.lean} is \lean{Len52/Spec.lean} with the namespace renamed), for the class of words
+whose polygon is $\Delta$-equivalent to the image of a fixed polygon $P$ under a lattice symmetry. The
+moves are given explicitly as $\Delta$-moves. For $P=|w_{36}|$ this class is $T_{5_2}$: by
+\cref{lem:rigid}(c) each image of $P$ has type $5_2$ or $5_2^*$, and the reflection $z\mapsto-z$ maps
+$P$ to a polygon of the other type. The two developments are separate Lean projects, so the link
+between them is the identity of the two definitions, not a single kernel term.
 
 The same holds for $T_{\neq0}=\{w:|w|$ is a non-trivial knot$\}$, which we use in \cref{cor:trefoil}:
 the proof above only uses that the set of knot types $\{5_2,5_2^*\}$ is closed under mirror image, and
@@ -1477,8 +1487,9 @@ theorem no_short (T : List Nat → Prop) (hT : KnotClass T) (hTop : TopHyp T)
 Here $T$ is any set of words. \lean{KnotClass T} says that $T$ is a knot class, (K1)--(K6) of
 \cref{sec:normal}. \lean{TopHyp T} says that every regular diagram of a member
 of $T$ has a non-constant Fox $7$-colouring. \lean{CompCert} says that every word returned by every
-part of the search passes the colouring test. For $T=T_{5_2}$ the first two hypotheses are
-\cref{cor:knotclass} and \cref{thm:fox} with \cref{lem:fiftytwo}; the third is the computation.
+part of the search passes the colouring test. For $T=T_{5_2}$ the first hypothesis is
+\cref{cor:knotclass}, which is also the Lean theorem \lean{Lean42.knotClass} (see after the corollary);
+the second is \cref{thm:fox} with \cref{lem:fiftytwo}, proved in the text; the third is the computation.
 
 \Cref{tab:deps} lists every result of the paper with its Lean name and what it depends on. Read from
 the bottom up, it is the dependency chain of the proof: \lean{no\_short} combines the normal form
@@ -1496,7 +1507,7 @@ means proved in this paper and entering Lean as a hypothesis.}
 Result & Lean name & Depends on \\
 \midrule
 \Cref{lem:parity} (parity) & \lean{isPolygon\_length\_even} & -- \\
-\Cref{lem:flip,lem:uturn,lem:rigid}, \cref{cor:knotclass} & hypothesis \lean{KnotClass} (text) & \cref{thm:deltamove} (E1) \\
+\Cref{lem:flip,lem:uturn,lem:rigid}, \cref{cor:knotclass} & hypothesis \lean{KnotClass}; proved as \lean{Lean42.knotClass} & \cref{thm:deltamove} (E1) \\
 \dmon1--\dmon7 (\cref{def:dmon}) & \lean{IsPolygon}, \lean{LexPos}, \lean{CurtainOK}, \lean{CornerOK}, \lean{Survive} & definitions \\
 \Cref{lem:curtain,lem:corner}, \cref{thm:normal} & \lean{curtainOK\_of\_min}, \lean{cornerOK\_of\_min}, \lean{exists\_survivor} & \lean{KnotClass} \\
 \Cref{lem:state,lem:invariant}, \cref{thm:pandmonium} (PanDMONium) & \lean{search\_complete}, \lean{search\_complete\_parts} (SP/*.lean) & \lean{Survive} \\
@@ -1587,9 +1598,8 @@ polygon must satisfy, and that can be checked in the middle of a walk) is the mo
 the method further.
 
 \section*{Acknowledgements}
-We thank Professor K.~V.~Srikanth. The diagrams in this paper were prepared with the help of Claude
-(Anthropic). The programs and the Lean formalisation were developed with the assistance of the same AI
-system; every result they produce is checked as described in \cref{sec:lean,sec:engineering,sec:cross}.
+We thank Professor K.~V.~Srikanth. The diagrams were prepared with the help of Claude (Anthropic),
+which also assisted with the code.
 
 \bibliographystyle{plainurl}
 \bibliography{len52}
