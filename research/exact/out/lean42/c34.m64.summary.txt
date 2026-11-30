@@ -1,0 +1,16 @@
+n=34 parts=64 COMPLETE words=13335 nodes_sum=77502342 part_seconds_sum=3888
+target=3_1#-3_1 ok_parts=64 false_parts=0
+target=3_1#3_1 ok_parts=64 false_parts=0
+target=5_2 ok_parts=64 false_parts=0
+target=6_1 ok_parts=64 false_parts=0
+target=6_2 ok_parts=64 false_parts=0
+target=6_3 ok_parts=64 false_parts=0
+target=7_1 ok_parts=64 false_parts=0
+target=7_2 ok_parts=64 false_parts=0
+target=7_3 ok_parts=64 false_parts=0
+target=7_4 ok_parts=64 false_parts=0
+target=7_5 ok_parts=64 false_parts=0
+target=7_6 ok_parts=64 false_parts=0
+target=7_7 ok_parts=64 false_parts=0
+target=8_19 ok_parts=64 false_parts=0
+target=8_20 ok_parts=64 false_parts=0

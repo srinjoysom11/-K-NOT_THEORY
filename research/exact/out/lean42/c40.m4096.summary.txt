@@ -1,0 +1,10 @@
+n=40 parts=4096 COMPLETE words=694995 nodes_sum=8110330301 part_seconds_sum=4170608
+target=7_1 ok_parts=4096 false_parts=0
+target=7_2 ok_parts=4096 false_parts=0
+target=7_3 ok_parts=4096 false_parts=0
+target=7_4 ok_parts=4096 false_parts=0
+target=7_5 ok_parts=4096 false_parts=0
+target=7_6 ok_parts=4096 false_parts=0
+target=7_7 ok_parts=4096 false_parts=0
+target=8_19 ok_parts=4096 false_parts=0
+target=8_20 ok_parts=4096 false_parts=0
