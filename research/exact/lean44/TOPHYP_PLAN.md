@@ -148,3 +148,29 @@ The user asked for the full proof (Stage B). Decisions:
   Lickorish, GTM 175, Ch. 1 (Thm 1.5, 1.8); Reidemeister, *Knotentheorie* (1932) Ch. I and *Elementare Begruendung
   der Knotentheorie* (1927); Prasolov-Sossinsky, *Knots, Links, Braids and 3-Manifolds*, Ch. 1; Murasugi, *Knot
   Theory and Its Applications*, Ch. 1; Cromwell, *Knots and Links*, Ch. 1-2.
+
+## 9. Plan after the ideation report (1 Dec 2026)
+
+`ideation/DELTA_TO_R.md` (Opus agent, medium effort) replaces M4-M6 of section 4. Its claims are checked only by an
+exact-rational simulation (160 Delta-moves, about 1900 steps) and by hand; every statement is to be re-proved in Lean,
+and a failing lemma there is a flaw of the design, not of the kernel. Route: a fan from a generic point `b*` of the old
+edge next to `b`; 10 local cases (S/V, A0, A1s, A1r, FBR, FBB, FRR, FX, C-first, C-last: renamings, R2, R3, R1);
+Lemma H (strands over a free triangle are on one side); one Sign Lemma `det(d_S, d_e) = kappa_S * O * Delta lambda_S`.
+Needs one addition to `Gauss.lean`: `colG_renameOn` (renaming injective only on the names that occur).
+
+| step | content | lines | state |
+|---|---|---|---|
+| M2c-i | `Len52.diagram` as a recursion (`diagram_eq`), `scan_spec` | 250 | **done** (`DiagramLoops.lean`) |
+| M2c-ii | `examine` against `xing` for one pair; `PosDen`, `DistinctPos` from `scan_spec`; `codeOf cs` against `gevs` (sorted passages, signs irrelevant for R7) | 700 | next |
+| M3' | chain-wide rational direction near `D`, openness at both ends of the chain | 800 | |
+| R | `Rm`, `colG_of_Rm`, `colG_renameOn`, cyclic wrappers of R1, R2, R3a, R3b | 350 | |
+| T | sorting (S1, S2), planar toolkit (frame, SL, XL, PL, LT) | 650 | |
+| H | Lemma H (heights over a free triangle) | 200 | |
+| L | local configuration of one fan triangle (W, CL, O1, O2, SL') | 600 | |
+| C | backbone lemma and the 9 fan/corner cases | 1500 | |
+| SV | bisection, merge, vertical and degenerate Delta-moves | 300 | |
+| F | the construction (features, `s*`, critical values, fan points, FanL, contents, genericity of `P_k`) and assembly | 1400 | riskiest |
+| Q | lattice symmetries (`Equiv.map`), the finite computation for the 48 images at the six directions, `topHyp` for `Len52`, `no_short` for the Delta-class | 700 | |
+
+Total about 7500 lines; done so far about 1250 (M1 310, ColSem 630, SortedPos 130, FoxBridge 450, DiagramLoops 250,
+counted together).
