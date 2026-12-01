@@ -223,6 +223,19 @@ def A1rCls (α β : ℚ) (a b c : Pt) (σ : CName → CName) (e0 e : Edge) : Pro
       ev1 α β (a, b) e = some (xB.t, E) ∧ ev1 α β (c, b) e = some (xR.t, E.rename σ) ∧ ev1 α β (a, c) e = none ∧
       kR α β (c, b) e = xR.t ∧ (E.cid = (e, (a, b)) ∨ E.cid = ((a, b), e)))
 
+theorem cls_aux (hO : Odet α β a b c ≠ 0) (hpa : hgt α β tA tB tC a = 0) (hpb : hgt α β tA tB tC b = 0)
+    (hpc : hgt α β tA tB tC c = 0)
+    (hdr : ∀ x : Pt, 0 ≤ la α β a b c x → 0 ≤ lb α β a b c x → 0 ≤ lc α β a b c x → InDrawn α β tA tB tC x)
+    (e0 e : Edge) (he0 : e ≠ e0) (hLn : ev1 α β e (a, c) = none)
+    (hcase : (ev1 α β e (a, b) = none ∧ ev1 α β e (c, b) = none) ∨ PassiveAt α β a b c tA tB tC e) :
+    A1rCls α β a b c (swapN (a, b) (c, b)) e0 e := by
+  rcases hcase with ⟨h1, h2⟩ | hp
+  · exact Or.inr (Or.inl ⟨he0, ev1_none_symm _ _ _ _ h1, ev1_none_symm _ _ _ _ hLn, ev1_none_symm _ _ _ _ h2⟩)
+  · obtain ⟨xB, xR, E', hxB, hxR, hB, hR, y, hy, hys⟩ := passive_arc hO e hpa hpb hpc hdr hp
+    refine Or.inr (Or.inr ⟨he0, xB, xR, E', hxB, hxR, hB, hR, ev1_none_symm _ _ _ _ hLn, ?_, ?_⟩)
+    · simp [kR, hy, hys]
+    · exact (ev1_cid α β (a, b) e _ hB).symm
+
 theorem a1r_cls {e0 : Edge} (cfg : A1rCfg α β a b c tA tB tC post e0) (e : Edge) (he : e ∈ post) :
     A1rCls α β a b c (swapN (a, b) (c, b)) e0 e := by
   by_cases he0 : e = e0

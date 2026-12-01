@@ -213,4 +213,42 @@ theorem chords_meet_LR (lam ρ0 β ρ : ℚ) (hlam : 0 < lam ∧ lam < 1) (hρ0 
     nlinarith
   exact ⟨σ, τ, hσ0, hσ1, hτ0, hτ1, e1, e2⟩
 
+/-- **A chord from the corner `a` to the foot `ρ0` on `R` meets every chord whose foot on `R` is nearer to `c`.** -/
+theorem chords_meet_corner (β ρ0 ρ : ℚ) (hρ0 : 0 < ρ0 ∧ ρ0 < 1) (hβ : 0 < β ∧ β < 1) (hρ : 0 < ρ ∧ ρ < 1)
+    (h : ρ < ρ0) :
+    ∃ σ τ : ℚ, 0 < σ ∧ σ < 1 ∧ 0 < τ ∧ τ < 1 ∧ τ * ρ0 = β + σ * (ρ - β) ∧ τ * (1 - ρ0) = σ * (1 - ρ) := by
+  set Dd := ρ0 - ρ + β * (1 - ρ0) with hDd
+  have hDpos : 0 < Dd := by
+    have := mul_pos hβ.1 (sub_pos.2 hρ0.2)
+    linarith
+  set σ := β * (1 - ρ0) / Dd with hσ
+  have hσD : σ * Dd = β * (1 - ρ0) := by rw [hσ]; exact div_mul_cancel₀ _ hDpos.ne'
+  have hσ0 : 0 < σ := div_pos (mul_pos hβ.1 (sub_pos.2 hρ0.2)) hDpos
+  have hσ1 : σ < 1 := by rw [hσ, div_lt_one hDpos]; linarith
+  have h1ρ0 : 1 - ρ0 ≠ 0 := by linarith
+  set τ := σ * (1 - ρ) / (1 - ρ0) with hτ
+  have e2 : τ * (1 - ρ0) = σ * (1 - ρ) := by rw [hτ]; exact div_mul_cancel₀ _ h1ρ0
+  have e1 : τ * ρ0 = β + σ * (ρ - β) := by
+    have h3 : (1 - ρ0) * (τ * ρ0) = (1 - ρ0) * (β + σ * (ρ - β)) := by
+      have : (1 - ρ0) * (τ * ρ0) = (τ * (1 - ρ0)) * ρ0 := by ring
+      rw [this, e2]
+      nlinarith [hσD, hDd]
+    exact mul_left_cancel₀ h1ρ0 h3
+  have hτ0 : 0 < τ := div_pos (mul_pos hσ0 (by linarith)) (by linarith)
+  have hτ1 : τ < 1 := by
+    rw [hτ, div_lt_one (by linarith)]
+    have : σ * (1 - ρ) < 1 - ρ0 := by
+      have h4 : (1 - σ) * Dd = ρ0 - ρ + β * (1 - ρ0) - β * (1 - ρ0) := by
+        have : (1 - σ) * Dd = Dd - σ * Dd := by ring
+        rw [this, hσD, hDd]
+      -- (1 - σ) Dd = ρ0 - ρ ; we need σ (1 - ρ) < 1 - ρ0, i.e. β (1-ρ0)(1-ρ) < (1-ρ0) Dd
+      have h5 : σ * Dd * (1 - ρ) = β * (1 - ρ0) * (1 - ρ) := by rw [hσD]
+      have h6 : 0 < (1 - ρ0) * (ρ0 - ρ) := mul_pos (by linarith) (by linarith)
+      have h7 : 0 < Dd := hDpos
+      by_contra hc; push_neg at hc
+      have : (1 - ρ0) * Dd ≤ σ * (1 - ρ) * Dd := mul_le_mul_of_nonneg_right hc h7.le
+      nlinarith [hDd]
+    exact this
+  exact ⟨σ, τ, hσ0, hσ1, hτ0, hτ1, e1, e2⟩
+
 end Lean42
