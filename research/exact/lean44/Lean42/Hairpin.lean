@@ -76,6 +76,18 @@ theorem pieces_meet (β ρ p1 p2 q1 q2 vb vc : ℚ) (hβ : 0 < β ∧ β < 1) (h
       (by rw [hlv, hlq] at hτ; linear_combination hτ)
     exact ⟨σ, τ, hσ0, hσ1, hτ0, hτ1, e1, e2⟩
 
+theorem comb_unit' {s0 sv τ : ℚ} (hs0 : 0 < s0 ∧ s0 < 1) (hsv : 0 ≤ sv ∧ sv ≤ 1) (hτ0 : 0 < τ) (hτ1 : τ < 1) :
+    0 < (1 - τ) * s0 + τ * sv ∧ (1 - τ) * s0 + τ * sv < 1 := by
+  constructor
+  · nlinarith [mul_pos (sub_pos.2 hτ1) hs0.1, mul_nonneg hτ0.le hsv.1]
+  · nlinarith [mul_pos (sub_pos.2 hτ1) (sub_pos.2 hs0.2), mul_nonneg hτ0.le (sub_nonneg.2 hsv.2)]
+
+theorem comb_armPar' {s0 sv τ : ℚ} (hs0 : 0 < s0 ∧ s0 < 1) (hsv : 0 ≤ sv ∧ sv ≤ 1) (hne : sv ≠ s0) (hτ0 : 0 < τ)
+    (hτ1 : τ < 1) : ArmPar s0 sv ((1 - τ) * s0 + τ * sv) := by
+  rcases lt_or_gt_of_ne hne with h | h
+  · right; constructor <;> nlinarith [mul_pos hτ0 (sub_pos.2 h), mul_pos (sub_pos.2 hτ1) (sub_pos.2 h)]
+  · left; constructor <;> nlinarith [mul_pos hτ0 (sub_pos.2 h), mul_pos (sub_pos.2 hτ1) (sub_pos.2 h)]
+
 section pieces
 variable {α β : ℚ} {a b c : Pt}
 
@@ -87,8 +99,8 @@ def lineF (α β : ℚ) (a b c : Pt) (tB tR : ℚ) (x : Pt) : ℚ :=
     `V` meets an arm in the open triangle, or passes through `V`. -/
 theorem pieces_contra (hO : Odet α β a b c ≠ 0) (u v : Pt) (xB xR : Xing)
     (hB : xing α β (u, v) (a, b) = some xB) (hR : xing α β (u, v) (c, b) = some xR)
-    (i : Fin 3) (u1 v1 : Pt) (y1 : Xing) (hy1 : xing α β (u1, v1) (sideE a b c i) = some y1) (s1 : ℚ) (hs1 : s1 = 0 ∨ s1 = 1)
-    (j : Fin 3) (u2 v2 : Pt) (y2 : Xing) (hy2 : xing α β (u2, v2) (sideE a b c j) = some y2) (s2 : ℚ) (hs2 : s2 = 0 ∨ s2 = 1)
+    (i : Fin 3) (u1 v1 : Pt) (y1 : Xing) (hy1 : xing α β (u1, v1) (sideE a b c i) = some y1) (s1 : ℚ) (hs1 : 0 ≤ s1 ∧ s1 ≤ 1)
+    (j : Fin 3) (u2 v2 : Pt) (y2 : Xing) (hy2 : xing α β (u2, v2) (sideE a b c j) = some y2) (s2 : ℚ) (hs2 : 0 ≤ s2 ∧ s2 ≤ 1)
     (V : Pt) (hV1 : lerp3 u1 v1 s1 = V) (hV2 : lerp3 u2 v2 s2 = V) (hV : ∀ k : Fin 3, 0 < cd α β a b c k V)
     (hNF1 : NoShared α β a b c u v u1 v1) (hNF2 : NoShared α β a b c u v u2 v2)
     (hvx : ∀ r : ℚ, 0 < r → r < 1 → prj α β (lerp3 u v r) ≠ prj α β V)
@@ -106,6 +118,10 @@ theorem pieces_contra (hO : Odet α β a b c ≠ 0) (u v : Pt) (xB xR : Xing)
     · rw [hk, z2]
     · exact (p2 k hk).le
   have hVa : 0 < 1 - lb α β a b c V - lc α β a b c V := hV 0
+  have hne1 : s1 ≠ y1.s := by
+    intro h; have := hV i; rw [← hV1, h, z1] at this; exact lt_irrefl _ this
+  have hne2 : s2 ≠ y2.s := by
+    intro h; have := hV j; rw [← hV2, h, z2] at this; exact lt_irrefl _ this
   obtain h | h | h := pieces_meet xB.t xR.t (lb α β a b c (lerp3 u1 v1 y1.s)) (lc α β a b c (lerp3 u1 v1 y1.s))
     (lb α β a b c (lerp3 u2 v2 y2.s)) (lc α β a b c (lerp3 u2 v2 y2.s)) (lb α β a b c V) (lc α β a b c V)
     ⟨rB.2.2.1, rB.2.2.2⟩ ⟨rR.2.2.1, rR.2.2.2⟩ (nn1 2) (nn1 0) (nn2 2) (nn2 0) (hV 2) hVa hl
@@ -113,13 +129,13 @@ theorem pieces_contra (hO : Odet α β a b c ≠ 0) (u v : Pt) (xB xR : Xing)
     obtain ⟨r, hr⟩ : ∃ r : ℚ, r = (1 - σ) * xB.s + σ * xR.s := ⟨_, rfl⟩
     obtain ⟨q, hq⟩ : ∃ q : ℚ, q = (1 - τ) * y1.s + τ * s1 := ⟨_, rfl⟩
     have hrU : 0 < r ∧ r < 1 := hr ▸ comb_strict ⟨rB.1, rB.2.1⟩ ⟨rR.1, rR.2.1⟩ hσ0 hσ1
-    have hqU : 0 < q ∧ q < 1 := hq ▸ comb_unit ⟨r1.1, r1.2.1⟩ hs1 hτ0 hτ1
+    have hqU : 0 < q ∧ q < 1 := hq ▸ comb_unit' ⟨r1.1, r1.2.1⟩ hs1 hτ0 hτ1
     have Lb : lb α β a b c (lerp3 u v r) = lb α β a b c (lerp3 u1 v1 q) := by
       rw [hr, hq, lb_comb, lb_comb, hV1, ← tB, ← tR]; linear_combination e1
     have Lc : lc α β a b c (lerp3 u v r) = lc α β a b c (lerp3 u1 v1 q) := by
       rw [hr, hq, lc_comb, lc_comb, hV1, cB, cR]; linear_combination e2
     have hpt := prj_of_lb_lc hO _ _ Lb Lc
-    have hop := arm_open hO i u1 v1 y1 hy1 s1 (by rw [hV1]; exact hV) q (hq ▸ comb_armPar ⟨r1.1, r1.2.1⟩ hs1 hτ0 hτ1)
+    have hop := arm_open hO i u1 v1 y1 hy1 s1 (by rw [hV1]; exact hV) q (hq ▸ comb_armPar' ⟨r1.1, r1.2.1⟩ hs1 hne1 hτ0 hτ1)
     have ht := fun k => cd_prj (α := α) (β := β) (a := a) (b := b) (c := c) k _ _ hpt
     exact hNF1 r q hrU.1 hrU.2 hqU.1 hqU.2 hpt ⟨by rw [show la α β a b c (lerp3 u v r) = cd α β a b c 0 (lerp3 u v r) from rfl, ht 0]; exact hop 0,
       by rw [show lb α β a b c (lerp3 u v r) = cd α β a b c 1 (lerp3 u v r) from rfl, ht 1]; exact hop 1,
@@ -130,13 +146,13 @@ theorem pieces_contra (hO : Odet α β a b c ≠ 0) (u v : Pt) (xB xR : Xing)
     have hrU : 0 < r ∧ r < 1 := hr ▸ comb_strict ⟨rB.1, rB.2.1⟩ ⟨rR.1, rR.2.1⟩ hσ0 hσ1
     have hτ0' : 0 < 1 - τ := by linarith
     have hτ1' : 1 - τ < 1 := by linarith
-    have hqU : 0 < q ∧ q < 1 := hq ▸ comb_unit ⟨r2.1, r2.2.1⟩ hs2 hτ0' hτ1'
+    have hqU : 0 < q ∧ q < 1 := hq ▸ comb_unit' ⟨r2.1, r2.2.1⟩ hs2 hτ0' hτ1'
     have Lb : lb α β a b c (lerp3 u v r) = lb α β a b c (lerp3 u2 v2 q) := by
       rw [hr, hq, lb_comb, lb_comb, hV2, ← tB, ← tR]; linear_combination e1
     have Lc : lc α β a b c (lerp3 u v r) = lc α β a b c (lerp3 u2 v2 q) := by
       rw [hr, hq, lc_comb, lc_comb, hV2, cB, cR]; linear_combination e2
     have hpt := prj_of_lb_lc hO _ _ Lb Lc
-    have hop := arm_open hO j u2 v2 y2 hy2 s2 (by rw [hV2]; exact hV) q (hq ▸ comb_armPar ⟨r2.1, r2.2.1⟩ hs2 hτ0' hτ1')
+    have hop := arm_open hO j u2 v2 y2 hy2 s2 (by rw [hV2]; exact hV) q (hq ▸ comb_armPar' ⟨r2.1, r2.2.1⟩ hs2 hne2 hτ0' hτ1')
     have ht := fun k => cd_prj (α := α) (β := β) (a := a) (b := b) (c := c) k _ _ hpt
     exact hNF2 r q hrU.1 hrU.2 hqU.1 hqU.2 hpt ⟨by rw [show la α β a b c (lerp3 u v r) = cd α β a b c 0 (lerp3 u v r) from rfl, ht 0]; exact hop 0,
       by rw [show lb α β a b c (lerp3 u v r) = cd α β a b c 1 (lerp3 u v r) from rfl, ht 1]; exact hop 1,

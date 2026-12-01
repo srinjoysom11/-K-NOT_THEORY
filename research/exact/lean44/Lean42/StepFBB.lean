@@ -225,8 +225,8 @@ theorem fbb_arc {post1 post2 : List Edge} (cfg : FBBCfg α β a b c tA tB tC pos
     have hnb : ¬ ((ym.t - xB.t) * (yp.t - xB.t) < 0) := by
       intro hlt
       have hepq : lerp3 ep.1 ep.2 0 = em.2 := by rw [lerp3_zero, cfg.hV]
-      refine pieces_contra cfg.hO γ.1 γ.2 xB xR hxB hxR 2 em.1 em.2 ym hym 1 (Or.inr rfl) 2 ep.1 ep.2 yp hyp 0
-        (Or.inl rfl) em.2 (lerp3_one _ _) hepq cfg.hVin
+      refine pieces_contra cfg.hO γ.1 γ.2 xB xR hxB hxR 2 em.1 em.2 ym hym 1 ⟨zero_le_one, le_rfl⟩ 2 ep.1 ep.2 yp hyp 0
+        ⟨le_rfl, zero_le_one⟩ em.2 (lerp3_one _ _) hepq cfg.hVin
         (cfg.hNF γ hγpost em cfg.hem hγm) (cfg.hNF γ hγpost ep cfg.hep hγp) (cfg.hvx γ hγpost hγm hγp) ?_
       rw [lineF_B cfg.hO _ _ _ _ ym hym, lineF_B cfg.hO _ _ _ _ yp hyp]
       obtain ⟨-, -, -, -, rR⟩ := xing_R_data cfg.hO γ.1 γ.2 xR hxR

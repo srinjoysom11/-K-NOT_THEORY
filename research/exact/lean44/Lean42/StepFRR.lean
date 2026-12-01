@@ -176,8 +176,8 @@ theorem frr_arc {post1 post2 : List Edge} (cfg : FRRCfg α β a b c tA tB tC pos
     have hnb : ¬ ((xR.t - ym.t) * (xR.t - yp.t) < 0) := by
       intro hlt
       have hepq : lerp3 ep.1 ep.2 0 = em.2 := by rw [lerp3_zero, cfg.hV]
-      refine pieces_contra cfg.hO γ.1 γ.2 xB xR hxB hxR 0 em.1 em.2 ym hym 1 (Or.inr rfl) 0 ep.1 ep.2 yp hyp 0
-        (Or.inl rfl) em.2 (lerp3_one _ _) hepq cfg.hVin
+      refine pieces_contra cfg.hO γ.1 γ.2 xB xR hxB hxR 0 em.1 em.2 ym hym 1 ⟨zero_le_one, le_rfl⟩ 0 ep.1 ep.2 yp hyp 0
+        ⟨le_rfl, zero_le_one⟩ em.2 (lerp3_one _ _) hepq cfg.hVin
         (cfg.hNF γ hγpost em cfg.hem hγm) (cfg.hNF γ hγpost ep cfg.hep hγp) (cfg.hvx γ hγpost hγm hγp) ?_
       rw [lineF_R cfg.hO _ _ _ _ ym hym, lineF_R cfg.hO _ _ _ _ yp hyp]
       obtain ⟨-, -, -, -, rB⟩ := xing_B_data cfg.hO γ.1 γ.2 xB hxB
