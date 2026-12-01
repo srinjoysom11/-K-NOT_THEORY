@@ -55,7 +55,7 @@ theorem three_line_edges (α β : ℚ) (T M Bt : Edge) (sTx sTy sMx sMz sBy sBz 
   three_line _ _ _ _ _ _ _ _ _ _ _ _ hx hy hz
 
 /-- **The two codes of the step FX, around three pairs.** -/
-theorem fx_codes (es es' : List Edge) (B L R f g : Edge) (P1 P2 P3 : List Edge) (ρ : GEv CName → GEv CName)
+theorem fx_codes {α β : ℚ} (es es' : List Edge) (B L R f g : Edge) (P1 P2 P3 : List Edge) (ρ : GEv CName → GEv CName)
     (hes : es = B :: (P1 ++ f :: (P2 ++ g :: P3))) (hes' : es' = L :: R :: (P1 ++ f :: (P2 ++ g :: P3)))
     (A C Af Cf Ag Cg : List (GEv CName)) (a1 a2 f1 f2 g1 g2 : GEv CName)
     (gB : gcode α β es B = A ++ a1 :: a2 :: C)
