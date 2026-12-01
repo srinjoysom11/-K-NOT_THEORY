@@ -170,3 +170,234 @@ theorem fx_roles (e1 e2 R : Edge) (h12 : e1 ≠ e2) (h1R : e1 ≠ R) (h2R : e2 �
       ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ (Ne.symm h2) hA (S1 rfl rfl)
 
 end Lean42
+
+namespace Lean42
+
+section fxmain
+variable {α β : ℚ} {a b c tA tB tC : Pt} {post : List Edge} {e1 e2 : Edge} {x0 : Xing}
+
+theorem o2_map1 {γ : Type} (ρ : γ → γ) (k1 k2 : ℚ) (u v : γ) :
+    ρ (o2 k1 u k2 v).1 = (o2 k1 (ρ u) k2 (ρ v)).1 := (o2_map ρ k1 k2 u v).1
+
+theorem o2_map2 {γ : Type} (ρ : γ → γ) (k1 k2 : ℚ) (u v : γ) :
+    ρ (o2 k1 u k2 v).2 = (o2 k1 (ρ u) k2 (ρ v)).2 := (o2_map ρ k1 k2 u v).2
+
+theorem mem_split3 {γ : Type} (post P1 P2 P3 : List γ) (f g : γ) (hnd : post.Nodup)
+    (hp : post = P1 ++ f :: (P2 ++ g :: P3)) : ∀ e ∈ P1 ++ P2 ++ P3, e ∈ post ∧ e ≠ f ∧ e ≠ g := by
+  subst hp
+  have h1 := List.nodup_middle.1 hnd
+  have h2 := (List.nodup_cons.1 h1).2
+  have h3 := List.nodup_middle.1 (show ((P1 ++ P2) ++ g :: P3).Nodup by simpa [List.append_assoc] using h2)
+  have hmf : f ∉ P1 ++ (P2 ++ g :: P3) := (List.nodup_cons.1 h1).1
+  have hmg : g ∉ P1 ++ P2 ++ P3 := (List.nodup_cons.1 h3).1
+  intro e he
+  refine ⟨by simp only [List.mem_append, List.mem_cons] at he ⊢; tauto, ?_, ?_⟩
+  · rintro rfl; apply hmf; simp only [List.mem_append, List.mem_cons] at he ⊢; tauto
+  · rintro rfl; exact hmg he
+
+theorem swapN_fix_pair (B R e f : Edge) (he : e ≠ B) (hf : f ≠ B) : swapN B R (e, f) = (e, f) := by
+  simp [swapN, swapE, he, hf]
+
+/-- **The step FX.** -/
+theorem stepFX (cfg : FXCfg α β a b c tA tB tC post e1 e2 x0) :
+    ColEq (gevs α β ((a, b) :: post)) (gevs α β ((a, c) :: (c, b) :: post)) := by
+  set ρ := GEv.rename (swapN (a, b) (c, b)) with hρ
+  have hBn : (a, b) ∉ post := (List.nodup_cons.1 cfg.hnd).1
+  have hfB : ∀ g ∈ post, g ≠ (a, b) := fun g hg h => hBn (h ▸ hg)
+  have hRpost : (c, b) ∉ post := fun h => cfg.hRn (List.mem_cons_of_mem _ h)
+  have hfR : ∀ g ∈ post, g ≠ (c, b) := fun g hg h => hRpost (h ▸ hg)
+  have hpostnd : post.Nodup := (List.nodup_cons.1 cfg.hnd).2
+  have h1B := hfB e1 cfg.he1
+  have h2B := hfB e2 cfg.he2
+  have h1R := hfR e1 cfg.he1
+  have h2R := hfR e2 cfg.he2
+  -- the path
+  obtain ⟨y1, y2, E1, E2, A, C, hy1, hy2, hB1, hB2, hkey, gB, garc, hACc⟩ := fx_arc cfg
+  -- the crossing seen from `e2`
+  have hz0 := (xing_data α β e1 e2 x0 cfg.hx).1.1 cfg.hov
+  obtain ⟨xx2, hxx2, hxs2, -, hxo2⟩ := xing_swap α β e1 e2 x0 cfg.hx (ne_of_gt hz0)
+  have hpt := xing_point α β e1 e2 x0 cfg.hx
+  simp only [dP, dQ] at hpt
+  rw [← prj_lerp3, ← prj_lerp3] at hpt
+  have hin2 : ∀ k : Fin 3, 0 < cd α β a b c k (lerp3 e2.1 e2.2 xx2.s) := by
+    intro k; rw [hxs2, ← cd_prj k _ _ hpt]; exact cfg.hin k
+  have hNF1 : ∀ g ∈ post, g ≠ e1 → g ≠ e2 → NoShared α β a b c e1.1 e1.2 g.1 g.2 := fun g hg h1 h2 =>
+    cfg.hNF e1 cfg.he1 g hg (Ne.symm h1) (fun h => h2 h.2) (fun h => cfg.h12 h.1)
+  have hNF2 : ∀ g ∈ post, g ≠ e2 → g ≠ e1 → NoShared α β a b c e2.1 e2.2 g.1 g.2 := fun g hg h1 h2 =>
+    cfg.hNF e2 cfg.he2 g hg (Ne.symm h1) (fun h => cfg.h12 h.1.symm) (fun h => h2 h.2)
+  have hn21 : nonAdj e2 e1 = true := (nonAdj_symm e1 e2).trans cfg.hn12
+  obtain ⟨yB1, -, EB1, A1, C1, hyB1, -, -, hEB1c, hEB1o, hEB1p, hk1, g1o, g1n, h1c⟩ :=
+    fx_strand cfg.hO cfg.hnd cfg.hRn cfg.hpd cfg.hpd' cfg.hpa cfg.hpb cfg.hpc cfg.hdr e1 e2 cfg.he1 cfg.he2 cfg.hp1 cfg.hL1
+      x0 cfg.hx cfg.hn12 cfg.hin hNF1
+  obtain ⟨yB2, -, EB2, A2, C2, hyB2, -, -, hEB2c, hEB2o, hEB2p, hk2, g2o, g2n, h2c⟩ :=
+    fx_strand cfg.hO cfg.hnd cfg.hRn cfg.hpd cfg.hpd' cfg.hpa cfg.hpb cfg.hpc cfg.hdr e2 e1 cfg.he2 cfg.he1 cfg.hp2 cfg.hL2
+      xx2 hxx2 hn21 hin2 hNF2
+  have hyy1 : yB1 = y1 := Option.some.inj (hyB1.symm.trans hy1)
+  have hyy2 : yB2 = y2 := Option.some.inj (hyB2.symm.trans hy2)
+  subst hyy1
+  subst hyy2
+  -- the events, explicitly
+  obtain ⟨hn1B, -, -, -, hfr1⟩ := cfg.hp1
+  obtain ⟨hn2B, -, -, -, hfr2⟩ := cfg.hp2
+  obtain ⟨hA1, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 e1 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn1B yB1 hyB1 hfr1
+  obtain ⟨hA2, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 e2 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn2B yB2 hyB2 hfr2
+  have hA1' : ev1 α β (a, b) e1 = some (yB1.t, ⟨if yB1.eOver then (e1, (a, b)) else ((a, b), e1), !yB1.eOver, yB1.pos⟩) := hA1
+  have hA2' : ev1 α β (a, b) e2 = some (yB2.t, ⟨if yB2.eOver then (e2, (a, b)) else ((a, b), e2), !yB2.eOver, yB2.pos⟩) := hA2
+  have hE1 := (Prod.mk.inj (Option.some.inj (hB1.symm.trans hA1'))).2
+  have hE2 := (Prod.mk.inj (Option.some.inj (hB2.symm.trans hA2'))).2
+  have hxo2' : xx2.eOver = false := by rw [hxo2, cfg.hov]; rfl
+  have hpos0 := pos_of_xing α β e1 e2 x0 cfg.hx
+  have hposx := pos_of_xing α β e2 e1 xx2 hxx2
+  simp only [cfg.hov, if_true] at hpos0
+  simp only [hxo2', Bool.false_eq_true, if_false] at hposx
+  have hpp : xx2.pos = x0.pos := by rw [hpos0, hposx]
+  -- the renamed events
+  have rE1 : ρ E1 = ⟨if yB1.eOver then (e1, (c, b)) else ((c, b), e1), !yB1.eOver, yB1.pos⟩ := by
+    rw [hE1, hρ]; cases yB1.eOver <;> simp [GEv.rename, swapN, swapE, h1B]
+  have rE2 : ρ E2 = ⟨if yB2.eOver then (e2, (c, b)) else ((c, b), e2), !yB2.eOver, yB2.pos⟩ := by
+    rw [hE2, hρ]; cases yB2.eOver <;> simp [GEv.rename, swapN, swapE, h2B]
+  have rEB1 : ρ EB1 = ⟨if yB1.eOver then (e1, (c, b)) else ((c, b), e1), yB1.eOver, yB1.pos⟩ := by
+    rw [hρ]; simp only [GEv.rename, hEB1c, hEB1o, hEB1p]; cases yB1.eOver <;> simp [swapN, swapE, h1B]
+  have rEB2 : ρ EB2 = ⟨if yB2.eOver then (e2, (c, b)) else ((c, b), e2), yB2.eOver, yB2.pos⟩ := by
+    rw [hρ]; simp only [GEv.rename, hEB2c, hEB2o, hEB2p]; cases yB2.eOver <;> simp [swapN, swapE, h2B]
+  have rX1 : ρ (⟨if x0.eOver then (e1, e2) else (e2, e1), x0.eOver, x0.pos⟩ : GEv CName) = ⟨(e1, e2), true, x0.pos⟩ := by
+    rw [hρ]; simp [GEv.rename, cfg.hov, swapN_fix_pair _ _ _ _ h1B h2B]
+  have rX2 : ρ (⟨if xx2.eOver then (e2, e1) else (e1, e2), xx2.eOver, xx2.pos⟩ : GEv CName) = ⟨(e1, e2), false, x0.pos⟩ := by
+    rw [hρ]; simp [GEv.rename, hxo2', hpp, swapN_fix_pair _ _ _ _ h1B h2B]
+  -- the sign conditions, from the three-line identity
+  have xp12 := xing_point α β e1 e2 x0 cfg.hx
+  have xp1B := xing_point α β e1 (a, b) yB1 hyB1
+  have xp2B := xing_point α β e2 (a, b) yB2 hyB2
+  have hp1 := pos_of_xing α β e1 (a, b) yB1 hyB1
+  have hp2 := pos_of_xing α β e2 (a, b) yB2 hyB2
+  have d12 := det2_ne_of_xing α β e1 e2 x0 cfg.hx
+  have d1B := det2_ne_of_xing α β e1 (a, b) yB1 hyB1
+  have d2B := det2_ne_of_xing α β e2 (a, b) yB2 hyB2
+  have hk2' : yB2.s ≠ x0.t := by rw [← hxs2]; exact hk2
+  have S1 : yB1.eOver = true → yB2.eOver = true →
+      ((x0.pos = yB1.pos) ↔ (decide (x0.t < yB2.s) = decide (yB1.t < yB2.t))) := by
+    intro h1 _
+    rw [hpos0, hp1, h1, if_pos rfl]
+    have := three_line_edges α β e1 e2 (a, b) x0.s yB1.s x0.t yB2.s yB1.t yB2.t xp12 xp1B xp2B
+    exact sign_from_three _ _ _ _ x0.t yB2.s yB1.t yB2.t this d12 d1B rfl rfl (Ne.symm hk2') hkey
+  have S2 : yB1.eOver = false → yB2.eOver = false →
+      ((yB1.pos = yB2.pos) ↔ (decide (yB1.s < x0.s) = decide (yB2.s < x0.t))) := by
+    intro h1 h2
+    rw [hp1, hp2, h1, h2]
+    simp only [Bool.false_eq_true, if_false]
+    have := three_line_edges α β (a, b) e1 e2 yB1.t yB2.t yB1.s x0.s yB2.s x0.t xp1B.symm xp2B.symm xp12
+    exact sign_from_three _ _ _ _ yB1.s x0.s yB2.s x0.t this (det2_swap_ne d1B) (det2_swap_ne d2B) rfl rfl hk1 hk2'
+  have S3 : yB1.eOver = true → yB2.eOver = false →
+      ((yB1.pos = x0.pos) ↔ (decide (yB1.t < yB2.t) = decide (x0.t < yB2.s))) := by
+    intro h1 _
+    rw [hp1, hpos0, h1, if_pos rfl]
+    have := three_line_edges α β e1 (a, b) e2 yB1.s x0.s yB1.t yB2.t x0.t yB2.s xp1B xp12 xp2B.symm
+    exact sign_from_three _ _ _ _ yB1.t yB2.t x0.t yB2.s this d1B d12 rfl rfl hkey (Ne.symm hk2')
+  have hpat := fx_pattern cfg.hO e1.1 e1.2 e2.1 e2.2 x0 cfg.hx cfg.hov cfg.hin cfg.hdr cfg.hpa cfg.hpb hfr1 hfr2
+    yB1 yB2 hyB1 hyB2
+  obtain ⟨x, y, z, hx3, hy3, hz3, hD⟩ := fx_roles e1 e2 (c, b) cfg.h12 h1R h2R yB1.eOver yB2.eOver yB1.pos yB2.pos x0.pos
+    yB1.t yB2.t yB1.s x0.s yB2.s x0.t hkey hk1 hk2' hpat S1 S2 S3
+  -- the names outside the three crossings
+  set Out : GEv CName → Prop := fun w => ∃ u : Edge, u ≠ e1 ∧ u ≠ e2 ∧ u ≠ (c, b) ∧ (w.cid.1 = u ∨ w.cid.2 = u) with hOut
+  have out_of : ∀ (w : GEv CName) (u v : Edge), u ≠ e1 → u ≠ e2 → u ≠ (c, b) → u ≠ (a, b) →
+      (w.cid = (u, v) ∨ w.cid = (v, u)) → Out (ρ w) := by
+    intro w u v h1 h2 h3 h4 hc
+    refine ⟨u, h1, h2, h3, ?_⟩
+    rcases hc with hc | hc <;> simp [hρ, GEv.rename, hc, swapN, swapE, h4]
+  have hX : ∀ e ∈ post, ∀ w ∈ gcode α β ((a, b) :: post) e, w ∈ gevs α β ((a, b) :: post) := by
+    intro e he w hw; rw [gevs_eq, List.mem_flatMap]; exact ⟨e, List.mem_cons_of_mem _ he, hw⟩
+  have outA : ∀ w ∈ A ++ C, Out (ρ w) := by
+    intro w hw
+    obtain ⟨γ, hγ, hγ1, hγ2, hc⟩ := hACc w hw
+    exact out_of w γ (a, b) hγ1 hγ2 (hfR γ hγ) (hfB γ hγ) hc
+  have outS : ∀ e ∈ post, e ≠ e1 → e ≠ e2 → ∀ w ∈ gcode α β ((a, b) :: post) e, Out (ρ w) := by
+    intro e he h1 h2 w hw
+    obtain ⟨f, -, hc⟩ := gcode_cid _ _ _ _ _ hw
+    exact out_of w e f h1 h2 (hfR e he) (hfB e he) hc
+  have out1 : ∀ w ∈ A1 ++ C1, Out (ρ w) := by
+    intro w hw
+    obtain ⟨g, hg, hg2, hc⟩ := h1c w hw
+    have hwX : w ∈ gevs α β ((a, b) :: post) := hX e1 cfg.he1 w (by
+      rw [g1o]; rcases List.mem_append.1 hw with h | h <;> simp [h])
+    have hne := gevs_cid_ne _ _ _ w hwX
+    have hg1 : g ≠ e1 := by
+      intro h; subst h; rcases hc with hc | hc <;> rw [hc] at hne <;> exact hne rfl
+    exact out_of w g e1 hg1 hg2 (hfR g hg) (hfB g hg) hc.symm
+  have out2 : ∀ w ∈ A2 ++ C2, Out (ρ w) := by
+    intro w hw
+    obtain ⟨g, hg, hg1, hc⟩ := h2c w hw
+    have hwX : w ∈ gevs α β ((a, b) :: post) := hX e2 cfg.he2 w (by
+      rw [g2o]; rcases List.mem_append.1 hw with h | h <;> simp [h])
+    have hne := gevs_cid_ne _ _ _ w hwX
+    have hg2 : g ≠ e2 := by
+      intro h; subst h; rcases hc with hc | hc <;> rw [hc] at hne <;> exact hne rfl
+    exact out_of w g e2 hg1 hg2 (hfR g hg) (hfB g hg) hc.symm
+  have hnotXYZ : ∀ w : GEv CName, Out w → w.cid ≠ x ∧ w.cid ≠ y ∧ w.cid ≠ z := by
+    rintro w ⟨u, hu1, hu2, hu3, hw⟩
+    exact ⟨name_out e1 e2 (c, b) w.cid u hu1 hu2 hu3 hw x.1 x.2 hx3.1 hx3.2,
+      name_out e1 e2 (c, b) w.cid u hu1 hu2 hu3 hw y.1 y.2 hy3.1 hy3.2,
+      name_out e1 e2 (c, b) w.cid u hu1 hu2 hu3 hw z.1 z.2 hz3.1 hz3.2⟩
+  -- the strands other than the crossing ones
+  have hstr0 : ∀ e ∈ post, e ≠ e1 → e ≠ e2 →
+      gcode α β ((a, c) :: (c, b) :: post) e = (gcode α β ((a, b) :: post) e).map ρ := by
+    intro e he h1 h2
+    obtain ⟨hL, hcase⟩ := cfg.hstr e he h1 h2
+    exact a0_strand cfg.hO [] post cfg.hnd cfg.hRn cfg.hpd cfg.hpd' cfg.hpa cfg.hpb cfg.hpc cfg.hdr e he hL hcase
+      (fun f hf hef => cfg.hNF e he f hf hef (fun h => h1 h.1) (fun h => h2 h.1))
+  have hren : ColEq (gevs α β ((a, b) :: post)) ((gevs α β ((a, b) :: post)).map ρ) :=
+    colEq_renameOn _ _ (names_inj_swap α β (a, b) (c, b) _ cfg.hRn)
+  rw [← hρ] at garc g1n g2n
+  rw [hxs2] at g2o g2n
+  obtain ⟨P1, P2, P3, hord⟩ := split_two post e1 e2 cfg.he1 cfg.he2 cfg.h12
+  have hmemP := fun f g hp => mem_split3 post P1 P2 P3 f g hpostnd hp
+  rcases hord with hp | hp
+  · -- `e1` comes first
+    obtain ⟨hold, hnew⟩ := fx_codes ((a, b) :: post) ((a, c) :: (c, b) :: post) (a, b) (a, c) (c, b) e1 e2 P1 P2 P3 ρ
+      (by rw [hp]) (by rw [hp]) A C A1 C1 A2 C2 _ _ _ _ _ _ gB garc g1o g1n g2o g2n
+      (fun e he => hstr0 e (hmemP e1 e2 hp e he).1 (hmemP e1 e2 hp e he).2.1 (hmemP e1 e2 hp e he).2.2)
+    rw [hnew]
+    refine hren.trans ?_
+    rw [hold]
+    simp only [o2_map1, o2_map2, rE1, rE2, rEB1, rEB2, rX1, rX2]
+    refine colEq_R3_any _ _ _ _ _ _ _ _ _ _ x y z ?_ hD
+    intro w hw
+    apply hnotXYZ
+    simp only [List.mem_append, List.mem_map, List.mem_flatMap] at hw
+    rcases hw with ⟨v, hv, rfl⟩ | (⟨v, hv, rfl⟩ | ⟨v, ⟨e, he, hv⟩, rfl⟩ | ⟨v, hv, rfl⟩) |
+      (⟨v, hv, rfl⟩ | ⟨v, ⟨e, he, hv⟩, rfl⟩ | ⟨v, hv, rfl⟩) | (⟨v, hv, rfl⟩ | ⟨v, ⟨e, he, hv⟩, rfl⟩)
+    · exact outA v (List.mem_append_left _ hv)
+    · exact outA v (List.mem_append_right _ hv)
+    · obtain ⟨h1, h2, h3⟩ := hmemP e1 e2 hp e (by simp [he]); exact outS e h1 h2 h3 v hv
+    · exact out1 v (List.mem_append_left _ hv)
+    · exact out1 v (List.mem_append_right _ hv)
+    · obtain ⟨h1, h2, h3⟩ := hmemP e1 e2 hp e (by simp [he]); exact outS e h1 h2 h3 v hv
+    · exact out2 v (List.mem_append_left _ hv)
+    · exact out2 v (List.mem_append_right _ hv)
+    · obtain ⟨h1, h2, h3⟩ := hmemP e1 e2 hp e (by simp [he]); exact outS e h1 h2 h3 v hv
+  · -- `e2` comes first
+    obtain ⟨hold, hnew⟩ := fx_codes ((a, b) :: post) ((a, c) :: (c, b) :: post) (a, b) (a, c) (c, b) e2 e1 P1 P2 P3 ρ
+      (by rw [hp]) (by rw [hp]) A C A2 C2 A1 C1 _ _ _ _ _ _ gB garc g2o g2n g1o g1n
+      (fun e he => hstr0 e (hmemP e2 e1 hp e he).1 (hmemP e2 e1 hp e he).2.2 (hmemP e2 e1 hp e he).2.1)
+    rw [hnew]
+    refine hren.trans ?_
+    rw [hold]
+    simp only [o2_map1, o2_map2, rE1, rE2, rEB1, rEB2, rX1, rX2]
+    refine colEq_R3_any _ _ _ _ _ _ _ _ _ _ x y z ?_ (disj6_swap _ _ _ _ _ _ _ _ _ hD)
+    intro w hw
+    apply hnotXYZ
+    simp only [List.mem_append, List.mem_map, List.mem_flatMap] at hw
+    rcases hw with ⟨v, hv, rfl⟩ | (⟨v, hv, rfl⟩ | ⟨v, ⟨e, he, hv⟩, rfl⟩ | ⟨v, hv, rfl⟩) |
+      (⟨v, hv, rfl⟩ | ⟨v, ⟨e, he, hv⟩, rfl⟩ | ⟨v, hv, rfl⟩) | (⟨v, hv, rfl⟩ | ⟨v, ⟨e, he, hv⟩, rfl⟩)
+    · exact outA v (List.mem_append_left _ hv)
+    · exact outA v (List.mem_append_right _ hv)
+    · obtain ⟨h1, h2, h3⟩ := hmemP e2 e1 hp e (by simp [he]); exact outS e h1 h3 h2 v hv
+    · exact out2 v (List.mem_append_left _ hv)
+    · exact out2 v (List.mem_append_right _ hv)
+    · obtain ⟨h1, h2, h3⟩ := hmemP e2 e1 hp e (by simp [he]); exact outS e h1 h3 h2 v hv
+    · exact out1 v (List.mem_append_left _ hv)
+    · exact out1 v (List.mem_append_right _ hv)
+    · obtain ⟨h1, h2, h3⟩ := hmemP e2 e1 hp e (by simp [he]); exact outS e h1 h3 h2 v hv
+
+end fxmain
+
+end Lean42
