@@ -88,3 +88,85 @@ theorem fx_codes {α β : ℚ} (es es' : List Edge) (B L R f g : Edge) (P1 P2 P3
     simp only [code3, List.append_assoc, List.cons_append]
 
 end Lean42
+
+namespace Lean42
+
+theorem o2_map {γ : Type} (ρ : γ → γ) (k1 k2 : ℚ) (u v : γ) :
+    ρ (o2 k1 u k2 v).1 = (o2 k1 (ρ u) k2 (ρ v)).1 ∧ ρ (o2 k1 u k2 v).2 = (o2 k1 (ρ u) k2 (ρ v)).2 := by
+  unfold o2; split_ifs <;> simp
+
+/-- a name with a component outside `{e1, e2, R}` is none of the three R3 names -/
+theorem name_out (e1 e2 R : Edge) (n : CName) (u : Edge) (hu1 : u ≠ e1) (hu2 : u ≠ e2) (hu3 : u ≠ R)
+    (h : n.1 = u ∨ n.2 = u) (p q : Edge) (hp : p = e1 ∨ p = e2 ∨ p = R) (hq : q = e1 ∨ q = e2 ∨ q = R) : n ≠ (p, q) := by
+  rintro rfl
+  rcases h with h | h <;> simp only at h <;> subst h <;> rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;>
+    simp_all
+
+end Lean42
+
+namespace Lean42
+
+/-- the six role assignments of `colEq_R3_any` -/
+def Disj6 {ν : Type} [DecidableEq ν] (p1 p2 q1 q2 s1 s2 : GEv ν) (x y z : ν) : Prop :=
+  R3Hyp p1 p2 q1 q2 s1 s2 x y z ∨ R3Hyp p1 p2 s1 s2 q1 q2 x y z ∨ R3Hyp q1 q2 s1 s2 p1 p2 x y z ∨
+    R3Hyp q1 q2 p1 p2 s1 s2 x y z ∨ R3Hyp s1 s2 p1 p2 q1 q2 x y z ∨ R3Hyp s1 s2 q1 q2 p1 p2 x y z
+
+theorem disj6_swap {ν : Type} [DecidableEq ν] (p1 p2 q1 q2 s1 s2 : GEv ν) (x y z : ν)
+    (h : Disj6 p1 p2 q1 q2 s1 s2 x y z) : Disj6 p1 p2 s1 s2 q1 q2 x y z := by
+  unfold Disj6 at h ⊢
+  rcases h with h | h | h | h | h | h
+  · exact Or.inr (Or.inl h)
+  · exact Or.inl h
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+  · exact Or.inr (Or.inr (Or.inl h))
+
+/-- a name whose two components are among `e1`, `e2`, `R` -/
+def In3 (e1 e2 R : Edge) (n : CName) : Prop :=
+  (n.1 = e1 ∨ n.1 = e2 ∨ n.1 = R) ∧ (n.2 = e1 ∨ n.2 = e2 ∨ n.2 = R)
+
+/-- **The roles in the R3 move of the step FX**, for the three legal height patterns. -/
+theorem fx_roles (e1 e2 R : Edge) (h12 : e1 ≠ e2) (h1R : e1 ≠ R) (h2R : e2 ≠ R) (η1 η2 p1 p2 px : Bool)
+    (kA1 kA2 k1B k1x k2B k2x : ℚ) (hA : kA1 ≠ kA2) (h1 : k1B ≠ k1x) (h2 : k2B ≠ k2x)
+    (hpat : ¬ (η1 = false ∧ η2 = true))
+    (S1 : η1 = true → η2 = true → ((px = p1) ↔ (decide (k2x < k2B) = decide (kA1 < kA2))))
+    (S2 : η1 = false → η2 = false → ((p1 = p2) ↔ (decide (k1B < k1x) = decide (k2B < k2x))))
+    (S3 : η1 = true → η2 = false → ((p1 = px) ↔ (decide (kA1 < kA2) = decide (k2x < k2B)))) :
+    ∃ x y z : CName, In3 e1 e2 R x ∧ In3 e1 e2 R y ∧ In3 e1 e2 R z ∧
+      Disj6 (o2 kA1 (⟨if η1 then (e1, R) else (R, e1), !η1, p1⟩ : GEv CName) kA2 ⟨if η2 then (e2, R) else (R, e2), !η2, p2⟩).1
+        (o2 kA1 (⟨if η1 then (e1, R) else (R, e1), !η1, p1⟩ : GEv CName) kA2 ⟨if η2 then (e2, R) else (R, e2), !η2, p2⟩).2
+        (o2 k1B (⟨if η1 then (e1, R) else (R, e1), η1, p1⟩ : GEv CName) k1x ⟨(e1, e2), true, px⟩).1
+        (o2 k1B (⟨if η1 then (e1, R) else (R, e1), η1, p1⟩ : GEv CName) k1x ⟨(e1, e2), true, px⟩).2
+        (o2 k2B (⟨if η2 then (e2, R) else (R, e2), η2, p2⟩ : GEv CName) k2x ⟨(e1, e2), false, px⟩).1
+        (o2 k2B (⟨if η2 then (e2, R) else (R, e2), η2, p2⟩ : GEv CName) k2x ⟨(e1, e2), false, px⟩).2 x y z := by
+  have ne1 : (e1, e2) ≠ (e1, R) := by simp [h2R]
+  have ne2 : (e1, e2) ≠ (e2, R) := by simp [h12]
+  have ne3 : (e1, R) ≠ (e2, R) := by simp [h12]
+  have ne4 : (R, e1) ≠ (R, e2) := by simp [h12]
+  have ne5 : (R, e1) ≠ (e1, e2) := by simp [Ne.symm h1R]
+  have ne6 : (R, e2) ≠ (e1, e2) := by simp [Ne.symm h1R]
+  have ne7 : (e1, R) ≠ (R, e2) := by simp [h1R]
+  cases η1 <;> cases η2
+  · -- both under the plane: top the path, middle `e1`, bottom `e2`
+    refine ⟨(R, e1), (R, e2), (e1, e2), ⟨by simp, by simp⟩, ⟨by simp, by simp⟩, ⟨by simp, by simp⟩, Or.inl ?_⟩
+    simp only [Bool.false_eq_true, if_false, Bool.not_false]
+    exact r3hyp_of _ _ _ _ _ _ kA1 kA2 k1B k1x k2B k2x _ _ _ ne4 ne5 ne6 ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ h1 h2 (S2 rfl rfl)
+  · exact absurd ⟨rfl, rfl⟩ hpat
+  · -- `e1` over the plane, `e2` under it: top `e1`, middle the path, bottom `e2`
+    refine ⟨(e1, R), (e1, e2), (R, e2), ⟨by simp, by simp⟩, ⟨by simp, by simp⟩, ⟨by simp, by simp⟩,
+      Or.inr (Or.inr (Or.inr (Or.inl ?_)))⟩
+    simp only [Bool.false_eq_true, if_false, if_true, Bool.not_false, Bool.not_true]
+    rw [o2_comm k2x k2B _ _ (Ne.symm h2)]
+    exact r3hyp_of _ _ _ _ _ _ k1B k1x kA1 kA2 k2x k2B _ _ _ (Ne.symm ne1) ne7 (Ne.symm ne6) ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ hA (Ne.symm h2) (S3 rfl rfl)
+  · -- both over the plane: top `e1`, middle `e2`, bottom the path
+    refine ⟨(e1, e2), (e1, R), (e2, R), ⟨by simp, by simp⟩, ⟨by simp, by simp⟩, ⟨by simp, by simp⟩,
+      Or.inr (Or.inr (Or.inl ?_))⟩
+    simp only [if_true, Bool.not_true]
+    rw [o2_comm k1x k1B _ _ (Ne.symm h1), o2_comm k2x k2B _ _ (Ne.symm h2)]
+    exact r3hyp_of _ _ _ _ _ _ k1x k1B k2x k2B kA1 kA2 _ _ _ ne1 ne2 ne3 ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ ⟨rfl, rfl⟩
+      ⟨rfl, rfl⟩ ⟨rfl, rfl⟩ (Ne.symm h2) hA (S1 rfl rfl)
+
+end Lean42
