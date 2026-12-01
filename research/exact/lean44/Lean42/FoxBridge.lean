@@ -9,6 +9,7 @@
 -/
 import Lean42.ColSem
 import Lean42.SortedPos
+import Mathlib.Data.ZMod.Basic
 import Lean42.Diagram
 import Mathlib.Data.Prod.Lex
 import Len52.Diagram
@@ -473,7 +474,46 @@ theorem foxNonconst_of_colG {cs : List Crossing} (hP : PosDen cs) (hD : Distinct
     obtain ⟨iu, hiu, hGiu, h1, h2, h3⟩ := row_data hP hD j hj
     have hF1 := idxOf_under hP hD cs[j] hcr
     have hF2 := arc_of_over (cs := cs) cs[j].over
-    sorry
-  · sorry
+    subst hrr
+    simp only [hF1, hF2]
+    have he : cntU cs cs[j].under < cs.length := cntU_lt _ hcr
+    have ho : (cntU cs cs[j].over + cs.length - 1) % cs.length < cs.length := Nat.mod_lt _ hcs
+    have he' : (cntU cs cs[j].under + cs.length - 1) % cs.length < cs.length := Nat.mod_lt _ hcs
+    rw [dotI_row (cntU cs cs[j].under) _ _ (by simp) he ho he']
+    have hover : (codeOf cs)[iu].over = false := by rw [hGiu]
+    have heq := hx iu hiu hover
+    simp only [hGiu] at heq
+    rw [h2, h3, h1] at heq
+    have hxz := ac_R7 true (xa (codeOf cs) hc x ((cntU cs cs[j].over + cs.length - 1) % cs.length))
+      (xa (codeOf cs) hc x ((cntU cs cs[j].under + cs.length - 1) % cs.length))
+    have heq' : (show ZMod 7 from (xa (codeOf cs) hc x (cntU cs cs[j].under) : R7)) =
+        2 * (show ZMod 7 from (xa (codeOf cs) hc x ((cntU cs cs[j].over + cs.length - 1) % cs.length) : R7)) -
+          (show ZMod 7 from (xa (codeOf cs) hc x ((cntU cs cs[j].under + cs.length - 1) % cs.length) : R7)) := by
+      rw [← hxz, ← heq]
+    rw [hxl _ he, hxl _ ho, hxl _ he']
+    have hdvd : ((7 : ℕ) : ℤ) ∣ 2 * ((xz ((cntU cs cs[j].over + cs.length - 1) % cs.length)).val : ℤ) -
+        ((xz ((cntU cs cs[j].under + cs.length - 1) % cs.length)).val : ℤ) -
+        ((xz (cntU cs cs[j].under)).val : ℤ) := by
+      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+      push_cast
+      simp only [ZMod.natCast_zmod_val]
+      have : xz (cntU cs cs[j].under) = 2 * xz ((cntU cs cs[j].over + cs.length - 1) % cs.length) -
+          xz ((cntU cs cs[j].under + cs.length - 1) % cs.length) := heq'
+      rw [this]; ring
+    exact Int.emod_eq_zero_of_dvd (by exact_mod_cast hdvd)
+  · have ha : a0.val < cs.length := by have := a0.2; omega
+    have hb : b0.val < cs.length := by have := b0.2; omega
+    refine ⟨a0.val, b0.val, by simpa using ha, by simpa using hb, ?_⟩
+    simp only [List.getElem_map, List.getElem_range]
+    intro h
+    have h' := ZMod.val_injective 7 h
+    have key : ∀ a : Fin (nUnd (codeOf cs) (codeOf cs).length), xz a.val = (show ZMod 7 from (x a : R7)) := by
+      intro a
+      have : (⟨a.val % nUnd (codeOf cs) (codeOf cs).length, Nat.mod_lt _ hc⟩ :
+          Fin (nUnd (codeOf cs) (codeOf cs).length)) = a := Fin.ext (Nat.mod_eq_of_lt a.2)
+      simp only [xz, xa, this]
+    apply hab
+    have := (key a0).symm.trans (h'.trans (key b0))
+    exact this
 
 end Lean42
