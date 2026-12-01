@@ -231,3 +231,9 @@ Pattern for a new step lemma (pre = [] with the moving edge first, rotation hand
 `step_rename` / `colEq_R1_cyc` / `colEq_R2_two`, with cid-goodness checks for `hX`/`hrest`.
 Remaining local steps: C-last (two path edges to one), S/V bisection (`c = lerp a b mu`), FBR, FBB, FRR (vertex features: arms, the
 two consecutive strands, `sortPar_snoc_max` / a `sortPar_cons_min`), FX (R3, Gauss.R3a/R3b wrappers).
+
+Update (2 Dec 2026, evening): also done, axioms clean: `StepCLast` (`stepCLast`, R1 removal at the corner b), `Bisect`/`StepBisect`
+(`stepBisect`: bisecting an edge at `lerp3 a b mu`, pure renaming; also the merge by symmetry). Local steps done: A0, A1s, A1r, C-first,
+C-last, S/V. Still to do: FBR, FBB, FRR (vertex features), FX (R3), then the fan construction (2.8), Gen / chain-wide direction /
+openness, `Equiv.map` for the 48 symmetries, the finite computation (Len52 `hasColoringWitness` + converse of `colG_le_card`),
+reversal invariance, assembly of `TopHyp6 (KnotType P36)` and `no_short6`.

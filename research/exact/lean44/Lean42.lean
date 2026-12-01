@@ -34,3 +34,5 @@ import Lean42.StepA1s
 import Lean42.StepA1r
 import Lean42.StepCFirst
 import Lean42.StepCLast
+import Lean42.Bisect
+import Lean42.StepBisect
