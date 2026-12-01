@@ -25,3 +25,5 @@ import Lean42.DiagramSpec
 import Lean42.PairBridge
 import Lean42.Rm
 import Lean42.LemmaH
+import Lean42.Main6
+import Lean42.ClassTransfer
