@@ -17,3 +17,4 @@ import Lean42.Diagram
 import Lean42.DiagramCheck
 import Lean42.Gauss
 import Lean42.PolyGauss
+import Lean42.ColSem
