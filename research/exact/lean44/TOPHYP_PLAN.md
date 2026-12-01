@@ -166,7 +166,7 @@ Needs one addition to `Gauss.lean`: `colG_renameOn` (renaming injective only on 
 | M3' | chain-wide rational direction near `D`, openness at both ends of the chain | 800 | |
 | R | `ColEq` (same count for every quandle; replaces the inductive `Rm`), `colG_renameOn`, wrappers of R1, R2 (R3a, R3b when the case FX needs them) | 200 | **done** except the R3 wrappers (`Rm.lean`) |
 | T | sorting (S1, S2), planar toolkit (frame, SL, XL, PL, LT) | 650 | |
-| H | Lemma H (heights over a free triangle) | 200 | |
+| H | Lemma H (heights over a free triangle) | 200 | **H0, H1 done** (`LemmaH.lean`: barycentric frame, `recon`, `H0`, `H1`; the design's statement and proof work as written); H2, H3 and the one-bit consequence still to do |
 | L | local configuration of one fan triangle (W, CL, O1, O2, SL') | 600 | |
 | C | backbone lemma and the 9 fan/corner cases | 1500 | |
 | SV | bisection, merge, vertical and degenerate Delta-moves | 300 | |

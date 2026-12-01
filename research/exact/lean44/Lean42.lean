@@ -24,3 +24,4 @@ import Lean42.DiagramLoops
 import Lean42.DiagramSpec
 import Lean42.PairBridge
 import Lean42.Rm
+import Lean42.LemmaH
