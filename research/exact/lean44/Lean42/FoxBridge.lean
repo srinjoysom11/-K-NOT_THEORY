@@ -9,6 +9,7 @@
 -/
 import Lean42.ColSem
 import Lean42.SortedPos
+import Lean42.Diagram
 import Mathlib.Data.Prod.Lex
 import Len52.Diagram
 
@@ -342,5 +343,137 @@ theorem row_data {cs : List Crossing} (hP : PosDen cs) (hD : DistinctPos cs) (j 
       simp only at hpc
       subst hpc
       rw [h']
+
+/-! ## The dot product of `Len52.dotI` and the rows -/
+
+/-- the dot product of `Len52.dotI` as a sum over the positions -/
+def dotS (c : ℕ) (r : List ℤ) (x : List ℕ) : ℤ :=
+  ∑ k ∈ Finset.range c, r.getD k 0 * (x.getD k 0 : ℤ)
+
+theorem dotI_eq (c : ℕ) (r : List ℤ) (x : List ℕ) (hr : r.length = c) (hx : x.length = c) :
+    dotI r x = dotS c r x := by
+  unfold dotI dotS
+  have hz : List.zipWith (fun (a : ℤ) (b : ℕ) => a * (b : ℤ)) r x =
+      (List.range c).map (fun k => r.getD k 0 * (x.getD k 0 : ℤ)) := by
+    apply List.ext_getElem
+    · simp [hr, hx]
+    · intro n h1 h2
+      have hn : n < c := by simpa [hr, hx] using h1
+      simp [List.getElem_zipWith, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (hr ▸ hn : n < r.length),
+        List.getElem?_eq_getElem (hx ▸ hn : n < x.length)]
+  rw [hz, ← List.sum_eq_foldl, Finset.sum_eq_multiset_sum]
+  rfl
+
+theorem length_bump (c a : ℕ) (v : ℤ) (row : List ℤ) : (bump c a v row).length = c := by
+  simp [bump]
+
+theorem getD_bump (c a : ℕ) (v : ℤ) (row : List ℤ) {k : ℕ} (hk : k < c) :
+    (bump c a v row).getD k 0 = row.getD k 0 + (if k = a then v else 0) := by
+  simp [bump, List.getD_eq_getElem?_getD, hk]
+
+theorem dotS_bump (c a : ℕ) (v : ℤ) (row : List ℤ) (x : List ℕ) (ha : a < c) :
+    dotS c (bump c a v row) x = dotS c row x + v * (x.getD a 0 : ℤ) := by
+  unfold dotS
+  have : ∀ k ∈ Finset.range c, (bump c a v row).getD k 0 * (x.getD k 0 : ℤ) =
+      row.getD k 0 * (x.getD k 0 : ℤ) + (if k = a then v * (x.getD k 0 : ℤ) else 0) := by
+    intro k hk
+    rw [getD_bump c a v row (Finset.mem_range.1 hk)]
+    split_ifs <;> ring
+  rw [Finset.sum_congr rfl this, Finset.sum_add_distrib, Finset.sum_ite_eq' (Finset.range c) a]
+  simp [ha]
+
+theorem dotS_zero (c : ℕ) (x : List ℕ) : dotS c (List.replicate c 0) x = 0 := by
+  unfold dotS
+  apply Finset.sum_eq_zero
+  intro k hk
+  have hk' := Finset.mem_range.1 hk
+  simp [List.getD_eq_getElem?_getD, List.getElem?_replicate, hk']
+
+/-- the Fox equation of one crossing -/
+theorem dotI_row {c : ℕ} (e o : ℕ) (x : List ℕ) (hx : x.length = c) (he : e < c) (ho : o < c) (he' : (e + c - 1) % c < c) :
+    dotI (bump c o 2 (bump c ((e + c - 1) % c) (-1) (bump c e (-1) (List.replicate c 0)))) x =
+      2 * (x.getD o 0 : ℤ) - (x.getD ((e + c - 1) % c) 0 : ℤ) - (x.getD e 0 : ℤ) := by
+  rw [dotI_eq c _ x (length_bump _ _ _ _) hx, dotS_bump c o 2 _ x ho, dotS_bump c _ (-1) _ x he',
+    dotS_bump c e (-1) _ x he, dotS_zero]
+  ring
+
+/-! ## The dihedral quandle of order 7 -/
+
+/-- the dihedral quandle `Z/7`, `x ◃ y = 2 x - y` -/
+abbrev R7 : Type := AlexQ 7 (-1) (-1) (by decide)
+
+theorem ac_R7 (ε : Bool) (o x : R7) :
+    (show ZMod 7 from (ac ε o x : R7)) = 2 * (show ZMod 7 from o) - (show ZMod 7 from x) := by
+  cases ε
+  · show (1 - (-1 : ZMod 7)) * (show ZMod 7 from o) + (-1) * (show ZMod 7 from x) = _
+    ring
+  · show (1 - (-1 : ZMod 7)) * (show ZMod 7 from o) + (-1) * (show ZMod 7 from x) = _
+    ring
+
+theorem card_R7 : Fintype.card R7 = 7 := ZMod.card 7
+
+theorem colG_nil : colG R7 ([] : List (GEv ℕ)) = 7 := by
+  unfold colG names gtr
+  simp [sumOver, card_R7]
+
+/-! ## From the count to a non-constant solution of the Fox equations -/
+
+/-- the Fox equations of `cs` have a solution mod 7 that takes two different values -/
+def FoxNonconst (cs : List Crossing) : Prop :=
+  ∃ x : List ℕ, x.length = cs.length ∧ (∀ a ∈ x, a < 7) ∧ (∀ r ∈ foxRows cs, dotI r x % 7 = 0) ∧
+    ∃ i j, ∃ (hi : i < x.length) (hj : j < x.length), x[i] ≠ x[j]
+
+theorem exists_nonconst_arcSol {cs : List Crossing} (hc : 0 < nUnd (codeOf cs) (codeOf cs).length)
+    (h7 : 7 < colG R7 (codeOf cs)) :
+    ∃ x : Fin (nUnd (codeOf cs) (codeOf cs).length) → R7, ArcSol (codeOf cs) hc x ∧ ∃ a b, x a ≠ x b := by
+  classical
+  have hle := colG_le_card (Q := R7) (codeOf cs) (hasOver_codeOf cs) hc
+  by_contra hno
+  push_neg at hno
+  have hsub : Finset.univ.filter (ArcSol (Q := R7) (codeOf cs) hc) ⊆
+      Finset.univ.image (fun v : R7 => (fun _ : Fin (nUnd (codeOf cs) (codeOf cs).length) => v)) := by
+    intro x hx
+    rw [Finset.mem_filter] at hx
+    rw [Finset.mem_image]
+    refine ⟨x ⟨0, hc⟩, Finset.mem_univ _, ?_⟩
+    funext a
+    exact hno x hx.2 ⟨0, hc⟩ a
+  have := (Finset.card_le_card hsub).trans (Finset.card_image_le (s := Finset.univ))
+  rw [Finset.card_univ, card_R7] at this
+  omega
+
+theorem foxNonconst_of_colG {cs : List Crossing} (hP : PosDen cs) (hD : DistinctPos cs)
+    (h7 : 7 < colG R7 (codeOf cs)) : FoxNonconst cs := by
+  classical
+  have hcs : 0 < cs.length := by
+    rcases Nat.eq_zero_or_pos cs.length with h | h
+    · exfalso
+      have : cs = [] := List.length_eq_zero_iff.1 h
+      subst this
+      have hnil : codeOf ([] : List Crossing) = [] := by simp [codeOf, sortedP, passages]
+      rw [hnil, colG_nil] at h7
+      omega
+    · exact h
+  have hnu : nUnd (codeOf cs) (codeOf cs).length = cs.length := nUnd_total
+  have hc : 0 < nUnd (codeOf cs) (codeOf cs).length := by rw [hnu]; exact hcs
+  obtain ⟨x, hx, a0, b0, hab⟩ := exists_nonconst_arcSol hc h7
+  let xz : ℕ → ZMod 7 := fun k => (show ZMod 7 from (xa (codeOf cs) hc x k : R7))
+  have hxl : ∀ k, k < cs.length → ((List.range cs.length).map (fun k => (xz k).val)).getD k 0 = (xz k).val := by
+    intro k hk
+    simp [List.getD_eq_getElem?_getD, hk]
+  refine ⟨(List.range cs.length).map (fun k => (xz k).val), by simp, ?_, ?_, ?_⟩
+  · intro a ha
+    obtain ⟨k, _, rfl⟩ := List.mem_map.1 ha
+    exact ZMod.val_lt _
+  · intro r hr
+    unfold foxRows at hr
+    simp only [List.mem_map] at hr
+    obtain ⟨cr, hcr, hrr⟩ := hr
+    obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hcr
+    obtain ⟨iu, hiu, hGiu, h1, h2, h3⟩ := row_data hP hD j hj
+    have hF1 := idxOf_under hP hD cs[j] hcr
+    have hF2 := arc_of_over (cs := cs) cs[j].over
+    sorry
+  · sorry
 
 end Lean42
