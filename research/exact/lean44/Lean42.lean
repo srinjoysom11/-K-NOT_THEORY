@@ -44,3 +44,4 @@ import Lean42.FXGeom
 import Lean42.FXTools
 import Lean42.StepFX
 import Lean42.StepFX2
+import Lean42.ColLower
