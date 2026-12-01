@@ -119,4 +119,24 @@ theorem mem_nonAdjPairs_iff {n i j : ℕ} (hij : i < j) (hj : j < n) :
       apply h2
       rw [h3, h4, show n - 1 + 1 = n by omega, Nat.mod_self]
 
+/-! ## `gevs` by index -/
+
+theorem list_eq_range_map {α : Type} (l : List α) (d : α) : l = (List.range l.length).map (fun i => l.getD i d) := by
+  apply List.ext_getElem
+  · simp
+  · intro i h1 h2
+    simp only [List.getElem_map, List.getElem_range]
+    rw [getD_of_lt _ _ _ (by simpa using h1)]
+
+theorem flatMap_index {α β : Type} (l : List α) (d : α) (f : α → List β) :
+    l.flatMap f = (List.range l.length).flatMap (fun i => f (l.getD i d)) := by
+  conv_lhs => rw [list_eq_range_map l d]
+  rw [List.flatMap_map]
+
+theorem filterMap_index {α β : Type} (l : List α) (d : α) (f : α → Option β) :
+    l.filterMap f = (List.range l.length).filterMap (fun i => f (l.getD i d)) := by
+  conv_lhs => rw [list_eq_range_map l d]
+  rw [List.filterMap_map]
+  rfl
+
 end Lean42
