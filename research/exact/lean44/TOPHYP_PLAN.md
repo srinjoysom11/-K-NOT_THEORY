@@ -201,3 +201,22 @@ of the line outside finitely many values);
 
 **Order of work** (certain first): M2c-iii list level; then Gen and A1; then the Delta-move core (T, H2/H3, L, C, SV, F); then the
 chain, the finite computation, `no_short6`.
+
+## 11. Progress log (2 Dec 2026)
+
+Done and building (`lake build Lean42`, axioms propext/Classical.choice/Quot.sound): M2c complete
+(`Match.lean`: `hasNontrivialColoring_of_colP`: a polygon word whose regular diagram has `7 < colP R7 a b (wpoly w)` has a
+non-trivial Fox colouring).  Delta core, local layer: `Xing` (XL: crossing iff opposite line-function signs), `Surgery`
+(`sortPar_eq_of_SS_perm`, `sortPar_map_mono`, `gap`), `Step` (`strand_surgery`, `step_rename`), `Frame` (barycentric frame,
+crossings of a strand with the sides B, L, R), `Prof` (`three_sides`, `chords_meet`, `chords_meet_LB`), `Passive`/`Arc`/`Order`/
+`StepA0` (**step A0: passive chords, `stepA0`**), `Side` (sides indexed by `Fin 3`, `den_side`, `two_feet_slope`, `chord_open`),
+`Strand` (`chord_gap`, `strand_map`), `TwoCross` (`two_cross`: same over bit, sign relation `kap i * kap j`), `StrandTwo`
+(`strand_two_code`), `Arc2` (`arc_unified`: arc code from a monotone map of events), `Order2` (`crosser_first_B`),
+`StepA1s` (**step A1s: `stepA1s`**).  Lemma H0/H1 in `LemmaH`.
+
+Still to do for the Delta core (design `ideation/DELTA_TO_R.md`): A1r (R2 insertion on the crosser strand), FBR (bent chord, renaming
+across two consecutive strands), FBB, FRR (R2), FX (R3, needs the R3 wrappers and the 3-line identity), C-first, C-last (R1),
+S/V (bisection `c` on the segment `ab`: pure renaming, Phi from `arc_unified`), then the fan construction (2.8), `Gen`,
+chain-wide direction, openness, `Equiv.map`, the finite computation (plan: for each of the 48 images and 6 directions use the
+Len52 kernel certificate `hasColoringWitness` for the word and a lower bound `card ArcSol <= colG`, the converse of `colG_le_card`).
+Pitfall: `lake env lean` has `autoImplicit` on, `lake build` has it off; always confirm with `lake build`.
