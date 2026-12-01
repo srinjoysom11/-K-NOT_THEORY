@@ -175,3 +175,29 @@ Needs one addition to `Gauss.lean`: `colG_renameOn` (renaming injective only on 
 
 Total about 7500 lines; done so far about 1250 (M1 310, ColSem 630, SortedPos 130, FoxBridge 450, DiagramLoops 250,
 counted together).
+
+## 10. State and decisions (1 Dec 2026, evening; goal: `TopHyp` proven)
+
+Goal set by the user: "TopHyp is proven" (a Lean theorem, no sorry; hypotheses only the definitions).
+
+**Target theorem.** `Len52.TopHyp` quantifies over all directions D, but `Len52.colorCheck_sound` only produces D from the six
+`colorDirs` (its proof does: `colorCheckD_isSome`, `colorCheckD_sound` are public). So prove
+`TopHyp6 T := forall D in colorDirs, forall w, T w -> (diagram D w).isSome -> HasNontrivialColoring D w` for `T = KnotType P36`
+(Delta-class of the 36-step polygon, Lean42.Knot) and re-prove `no_short` with `TopHyp6` (copy of `Len52.Main`, 20 lines).
+Direction independence (wall crossing) is NOT needed.
+
+**Finite computation (checked in Python, `check/critique/latk.py`):** all 48 lattice images of `w_36` at all 6 `colorDirs` are
+regular and have exactly 49 Fox 7-colourings (288 of 288). All six directions have Dz > 0.
+
+**Route for one `w` in the class at one `D`:** `w ~ sigma(P36)` by an `Equiv` chain `P_0 .. P_m` of simple polygons.
+(1) choose a rational direction `d` near `D` such that every `P_k` is generic for `d` (A1: bad directions on a line are finite;
+each atomic condition is an affine or quadratic polynomial in (alpha, beta) that is not zero for a simple polygon; choose the slope
+of the line outside finitely many values);
+(2) openness at both ends: `P_0`, `P_m` regular at `D` implies `gevs` at `d` equals `gevs` at `D` for `d` close to `D`;
+(3) each Delta-move between `d`-generic polygons is `ColEq` (design `ideation/DELTA_TO_R.md`); rotation, reversal, translation:
+`PolyGauss` (done for rotation, translation; reversal to do);
+(4) the count at `D` of `sigma(P36)` is 49 (finite computation, `decide`), so the count of `w` is 49 > 7, and
+`hasNontrivialColoring_of_colG` + the list-level match `codeOf cs` / `gevs` give `HasNontrivialColoring D w`.
+
+**Order of work** (certain first): M2c-iii list level; then Gen and A1; then the Delta-move core (T, H2/H3, L, C, SV, F); then the
+chain, the finite computation, `no_short6`.
