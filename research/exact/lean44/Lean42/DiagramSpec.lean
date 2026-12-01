@@ -213,4 +213,29 @@ theorem hasNontrivialColoring_of_colG {D : V3} {w : List Nat} {cs : List Crossin
     (h : diagram D w = some cs) (h7 : 7 < colG R7 (codeOf cs)) : HasNontrivialColoring D w :=
   ⟨cs, h, foxNonconst_of_colG (posDen_of_diagram h) (distinctPos_of_diagram h) h7⟩
 
+/-- the crossing found at a pair of edges, if any -/
+def crossOf (ed : List (P2 × P2 × Int × Int)) (a : ℕ × ℕ) : Option Crossing :=
+  match pr ed a with
+  | PairRes.crossing c => some c
+  | _ => none
+
+/-- **A successful scan returns exactly the crossings of the pairs, in the order of the pairs.** -/
+theorem scan_eq_filterMap (ed : List (P2 × P2 × Int × Int)) :
+    ∀ (pairs : List (ℕ × ℕ)) (acc cs : List Crossing), scan ed pairs acc = some cs →
+      cs = acc ++ pairs.filterMap (crossOf ed)
+  | [], acc, cs, h => by simp [scan] at h; simp [h]
+  | a :: rest, acc, cs, h => by
+    cases hp : pr ed a with
+    | none =>
+      simp only [scan, hp] at h
+      rw [scan_eq_filterMap ed rest acc cs h]
+      simp [crossOf, hp]
+    | bad => simp [scan, hp] at h
+    | crossing c0 =>
+      by_cases hc0 : acc.any (samePoint c0) = true
+      · simp [scan, hp, hc0] at h
+      · simp only [scan, hp, hc0, if_false] at h
+        rw [scan_eq_filterMap ed rest (acc ++ [c0]) cs h]
+        simp [crossOf, hp]
+
 end Lean42
