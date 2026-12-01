@@ -220,3 +220,14 @@ S/V (bisection `c` on the segment `ab`: pure renaming, Phi from `arc_unified`), 
 chain-wide direction, openness, `Equiv.map`, the finite computation (plan: for each of the 48 images and 6 directions use the
 Len52 kernel certificate `hasColoringWitness` for the word and a lower bound `card ArcSol <= colG`, the converse of `colG_le_card`).
 Pitfall: `lake env lean` has `autoImplicit` on, `lake build` has it off; always confirm with `lake build`.
+
+Update (2 Dec 2026, later): also done and building with clean axioms: `R2Pairs` (`colEq_R2_two`: R2 with the two pairs in either order),
+`Arc2.arc_extra`/`perm_arc2` (arc code with extra events), `StepA1r` (**`stepA1r`**: crosser of `L` and `R`, R2 insertion, with `a1r_e0`,
+`a1r_arc`, `a1r_cls`, `cls_aux`), `StepCFirst` (**`stepCFirst`**: corner strand at `a`, R1 insertion, `cfirst_g`, `cfirst_arc`),
+pure lemmas `chords_meet_LB`, `chords_meet_LR`, `chords_meet_corner` in `Prof`, bridges `crosser_first_B/R`, `corner_first_R` in `Order2`.
+Pattern for a new step lemma (pre = [] with the moving edge first, rotation handles the general position): (1) classify strands
+(`A1rCls`-style), (2) strand codes via `a0_strand` / `strand_two_code` / `strand_surgery` + `sortPar_snoc_max`, (3) the arc code via
+`arc_unified` / `arc_extra` (needs `perm_arc2`, a monotone `Phi` using `PhiA1r`, and the order lemmas), (4) assemble with
+`step_rename` / `colEq_R1_cyc` / `colEq_R2_two`, with cid-goodness checks for `hX`/`hrest`.
+Remaining local steps: C-last (two path edges to one), S/V bisection (`c = lerp a b mu`), FBR, FBB, FRR (vertex features: arms, the
+two consecutive strands, `sortPar_snoc_max` / a `sortPar_cons_min`), FX (R3, Gauss.R3a/R3b wrappers).
