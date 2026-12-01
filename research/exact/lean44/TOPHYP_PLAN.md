@@ -161,7 +161,8 @@ Needs one addition to `Gauss.lean`: `colG_renameOn` (renaming injective only on 
 | step | content | lines | state |
 |---|---|---|---|
 | M2c-i | `Len52.diagram` as a recursion (`diagram_eq`), `scan_spec` | 250 | **done** (`DiagramLoops.lean`) |
-| M2c-ii | `examine` against `xing` for one pair; `PosDen`, `DistinctPos` from `scan_spec`; `codeOf cs` against `gevs` (sorted passages, signs irrelevant for R7) | 700 | next |
+| M2c-ii | `PosDen`, `DistinctPos` from `scan_spec` (`DiagramSpec.lean`, `examine_crossing`, `pr_img`, `crossing_facts`), and `hasNontrivialColoring_of_colG`: a successful diagram with `7 < colG R7 (codeOf cs)` has a non-trivial colouring | 450 | **done** |
+| M2c-iii | `examine` against `xing` for one pair (parameters `tn/den`, over/under by heights); non-adjacent index pairs against `nonAdj`; `codeOf cs` against `gevs a b (edges (wpoly w))` up to renaming (sorted per edge, signs irrelevant for `R7`) | 700 | next |
 | M3' | chain-wide rational direction near `D`, openness at both ends of the chain | 800 | |
 | R | `Rm`, `colG_of_Rm`, `colG_renameOn`, cyclic wrappers of R1, R2, R3a, R3b | 350 | |
 | T | sorting (S1, S2), planar toolkit (frame, SL, XL, PL, LT) | 650 | |

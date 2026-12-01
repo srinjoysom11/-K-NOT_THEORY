@@ -20,3 +20,5 @@ import Lean42.PolyGauss
 import Lean42.ColSem
 import Lean42.SortedPos
 import Lean42.FoxBridge
+import Lean42.DiagramLoops
+import Lean42.DiagramSpec
