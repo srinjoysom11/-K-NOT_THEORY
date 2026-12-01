@@ -47,3 +47,4 @@ import Lean42.StepFX2
 import Lean42.ColLower
 import Lean42.GenDef
 import Lean42.CertProto
+import Lean42.Chart
