@@ -164,7 +164,7 @@ Needs one addition to `Gauss.lean`: `colG_renameOn` (renaming injective only on 
 | M2c-ii | `PosDen`, `DistinctPos` from `scan_spec` (`DiagramSpec.lean`, `examine_crossing`, `pr_img`, `crossing_facts`), and `hasNontrivialColoring_of_colG`: a successful diagram with `7 < colG R7 (codeOf cs)` has a non-trivial colouring | 450 | **done** |
 | M2c-iii | **pair level done** (`PairBridge.lean`: `prj_ptOf`, `pd_den`, `prms_eq`, `height_diff`, `xing_none_of_examine`, `xing_some_of_examine`); still to do: non-adjacent index pairs against `nonAdj`; `codeOf cs` against `gevs a b (edges (wpoly w))` up to renaming (sorted per edge, signs irrelevant for `R7`) | 700 | next |
 | M3' | chain-wide rational direction near `D`, openness at both ends of the chain | 800 | |
-| R | `Rm`, `colG_of_Rm`, `colG_renameOn`, cyclic wrappers of R1, R2, R3a, R3b | 350 | |
+| R | `ColEq` (same count for every quandle; replaces the inductive `Rm`), `colG_renameOn`, wrappers of R1, R2 (R3a, R3b when the case FX needs them) | 200 | **done** except the R3 wrappers (`Rm.lean`) |
 | T | sorting (S1, S2), planar toolkit (frame, SL, XL, PL, LT) | 650 | |
 | H | Lemma H (heights over a free triangle) | 200 | |
 | L | local configuration of one fan triangle (W, CL, O1, O2, SL') | 600 | |
