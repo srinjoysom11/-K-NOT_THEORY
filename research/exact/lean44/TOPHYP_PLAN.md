@@ -128,3 +128,23 @@ Request: make both hypotheses of `Len52.no_short` theorems. `TopHyp` can (sectio
 `TopHyp` for `Len52` needs, in addition to M2-M7, a bridge from `Len52.diagram` (paper 1, Mathlib-free, integer
 data) to the Gauss-code count of `Lean42/PolyGauss.lean`: the Fox rows `2 x_over - x_in - x_out` over `Z/7` are the
 dihedral quandle `R_7` colourings of the arcs, and `HasNontrivialColoring` is "count > 7".
+
+## 8. Go-ahead and architecture (1 Dec 2026)
+
+The user asked for the full proof (Stage B). Decisions:
+
+* **lean44 depends on the real `Len52`** (`[[require]] name = "len52" path = "../lean"` in `lakefile.toml`;
+  checked: `import Len52` works under Lean 4.25.2 and `#print axioms Len52.no_short` gives propext,
+  Classical.choice, Quot.sound). So the end theorem applies `Len52.no_short` itself, with
+  `T = Lean42.KnotType P`, `hT` from `Lean42.knotClass` (the two `KnotClass` structures are copies of each other;
+  a one-line field-by-field transfer), and `hTop` proved here. Only `CompCert` stays a hypothesis (section 7).
+  The first build of Len52 under 4.25.2 overwrites its 4.25.0 oleans in `lean/.lake` (git-ignored, harmless).
+* **TopHyp needed**: for `D` in `colorDirs` (six directions) and every `w` with `KnotType P w`:
+  `Len52.diagram D w = some cs -> HasNontrivialColoring D w`. Route: M2 bridge to `colP`, M3-M5 invariance
+  along an `Equiv` chain (Delta-moves by sweeping, or fine triangulation with at most one feature per cell), M6-M7
+  the finite computation on the 48 images of `P` at the six directions (count 49 > 7).
+* **Sources** (books are local copies, never committed; the proofs are written here, these are for fidelity and
+  to cross-check each case): Burde-Zieschang, *Knots*, 2nd ed., Ch. 1 B-C (Def. 1.6, 1.7, 1.11, Prop. 1.10, 1.14);
+  Lickorish, GTM 175, Ch. 1 (Thm 1.5, 1.8); Reidemeister, *Knotentheorie* (1932) Ch. I and *Elementare Begruendung
+  der Knotentheorie* (1927); Prasolov-Sossinsky, *Knots, Links, Braids and 3-Manifolds*, Ch. 1; Murasugi, *Knot
+  Theory and Its Applications*, Ch. 1; Cromwell, *Knots and Links*, Ch. 1-2.
