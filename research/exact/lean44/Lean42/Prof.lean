@@ -101,4 +101,52 @@ theorem chords_meet (β ρ β' ρ' : ℚ) (hβ : 0 < β ∧ β < 1) (hρ : 0 < �
     obtain ⟨σ, σ', a, b, c, d, e, f⟩ := chords_meet_aux β' ρ' β ρ hβ' hρ' hβ hρ h1 h2
     exact ⟨σ', σ, c, d, a, b, e.symm, f.symm⟩
 
+/-- **A chord that cuts a corner meets every chord that starts nearer to that corner.**  The crosser goes from the foot `lam`
+    on `L` (coordinate `lc`) to the foot `β0` on `B` (coordinate `lb`); the other chord goes from the foot `β < β0` on `B`
+    to the foot `ρ` on `R`. -/
+theorem chords_meet_LB (lam β0 β ρ : ℚ) (hlam : 0 < lam ∧ lam < 1) (hβ0 : 0 < β0 ∧ β0 < 1)
+    (hβ : 0 < β ∧ β < 1) (hρ : 0 < ρ ∧ ρ < 1) (h : β < β0) :
+    ∃ σ τ : ℚ, 0 < σ ∧ σ < 1 ∧ 0 < τ ∧ τ < 1 ∧ τ * β0 = β + σ * (ρ - β) ∧ (1 - τ) * lam = σ * (1 - ρ) := by
+  set D := β0 * (1 - ρ) + lam * (ρ - β) with hD
+  have hDpos : 0 < D := by
+    rcases le_or_gt β ρ with h1 | h1
+    · have : 0 < β0 * (1 - ρ) := mul_pos hβ0.1 (by linarith)
+      have : 0 ≤ lam * (ρ - β) := mul_nonneg hlam.1.le (by linarith)
+      linarith
+    · -- ρ < β
+      nlinarith [mul_pos (sub_pos.2 h) (sub_pos.2 hρ.2), mul_pos hlam.1 (sub_pos.2 h1), mul_pos (sub_pos.2 hlam.2) (sub_pos.2 h1),
+        mul_pos hβ.1 hρ.1]
+  set σ := lam * (β0 - β) / D with hσ
+  have hσD : σ * D = lam * (β0 - β) := by rw [hσ]; exact div_mul_cancel₀ _ hDpos.ne'
+  have hσ0 : 0 < σ := div_pos (mul_pos hlam.1 (sub_pos.2 h)) hDpos
+  have hσ1 : σ < 1 := by
+    rw [hσ, div_lt_one hDpos]
+    -- lam (β0 - β) < β0 (1 - ρ) + lam (ρ - β)  iff  β0 (ρ + lam - 1) < lam ρ
+    rcases le_or_gt (ρ + lam) 1 with h1 | h1
+    · nlinarith [mul_pos hβ0.1 hlam.1, mul_pos hlam.1 hρ.1, mul_nonneg hβ0.1.le (sub_nonneg.2 h1)]
+    · nlinarith [mul_pos (sub_pos.2 hβ0.2) (sub_pos.2 h1), mul_nonneg (sub_pos.2 hρ.2).le (sub_pos.2 hlam.2).le]
+  have hβ0ne : β0 ≠ 0 := hβ0.1.ne'
+  set τ := (β + σ * (ρ - β)) / β0 with hτ
+  have e1 : τ * β0 = β + σ * (ρ - β) := by rw [hτ]; exact div_mul_cancel₀ _ hβ0ne
+  have e2 : (1 - τ) * lam = σ * (1 - ρ) := by
+    have h3 : β0 * ((1 - τ) * lam) = β0 * (σ * (1 - ρ)) := by
+      have : β0 * ((1 - τ) * lam) = lam * (β0 - τ * β0) := by ring
+      rw [this, e1]
+      have : β0 * (σ * (1 - ρ)) = σ * (β0 * (1 - ρ)) := by ring
+      rw [this]
+      nlinarith [hσD, hD]
+    exact mul_left_cancel₀ hβ0ne h3
+  have hτ0 : 0 < τ := by
+    rw [hτ]
+    apply div_pos _ hβ0.1
+    have : β + σ * (ρ - β) = (1 - σ) * β + σ * ρ := by ring
+    rw [this]
+    exact add_pos (mul_pos (by linarith) hβ.1) (mul_pos hσ0 hρ.1)
+  have hτ1 : τ < 1 := by
+    by_contra hc; push_neg at hc
+    have : (1 - τ) * lam ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith) hlam.1.le
+    have : 0 < σ * (1 - ρ) := mul_pos hσ0 (by linarith)
+    linarith
+  exact ⟨σ, τ, hσ0, hσ1, hτ0, hτ1, e1, e2⟩
+
 end Lean42
