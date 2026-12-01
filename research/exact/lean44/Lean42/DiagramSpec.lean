@@ -17,7 +17,8 @@ theorem examine_crossing {i j : ℕ} {p1 p2 q1 q2 : P2} {h1 h2 g1 g2 : Int} {c :
       (tn : ℚ) / den = (cross2 (sub2 q1 p1) (sub2 q2 q1) : ℚ) / (cross2 (sub2 p2 p1) (sub2 q2 q1)) ∧
       (un : ℚ) / den = (cross2 (sub2 q1 p1) (sub2 p2 p1) : ℚ) / (cross2 (sub2 p2 p1) (sub2 q2 q1)) ∧
       c.X = p1.a * den + tn * (sub2 p2 p1).a ∧ c.Y = p1.b * den + tn * (sub2 p2 p1).b ∧ c.den = den ∧
-      ((c.under = ⟨i, tn, den⟩ ∧ c.over = ⟨j, un, den⟩) ∨ (c.under = ⟨j, un, den⟩ ∧ c.over = ⟨i, tn, den⟩)) ∧
+      ((c.under = ⟨i, tn, den⟩ ∧ c.over = ⟨j, un, den⟩ ∧ h1 * den + tn * (h2 - h1) < g1 * den + un * (g2 - g1)) ∨
+        (c.under = ⟨j, un, den⟩ ∧ c.over = ⟨i, tn, den⟩ ∧ g1 * den + un * (g2 - g1) < h1 * den + tn * (h2 - h1))) ∧
       cross2 (sub2 p2 p1) (sub2 q2 q1) ≠ 0 := by
   unfold examine at h
   simp only at h
@@ -33,8 +34,8 @@ theorem examine_crossing {i j : ℕ} {p1 p2 q1 q2 : P2} {h1 h2 g1 g2 : Int} {c :
       | refine ⟨A * -1, B * -1, C * -1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, ?_, h0⟩
     all_goals first
       | omega
-      | exact Or.inl ⟨rfl, rfl⟩
-      | exact Or.inr ⟨rfl, rfl⟩
+      | exact Or.inl ⟨rfl, rfl, by omega⟩
+      | exact Or.inr ⟨rfl, rfl, by omega⟩
       | (push_cast; field_simp)
 
 /-- a successful diagram comes from a successful scan -/
@@ -55,7 +56,7 @@ theorem posDen_of_scan {ed : List (P2 × P2 × Int × Int)} {pairs : List (ℕ �
   rcases h2 c hc with h | ⟨a, _, ha⟩
   · simp at h
   · obtain ⟨tn, un, den, hden, _, _, _, _, _, _, _, _, _, hc', _⟩ := examine_crossing (c := c) ha
-    rcases hc' with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] <;> exact ⟨hden, hden⟩
+    rcases hc' with ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ <;> rw [h1, h2] <;> exact ⟨hden, hden⟩
 
 theorem posDen_of_diagram {D : V3} {w : List Nat} {cs : List Crossing} (h : diagram D w = some cs) :
     PosDen cs := posDen_of_scan (scan_of_diagram h)
@@ -109,7 +110,7 @@ theorem pr_img {ed : List (P2 × P2 × Int × Int)} {i j : ℕ} {c : Crossing}
   rw [← hA, ← hB] at hid
   have hP := lerp_eq_of_X hden hX hY
   rw [hcd] at *
-  rcases hcases with ⟨hu, ho⟩ | ⟨hu, ho⟩
+  rcases hcases with ⟨hu, ho, _⟩ | ⟨hu, ho, _⟩
   · constructor
     · unfold imgE; rw [hu]; exact hP
     · unfold imgE; rw [ho]; simp only at hid ⊢; rw [← hid]; exact hP
@@ -141,7 +142,7 @@ theorem crossing_facts {ed : List (P2 × P2 × Int × Int)} {n : ℕ} {cs : List
     unfold pr at ha
     obtain ⟨tn, un, den, hden, _, _, _, _, _, _, _, _, hcd, hcases, _⟩ := examine_crossing ha
     refine ⟨hu, ho, ?_, by rw [hcd]; exact hden⟩
-    rcases hcases with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] <;> simp <;> omega
+    rcases hcases with ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ <;> rw [h1, h2] <;> simp <;> omega
 
 theorem keyOf_inj_img (ed : List (P2 × P2 × Int × Int)) {p q : EPt} (h : keyOf p = keyOf q) :
     imgE ed p = imgE ed q := by
