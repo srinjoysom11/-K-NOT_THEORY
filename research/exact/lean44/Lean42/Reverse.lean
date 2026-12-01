@@ -1,4 +1,5 @@
 import Lean42.PolyGauss
+import Lean42.FoxBridge
 
 set_option autoImplicit false
 
@@ -168,7 +169,10 @@ theorem gevs_flip (a b : ℚ) (es : List Edge) (hd : ParDistinct a b es) :
     have hm := hd e0 he0
     have hX : ((evOn a b es e0).map flipEv |>.map Prod.fst).Nodup := by
       rw [keys_flipEv]; exact nodup_one_sub hm
-    rw [evOn_flip, sortPar_eq_of_perm (List.reverse_perm _) hX, sortPar_flipEv _ hm]
+    have hX' : (((evOn a b es e0).map flipEv).reverse.map Prod.fst).Nodup := by
+      rw [List.map_reverse]; exact List.nodup_reverse.2 hX
+    rw [evOn_flip, sortPar_eq_of_perm (List.reverse_perm ((evOn a b es e0).map flipEv)) hX',
+      sortPar_flipEv _ hm]
     simp [List.map_reverse, List.map_map, flipEv, Function.comp]
   unfold gevs
   rw [List.flatMap_map, List.map_flatMap, List.reverse_flatMap]
@@ -185,8 +189,8 @@ theorem chain_reverse_fE (s : List Pt) : chain s.reverse = ((chain s).reverse).m
     cases s with
     | nil => simp [chain]
     | cons y s' =>
-      have h1 : (x :: y :: s').reverse = s'.reverse ++ [y] ++ [x] := by simp
-      rw [h1, ← List.append_assoc, chain_append_pair]
+      have h1 : (x :: y :: s').reverse = s'.reverse ++ [y, x] := by simp
+      rw [h1, chain_append_pair]
       have h2 : chain (s'.reverse ++ [y]) = chain (y :: s').reverse := by simp
       rw [h2, ih, chain_cons_cons]
       simp [fE]
@@ -196,7 +200,25 @@ theorem edges_reverse_rot (L : List Pt) : edges L.reverse = ((edges L).reverse.m
   rcases L with _ | ⟨a, _ | ⟨c, t⟩⟩
   · simp [edges, chain]
   · simp [edges, chain, fE]
-  · sorry
+  · -- L = a :: c :: t, and L.reverse = (c :: t).reverse ++ [a] = n0 :: rest ++ [a]
+    obtain ⟨n0, rest, hn⟩ := List.exists_cons_of_ne_nil (show (c :: t).reverse ≠ [] by simp)
+    have hL : (a :: c :: t).reverse = (n0 :: rest) ++ [a] := by
+      rw [List.reverse_cons, hn]
+    have hE : edges (a :: c :: t) = chain ((a :: c :: t) ++ [a]) := by simp [edges]
+    -- left side: the closing pair of the reversed polygon is `(a, n0)`
+    have htake : ((n0 :: rest) ++ [a]).take 1 = [n0] := by simp
+    have hLHS : edges (a :: c :: t).reverse = chain ((n0 :: rest) ++ [a]) ++ [(a, n0)] := by
+      unfold edges
+      rw [hL, htake, show ((n0 :: rest) ++ [a]) ++ [n0] = (n0 :: rest) ++ [a, n0] by simp,
+        chain_append_pair]
+    -- right side: reversing the chain of `L ++ [a]` reverses the pairs and flips them
+    have hRHS : (edges (a :: c :: t)).reverse.map fE = chain (a :: n0 :: (rest ++ [a])) := by
+      rw [hE, ← chain_reverse_fE]
+      congr 1
+      rw [List.reverse_append, hL]
+      rfl
+    rw [hLHS, hRHS, chain_cons_cons, List.rotate_cons_succ, List.rotate_zero]
+    rfl
 
 /-- reversing the polygon does not change the number of colourings, given the invariance of the count
     under reversing a code -/
@@ -208,7 +230,95 @@ theorem colP_reverse_of (R : Type) [Quandle R] [Fintype R] [DecidableEq R] [Inha
   unfold colP
   rw [edges_reverse_rot L]
   obtain ⟨k, hk⟩ := gevs_rotate a b _ hM
-  rw [hk, colG_rotate, gevs_flip a b (edges L) hd, List.map_reverse, colG_rename fN fN_injective]
+  rw [hk, colG_rotate, gevs_flip a b (edges L) hd, ← List.map_reverse, colG_rename fN fN_injective]
   exact hcode _
+
+/-! ## 2. Involutory quandles: the code count is invariant under reversal -/
+
+/-- In an involutory quandle the inverse action equals the action, `o ◃⁻¹ x = o ◃ x`: each map
+    `x ↦ o ◃ x` is then its own inverse.  This is what makes every event matrix symmetric. -/
+theorem act_act_self (R : Type) [Quandle R] (hinv : ∀ o x : R, o ◃⁻¹ x = o ◃ x) (o y : R) :
+    o ◃ (o ◃ y) = y := by
+  have h := act_inv o y
+  rwa [hinv] at h
+
+/-- under the involutory hypothesis the sign of a colouring event is irrelevant -/
+theorem ac_involutory (R : Type) [Quandle R] (hinv : ∀ o x : R, o ◃⁻¹ x = o ◃ x) (ε : Bool) (o x : R) :
+    ac ε o x = o ◃ x := by
+  cases ε <;> simp [ac, hinv]
+
+/-- the matrix `Um ε o` is symmetric: `x` goes to `y` iff `y` goes to `x` -/
+theorem Um_transpose (R : Type) [Quandle R] [Fintype R] [DecidableEq R]
+    (hinv : ∀ o x : R, o ◃⁻¹ x = o ◃ x) (ε : Bool) (o : R) : Matrix.transpose (Um ε o) = Um ε o := by
+  ext x y
+  have key : x = o ◃ y ↔ y = o ◃ x :=
+    ⟨fun h => by rw [h, act_act_self R hinv], fun h => by rw [h, act_act_self R hinv]⟩
+  simp only [Um, Matrix.transpose_apply, Matrix.of_apply, ac_involutory R hinv, key]
+
+/-- the matrix `Pm o` is symmetric -/
+theorem Pm_transpose (R : Type) [Quandle R] [Fintype R] [DecidableEq R] (o : R) :
+    Matrix.transpose (Pm o) = Pm o := by
+  ext x y
+  simp only [Pm, Matrix.transpose_apply, Matrix.of_apply]
+  by_cases h1 : x = o <;> by_cases h2 : y = o <;> simp [h1, h2]
+
+/-- every event matrix is symmetric in an involutory quandle -/
+theorem evMat_transpose {ν : Type} [DecidableEq ν] (R : Type) [Quandle R] [Fintype R] [DecidableEq R]
+    (hinv : ∀ o x : R, o ◃⁻¹ x = o ◃ x) (oc : ν → R) (e : GEv ν) :
+    Matrix.transpose (evMat oc e) = evMat oc e := by
+  unfold evMat
+  split_ifs
+  · exact Pm_transpose R _
+  · exact Um_transpose R hinv _ _
+
+/-- the trace of a product of symmetric matrices is unchanged by reversing the order of the factors:
+    the trace of the reversed product is the trace of the transpose of the product, and the transpose of
+    a product of symmetric matrices is the product in reverse order -/
+theorem gtr_reverse_inv {ν : Type} [DecidableEq ν] (R : Type) [Quandle R] [Fintype R] [DecidableEq R]
+    (hinv : ∀ o x : R, o ◃⁻¹ x = o ◃ x) (oc : ν → R) (G : List (GEv ν)) :
+    gtr oc G.reverse = gtr oc G := by
+  unfold gtr
+  rw [List.map_reverse]
+  have hT : ∀ X ∈ G.map (evMat oc), Matrix.transpose X = X := by
+    intro X hX
+    obtain ⟨e, _, rfl⟩ := List.mem_map.1 hX
+    exact evMat_transpose R hinv oc e
+  have hmap : (G.map (evMat oc)).map Matrix.transpose = G.map (evMat oc) := by
+    rw [List.map_congr_left (fun X hX => hT X hX)]
+    simp
+  have hprod : Matrix.transpose ((G.map (evMat oc)).reverse.prod) = (G.map (evMat oc)).prod := by
+    rw [Matrix.transpose_list_prod, List.map_reverse, List.reverse_reverse, hmap]
+  rw [← Matrix.trace_transpose, hprod]
+
+theorem names_perm_reverse {ν : Type} [DecidableEq ν] (G : List (GEv ν)) :
+    (names G.reverse).Perm (names G) := by
+  unfold names
+  apply List.perm_of_nodup_nodup_toFinset_eq (List.nodup_dedup _) (List.nodup_dedup _)
+  ext c
+  simp [List.mem_reverse]
+
+/-- **Under an involutory quandle the number of colourings of a code is unchanged by reversing it.** -/
+theorem colG_reverse_inv {ν : Type} [DecidableEq ν] (R : Type) [Quandle R] [Fintype R] [DecidableEq R]
+    [Inhabited R] (hinv : ∀ o x : R, o ◃⁻¹ x = o ◃ x) (G : List (GEv ν)) :
+    colG R G.reverse = colG R G := by
+  unfold colG
+  have h1 : (fun oc : ν → R => gtr oc G.reverse) = fun oc => gtr oc G :=
+    funext fun oc => gtr_reverse_inv R hinv oc G
+  rw [h1]
+  exact sumOver_perm _ (names_perm_reverse G) (List.nodup_dedup _) _
+
+/-- **Reversing the polygon does not change the number of colourings, for an involutory quandle.** -/
+theorem colP_reverse (R : Type) [Quandle R] [Fintype R] [DecidableEq R] [Inhabited R]
+    (hinv : ∀ o x : R, o ◃⁻¹ x = o ◃ x) (a b : ℚ) (L : List Pt) (hd : ParDistinct a b (edges L)) :
+    colP R a b L.reverse = colP R a b L :=
+  colP_reverse_of R a b L hd (fun G => colG_reverse_inv R hinv G)
+
+/-- The quandle `R7 = Z/7` with `x ◃ y = 2 x - y` is involutory: its inverse action is the action. -/
+theorem R7_inv : ∀ o x : R7, o ◃⁻¹ x = o ◃ x := fun _ _ => rfl
+
+/-- **Reversing a polygon does not change its number of colourings by the Fox 7-colouring quandle.** -/
+theorem colP_reverse_R7 (a b : ℚ) (L : List Pt) (hd : ParDistinct a b (edges L)) :
+    colP R7 a b L.reverse = colP R7 a b L :=
+  colP_reverse R7 R7_inv a b L hd
 
 end Lean42

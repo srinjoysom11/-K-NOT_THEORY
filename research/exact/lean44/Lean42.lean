@@ -48,3 +48,5 @@ import Lean42.ColLower
 import Lean42.GenDef
 import Lean42.CertProto
 import Lean42.Chart
+import Lean42.Reverse
+import Lean42.FanTri
