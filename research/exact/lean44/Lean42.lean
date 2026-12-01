@@ -29,3 +29,4 @@ import Lean42.Main6
 import Lean42.ClassTransfer
 import Lean42.ListBridge
 import Lean42.Match
+import Lean42.StepA0

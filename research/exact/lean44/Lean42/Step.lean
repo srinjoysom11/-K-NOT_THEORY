@@ -88,7 +88,7 @@ theorem strand_surgery (a b : ℚ) (pre post : List Edge) (B L R e : Edge)
     (hsep : ∀ z ∈ evOn a b pre e ++ evOn a b post e,
       ((∀ n ∈ (ev1 a b e B).toList, z.1 < n.1) ∧ (∀ n ∈ sortPar ((ev1 a b e L).toList ++ (ev1 a b e R).toList), z.1 < n.1)) ∨
       ((∀ n ∈ (ev1 a b e B).toList, n.1 < z.1) ∧ (∀ n ∈ sortPar ((ev1 a b e L).toList ++ (ev1 a b e R).toList), n.1 < z.1))) :
-    ∃ A C : List (GEv CName),
+    ∃ A C : List (GEv CName), (∀ x ∈ A ++ C, ∃ z ∈ evOn a b pre e ++ evOn a b post e, z.2 = x) ∧
       gcode a b (pre ++ B :: post) e = A ++ (ev1 a b e B).toList.map Prod.snd ++ C ∧
       gcode a b (pre ++ L :: R :: post) e =
         A ++ (sortPar ((ev1 a b e L).toList ++ (ev1 a b e R).toList)).map Prod.snd ++ C := by
@@ -110,8 +110,12 @@ theorem strand_surgery (a b : ℚ) (pre post : List Edge) (B L R e : Edge)
   have hMn : (M.map Prod.fst).Nodup := by
     rw [List.map_append] at n2; exact (List.nodup_append.1 n2).2.1
   have hN'ss : SS N' := sortPar_ss M hMn
-  obtain ⟨A, C, h1, h2⟩ := gap F N N' hFn (SS_toList _) hN'ss hsep
-  refine ⟨A.map Prod.snd, C.map Prod.snd, ?_, ?_⟩
+  obtain ⟨A, C, hAC, h1, h2⟩ := gap F N N' hFn (SS_toList _) hN'ss hsep
+  refine ⟨A.map Prod.snd, C.map Prod.snd, ?_, ?_, ?_⟩
+  · intro x hx
+    rw [← List.map_append, List.mem_map] at hx
+    obtain ⟨y, hy, rfl⟩ := hx
+    exact ⟨y, hAC y hy, rfl⟩
   · unfold gcode
     rw [sortPar_eq_of_perm p1 hnd, h1]
     simp only [List.map_append]

@@ -59,7 +59,7 @@ open Classical in
     a key between the keys of `N ∪ N'`) are sorted into the same place. -/
 theorem gap {β : Type} (F N N' : List (ℚ × β)) (hF : (F.map Prod.fst).Nodup) (hN : SS N) (hN' : SS N')
     (hsep : ∀ z ∈ F, ((∀ n ∈ N, z.1 < n.1) ∧ (∀ n ∈ N', z.1 < n.1)) ∨ ((∀ n ∈ N, n.1 < z.1) ∧ (∀ n ∈ N', n.1 < z.1))) :
-    ∃ A C : List (ℚ × β), sortPar (F ++ N) = A ++ N ++ C ∧ sortPar (F ++ N') = A ++ N' ++ C := by
+    ∃ A C : List (ℚ × β), (∀ x ∈ A ++ C, x ∈ F) ∧ sortPar (F ++ N) = A ++ N ++ C ∧ sortPar (F ++ N') = A ++ N' ++ C := by
   set low : ℚ × β → Bool := fun z => decide (∀ n ∈ N ++ N', z.1 < n.1) with hlow
   set A := sortPar (F.filter low) with hA
   set C := sortPar (F.filter fun z => !low z) with hC
@@ -111,7 +111,11 @@ theorem gap {β : Type} (F N N' : List (ℚ × β)) (hF : (F.map Prod.fst).Nodup
         rw [List.append_assoc, List.append_assoc]
         exact List.Perm.append_left _ List.perm_append_comm
       exact h1.trans (hperm.symm.append_right M)
-  refine ⟨A, C, ?_, ?_⟩
+  refine ⟨A, C, ?_, ?_, ?_⟩
+  · intro x hx
+    rcases List.mem_append.1 hx with h | h
+    · exact (hAm x h).1
+    · exact (hCm x h).1
   · exact sortPar_eq_of_SS_perm (key N hN (fun m hm => List.mem_append_left _ hm)).1 (key N hN (fun m hm => List.mem_append_left _ hm)).2
   · exact sortPar_eq_of_SS_perm (key N' hN' (fun m hm => List.mem_append_right _ hm)).1 (key N' hN' (fun m hm => List.mem_append_right _ hm)).2
 

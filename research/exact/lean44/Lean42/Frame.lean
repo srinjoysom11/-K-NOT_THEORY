@@ -375,6 +375,118 @@ theorem xing_R_iff (hO : Odet α β a b c ≠ 0) (u v : Pt) :
       rw [← hpt, hH, prj_lerp3]
 
 
+
+theorem xing_B_data (hO : Odet α β a b c ≠ 0) (u v : Pt) (x : Xing) (hx : xing α β (u, v) (a, b) = some x) :
+    x.s = lc α β a b c u / (lc α β a b c u - lc α β a b c v) ∧
+    x.t = lb α β a b c (lerp3 u v x.s) ∧ la α β a b c (lerp3 u v x.s) = 1 - x.t ∧ lc α β a b c (lerp3 u v x.s) = 0 ∧
+    (0 < x.s ∧ x.s < 1 ∧ 0 < x.t ∧ x.t < 1) := by
+  have hO2 : 0 < Odet α β a b c ^ 2 := by positivity
+  have h : (xing α β (u, v) (a, b)).isSome := by rw [hx]; rfl
+  have hl := (xing_isSome_iff α β (u, v) (a, b)).1 h
+  simp only [dP, dQ] at hl
+  rw [lf_B hO, lf_B hO] at hl
+  have hprod : lc α β a b c u * lc α β a b c v < 0 := by
+    by_contra hc; push_neg at hc
+    nlinarith [mul_nonneg hO2.le hc]
+  obtain ⟨hs1, hs2, hs3⟩ := xing_params α β (u, v) (a, b) x hx
+  simp only [dP, dQ] at hs1 hs2 hs3
+  rw [lf_B hO, lf_B hO] at hs1
+  have hne : lc α β a b c u - lc α β a b c v ≠ 0 := by
+    intro h0
+    have : lc α β a b c u = lc α β a b c v := by linarith
+    rw [this] at hprod; nlinarith [sq_nonneg (lc α β a b c v)]
+  have hs : x.s = lc α β a b c u / (lc α β a b c u - lc α β a b c v) := by
+    rw [hs1, show Odet α β a b c * lc α β a b c u - Odet α β a b c * lc α β a b c v =
+      Odet α β a b c * (lc α β a b c u - lc α β a b c v) by ring]
+    rw [mul_div_mul_left _ _ hO]
+  have hpt := xing_point α β (u, v) (a, b) x hx
+  simp only [dP, dQ] at hpt
+  rw [← prj_lerp3, ← prj_lerp3] at hpt
+  have e1 := la_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e2 := lb_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e3 := lc_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e1' : la α β a b c (lerp3 u v x.s) = 1 - x.t := by
+    rw [e1, la_lerp, la_a, la_b hO]; ring
+  have e2' : lb α β a b c (lerp3 u v x.s) = x.t := by
+    rw [e2, lb_lerp, lb_a, lb_b hO]; ring
+  have e3' : lc α β a b c (lerp3 u v x.s) = 0 := by
+    rw [e3, lc_lerp, lc_a, lc_b]; ring
+  exact ⟨hs, e2'.symm, e1', e3', hs3⟩
+
+
+theorem xing_L_data (hO : Odet α β a b c ≠ 0) (u v : Pt) (x : Xing) (hx : xing α β (u, v) (a, c) = some x) :
+    x.s = lb α β a b c u / (lb α β a b c u - lb α β a b c v) ∧
+    x.t = lc α β a b c (lerp3 u v x.s) ∧ la α β a b c (lerp3 u v x.s) = 1 - x.t ∧ lb α β a b c (lerp3 u v x.s) = 0 ∧
+    (0 < x.s ∧ x.s < 1 ∧ 0 < x.t ∧ x.t < 1) := by
+  have hO2 : 0 < Odet α β a b c ^ 2 := by positivity
+  have h : (xing α β (u, v) (a, c)).isSome := by rw [hx]; rfl
+  have hl := (xing_isSome_iff α β (u, v) (a, c)).1 h
+  simp only [dP, dQ] at hl
+  rw [lf_L hO, lf_L hO] at hl
+  have hprod : lb α β a b c u * lb α β a b c v < 0 := by
+    by_contra hc; push_neg at hc
+    nlinarith [mul_nonneg hO2.le hc]
+  obtain ⟨hs1, hs2, hs3⟩ := xing_params α β (u, v) (a, c) x hx
+  simp only [dP, dQ] at hs1 hs2 hs3
+  rw [lf_L hO, lf_L hO] at hs1
+  have hne : lb α β a b c u - lb α β a b c v ≠ 0 := by
+    intro h0
+    have : lb α β a b c u = lb α β a b c v := by linarith
+    rw [this] at hprod; nlinarith [sq_nonneg (lb α β a b c v)]
+  have hs : x.s = lb α β a b c u / (lb α β a b c u - lb α β a b c v) := by
+    rw [hs1, show -Odet α β a b c * lb α β a b c u - -Odet α β a b c * lb α β a b c v =
+      -Odet α β a b c * (lb α β a b c u - lb α β a b c v) by ring]
+    rw [mul_div_mul_left _ _ (neg_ne_zero.2 hO)]
+  have hpt := xing_point α β (u, v) (a, c) x hx
+  simp only [dP, dQ] at hpt
+  rw [← prj_lerp3, ← prj_lerp3] at hpt
+  have e1 := la_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e2 := lc_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e3 := lb_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e1' : la α β a b c (lerp3 u v x.s) = 1 - x.t := by
+    rw [e1, la_lerp, la_a, la_c hO]; ring
+  have e2' : lc α β a b c (lerp3 u v x.s) = x.t := by
+    rw [e2, lc_lerp, lc_a, lc_c hO]; ring
+  have e3' : lb α β a b c (lerp3 u v x.s) = 0 := by
+    rw [e3, lb_lerp, lb_a, lb_c]; ring
+  exact ⟨hs, e2'.symm, e1', e3', hs3⟩
+
+theorem xing_R_data (hO : Odet α β a b c ≠ 0) (u v : Pt) (x : Xing) (hx : xing α β (u, v) (c, b) = some x) :
+    x.s = la α β a b c u / (la α β a b c u - la α β a b c v) ∧
+    x.t = lb α β a b c (lerp3 u v x.s) ∧ lc α β a b c (lerp3 u v x.s) = 1 - x.t ∧ la α β a b c (lerp3 u v x.s) = 0 ∧
+    (0 < x.s ∧ x.s < 1 ∧ 0 < x.t ∧ x.t < 1) := by
+  have hO2 : 0 < Odet α β a b c ^ 2 := by positivity
+  have h : (xing α β (u, v) (c, b)).isSome := by rw [hx]; rfl
+  have hl := (xing_isSome_iff α β (u, v) (c, b)).1 h
+  simp only [dP, dQ] at hl
+  rw [lf_R hO, lf_R hO] at hl
+  have hprod : la α β a b c u * la α β a b c v < 0 := by
+    by_contra hc; push_neg at hc
+    nlinarith [mul_nonneg hO2.le hc]
+  obtain ⟨hs1, hs2, hs3⟩ := xing_params α β (u, v) (c, b) x hx
+  simp only [dP, dQ] at hs1 hs2 hs3
+  rw [lf_R hO, lf_R hO] at hs1
+  have hne : la α β a b c u - la α β a b c v ≠ 0 := by
+    intro h0
+    have : la α β a b c u = la α β a b c v := by linarith
+    rw [this] at hprod; nlinarith [sq_nonneg (la α β a b c v)]
+  have hs : x.s = la α β a b c u / (la α β a b c u - la α β a b c v) := by
+    rw [hs1, show -Odet α β a b c * la α β a b c u - -Odet α β a b c * la α β a b c v =
+      -Odet α β a b c * (la α β a b c u - la α β a b c v) by ring]
+    rw [mul_div_mul_left _ _ (neg_ne_zero.2 hO)]
+  have hpt := xing_point α β (u, v) (c, b) x hx
+  simp only [dP, dQ] at hpt
+  rw [← prj_lerp3, ← prj_lerp3] at hpt
+  have e1 := lc_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e2 := lb_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e3 := la_prj (α := α) (β := β) (a := a) (b := b) (c := c) _ _ hpt
+  have e1' : lc α β a b c (lerp3 u v x.s) = 1 - x.t := by
+    rw [e1, lc_lerp, lc_c hO, lc_b]; ring
+  have e2' : lb α β a b c (lerp3 u v x.s) = x.t := by
+    rw [e2, lb_lerp, lb_c, lb_b hO]; ring
+  have e3' : la α β a b c (lerp3 u v x.s) = 0 := by
+    rw [e3, la_lerp, la_c hO, la_b hO]; ring
+  exact ⟨hs, e2'.symm, e1', e3', hs3⟩
 end sides
 
 end Lean42
