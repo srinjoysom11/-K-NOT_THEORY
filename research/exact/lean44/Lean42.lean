@@ -27,3 +27,5 @@ import Lean42.Rm
 import Lean42.LemmaH
 import Lean42.Main6
 import Lean42.ClassTransfer
+import Lean42.ListBridge
+import Lean42.Match

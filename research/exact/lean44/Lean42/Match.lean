@@ -7,6 +7,9 @@
   `PairBridge.lean`.
 -/
 import Lean42.ListBridge
+import Lean42.Rm
+import Lean42.ClassTransfer
+import Lean42.Words
 
 namespace Lean42
 open Len52
@@ -480,5 +483,133 @@ theorem usort_eq_vv (hz : 0 < D.z) (hnd : (vset w).Nodup) {cs : List Crossing} (
   refine hperm.eq_of_sorted (le := fun x y => x.1 < y.1) ?_ hlt hvlt
   intro x _ y _ hxy hyx
   exact absurd hxy (not_lt.2 hyx.le)
+
+/-! ## The count of colourings -/
+
+theorem ac_R7_pos (ε : Bool) (o x : R7) : ac ε o x = ac true o x := by
+  have h1 := ac_R7 ε o x
+  have h2 := ac_R7 true o x
+  exact h1.trans h2.symm
+
+theorem colG_noPos {ν : Type} [DecidableEq ν] (G : List (GEv ν)) :
+    colG R7 (G.map GEv.noPos) = colG R7 G := by
+  unfold colG
+  have hn : names (G.map GEv.noPos) = names G := by
+    unfold names
+    congr 1
+    simp [GEv.noPos, Function.comp_def]
+  rw [hn]
+  have hg : ∀ oc : ν → R7, gtr oc (G.map GEv.noPos) = gtr oc G := by
+    intro oc
+    unfold gtr
+    congr 2
+    simp only [List.map_map]
+    apply List.map_congr_left
+    intro e _
+    unfold evMat
+    cases e with
+    | mk c o p =>
+      simp only [Function.comp_apply, GEv.noPos]
+      by_cases ho : o = true
+      · simp [ho]
+      · have : o = false := by simpa using ho
+        subst this
+        simp only [Bool.false_eq_true, if_false, Um]
+        ext x y
+        simp [ac_R7_pos p (oc c) x]
+  simp only [hg]
+
+theorem samePoint_self (c : Crossing) : samePoint c c = true := by
+  simp [samePoint]
+
+theorem crossing_pair (hz : 0 < D.z) (hnd : (vset w).Nodup) {cs : List Crossing} (h : diagram D w = some cs)
+    {c : Crossing} (hc : c ∈ cs) :
+    ∃ i j, i < j ∧ j < (vset w).length ∧ crossOf (edgeData D w) (i, j) = some c ∧
+      ((c.under.e = i ∧ c.over.e = j) ∨ (c.under.e = j ∧ c.over.e = i)) := by
+  obtain ⟨hcs, _⟩ := cs_facts hz h
+  have hm : c ∈ (nonAdjPairs (edgeData D w).length).filterMap (crossOf (edgeData D w)) := by rw [← hcs]; exact hc
+  obtain ⟨⟨i, j⟩, hp, hcr⟩ := List.mem_filterMap.1 hm
+  rw [length_edgeData] at hp
+  obtain ⟨hij, hjn, _, _⟩ := pair_nonAdj hnd hp
+  have hpr := crossOf_eq hcr
+  obtain ⟨_, _, tn, un, den, _, _, _, _, _, _, _, _, hcases⟩ := pair_crossing hz (by omega) hjn hpr
+  refine ⟨i, j, hij, hjn, hcr, ?_⟩
+  rcases hcases with ⟨hu, ho, _⟩ | ⟨hu, ho, _⟩
+  · left; rw [hu, ho]; exact ⟨rfl, rfl⟩
+  · right; rw [hu, ho]; exact ⟨rfl, rfl⟩
+
+theorem tau_inj (hz : 0 < D.z) (hnd : (vset w).Nodup) {cs : List Crossing} (h : diagram D w = some cs)
+    {k k' : ℕ} (hk : k < cs.length) (hk' : k' < cs.length)
+    (heq : tauC (edges ((vset w).map ptOf)) cs k = tauC (edges ((vset w).map ptOf)) cs k') : k = k' := by
+  have hlen : (edges ((vset w).map ptOf)).length = (vset w).length := length_edges_map _
+  obtain ⟨i, j, hij, hjn, hcr, hc⟩ := crossing_pair hz hnd h (List.getElem_mem hk)
+  obtain ⟨i', j', hij', hjn', hcr', hc'⟩ := crossing_pair hz hnd h (List.getElem_mem hk')
+  simp only [tauC, List.getElem?_eq_getElem hk, List.getElem?_eq_getElem hk', Prod.mk.injEq] at heq
+  have hb1 : cs[k].over.e < (vset w).length := by rcases hc with ⟨_, h2⟩ | ⟨h1, h2⟩ <;> omega
+  have hb2 : cs[k].under.e < (vset w).length := by rcases hc with ⟨h1, _⟩ | ⟨h1, h2⟩ <;> omega
+  have hb1' : cs[k'].over.e < (vset w).length := by rcases hc' with ⟨_, h2⟩ | ⟨h1, h2⟩ <;> omega
+  have hb2' : cs[k'].under.e < (vset w).length := by rcases hc' with ⟨h1, _⟩ | ⟨h1, h2⟩ <;> omega
+  have e1 := edges_getD_inj hnd hb1 hb1' heq.1
+  have e2 := edges_getD_inj hnd hb2 hb2' heq.2
+  have hpair : (i, j) = (i', j') := by
+    rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hc' with ⟨h1', h2'⟩ | ⟨h1', h2'⟩ <;>
+      simp only [Prod.mk.injEq] <;> omega
+  have hcc : cs[k] = cs[k'] := by
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj hpair
+    rw [hcr] at hcr'
+    exact Option.some.inj hcr'
+  by_contra hne
+  obtain ⟨_, _, _, h4, _⟩ := scan_spec _ _ [] cs (scan_of_diagram h)
+  have hpw := h4 (by simp)
+  rw [List.pairwise_iff_getElem] at hpw
+  rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+  · exact hpw k k' hk hk' hlt (by rw [← hcc]; simpa using samePoint_self cs[k])
+  · exact hpw k' k hk' hk hgt (by rw [hcc]; simpa using samePoint_self cs[k'])
+
+theorem vv_snd (es : List Edge) (cs : List Crossing) :
+    (Vv es cs).map Prod.snd = (codeOf cs).map (GEv.rename (tauC es cs)) := by
+  unfold Vv codeOf
+  rw [List.map_map, List.map_map]
+  apply List.map_congr_left
+  intro p hp
+  obtain ⟨j, hj, hcase⟩ := (mem_passages cs p).1 ((sortedP_perm cs).subset hp)
+  obtain ⟨e1, e2⟩ := p
+  simp only [Function.comp_apply, GEv.rename]
+  rcases hcase with h | h <;> simp only [Prod.mk.injEq] at h <;> obtain ⟨_, rfl⟩ := h <;> rfl
+
+/-- **The two Gauss codes have the same number of colourings by the dihedral quandle of order 7.** -/
+theorem colG_gevs_eq (hz : 0 < D.z) (hnd : (vset w).Nodup) {cs : List Crossing} (h : diagram D w = some cs) :
+    colG R7 (gevs (dA D.x D.z) (dA D.y D.z) (edges ((vset w).map ptOf))) = colG R7 (codeOf cs) := by
+  rw [← colG_noPos, gevs_noPos, usort_eq_vv hz hnd h]
+  have hcode : (Vv (edges ((vset w).map ptOf)) cs).map Prod.snd =
+      (codeOf cs).map (GEv.rename (tauC (edges ((vset w).map ptOf)) cs)) := vv_snd _ _
+  rw [hcode]
+  refine colG_renameOn (Q := R7) (tauC (edges ((vset w).map ptOf)) cs) (codeOf cs) ?_
+  intro x hx y hy hxy
+  obtain ⟨e1, he1, rfl⟩ := (names_mem _ _).1 hx
+  obtain ⟨e2, he2, rfl⟩ := (names_mem _ _).1 hy
+  obtain ⟨j1, hj1, hc1⟩ := (mem_codeOf cs e1).1 he1
+  obtain ⟨j2, hj2, hc2⟩ := (mem_codeOf cs e2).1 he2
+  have c1 : e1.cid = j1 := by rcases hc1 with rfl | rfl <;> rfl
+  have c2 : e2.cid = j2 := by rcases hc2 with rfl | rfl <;> rfl
+  rw [c1, c2] at hxy ⊢
+  exact tau_inj hz hnd h hj1 hj2 hxy
+
+theorem ptOf_cvt (v : V3) : ptOf v = toPt (cvt v) := rfl
+
+/-- the polygon of the vertices of a word is `wpoly` -/
+theorem vset_ptOf (w : List ℕ) : (vset w).map ptOf = wpoly w := by
+  rw [← vset_map, ← vset_cvt, List.map_map]
+  rfl
+
+/-- **A polygon word whose diagram is regular and whose count of colourings by the dihedral quandle of order 7
+    is above 7 has a non-trivial Fox colouring.** -/
+theorem hasNontrivialColoring_of_colP (hz : 0 < D.z) (hpoly : Len52.IsPolygon w) {cs : List Crossing}
+    (h : diagram D w = some cs) (h7 : 7 < colP R7 (dA D.x D.z) (dA D.y D.z) (wpoly w)) :
+    HasNontrivialColoring D w := by
+  have hnd : (vset w).Nodup := hpoly.2.2.2
+  unfold colP at h7
+  rw [← vset_ptOf, colG_gevs_eq hz hnd h] at h7
+  exact hasNontrivialColoring_of_colG h h7
 
 end Lean42
