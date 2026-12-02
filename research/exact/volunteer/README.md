@@ -47,9 +47,33 @@ is WebAssembly. Native and browser output are byte-identical on the reference pa
 | `campaigns/N36-pilot/campaign.json` | the pilot campaign (N = 36, 16 parts per work unit) |
 | `engine/release/` | the pinned engine that the page serves (copied from `engine/dist/`; hashes in `SHA256SUMS`) |
 | `.github/workflows/vol-*.yml` | the intake (hourly and manual), audit (daily and manual) and engine workflows |
-| `web/` | the browser client (written separately) |
+| `web/` | the browser client; published at `/compute/` by `.github/workflows/pages.yml` |
+| `engine/release/selftest.json` | the known part (check42 24 0) and its hash, for the page's device check |
 
 The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/`.
+
+## The page (what a volunteer sees)
+
+1. **Device check** (`web/js/selftest.js`, about 20 s). It checks, in order: the campaign file
+   loads; IndexedDB can save a checkpoint; Web Crypto can seal a result; the engine downloads and its
+   SHA-256 equals the campaign's; the engine computes check42 24 0 with the reference hash of
+   `engine/release/selftest.json`. Then it runs the same part on 1, 2, half, all-but-one and all
+   logical cores at once, and recommends the smallest thread count that reaches 90% of the best
+   measured throughput (capped by `navigator.deviceMemory` where the browser reports it). The
+   result is kept for a week per engine hash; Start runs the check first if there is none.
+2. **Settings.** Presets Light (1), Balanced (half the recommendation), Full (the recommendation)
+   and Custom (slider), changeable while running. Options: keep the screen awake (Wake Lock), pause
+   on battery (Battery API, Chromium only), start the next batch after submitting, graph window.
+3. **Live view.** Counters (thread time given, parts, threads busy) update four times a second. The
+   graph (`web/js/meter.js`) plots threads busy and "full-speed cores given" = threads busy x speed,
+   where speed comes from a tiny probe (`web/js/probe_worker.js`, about 0.3% of a core) timed
+   against the first 30 s of the run; a banner appears if speed stays under 70% for 30 s. Each
+   thread has a lane with its part and elapsed time; each part of the batch is a square that
+   turns green when its checkpoint is saved. A failed part runs again (up to 3 attempts); a crash
+   that looks like running out of memory also removes one thread.
+4. **Checkpoints.** Every finished part is saved in IndexedDB at once, so a closed tab, a crash or a
+   sleeping computer loses at most the parts that were running. A pilot part (N = 36) takes about
+   2 to 3 minutes in WebAssembly, so a batch of 8 parts is about 20 thread-minutes.
 
 ## How to run the tests
 
