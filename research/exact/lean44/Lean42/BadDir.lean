@@ -488,7 +488,7 @@ theorem dpt_zero_e (α β : ℚ) (e : Edge) : dpt α β e 0 = prj α β e.1 := b
 theorem dpt_one_e (α β : ℚ) (e : Edge) : dpt α β e 1 = prj α β e.2 := by
   simp [dpt, dl]
 
-theorem pd_den (α β : ℚ) (e f : Edge) : (pd α β e f).2.2.1 = ev3 (e.2 - e.1) (f.2 - f.1) α β := by
+theorem pd_den_ev3 (α β : ℚ) (e f : Edge) : (pd α β e f).2.2.1 = ev3 (e.2 - e.1) (f.2 - f.1) α β := by
   simp only [pd, prj, ev3, cr0, cr1, cr2, Pi.sub_apply]
   ring
 
@@ -594,7 +594,7 @@ theorem nonadj_pair_ok (D1 D2 k ε : ℚ) (e f : Edge) (hne1 : e.1 ≠ e.2) (hne
     (r t : ℚ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (hm : dpt (D1 + ε) (D2 + k * ε) e r = dpt (D1 + ε) (D2 + k * ε) f t) :
     0 < r ∧ r < 1 ∧ 0 < t ∧ t < 1 ∧ (pd (D1 + ε) (D2 + k * ε) e f).2.2.1 ≠ 0 := by
-  rw [pd_den]
+  rw [pd_den_ev3]
   -- r = 0: the end e.1 would lie on f
   have hr_pos : 0 < r := by
     rcases hr0.lt_or_eq with h | h

@@ -3,6 +3,7 @@ import Lean42.GenDef
 set_option autoImplicit false
 
 namespace Lean42
+namespace Opn
 
 /-! ## 0. Small-parameter calculus over `ℚ`
 
@@ -671,4 +672,5 @@ theorem gevs_open (α β u v : ℚ) (es : List Edge) (hR : Reg α β es)
 
 end assemble
 
+end Opn
 end Lean42
