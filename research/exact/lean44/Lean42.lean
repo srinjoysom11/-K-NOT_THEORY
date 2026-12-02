@@ -75,3 +75,4 @@ import Lean42.CertLink
 import Lean42.FanState
 import Lean42.SymClass
 import Lean42.FanLoc
+import Lean42.FanStep
