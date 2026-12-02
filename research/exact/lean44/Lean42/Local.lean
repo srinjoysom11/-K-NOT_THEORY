@@ -10,6 +10,8 @@ import Lean42.StepFBB
 import Lean42.StepFBR
 import Lean42.StepFRR
 import Lean42.StepFX2
+import Lean42.StepCFirst
+import Lean42.StepCLast
 
 set_option autoImplicit false
 
@@ -315,6 +317,77 @@ theorem localX (hO : Odet α β a b c ≠ 0) (post : List Edge) (e1 e2 : Edge) (
       hpb := hgt_self_b hO, hpc := hgt_self_c hO, hdr := fun _ h1 h2 h3 => ⟨h1, h2, h3⟩, he1 := he1, he2 := he2,
       h12 := h12, hp1 := hp1, hp2 := hp2, hL1 := hL1, hL2 := hL2, hn12 := hn12, hx := hx, hov := hov, hin := hin,
       hstr := fun e he a1 a2 => hstr_of_kind hO e (hk e he a1 a2), hNF := hNF, hvx := hvx }
+
+/-! ### The corner cases -/
+
+theorem ev1_none_of_adj (e f : Edge) (h : nonAdj e f = false) : ev1 α β e f = none := by
+  unfold ev1; rw [if_neg (by simp [h])]
+
+/-- an out-strand that crosses neither `L` nor `R` is inert -/
+theorem inert_of_out (hO : Odet α β a b c ≠ 0) (e : Edge) (h : OutStrand α β a b c e)
+    (hR : (xing α β e (c, b)).isSome = false) : Inert α β a b c e := by
+  have hs := strand_out hO e h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2.1 h.2.2.2.2.2.2 h.1
+  have hRn : ev1 α β e (c, b) = none := ev1_none_of_xing α β _ _ (isSome_false_none hR)
+  rcases hs with ⟨hL, ⟨hB, -⟩ | hp⟩
+  · refine ⟨hL, hB, hRn, fun r h0 h1 hin => ?_⟩
+    have := (passive_of_inner hO e h r h0 h1 hin).2.2.2.2.1
+    rw [hR] at this; exact absurd this (by simp)
+  · exact absurd hp.2.2.2.1 (by rw [hR]; simp)
+
+theorem lb_swap (x : Pt) : lb α β a c b x = lc α β a b c x := by
+  simp only [lb, lc, Odet, det2]; rw [← neg_div_neg_eq]; congr 1 <;> ring
+
+theorem lc_swap (x : Pt) : lc α β a c b x = lb α β a b c x := by
+  simp only [lb, lc, Odet, det2]; rw [← neg_div_neg_eq]; congr 1 <;> ring
+
+theorem la_swap (x : Pt) : la α β a c b x = la α β a b c x := by
+  unfold la; rw [lb_swap (a := a) (b := b) (c := c), lc_swap (a := a) (b := b) (c := c)]; ring
+
+theorem odet_swap : Odet α β a c b = -Odet α β a b c := by simp only [Odet, det2]; ring
+
+theorem inside_swap (x : Pt) : (∀ k : Fin 3, 0 < cd α β a c b k x) ↔ (∀ k : Fin 3, 0 < cd α β a b c k x) := by
+  constructor <;> intro h k <;> fin_cases k
+  · have := h 0; simpa [cd, la_swap] using this
+  · have := h 2; simpa [cd, lc_swap] using this
+  · have := h 1; simpa [cd, lb_swap] using this
+  · have := h 0; simpa [cd, la_swap] using this
+  · have := h 2; simpa [cd, lb_swap] using this
+  · have := h 1; simpa [cd, lc_swap] using this
+
+/-- **The local case C-first**: the first fan triangle `(a, b*, z1)`; the last edge `g` of the list ends at the
+    corner `a`.  If `g` enters the triangle it leaves through `R` (C-first, an R1 move), otherwise it is inert (A0). -/
+theorem localCF (hO : Odet α β a b c ≠ 0) (post1 : List Edge) (g : Edge) (hg2 : g.2 = a)
+    (hnd : ((a, b) :: (post1 ++ [g])).Nodup) (hRn : (c, b) ∉ (a, b) :: (post1 ++ [g])) (hLn : (a, c) ∉ post1 ++ [g])
+    (hpd : ParDistinct α β ((a, b) :: (post1 ++ [g])))
+    (hpd' : ParDistinct α β ((a, c) :: (c, b) :: (post1 ++ [g])))
+    (hgo : ∃ k : Fin 3, cd α β a b c k g.1 < 0) (hgc : NoCorner α β a b c g.1 g.2)
+    (hgL : xing α β g (a, c) = none) (hgB : xing α β g (a, b) = none) (hgn : nonAdj g (c, b) = true)
+    (hgfr : FreeOpen α β a b c g.1 g.2)
+    (hk : ∀ e ∈ post1, Inert α β a b c e ∨ OutStrand α β a b c e)
+    (hNF : ∀ e ∈ post1 ++ [g], ∀ f ∈ post1 ++ [g], e ≠ f → NoShared α β a b c e.1 e.2 f.1 f.2) :
+    ColEq (gevs α β ((a, b) :: (post1 ++ [g]))) (gevs α β ((a, c) :: (c, b) :: (post1 ++ [g]))) := by
+  have hgB' : ev1 α β g (a, b) = none := ev1_none_of_xing α β _ _ hgB
+  have hgL' : ev1 α β g (a, c) = none := ev1_none_of_xing α β _ _ hgL
+  by_cases hR : (xing α β g (c, b)).isSome = true
+  · exact stepCFirst
+      { hO := hO, hnd := hnd, hRn := hRn, hLn := hLn, hpd := hpd, hpd' := hpd', hpa := hgt_self_a,
+        hpb := hgt_self_b hO, hpc := hgt_self_c hO, hdr := fun _ h1 h2 h3 => ⟨h1, h2, h3⟩, hg2 := hg2,
+        hgR := ⟨hgn, hR⟩, hgB := hgB', hgL := hgL', hgfr := hgfr,
+        hstr := fun e he => hstr_of_kind hO e (hk e he), hNF := hNF }
+  · have hR' : xing α β g (c, b) = none := isSome_false_none (by simpa using hR)
+    have hgI : Inert α β a b c g := by
+      refine ⟨hgL', hgB', ev1_none_of_xing α β _ _ hR', fun r h0 h1 hin => ?_⟩
+      obtain ⟨u, v⟩ := g
+      obtain ⟨i, hi⟩ := inside_cross hO u v r h0 h1.le hin hgo hgc
+      fin_cases i
+      · simp [sideE] at hi; rw [hR'] at hi; simp at hi
+      · simp [sideE] at hi; rw [hgL] at hi; simp at hi
+      · simp [sideE] at hi; rw [hgB] at hi; simp at hi
+    have := stepA0 (localA0 hO (post1 ++ [g]) hnd hRn hpd hpd' (fun e he => by
+      rcases List.mem_append.1 he with h | h
+      · exact hk e h
+      · rw [List.mem_singleton.1 h]; exact Or.inl hgI) hNF)
+    simpa using this
 
 end strands
 
