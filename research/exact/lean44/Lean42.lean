@@ -61,3 +61,15 @@ import Lean42.BadDir
 import Lean42.FanGen
 import Lean42.FanRay
 import Lean42.FanPath
+import Lean42.CertsCore
+import Lean42.Certs0
+import Lean42.Certs1
+import Lean42.Certs2
+import Lean42.Certs3
+import Lean42.Certs4
+import Lean42.Certs5
+import Lean42.Certs6
+import Lean42.Certs7
+import Lean42.Certs
+import Lean42.CertLink
+import Lean42.FanState
