@@ -7,3 +7,4 @@ import L42.Final
 #print axioms L42.SP.aotpOk_gap
 #print axioms L42.SP.aotStepP_gap
 #print axioms L42.SP.routeNeedC_le
+#print axioms L42.SP.shortest_found_face

@@ -36,7 +36,7 @@ def rcOf (p : Nat) : RunCfg × String :=
   | _ => (rcMain, "rcMain")
 
 def cfgRc (rc : RunCfg) (n r : Nat) : Cfg :=
-  SP.cfgOf n (rc.split n) (rc.parts n) r (rc.lo n) (rc.hi n) rc.lim (rc.plane n) (rc.aotp n)
+  SP.cfgOf n (rc.split n) (rc.parts n) r (rc.lo n) (rc.hi n) rc.lim (rc.plane n) (rc.aotp n) (rc.face n)
 
 def wordStr (w : List Nat) : String := String.mk (w.map fun d => "ewnsud".toList.getD d (Char.ofNat 63))
 
