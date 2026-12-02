@@ -6,7 +6,7 @@ main = "worker.mjs"
 compatibility_date = "2025-01-01"
 
 [triggers]
-crons = ["*/30 * * * *"]
+crons = ["*/5 * * * *"]   # a tick every 5 minutes; the scheduler runs at the interval set on /admin (default 30)
 
 [[d1_databases]]
 binding = "DB"
@@ -19,3 +19,7 @@ CAMPAIGN_URL = "https://raw.githubusercontent.com/srinjoysom11/-K-NOT_THEORY/vol
 STATUS_URL = "https://raw.githubusercontent.com/srinjoysom11/-K-NOT_THEORY/vol/ledger/research/exact/volunteer/ledger/N36-pilot/status.json"
 CONTROLLER_URL = "https://pandmonium-controller.REPLACE-WITH-YOUR-SUBDOMAIN.workers.dev"
 APP_ID = "REPLACE-WITH-THE-APP-ID"
+# The control panel (SETUP.md, step 6). Until all three are set, /admin is off.
+ACCESS_TEAM = ""
+ACCESS_AUD = ""
+ADMIN_EMAILS = ""

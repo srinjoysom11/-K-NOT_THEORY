@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { resetCaches, schedule, pkcs1ToPkcs8 } from './worker.mjs';
+// BUNDLE=1 runs the same tests against the one-file bundle that is pasted into Cloudflare.
+const mod = await import(process.env.BUNDLE ? './dist/pandmonium-worker.mjs' : './worker.mjs');
+const { default: worker, resetCaches, schedule, pkcs1ToPkcs8, campaignUrls } = mod;
+const { resetAdminCaches } = process.env.BUNDLE ? mod : await import('./admin.mjs');
 
 const SCHEMA = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 const T0 = Date.parse('2026-12-02T12:00:00Z');
@@ -587,4 +590,128 @@ test('events never hold a token', async () => {
 test('unknown paths and methods are refused', async () => {
   assert.equal((await worker.fetch(new Request('https://c.example/nope', { method: 'POST' }), env)).status, 404);
   assert.equal((await worker.fetch(new Request('https://c.example/webhook'), env)).status, 404);
+});
+
+// --- the /admin control panel ----------------------------------------------------------------------------
+
+const accessKey = await genKey();
+const ACCESS_KID = 'access-kid-1';
+const accessJwks = { keys: [{ ...(await subtle.exportKey('jwk', accessKey.publicKey)), kid: ACCESS_KID, alg: 'RS256' }] };
+async function accessToken(over = {}, key = accessKey.privateKey) {
+  const t = Math.floor(T0 / 1000);
+  const claims = { iss: 'https://team.cloudflareaccess.com', aud: ['aud-tag'], email: 'op@example.org', iat: t - 10, exp: t + 600, ...over };
+  const head = b64u(JSON.stringify({ alg: 'RS256', kid: ACCESS_KID }));
+  const body = b64u(JSON.stringify(claims));
+  const sig = await subtle.sign('RSASSA-PKCS1-v1_5', key, Buffer.from(`${head}.${body}`));
+  return `${head}.${body}.${b64u(new Uint8Array(sig))}`;
+}
+function withAdmin() {
+  resetAdminCaches();
+  Object.assign(env, { ACCESS_TEAM: 'team', ACCESS_AUD: 'aud-tag', ADMIN_EMAILS: 'op@example.org' });
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status });
+    if (u === 'https://team.cloudflareaccess.com/cdn-cgi/access/certs') return reply(accessJwks);
+    if (u === 'https://api.github.com/app') return reply({ name: 'PanDMONium', slug: 'pandmonium', permissions: { actions: 'write', metadata: 'read' }, events: ['workflow_run', 'workflow_job'] });
+    if (u === 'https://api.github.com/app/hook/config') return reply({ url: `${CONTROLLER}/webhook`, content_type: 'json', secret: '********' });
+    if (u.startsWith('https://api.github.com/app/hook/deliveries')) return reply([{ delivered_at: '2026-12-02T11:59:00Z', event: 'ping', status_code: 200, status: 'OK' }]);
+    if (u.endsWith('/actions/workflows/vol-collect.yml') || u.endsWith('/actions/workflows/vol-run.yml')) return reply({ state: 'active' });
+    if (u.endsWith('/actions/variables/VOL_APP_ID')) return reply({ value: '12345' });
+    if (u.endsWith('/actions/variables/VOL_CONTROLLER_URL')) return reply({ value: CONTROLLER });
+    return inner(url, init);
+  };
+}
+async function adminReq(path, { token, method = 'GET', body, xadmin = true } = {}) {
+  const headers = {};
+  if (token !== null) headers['Cf-Access-Jwt-Assertion'] = token ?? await accessToken();
+  if (xadmin) headers['X-Admin'] = '1';
+  if (body) headers['Content-Type'] = 'application/json';
+  return worker.fetch(new Request(CONTROLLER + path, { method, headers, body: body ? JSON.stringify(body) : undefined }), env, undefined);
+}
+
+test('admin: off without the Access settings', async () => {
+  const r = await adminReq('/admin');
+  assert.equal(r.status, 503);
+});
+
+test('admin: refused without a token, with a forged token, a wrong audience, an expired token, or an e-mail not on the list', async () => {
+  withAdmin();
+  assert.equal((await adminReq('/admin', { token: null })).status, 403);
+  assert.equal((await adminReq('/admin', { token: await accessToken({}, otherKey.privateKey) })).status, 403);
+  assert.equal((await adminReq('/admin', { token: await accessToken({ aud: ['other'] }) })).status, 403);
+  assert.equal((await adminReq('/admin', { token: await accessToken({ exp: Math.floor(T0 / 1000) - 1 }) })).status, 403);
+  assert.equal((await adminReq('/admin', { token: await accessToken({ email: 'eve@example.org' }) })).status, 403);
+  assert.equal((await adminReq('/admin', { token: await accessToken({ iss: 'https://evil.cloudflareaccess.com' }) })).status, 403);
+  const ok = await adminReq('/admin');
+  assert.equal(ok.status, 200);
+  assert.match(await ok.text(), /PanDMONium control/);
+});
+
+test('admin: the API needs the X-Admin header (no cross-site requests)', async () => {
+  withAdmin();
+  assert.equal((await adminReq('/admin/api/state', { xadmin: false })).status, 400);
+  assert.equal((await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'schedule' }, xadmin: false })).status, 400);
+});
+
+test('admin: the self-check passes on a complete setup and names what is missing otherwise', async () => {
+  withAdmin();
+  gh.campaign.runner.min_commit = 'b'.repeat(40);
+  await schedule(env, {});
+  let { checks } = await (await adminReq('/admin/api/check')).json();
+  const failed = checks.filter(c => c.ok === false).map(c => c.name);
+  assert.deepEqual(failed, []);
+  delete env.WEBHOOK_SECRET;
+  env.DB.raw.exec('DROP TABLE jobs');
+  ({ checks } = await (await adminReq('/admin/api/check')).json());
+  assert.deepEqual(checks.filter(c => c.ok === false).map(c => c.name), ['Worker secrets', 'Database tables']);
+  assert.match(checks.find(c => c.name === 'Database tables').detail, /jobs/);
+});
+
+test('admin: settings pause the cron, set its interval, and override the assignment size', async () => {
+  withAdmin();
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  let r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'settings', settings: { paused: true } } })).json();
+  assert.equal(r.ok, true);
+  assert.equal((await schedule(env, { cron: true })).skipped, 'paused');
+  await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'settings', settings: { paused: false, interval_min: 60, assignment_wus: 2 } } });
+  assert.equal((await schedule(env, { cron: true })).assigned, 1);
+  assert.deepEqual(JSON.parse(all('SELECT wus FROM assignments')[0].wus), [0, 1]);
+  assert.equal((await schedule(env, { cron: true })).skipped, 'interval');   // less than 60 minutes later
+  r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'settings', settings: { interval_min: 2 } } })).json();
+  assert.match(r.error, /interval/);
+  assert.ok(events().some(e => e.kind === 'operator' && /op@example.org/.test(e.detail)));
+});
+
+test('admin: a manual dispatch serves one fork with the named open work units, past its budget', async () => {
+  withAdmin();
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await addFork(8, 'bob/-K-NOT_THEORY');
+  env.DB.raw.exec("UPDATE forks SET budget_runs_per_day = 0 WHERE repo = 'bob/-K-NOT_THEORY'");
+  const r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'dispatch', repo: 'bob/-K-NOT_THEORY', wus: '9,10' } })).json();
+  assert.equal(r.assigned, 1);
+  assert.deepEqual(all('SELECT repo, wus FROM assignments'), [{ repo: 'bob/-K-NOT_THEORY', wus: '[9,10]' }]);
+  const again = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'dispatch', repo: 'bob/-K-NOT_THEORY' } })).json();
+  assert.match(again.error, /nothing sent/);   // bob already has a live assignment
+});
+
+test('admin: cancel frees the work units; fork pause, resume and budget', async () => {
+  withAdmin();
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  const id = all('SELECT id FROM assignments')[0].id;
+  await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'assignment', id, action: 'cancel' } });
+  assert.equal(all('SELECT state FROM assignments')[0].state, 'failed');
+  assert.equal(all('SELECT * FROM live_wus').length, 0);
+  await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'fork', repo: 'alice/-K-NOT_THEORY', action: 'pause' } });
+  assert.equal(forks()[0].state, 'paused');
+  await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'fork', repo: 'alice/-K-NOT_THEORY', action: 'resume' } });
+  await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'fork', repo: 'alice/-K-NOT_THEORY', action: 'budget', budget: 3 } });
+  assert.deepEqual(all('SELECT state, budget_runs_per_day FROM forks'), [{ state: 'active', budget_runs_per_day: 3 }]);
+});
+
+test('the campaign setting swaps the campaign id in both URLs', () => {
+  const e = { CAMPAIGN_URL: 'https://raw.x/b/campaigns/N36-pilot/campaign.json', STATUS_URL: 'https://raw.x/b/ledger/N36-pilot/status.json' };
+  assert.deepEqual(campaignUrls(e, { campaign: 'N38' }), { campaignUrl: 'https://raw.x/b/campaigns/N38/campaign.json', statusUrl: 'https://raw.x/b/ledger/N38/status.json' });
+  assert.deepEqual(campaignUrls(e, { campaign: '../x' }), { campaignUrl: e.CAMPAIGN_URL, statusUrl: e.STATUS_URL });
 });

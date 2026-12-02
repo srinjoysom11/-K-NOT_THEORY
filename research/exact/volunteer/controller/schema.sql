@@ -72,3 +72,10 @@ CREATE TABLE IF NOT EXISTS events (
   kind TEXT,
   detail TEXT
 );
+
+-- Operator settings, set on the /admin page: paused, interval_min, campaign, assignment_wus,
+-- deadline_hours; and what the controller last saw: last_pass, last_webhook.
+CREATE TABLE IF NOT EXISTS settings (
+  k TEXT PRIMARY KEY,
+  v TEXT
+);

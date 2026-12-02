@@ -337,3 +337,13 @@ attribution lines. Do not push; the integrating session reviews and pushes.
 - **Names.** The App is called PanDMONium (fallback PanDMONium Runner), the Worker `pandmonium-controller`, the
   database `pandmonium`.
 - **Prime and composite targets.** `P = 1` is refused when a target name contains `#` (section 3).
+
+**Control panel (added after the build).** The Worker serves an operator panel at `/admin`
+(`controller/admin.mjs`, `controller/admin_page.mjs`). Cloudflare Access does the login; the Worker
+also verifies the Access token (team keys, audience, expiry, `ADMIN_EMAILS`) and needs the header
+`X-Admin: 1` on every API call, so another site cannot act for a logged-in operator. The panel runs a
+setup self-check (one line per step of `controller/SETUP.md`), and sets `paused`, the interval, the
+campaign and the assignment size in a new `settings` table. The cron is a 5-minute tick; the scheduler
+runs at the panel's interval. Manual commands: run the scheduler, dispatch to one fork, pause, resume,
+suspend, budget, check a fork, cancel an assignment, collect again. `dist/pandmonium-worker.mjs` is
+the one-file bundle for the dashboard editor (`node controller/bundle.mjs`).

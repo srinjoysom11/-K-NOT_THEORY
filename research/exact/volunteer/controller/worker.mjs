@@ -17,6 +17,8 @@
 //
 // Settings: see wrangler.toml (plain values) and SETUP.md (secrets).
 
+import { admin } from './admin.mjs';
+
 const WORKFLOW_PATH = '.github/workflows/vol-run.yml';
 const OIDC_ISSUER = 'https://token.actions.githubusercontent.com';
 const JWKS_URL = `${OIDC_ISSUER}/.well-known/jwks`;
@@ -82,6 +84,28 @@ async function log(env, kind, detail) {
     q(env, 'INSERT INTO events (t, kind, detail) VALUES (?, ?, ?)', iso(now(env)), kind, String(detail).slice(0, 300)),
     q(env, 'DELETE FROM events WHERE rowid <= (SELECT MAX(rowid) FROM events) - 1000'),
   ]);
+}
+
+// --- operator settings (set on the /admin page, kept in the settings table) ----------------------------
+
+/** All settings as an object of strings. A missing table (old database) reads as no settings. */
+export async function getSettings(env) {
+  try { return Object.fromEntries((await rows(env, 'SELECT k, v FROM settings')).map(r => [r.k, r.v])); }
+  catch { return {}; }
+}
+export async function setSetting(env, k, v) {
+  if (v === null || v === undefined || v === '') await exec(env, 'DELETE FROM settings WHERE k = ?', k);
+  else await exec(env, 'INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', k, String(v));
+}
+const CAMPAIGN_ID_RE = /^[A-Za-z0-9-]{1,40}$/;
+/** The campaign and status URLs. The `campaign` setting replaces the campaign id in CAMPAIGN_URL and STATUS_URL. */
+export function campaignUrls(env, settings) {
+  const id = settings && CAMPAIGN_ID_RE.test(settings.campaign || '') ? settings.campaign : null;
+  if (!id) return { campaignUrl: env.CAMPAIGN_URL, statusUrl: env.STATUS_URL };
+  return {
+    campaignUrl: String(env.CAMPAIGN_URL).replace(/\/campaigns\/[^/]+\/campaign\.json$/, `/campaigns/${id}/campaign.json`),
+    statusUrl: String(env.STATUS_URL).replace(/\/ledger\/[^/]+\/status\.json$/, `/ledger/${id}/status.json`),
+  };
 }
 
 // --- GitHub App authentication (section 6.5) -----------------------------------------------------------
@@ -320,6 +344,7 @@ async function webhook(request, env, ctx) {
   let p;
   try { p = JSON.parse(dec.decode(raw)); } catch { return json({ error: 'bad json' }, 400); }
   const event = request.headers.get('X-GitHub-Event');
+  try { await setSetting(env, 'last_webhook', `${iso(now(env))} ${String(event).slice(0, 40)}`); } catch { /* old database */ }
   if (event === 'installation') await onInstallation(env, p);
   else if (event === 'installation_repositories') await onInstallationRepositories(env, p);
   else if (event === 'workflow_run') await onWorkflowRun(env, p, ctx);
@@ -451,7 +476,7 @@ async function status(env) {
   const events = (await rows(env, 'SELECT t, kind, detail FROM events ORDER BY rowid DESC LIMIT 40'));
   let campaign = null, progressTotals = null;
   try {
-    const s = await (await fetch(env.STATUS_URL)).json();
+    const s = await (await fetch(campaignUrls(env, await getSettings(env)).statusUrl)).json();
     campaign = s.campaign || null;
     progressTotals = { n_wus: s.n_wus, accepted: s.accepted };
   } catch { /* the page shows the campaign progress from its own copy of status.json */ }
@@ -492,13 +517,26 @@ function partsOf(c, wus) {
  * A work unit of an assignment that finished less than 10 minutes ago is not given out again, because
  * the published status.json can lag behind the ledger by a few minutes and would still list it as open.
  */
-export async function schedule(env) {
-  let c, st;
-  try { [c, st] = await Promise.all([getJson(env.CAMPAIGN_URL), getJson(env.STATUS_URL)]); }
-  catch (e) { await log(env, 'error', `scheduler: ${e.message}`); return { assigned: 0 }; }
-  const r = c.runner;
-  if (!r || !Array.isArray(st.need0)) { await log(env, 'error', 'scheduler: the campaign has no runner block'); return { assigned: 0 }; }
+export async function schedule(env, opts = {}) {
+  const set = await getSettings(env);
   const t = now(env);
+  // From the cron: nothing while the operator has paused the scheduler, or before the interval has passed.
+  if (opts.cron) {
+    if (set.paused === '1') return { assigned: 0, skipped: 'paused' };
+    const every = Math.max(5, Number(set.interval_min) || 30);
+    const last = Date.parse(String(set.last_pass || '').split(' ')[0]);
+    if (Number.isFinite(last) && t - last < every * 60 * 1000 - 30 * 1000) return { assigned: 0, skipped: 'interval' };
+  }
+  try { await setSetting(env, 'last_pass', `${iso(t)} ${opts.cron ? 'cron' : 'manual'}`); } catch { /* old database */ }
+  const { campaignUrl, statusUrl } = campaignUrls(env, set);
+  let c, st;
+  try { [c, st] = await Promise.all([getJson(campaignUrl), getJson(statusUrl)]); }
+  catch (e) { await log(env, 'error', `scheduler: ${e.message}`); return { assigned: 0, error: e.message }; }
+  if (!c.runner || !Array.isArray(st.need0)) { await log(env, 'error', 'scheduler: the campaign has no runner block'); return { assigned: 0, error: 'no runner block' }; }
+  // The operator may override the size of an assignment and its deadline (the campaign gives the defaults).
+  const r = { ...c.runner };
+  if (Number(set.assignment_wus) >= 1) r.assignment_wus = Math.floor(Number(set.assignment_wus));
+  if (Number(set.deadline_hours) > 0) r.deadline_hours = Number(set.deadline_hours);
 
   // 3. Expire assignments past their deadline; cancel the run if there is one.
   for (const a of await rows(env, `SELECT id, repo, run_id FROM assignments WHERE state IN ('dispatched','running','collecting') AND deadline < ?`, iso(t))) {
@@ -525,14 +563,19 @@ export async function schedule(env) {
     ORDER BY last_served IS NOT NULL, last_served, f.installation_id`, iso(t - 24 * 3600 * 1000));
   let assigned = 0;
   for (const f of forks) {
-    if (f.runs_today >= f.budget_runs_per_day) continue;
+    // A manual dispatch (opts.only) serves one fork and ignores its daily budget.
+    if (opts.only) { if (f.repo.toLowerCase() !== String(opts.only).toLowerCase()) continue; }
+    else if (f.runs_today >= f.budget_runs_per_day) continue;
     let made = null;
     for (let attempt = 0; attempt < 3 && !made; attempt++) {
       const taken = new Set((await rows(env, 'SELECT wu FROM live_wus WHERE campaign = ?', c.id)).map(x => x.wu));
       for (const a of await rows(env, `SELECT wus FROM assignments WHERE campaign = ? AND state = 'done' AND finished >= ?`, c.id, iso(now(env) - DONE_GRACE_MS))) {
         for (const w of JSON.parse(a.wus)) taken.add(w);
       }
-      const wus = st.need0.filter(w => !taken.has(w)).sort((x, y) => x - y).slice(0, r.assignment_wus);
+      let wus = st.need0.filter(w => !taken.has(w)).sort((x, y) => x - y);
+      // A manual dispatch may name the work units; only open, free ones are given.
+      if (Array.isArray(opts.wus) && opts.wus.length) { const want = new Set(opts.wus); wus = wus.filter(w => want.has(w)); }
+      wus = wus.slice(0, r.assignment_wus);
       if (!wus.length) break;
       const id = randomId();
       const created = iso(now(env));
@@ -565,6 +608,10 @@ export async function schedule(env) {
   return { assigned };
 }
 
+// The helpers that the /admin routes (admin.mjs) use.
+const H = { gh, appJwt, installationToken, ownToken, checkFork, finish, log, rows, one, exec, iso, now, json, schedule,
+  getSettings, setSetting, campaignUrls, getJson, CAMPAIGN_ID_RE, LIVE };
+
 // --- entry points -------------------------------------------------------------------------------------------
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
@@ -574,6 +621,7 @@ export default {
     const { pathname } = new URL(request.url);
     try {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+      if (pathname === '/admin' || pathname.startsWith('/admin/')) return await admin(request, env, H);
       if (pathname === '/status' && request.method === 'GET') {
         return json(await status(env), 200, { ...CORS, 'Cache-Control': 'public, max-age=10' });
       }
@@ -588,6 +636,6 @@ export default {
     }
   },
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(schedule(env));
+    ctx.waitUntil(schedule(env, { cron: true }));
   },
 };

@@ -10,6 +10,12 @@ What you will have at the end:
   shows live progress.
 - Three settings in this repository, so that `vol-collect.yml` can read a fork's result and tell the
   controller the outcome.
+- A control panel at `<Worker URL>/admin`, behind a Cloudflare login. It checks every step of this
+  file and shows a green tick or a red cross with the fix (step 6). It is also where you pause the
+  scheduler, set its interval, choose the campaign (and so N), and send work to a fork by hand.
+
+Order: do steps 1 to 4, then step 6 (the panel), then open the panel. From then on the panel tells
+you what is still missing. Step 5 can be done at any time before the first fork.
 
 Nothing secret goes into the repository. Secrets are typed into the GitHub and Cloudflare dashboards.
 
@@ -19,7 +25,7 @@ On the account that owns the repository: Settings, Developer settings, GitHub Ap
 
 GitHub App names are unique on all of GitHub. If **PanDMONium** is taken, use **PanDMONium Runner**.
 The App's "slug" is the name in lower case, so it is `pandmonium` or `pandmonium-runner`. Write the
-slug down. The page needs it (step 7).
+slug down. The page needs it (step 8).
 
 | Field | Value |
 |---|---|
@@ -62,7 +68,10 @@ repositories**, and pick that one repository. The controller uses this installat
 1. Cloudflare dashboard, Storage and databases, D1, **Create database**. Name: `pandmonium`.
    Open it, go to the Console tab, paste the whole of `schema.sql` and run it.
 2. Workers and Pages, **Create**, Worker. Name: `pandmonium-controller`. Deploy the template, then
-   Edit code, replace the code with the contents of `worker.mjs` and deploy. Note the URL it gets,
+   Edit code, replace the code with the contents of **`dist/pandmonium-worker.mjs`** and deploy.
+   That file is `worker.mjs`, `admin.mjs` and `admin_page.mjs` joined into one, so the dashboard
+   editor needs a single file. After any change to those three, run `node bundle.mjs` and paste the
+   new file. (With `wrangler deploy` from this folder you can skip the bundle: wrangler joins them.) Note the URL it gets,
    for example `https://pandmonium-controller.YOURNAME.workers.dev`.
    Go back to step 1 and put this URL, plus `/webhook`, in the App's webhook URL if you have not yet.
 3. Worker, Settings, Bindings, **Add**, D1 database. Variable name `DB`, database `pandmonium`.
@@ -84,7 +93,9 @@ repositories**, and pick that one repository. The controller uses this installat
    | `WEBHOOK_SECRET` | the webhook secret from step 1 |
    | `COLLECTOR_TOKEN` | a new long random string. You use the same string in step 4. |
 
-5. Worker, Settings, Trigger Events, **Add Cron Trigger**: `*/30 * * * *` (every 30 minutes).
+5. Worker, Settings, Trigger Events, **Add Cron Trigger**: `*/5 * * * *` (every 5 minutes).
+   This is only a clock tick. The scheduler runs at the interval set on the panel (30 minutes until
+   you change it), so you change the pace on the panel and never here.
 
 If you use the command line instead, `wrangler.toml` holds the plain values, and
 `wrangler secret put APP_PRIVATE_KEY` (and the other two) stores the secrets.
@@ -129,11 +140,92 @@ adds the final `vol-run.yml`. After any later fix to `vol-run.yml`, move it forw
 Campaigns for prime targets use the plane test (`"P": 1`). Composite targets (names with `#`) must
 keep `"P": 0`, so they are a separate campaign. The campaign loader refuses the mix.
 
-## 6. Test with your own fork
+## 6. The control panel: lock it, then open it
+
+The panel is served by the Worker at `/admin`. It is locked with **Cloudflare Access**, Cloudflare's
+login service (free for up to 50 users). Why this instead of a username and password of our own: no
+password is stored anywhere in our code or database, the login is a one-time code sent to your e-mail
+(or your GitHub login), and Cloudflare handles the login page, its rate limits and its sessions. The
+Worker also checks Access's signed token itself, so if the Access rule is ever removed, the panel
+refuses everyone instead of opening.
+
+1. Cloudflare dashboard, **Zero Trust**. The first time, it asks for a team name; pick any (for
+   example `pandmonium`). Your team domain is then `<team>.cloudflareaccess.com`. The free plan is
+   enough; it may ask for a card but does not charge.
+2. Zero Trust, Access, Applications, **Add an application**, **Self-hosted**.
+   - Application name: `PanDMONium control`.
+   - Domain: the Worker's host (`pandmonium-controller.YOURNAME.workers.dev`), **Path: `admin`**.
+     The path matters. Only `/admin` is locked; `/webhook`, `/status`, `/progress` and `/collected`
+     must stay open, because GitHub and the volunteers' runs call them.
+   - Policy: name `operators`, action **Allow**, include **Emails**, and list your e-mail (and the
+     professor's, if wanted).
+   - Login methods: **One-time PIN** is on by default. GitHub login can be added under Zero Trust,
+     Settings, Authentication.
+   - Save. Open the application again and copy its **Application Audience (AUD) Tag**.
+3. Worker, Settings, Variables and Secrets, add three plain text variables:
+
+   | Name | Value |
+   |---|---|
+   | `ACCESS_TEAM` | the team name only, e.g. `pandmonium` (not the full domain) |
+   | `ACCESS_AUD` | the AUD tag from 2 |
+   | `ADMIN_EMAILS` | the same e-mails as the policy, separated by commas |
+
+   Until all three are set, `/admin` answers "The control panel is off".
+4. Check the lock: in a private browser window open `<Worker URL>/admin`. You should get the
+   Cloudflare login page; after the e-mail code, the panel. Then open `<Worker URL>/status` in the
+   same private window: it must show JSON without a login. If it asks for a login, the Access path is
+   wrong (step 2) and GitHub cannot reach the Worker either.
+
+### What the panel shows
+
+**Setup check**, at the top, runs as soon as the page opens. One line per item, with the step of this
+file it belongs to, a mark, what it found, and the fix:
+
+| Mark | Meaning |
+|---|---|
+| ✓ | checked and right |
+| ✗ | checked and wrong. The line says what to change and where. |
+| ? | cannot be checked from the Worker (for example repository secrets cannot be read back) |
+
+It checks: the Worker's secrets and variables; that `CONTROLLER_URL` is the Worker itself; the
+database tables; that the App key signs in as the App (and the App's name); the App's permissions and
+events; the App's webhook URL, content type and secret; **the last webhook delivery and the status
+code the Worker gave it** (a 401 means the two webhook secrets differ); that the App is installed on
+our repository; that `vol-collect.yml` is on `main` and enabled; the repository variables (if the
+App may read them); the campaign and its `runner` block; the status file; when the scheduler last ran;
+and how many forks have joined. Press **Check again** after each fix. When the summary reads
+"Everything is set up", the controller side is done.
+
+**Scheduler**: the campaign (a list of the campaigns on `vol/ledger`, with N, P and M of each), the
+interval in minutes, the work units per assignment and the deadline (empty means the campaign's own
+value), and Paused. **Run the scheduler now** runs one pass at once, also while paused.
+
+How N is chosen: each campaign has one N (and its P, targets and engine), fixed when the campaign is
+made, because results for different N are different searches. To run another N, make a campaign for
+it on `vol/ledger` (with `python3 -m volunteer.cli campaign-new --id N38 --N 38 ...`, plus its
+`runner` block), then pick it in the list. Only campaigns with a runner block can be picked.
+
+**Send work to one fork**: dispatches `vol-run.yml` in that fork now, with the next open work units,
+or with the ones you type (only open, unassigned ones are sent). It ignores the fork's daily budget,
+but a fork still runs one assignment at a time.
+
+**Forks**: each fork's state and runs today. **Check** reads the fork through the App and says whether
+it is a public fork and whether its `vol-run.yml` is enabled (Actions off in a fork is the usual
+problem). **Pause**, **Resume**, **Suspend** (no work until resumed) and **Budget** (runs a day).
+
+**Assignments**: **Cancel** cancels the run in the fork and returns its work units. **Collect again**
+starts `vol-collect.yml` for that run once more (for example after fixing a repository secret).
+
+**Log**: the controller's events, newest first. Every action on the panel is logged with the
+operator's e-mail.
+
+## 7. Test with your own fork
 
 1. Fork the repository with a second GitHub account (or ask a friend). Enable Actions in the fork.
-2. Install the App on that fork only.
-3. In Cloudflare, Worker, Settings, Trigger Events, press **Trigger** (or wait up to 30 minutes).
+2. Install the App on that fork only. Within seconds the fork appears under **Forks** on the panel,
+   and the setup check's "Last webhook delivery" turns ✓.
+3. On the panel, press **Check** on the fork, then **Send work to one fork** (or wait for the
+   scheduler). The assignment appears with state `dispatched`, then `running`.
 4. Open `https://srinjoysom11.github.io/-K-NOT_THEORY/compute/`. The fork should show on the live
    board, with squares that turn from grey to running to done.
 5. When the run ends, `vol-collect` starts in our Actions tab. After it finishes, the leaderboard
@@ -142,7 +234,7 @@ keep `"P": 0`, so they are a separate campaign. The campaign loader refuses the 
 If nothing happens: Worker, Logs shows errors (never tokens). The App page, Advanced, shows each
 webhook delivery and the Worker's answer.
 
-## 7. The page
+## 8. The page
 
 The page builds the install link from one constant, `APP_SLUG`, in `web/js/config.js`. It is
 `pandmonium`. If you had to use the fallback name, change that constant to `pandmonium-runner` and
