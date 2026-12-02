@@ -213,6 +213,48 @@ theorem gen_of_gm {L : List Edge} (hV : GVert α β L) (hgm : ∀ e ∈ L, ∀ f
     · exact (h2 e he f hf hne h21 h12).elim
   pdist := hpd
 
+/-- no crossing: the drawings of `e` and `f` meet at most in the drawing of a common vertex, at the right ends -/
+def NX (α β : ℚ) (e f : Edge) : Prop :=
+  ∀ r t : ℚ, 0 ≤ r → r ≤ 1 → 0 ≤ t → t ≤ 1 → dpt α β e r = dpt α β f t →
+    (e.2 = f.1 ∧ r = 1 ∧ t = 0) ∨ (f.2 = e.1 ∧ r = 0 ∧ t = 1)
+
+theorem NX.symm {e f : Edge} (h : NX α β e f) : NX α β f e := by
+  intro r t hr0 hr1 ht0 ht1 hm
+  rcases h t r ht0 ht1 hr0 hr1 hm.symm with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
+  · exact Or.inr ⟨h1, h3, h2⟩
+  · exact Or.inl ⟨h1, h3, h2⟩
+
+theorem NX.gm {e f : Edge} (h : NX α β e f) : GM α β e f := fun r t a1 a2 a3 a4 hm => Or.inr (h r t a1 a2 a3 a4 hm)
+
+theorem dpt_half_rev (e : Edge) : dpt α β e (1/2) = dpt α β (e.2, e.1) (1/2) := by
+  simp only [dpt, dl]; ext <;> simp only <;> ring
+
+/-- `GM` excludes equal edges and 2-cycles -/
+theorem GM.ne {e f : Edge} (h : GM α β e f) : e ≠ f := by
+  intro hef; subst hef
+  rcases h (1/2) (1/2) (by norm_num) (by norm_num) (by norm_num) (by norm_num) rfl with ⟨hn, -⟩ | ⟨-, h1, -⟩ | ⟨-, h1, -⟩
+  · simp [nonAdj] at hn
+  · norm_num at h1
+  · norm_num at h1
+
+theorem GM.no2 {e f : Edge} (h : GM α β e f) (h1 : e.2 = f.1) (h2 : f.2 = e.1) : False := by
+  have hf : f = (e.2, e.1) := by rw [h1, ← h2]
+  have hm : dpt α β e (1/2) = dpt α β f (1/2) := by rw [hf]; exact dpt_half_rev e
+  rcases h (1/2) (1/2) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hm with ⟨hn, -⟩ | ⟨-, h3, -⟩ | ⟨-, h3, -⟩
+  · simp [nonAdj, h1] at hn
+  · norm_num at h3
+  · norm_num at h3
+
+/-- **Genericity from pairwise data.** -/
+theorem gen_of_pw {L : List Edge} (hpw : L.Pairwise (GM α β)) (hV : GVert α β L) (hT : NoTriple α β L) :
+    Gen α β L := by
+  have hnd : L.Nodup := hpw.imp (fun h => h.ne)
+  have hsym : L.Pairwise (fun e f => GM α β e f ∧ GM α β f e) := hpw.imp (fun h => ⟨h, h.symm⟩)
+  have hall := hsym.forall (fun _ _ h => ⟨h.2, h.1⟩)
+  refine gen_of_gm hV (fun e he f hf hne => (hall he hf hne).1) ?_ (pd_of_noTriple hnd hT)
+  intro e he f hf hne h1 h2
+  exact (hall he hf hne).1.no2 h1 h2
+
 end gm
 
 /-! ### Subsegments

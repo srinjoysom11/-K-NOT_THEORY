@@ -14,6 +14,7 @@
 -/
 import Lean42.GenDef
 import Lean42.Meet
+import Lean42.FanGen
 
 set_option autoImplicit false
 
@@ -771,5 +772,109 @@ theorem gnonadj_fin (D1 D2 k : ℚ) (Vs : Finset Pt) (es : List Edge) (hne : ∀
     (vroot_ne_nadjB hε he) (vroot_ne_nadjB hε hf) G1 G2 G3 G4 G5
     (R _ (by simp [nadjRoots])) (R _ (by simp [nadjRoots])) (R _ (by simp [nadjRoots]))
     (R _ (by simp [nadjRoots])) (R _ (by simp [nadjRoots])) r t hr0 hr1 ht0 ht1 hm
+
+/-! ## 8. Assembly -/
+
+theorem edges_nodup' {L : List Pt} (hS : Simple L) : (edges L).Nodup :=
+  List.Nodup.of_map Prod.fst (by rw [edges_fst]; exact hS.2.1)
+
+theorem edges_snd_inj {L : List Pt} (hL : L.Nodup) {e f : Pt × Pt} (he : e ∈ edges L) (hf : f ∈ edges L)
+    (h : e.2 = f.2) : e = f := by
+  have hsnd : (edges L).map Prod.snd = L.rotate 1 := by
+    rw [edges_eq_zip, List.map_snd_zip]
+    simp
+  have hnd : ((edges L).map Prod.snd).Nodup := by
+    rw [hsnd]
+    exact (List.nodup_rotate).2 hL
+  exact List.inj_on_of_nodup_map hnd he hf h
+
+/-- two consecutive edges cannot form a 2-cycle -/
+theorem no_two_cycle_edges {L : List Pt} (hS : Simple L) {e f : Edge} (he : e ∈ edges L) (hf : f ∈ edges L)
+    (hne : e ≠ f) (h21 : e.2 = f.1) (h12 : f.2 = e.1) : False := by
+  have hab : e.1 ≠ e.2 := edge_ne hS he
+  have hfeq : f = (e.2, e.1) := Prod.ext h21.symm h12
+  have hpo := hS.2.2 e he f hf hne
+  rw [hfeq] at hpo
+  exact no_two_cycle hab hpo
+
+/-- the ε-independent part of the assembly: the vertex-root, adjacency and non-adjacency sets are finite -/
+theorem exists_k3 (Vs : Finset Pt) : ∃ K : Finset ℚ, ∀ k ∉ K, ∀ u ∈ Vs, ∀ v ∈ Vs, ∀ w ∈ Vs, ∀ z ∈ Vs,
+    Good k (v - u) (z - w) := by
+  classical
+  let W : Finset Pt := (Vs ×ˢ Vs).image fun p => p.2 - p.1
+  refine ⟨(W ×ˢ W).image fun p => -(cr0 p.1 p.2) / cr1 p.1 p.2, fun k hk u hu v hv w hw z hz => ?_⟩
+  unfold Good
+  intro h
+  by_contra hne
+  apply hk
+  refine Finset.mem_image.2 ⟨((v - u), (z - w)), Finset.mem_product.2 ⟨?_, ?_⟩, ?_⟩
+  · exact Finset.mem_image.2 ⟨(u, v), Finset.mem_product.2 ⟨hu, hv⟩, rfl⟩
+  · exact Finset.mem_image.2 ⟨(w, z), Finset.mem_product.2 ⟨hw, hz⟩, rfl⟩
+  · show -(cr0 (v - u) (z - w)) / cr1 (v - u) (z - w) = k
+    rw [div_eq_iff hne]
+    linarith
+
+/-- **Assembly, modulo NoTriple.**  The Reg condition for every polygon of the list, for all ε off a finite set,
+    on the line `(D1 + ε, D2 + k ε)`.  NoTriple (no triple point) is taken as a hypothesis `hNT`. -/
+theorem exists_good_line (Ls : List (List Pt)) (hS : ∀ L ∈ Ls, Simple L) (D1 D2 : ℚ)
+    (hNT : ∃ K : Set ℚ, K.Finite ∧ ∀ L ∈ Ls, ∀ k ∉ K, ∃ B : Finset ℚ,
+      ∀ ε : ℚ, ε ∉ B → NoTriple (D1 + ε) (D2 + k * ε) (edges L)) :
+    ∃ u v : ℚ, ∀ L ∈ Ls, ∃ B : Finset ℚ, ∀ ε : ℚ, ε ∉ B →
+      Reg (D1 + ε * u) (D2 + ε * v) (edges L) := by
+  classical
+  obtain ⟨KT, hKT, hT⟩ := hNT
+  haveI : Infinite ℚ := Infinite.of_injective (fun n : ℕ => (n : ℚ)) Nat.cast_injective
+  let Vs : Finset Pt := (Ls.flatten).toFinset
+  obtain ⟨KG, hKG⟩ := exists_k3 Vs
+  obtain ⟨k, hk⟩ := (hKT.union (Finset.finite_toSet KG)).infinite_compl.nonempty
+  have hk1 : k ∉ KT := fun h => hk (Or.inl h)
+  have hk2 : k ∉ KG := fun h => hk (Or.inr (Finset.mem_coe.2 h))
+  refine ⟨1, k, fun L hL => ?_⟩
+  have hSL := hS L hL
+  have hnd := edges_nodup' hSL
+  have hL' : L.Nodup := hSL.2.1
+  have hVsL : ∀ e ∈ edges L, e.1 ∈ Vs ∧ e.2 ∈ Vs := by
+    intro e he
+    refine ⟨List.mem_toFinset.2 (List.mem_flatten.2 ⟨L, hL, mem_edges_fst he⟩),
+      List.mem_toFinset.2 (List.mem_flatten.2 ⟨L, hL, mem_edges_snd he⟩)⟩
+  have hkG := hKG k hk2
+  obtain ⟨BT, hBT⟩ := hT L hL k hk1
+  have hne : ∀ e ∈ edges L, e.1 ≠ e.2 := fun e he => edge_ne hSL he
+  have hpo : ∀ e ∈ edges L, ∀ f ∈ edges L, e ≠ f → PairOK e f := fun e he f hf h => hSL.2.2 e he f hf h
+  have hinj : ∀ e ∈ edges L, ∀ f ∈ edges L, e ≠ f → e.1 ≠ f.1 ∧ e.2 ≠ f.2 := by
+    intro e he f hf h
+    refine ⟨fun h1 => h (edges_fst_inj hL' he hf h1), fun h2 => h (edges_snd_inj hL' he hf h2)⟩
+  have hkE : ∀ e ∈ edges L, ∀ e' ∈ edges L,
+      cr0 (e.2 - e.1) (e'.2 - e'.1) + k * cr1 (e.2 - e.1) (e'.2 - e'.1) = 0 →
+        cr1 (e.2 - e.1) (e'.2 - e'.1) = 0 := by
+    intro e he e' he' h
+    exact hkG e.1 (hVsL e he).1 e.2 (hVsL e he).2 e'.1 (hVsL e' he').1 e'.2 (hVsL e' he').2 h
+  have hVsF : ∀ e ∈ edges L, e.1 ∈ Vs ∧ e.2 ∈ Vs := hVsL
+  let B : Finset ℚ := vertB D1 (edges L) ∪ adjB D1 D2 k (edges L) ∪ nadjB D1 D2 k (edges L) ∪ BT
+  refine ⟨B, fun ε hε => ?_⟩
+  simp only [B, Finset.mem_union, not_or] at hε
+  obtain ⟨⟨⟨hεV, hεA⟩, hεN⟩, hεT⟩ := hε
+  have hV := gvert_fin D1 D2 k (edges L) hne ε hεV
+  have hA := gadj_fin D1 D2 k (edges L) hne hpo hkE ε hεA
+  have hN := gnonadj_fin D1 D2 k Vs (edges L) hne hVsF
+    (fun u hu v hv w hw z hz => hkG u hu v hv w hw z hz) hpo hinj ε hεN
+  have hgm : ∀ e ∈ edges L, ∀ f ∈ edges L, e ≠ f → GM (D1 + ε) (D2 + k * ε) e f := by
+    intro e he f hf hef r t hr0 hr1 ht0 ht1 hm
+    by_cases hn : nonAdj e f = true
+    · exact Or.inl ⟨hn, hN e he f hf hn r t hr0 hr1 ht0 ht1 hm⟩
+    · by_cases h21 : e.2 = f.1
+      · obtain ⟨h1, h2⟩ := hA e he f hf h21 hef r t hr0 hr1 ht0 ht1 hm
+        exact Or.inr (Or.inl ⟨h21, h1, h2⟩)
+      · have h12 : f.2 = e.1 := by
+          by_contra h
+          exact hn (by unfold nonAdj; exact decide_eq_true ⟨hef, h21, h⟩)
+        obtain ⟨h1, h2⟩ := hA f hf e he h12 (Ne.symm hef) t r ht0 ht1 hr0 hr1 hm.symm
+        exact Or.inr (Or.inr ⟨h12, h2, h1⟩)
+  have h2 : ∀ e ∈ edges L, ∀ f ∈ edges L, e ≠ f → e.2 = f.1 → f.2 = e.1 → False :=
+    fun e he f hf hef h21 h12 => no_two_cycle_edges hSL he hf hef h21 h12
+  have hpd : ParDistinct (D1 + ε) (D2 + k * ε) (edges L) := pd_of_noTriple hnd (hBT ε hεT)
+  have hgen : Gen (D1 + ε) (D2 + k * ε) (edges L) := gen_of_gm hV hgm h2 hpd
+  rw [mul_one, mul_comm ε k]
+  exact ⟨hgen, hgt_of_simple (D1 + ε) (D2 + k * ε) L hSL⟩
 
 end Lean42
