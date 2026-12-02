@@ -79,7 +79,8 @@ def fmt_num(s):
     return s
 
 ARCHIVE_SHA = re.search(r"\\newcommand\{\\ArchiveSHA\}\{([0-9a-f]{40})\}", src).group(1)
-TOP_SHA = re.search(r"\\newcommand\{\\TopSHA\}\{([0-9a-f]{40})\}", src).group(1)
+_top = re.search(r"\\newcommand\{\\TopSHA\}\{([0-9a-f]{40})\}", src)
+TOP_SHA = _top.group(1) if _top else ARCHIVE_SHA   # a later commit, when the paper links one
 ARCHIVE_URL = re.search(r"\\newcommand\{\\ArchiveURL\}\{([^}]*)\}", src).group(1)
 MACROS = {}
 for m in re.finditer(r"\\newcommand\{\\(\w+)\}\{(.*)\}\s*$", nums, re.M):
