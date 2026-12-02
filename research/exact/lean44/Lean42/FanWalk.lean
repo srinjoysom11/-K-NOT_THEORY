@@ -234,6 +234,57 @@ theorem FanCtx.walk_last (F : FanCtx α β a b c R s)
     refine s1.symm.trans (m.trans ?_)
     simpa using s3
 
+/-- **The bisection.** Splitting `(a, b)` at the pivot `b*` keeps the colouring counts. -/
+theorem FanCtx.walk_bisect (F : FanCtx α β a b c R s)
+    (hF3 : ∀ e ∈ Ech a b R, ∀ t : ℚ, 0 ≤ t → t ≤ 1 → lerp3 e.1 e.2 t ∈ tri a b c →
+      lerp3 e.1 e.2 t = a ∨ lerp3 e.1 e.2 t = b) :
+    ColEq (gevs α β (edges (a :: b :: R))) (gevs α β ((a, lerp3 a b s) :: (lerp3 a b s, b) :: Ech a b R)) := by
+  have hs0 := F.hs0
+  have hs1 := F.hs1
+  obtain ⟨pw, k⟩ := F.fan_first
+  have gA := F.gen_fan _ pw k
+  have nA := F.nodup_fan _ pw k
+  simp only [List.cons_append, List.nil_append] at gA nA
+  have hba : lerp3 a b s ≠ a := fun h => by
+    have := congrArg (fun X => (ch α β a b c X).1) h
+    simp only [ch_bs F.hO, ch_a] at this; linarith
+  have hbb : lerp3 a b s ≠ b := fun h => by
+    have := congrArg (fun X => (ch α β a b c X).1) h
+    simp only [ch_bs F.hO, ch_b F.hO] at this; linarith
+  have hab : a ≠ b := fun h => by
+    have := congrArg (fun X => (ch α β a b c X).1) h
+    simp only [ch_a, ch_b F.hO] at this; norm_num at this
+  rw [edges_P]
+  refine (merge_bis hs0 hs1 hab (Ech a b R) (List.nodup_cons.2 ⟨F.ab_notin, chain_nodup F.ndE⟩) ?_ ?_
+    (by have := F.hG.pdist; rwa [edges_P] at this) gA.pdist ?_ ?_ ?_).symm
+  · intro h
+    rcases List.mem_cons.1 h with h | h
+    · exact hba (congrArg Prod.fst h)
+    · exact (List.nodup_cons.1 (List.nodup_cons.1 nA).2).1 h
+  · intro h
+    rcases List.mem_cons.1 h with h | h
+    · exact hbb (congrArg Prod.snd h)
+    · exact (List.nodup_cons.1 nA).1 (List.mem_cons_of_mem _ h)
+  · intro e he
+    exact gm_of_gen F.hG (F.memE he) F.ab_mem (fun h => F.ab_notin (h ▸ he))
+  · intro e he r h0 h1 hm
+    have hc := (dpt_iff_cp F.hO e (a, b) r s).1 hm
+    rw [F.cp_ab s] at hc
+    rcases F.hab e he r s h0 h1 hc with h | h <;> linarith
+  · intro e he y hy heq
+    obtain ⟨-, -, y1, y2, y3, y4⟩ := xing_params α β e _ y hy
+    have hp : dpt α β e y.s = dpt α β (a, b) y.t := xing_point α β e _ y hy
+    rw [dpt_eq_prj, dpt_eq_prj] at hp
+    have hPQ : lerp3 e.1 e.2 y.s = lerp3 a b y.t :=
+      pt_eq_of_prj hp (by rw [lerp3_apply, lerp3_apply]; simpa using heq)
+    have hT : lerp3 e.1 e.2 y.s ∈ tri a b c := by rw [hPQ]; exact lerp3_mem_tri_ab _ y3.le y4.le
+    have hc : (ch α β a b c (lerp3 e.1 e.2 y.s)).1 = 0 ∨ (ch α β a b c (lerp3 e.1 e.2 y.s)).1 = 1 := by
+      rcases hF3 e he y.s y1.le y2.le hT with h | h
+      · left; rw [h, ch_a]
+      · right; rw [h, ch_b F.hO]
+    rw [hPQ, ch_ab F.hO] at hc
+    rcases hc with h | h <;> simp at h <;> linarith
+
 end fan
 
 end Lean42
