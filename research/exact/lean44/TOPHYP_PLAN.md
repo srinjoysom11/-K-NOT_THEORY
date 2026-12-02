@@ -237,3 +237,26 @@ Update (2 Dec 2026, evening): also done, axioms clean: `StepCLast` (`stepCLast`,
 C-last, S/V. Still to do: FBR, FBB, FRR (vertex features), FX (R3), then the fan construction (2.8), Gen / chain-wide direction /
 openness, `Equiv.map` for the 48 symmetries, the finite computation (Len52 `hasColoringWitness` + converse of `colG_le_card`),
 reversal invariance, assembly of `TopHyp6 (KnotType P36)` and `no_short6`.
+
+## 12. Progress log (2 Dec 2026, late)
+
+Done, building, axioms propext / Classical.choice / Quot.sound:
+* **Delta-move theorem** `delta_colEq` (`FanDelta.lean`): `Simple P`, `Simple P'`, `tri a b c ∩ pset P = seg a b`,
+  `Odet α β a b c ≠ 0`, `Gen` of both edge lists give `ColEq (gevs (edges P)) (gevs (edges P'))`. Built from the fan
+  walk: `FanMergeFan`, `FanTrans`, `FanLists`, `FanWalk` (`walk_bisect`, `walk_first`, `walk_step`, `walk_last`),
+  `FanRec` (recursion over the critical slopes, `FanCtx.delta`).
+* **No triple points** `noTriple_line` (`TripleIII.lean`): the conic case (iii) by the classification of factoring
+  quadratic forms (`cls_forms`); with `exists_good_slope` (`BadDir.lean`) this gives `exists_reg_line`: a line of
+  directions along which every polygon of a finite list is `Reg` off a finite set of `ε`, with the slope outside any
+  given finite set.
+
+Still to do for `TopHyp6 (KnotType P36)`:
+1. Chain: turn `Equiv` (an `EqvGen`) into a list of simple polygons; at a direction where all are `Reg` and every
+   non-collinear Delta-triangle is drawn non-degenerate (`Odet ≠ 0`, a finite set of slopes and of `ε`), compose
+   `delta_colEq`, the collinear Delta-move (a bisection, `merge_bis`), rotation and translation (`PolyGauss`).
+2. Reversal: `colP R7` is unchanged by reversing the polygon (the transfer matrices of an involutory quandle are
+   symmetric, so the trace of the reversed product is the same).
+3. Openness at the two ends of the chain: a polygon regular at `D` has the same count at `D + ε η` for small `ε`.
+4. The 48 images of `P36` at the six directions: count `> 7` (a non-constant Fox colouring as a kernel-checked
+   witness, and `colG` at least the number of arc solutions).
+5. Assembly of `TopHyp6` and `no_short6`.
