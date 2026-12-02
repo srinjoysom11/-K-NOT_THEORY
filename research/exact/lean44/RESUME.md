@@ -24,6 +24,8 @@ Branch `claude/great-einstein-snvnnb`. Rules: `research/exact/HANDOFF.md`, secti
    crossed at least twice" is proved in L42/SP/Plane.lean without `PlaneOK` (`total_pos`, `total_even`).
    Add a mode with need = 2 for every plane (no 4), prove `aotStep_gap` for it without `PlaneOK`, and
    measure its node count against `rcMain`. If it helps, it is a free speed-up for all targets.
+   **Done (2 Dec 2026, `U2PORT.md`):** the per-plane test with need 2 (`rcAotp`) leaves the node count
+   unchanged at n = 28, 30, so it gives nothing. With need 4 and `PlaneHyp` (`rcPlaneAotp`) it cuts 7 to 14 percent.
 2. **Speed engineering with equality proofs** (measurements in `research/exact/lean42/N42_PLAN.md`,
    section "Speed of the Lean search against the C++ U2"): per-axis step counts in GW3 (U2 `-walkc 2`:
    nodes -13 %, states -36 %, needs a table-driven version to pay off), witness reuse (`-w3inc`, -2 %),

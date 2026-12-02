@@ -221,3 +221,11 @@ details summary { cursor: pointer; margin: 0.75rem 0 0.25rem; color: var(--accen
 .wu-grid .c.mine { background: var(--mine); border-color: var(--mine); color: #fff; }
 ol.steps { padding-left: 1.25rem; } ol.steps li { margin: 0.6rem 0; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.auth [hidden], #manual-account[hidden] { display: none !important; }
+.auth p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.auth .dot { display: inline-block; }
+button.linkish { background: none; border: none; color: var(--accent); padding: 0; min-height: 0; text-decoration: underline; }
+.sq.sent { box-shadow: 0 0 0 2px var(--accent); }
+.sq.sent::after { content: "\2191"; font-size: 0.7rem; color: var(--accent-fg); }
+.sq-legend { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; vertical-align: -0.1rem; }

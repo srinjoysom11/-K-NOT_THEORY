@@ -9,6 +9,8 @@
 //   "part-done" {lane, R, ms, memBytes}
 //   "retry" {R, attempt, message}   a part failed and runs again
 //   "threads" {n, reason}           the number of workers changed
+//   "forwarding" {wu}               (signed in) all parts done; waiting until every part is on GitHub
+//   "forwarded" {wu, issue, url}    (signed in) the batch is on GitHub; no file to send
 //   "sealed" {filename, text, issueUrl}
 //   "submitted" {}                  after submitted()
 //   "stopped" {}                    after stop() while running
@@ -17,6 +19,7 @@ import { buildSubmission } from './formats.js';
 import { chooseWu } from './chooser.js';
 import { Pool } from './pool.js';
 import { seal } from './seal.js';
+import { AuthLost } from './forward.js';
 
 const ACCOUNT_RE = /^[A-Za-z0-9-]{1,39}$/;
 /** A part that fails is run again up to this many times (on a fresh worker) before the run stops. */
@@ -62,6 +65,7 @@ export class App extends EventTarget {
     this.pool = null;
     this.sealed = null;    // {wu} after sealing, until submitted()
     this.threads = 1;
+    this.forwarder = null; // a Forwarder (forward.js) when the volunteer is signed in
   }
 
   /** Change the number of workers, also while running. */
@@ -131,6 +135,11 @@ export class App extends EventTarget {
       const total = Rs.length;
       let done = total - missing.length;
       this.emit('plan', { wu, Rs, have: [...have] });
+      const fwd = this.forwarder;
+      if (fwd && have.size) {
+        // parts saved earlier that may not have been sent yet (the forwarder skips sent ones)
+        for (const p of await this.store.getParts(c.id, wu)) fwd.send(c, wu, account, started, p).catch(() => {});
+      }
       this.emit('progress', { wu, done, total, R: null });
 
       if (missing.length) {
@@ -153,6 +162,7 @@ export class App extends EventTarget {
             chain = chain.then(async () => {
               if (this.token !== token) return;
               await this.store.putPart(c.id, wu, part);
+              if (this.forwarder) this.forwarder.send(c, wu, account, started, part).catch(() => {});
               done++;
               this.emit('progress', { wu, done, total, R: part.R });
             });
@@ -187,6 +197,21 @@ export class App extends EventTarget {
       if (this.token !== token) return;
 
       const parts = await this.store.getParts(c.id, wu);
+      if (this.forwarder) {
+        try {
+          this.emit('forwarding', { wu });
+          const r = await this.forwarder.flush(c, wu, account, started, parts);
+          if (this.token !== token) return;
+          await this.store.setMeta('current', null);
+          await this.store.clearWu(c.id, wu);
+          this.token = null;
+          this.emit('forwarded', { wu, issue: r.issue, url: r.url });
+          return;
+        } catch (e) {
+          if (!(e instanceof AuthLost)) throw e;
+          // signed out while sending: fall back to the result file
+        }
+      }
       const submission = buildSubmission({
         campaign: c.id, wu, account, client: 'wasm-1', engineSha256: c.engine.sha256_wasm,
         started, finished: new Date().toISOString(), parts,

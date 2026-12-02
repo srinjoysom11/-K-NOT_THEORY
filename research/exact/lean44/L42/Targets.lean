@@ -56,6 +56,18 @@ def rcPlane : RunCfg := { rcMain with plane := fun _ => true }
 
 theorem rcPlane_pos (n : Nat) : 0 < rcPlane.parts n := rcMain_pos n
 
+/-- the per-plane travel test (`aotp`) at every length, no plane test: no hypothesis on the knot class -/
+def rcAotp : RunCfg := { rcMain with aotp := fun _ => true }
+
+/-- the per-plane travel test at every length, with the plane test (Lemma 3 as `PlaneHyp T`) -/
+def rcPlaneAotp : RunCfg := { rcMain with plane := fun _ => true, aotp := fun _ => true }
+
+theorem rcAotp_pos (n : Nat) : 0 < rcAotp.parts n := rcMain_pos n
+
+theorem rcPlaneAotp_pos (n : Nat) : 0 < rcPlaneAotp.parts n := rcMain_pos n
+
+theorem rcAotp_noplane (n : Nat) : rcAotp.plane n = false := rfl
+
 theorem rcMain_noplane (n : Nat) : rcMain.plane n = false := rfl
 
 end L42

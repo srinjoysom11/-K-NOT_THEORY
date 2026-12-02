@@ -40,9 +40,19 @@
     <!-- 2. Settings ---------------------------------------------------------------------------- -->
     <section id="setup" aria-labelledby="setup-h">
       <h2 id="setup-h"><span class="num">2</span> Settings</h2>
-      <label for="account">Your GitHub username <span class="muted">(results and credit are filed under it)</span></label>
-      <input id="account" type="text" required autocomplete="username" spellcheck="false"
-             pattern="[A-Za-z0-9\-]{1,39}" maxlength="39" placeholder="octocat">
+      <div id="gh-auth" class="auth" hidden>
+        <p class="auth-out"><button id="signin" type="button">Sign in with GitHub</button>
+          <span class="small muted">Recommended. Each finished part is then sent to GitHub at once, in your name:
+          nothing to download or upload, and nothing is lost if the tab closes.</span></p>
+        <p class="auth-in" hidden><span class="dot run"></span> Signed in as <b id="gh-login"></b>.
+          Results go to GitHub automatically. <button id="signout" type="button" class="linkish">Sign out</button></p>
+      </div>
+      <div id="manual-account">
+        <label for="account"><span id="account-label">Your GitHub username</span>
+          <span class="muted">(results and credit are filed under it)</span></label>
+        <input id="account" type="text" required autocomplete="username" spellcheck="false"
+               pattern="[A-Za-z0-9\-]{1,39}" maxlength="39" placeholder="octocat">
+      </div>
 
       <fieldset id="effort">
         <legend>How much of your computer to use</legend>
@@ -68,8 +78,8 @@
           <small>(a sleeping computer stops the work; this asks the browser to keep it awake)</small></label>
         <label class="toggle" id="opt-battery-row" hidden><input id="opt-battery" type="checkbox"> Pause while on battery,
           resume when the charger is plugged in</label>
-        <label class="toggle"><input id="opt-auto" type="checkbox"> After I submit a batch, start the next one
-          automatically</label>
+        <label class="toggle"><input id="opt-auto" type="checkbox"> Start the next batch automatically when one is done
+          <small>(when signed in, batches go to GitHub by themselves, so the page can keep going)</small></label>
         <label for="opt-window">Graph shows the last</label>
         <select id="opt-window">
           <option value="120">2 minutes</option>
@@ -114,6 +124,7 @@
 
       <h3>This batch <span class="muted small" id="wu-label"></span></h3>
       <div id="squares" class="squares" aria-label="Parts of this batch"></div>
+      <p class="small" id="sent-text" hidden></p>
       <p class="small muted" id="batch-text">Each square is one part. A part is saved in this browser the moment it
         finishes, so closing the tab or a crash loses at most the parts that were running.</p>
 

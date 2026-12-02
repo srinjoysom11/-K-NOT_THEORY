@@ -41,6 +41,13 @@ ATTACH_RE = re.compile(
     r"https://github\.com/user-attachments/files/\d+/[A-Za-z0-9._-]+\.vres\.txt"
     r"|https://github\.com/[^/\s]+/[^/\s]+/files/\d+/[A-Za-z0-9._-]+\.vres\.txt")
 MAX_ENVELOPE_BYTES = 16 * 1024 * 1024
+# Forwarding flow: the page opens an issue whose body holds FORWARD_MARK, then posts each part as a
+# comment with one sealed envelope in a ```vres code block.  Only the issue author's comments count.
+FORWARD_MARK = "<!-- vol-forward v1 -->"
+VRES_RE = re.compile(r"```vres[ \t]*\r?\n(\{.*?\})[ \t]*\r?\n```", re.S)
+MAX_PART_ENVELOPE_CHARS = 1024 * 1024
+_REPO = [""]                    # owner/name, set by run() from GITHUB_REPOSITORY
+STALE_DAYS = 7                  # a forwarding issue with no new part for this long is closed
 MAX_PER_AUTHOR = 20
 DOWNLOAD_TIMEOUT_S = 60
 REQUIRED_ENV = ("GH_TOKEN", "VOL_PRIVATE_KEY", "GITHUB_REPOSITORY", "GITHUB_RUN_ID")
@@ -91,6 +98,76 @@ def _login(issue: dict) -> str:
     return str(author or "")
 
 
+def _is_result_issue(issue: dict) -> bool:
+    labels = [lab.get("name") if isinstance(lab, dict) else lab for lab in issue.get("labels") or []]
+    title = str(issue.get("title") or "")
+    return RESULT_LABEL in labels or title == RESULT_LABEL or title.startswith(RESULT_LABEL + " ")
+
+
+def _author_envelopes(n: int, login: str) -> list[str]:
+    """The ```vres blocks in the comments of issue n written by login, oldest first."""
+    repo = _REPO[0] or os.environ.get("GITHUB_REPOSITORY", "")
+    out = gh("api", "--paginate", f"repos/{repo}/issues/{n}/comments",
+             "--jq", ".[] | {login: .user.login, body: .body} | tojson")
+    texts = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        c = json.loads(line)
+        if str(c.get("login", "")).lower() != login.lower():
+            continue
+        texts.extend(m.group(1) for m in VRES_RE.finditer(str(c.get("body") or "")))
+    return texts
+
+
+def _forwarded(issue: dict, login: str, campaigns_dir: Path, ledger_root: Path, private_jwk: dict,
+               created: datetime, now: datetime, run_id: str) -> tuple[str, str | None]:
+    """The forwarding flow for one issue (see FORWARD_MARK)."""
+    n = int(issue["number"])
+    try:
+        texts = _author_envelopes(n, login)
+    except (RuntimeError, ValueError) as e:
+        print(f"issue #{n}: reading comments failed ({e}); left open", file=sys.stderr)
+        return "retry", None
+    stale = False
+    if issue.get("updatedAt"):
+        try:
+            stale = (now - _parse_utc(str(issue["updatedAt"]))).days >= STALE_DAYS
+        except ValueError:
+            stale = False
+    if not texts:
+        if stale:
+            _close_without_label(n, f"no parts arrived in {STALE_DAYS} days; closed")
+            return "closed", None
+        return "waiting", None
+    if any(len(t) > MAX_PART_ENVELOPE_CHARS for t in texts):
+        _reject(n, "a part envelope is larger than 1 MiB")
+        return "rejected", None
+    try:
+        cid = json.loads(texts[0]).get("campaign")
+    except (json.JSONDecodeError, AttributeError):
+        _reject(n, "a part is not a JSON envelope")
+        return "rejected", None
+    if not isinstance(cid, str) or not CAMPAIGN_DIR_RE.match(cid) or \
+            not (campaigns_dir / cid / "campaign.json").exists():
+        _reject(n, "unknown campaign")
+        return "rejected", None
+    c = camp.load(campaigns_dir / cid / "campaign.json")
+    ledger = Ledger(ledger_root, c.id)
+    verdict = intake.process_parts(texts, campaign=c, ledger=ledger, private_jwk=private_jwk, issue=n,
+                                   author=login, author_created=created, now=now)
+    if verdict.incomplete:
+        if stale:
+            _close_without_label(n, f"incomplete ({verdict.reason}) and no new part in {STALE_DAYS} days; closed")
+            return "closed", None
+        return "waiting", None
+    if not verdict.accepted:
+        _reject(n, verdict.reason)
+        return "rejected", None
+    _accept(n, verdict.wu, login, verdict.record["canon_wu"], c, ledger, run_id)
+    return "accepted", c.id
+
+
 def _reject(n: int, reason: str) -> None:
     """Comment the reason, label the issue vol-rejected, and close it."""
     gh("issue", "comment", str(n), "--body", f"rejected: {reason}")
@@ -125,7 +202,8 @@ def _accept(n: int, wu: int, login: str, canon_wu: str, c: camp.Campaign, ledger
 def _handle_issue(issue: dict, campaigns_dir: Path, ledger_root: Path, private_jwk: dict,
                   now: datetime, run_id: str) -> tuple[str, str | None]:
     """Process one issue.  Returns (outcome, campaign id).  outcome is 'accepted', 'rejected',
-    'closed' (no attachment), or 'retry' (a fetch failed: the issue stays open for the next run)."""
+    'closed' (no attachment), 'retry' (a fetch failed: the issue stays open for the next run), or
+    'waiting' (a forwarding issue whose parts are still arriving)."""
     n = int(issue["number"])
     login = _login(issue)
     if not LOGIN_RE.match(login):
@@ -137,7 +215,10 @@ def _handle_issue(issue: dict, campaigns_dir: Path, ledger_root: Path, private_j
         print(f"issue #{n}: account lookup failed ({e}); left open", file=sys.stderr)
         return "retry", None
 
-    m = ATTACH_RE.search(str(issue.get("body") or ""))
+    body = str(issue.get("body") or "")
+    if FORWARD_MARK in body:
+        return _forwarded(issue, login, campaigns_dir, ledger_root, private_jwk, created, now, run_id)
+    m = ATTACH_RE.search(body)
     if not m:
         _close_without_label(n, "no .vres.txt attachment found")
         return "closed", None
@@ -199,14 +280,18 @@ def run(*, env: dict, campaigns_dir: Path = CAMPAIGNS_DIR, ledger_root: Path = L
     now = now or datetime.now(timezone.utc)
     private_jwk = json.loads(env["VOL_PRIVATE_KEY"])
     run_id = env["GITHUB_RUN_ID"]
+    _REPO[0] = env.get("GITHUB_REPOSITORY", "")
     secret = env.get("VOL_SECRET") or None
 
-    listing = gh("issue", "list", "--label", RESULT_LABEL, "--state", "open", "--limit", "200",
-                 "--json", "number,author,title,body")
-    issues = sorted(json.loads(listing or "[]"), key=lambda i: int(i["number"]))
+    # Select by title as well as by label: GitHub drops the label that a new-issue link or an API
+    # call asks for when the author cannot triage the repository, which is the case for volunteers.
+    listing = gh("issue", "list", "--state", "open", "--limit", "200",
+                 "--json", "number,author,title,body,labels,updatedAt")
+    issues = sorted((i for i in json.loads(listing or "[]") if _is_result_issue(i)),
+                    key=lambda i: int(i["number"]))
 
     summary: dict = {"accepted": [], "rejected": [], "closed": [], "retry": [], "skipped": [],
-                     "transitioned": []}
+                     "waiting": [], "transitioned": []}
     per_author: dict[str, int] = {}
     touched: list[str] = []
     for issue in issues:

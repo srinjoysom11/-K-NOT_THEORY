@@ -48,6 +48,8 @@ is WebAssembly. Native and browser output are byte-identical on the reference pa
 | `engine/release/` | the pinned engine that the page serves (copied from `engine/dist/`; hashes in `SHA256SUMS`) |
 | `.github/workflows/vol-*.yml` | the intake (hourly and manual), audit (daily and manual) and engine workflows |
 | `web/` | the browser client; published at `/compute/` by `.github/workflows/pages.yml` |
+| `web/auth.json` | the GitHub App client ID and the sign-in worker URL (empty: no sign-in offered) |
+| `auth-worker/` | the Cloudflare Worker for sign-in, its tests, and `SETUP.md` |
 | `engine/release/selftest.json` | the known part (check42 24 0) and its hash, for the page's device check |
 
 The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/`.
@@ -74,6 +76,22 @@ The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/
 4. **Checkpoints.** Every finished part is saved in IndexedDB at once, so a closed tab, a crash or a
    sleeping computer loses at most the parts that were running. A pilot part (N = 36) takes about
    2 to 3 minutes in WebAssembly, so a batch of 8 parts is about 20 thread-minutes.
+
+## How results reach GitHub
+
+- **Signed in (the usual way).** The volunteer presses "Sign in with GitHub" once (a GitHub App that
+  may only read and write Issues of this repository; setup in `auth-worker/SETUP.md`). At the first
+  finished part of a batch the page opens an issue `vol-result <campaign> WU <wu>` in their name, with
+  the marker `<!-- vol-forward v1 -->` in its body. Every finished part is sealed on its own and posted
+  as a comment holding one envelope in a ```` ```vres ```` block (`web/js/forward.js`). Parts that
+  cannot be sent wait in an outbox in IndexedDB and are retried. The intake (`py/run_intake.py`)
+  reads only the issue author's comments, merges the parts (`intake.merge_parts`), waits while parts
+  are missing, then runs the usual checks on the whole batch (`intake.process_parts`). An issue with no
+  new part for 7 days is closed.
+- **Not signed in.** The page seals the whole batch into one file; the volunteer attaches it to an
+  issue by hand. The intake handles both kinds of issue.
+- Issues are found by title as well as by label, because GitHub drops the label of a new-issue link
+  or API call when the author cannot triage the repository.
 
 ## How to run the tests
 

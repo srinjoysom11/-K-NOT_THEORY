@@ -59,10 +59,12 @@ structure RunCfg where
   hi : Nat → Nat
   lim : Nat
   plane : Nat → Bool := fun _ => false
+  /-- the lengths with the per-plane travel test (U2 `-aotp`); it needs no hypothesis on the knot class -/
+  aotp : Nat → Bool := fun _ => false
 
 /-- part r of the search for length n -/
 def runPart (rc : RunCfg) (n r : Nat) : Acc :=
-  searchPart (cfgOf n (rc.split n) (rc.parts n) r (rc.lo n) (rc.hi n) rc.lim (rc.plane n))
+  searchPart (cfgOf n (rc.split n) (rc.parts n) r (rc.lo n) (rc.hi n) rc.lim (rc.plane n) (rc.aotp n))
 
 instance (w : List Nat) : Decidable (IsPolygon w) := by unfold IsPolygon; infer_instance
 
@@ -105,7 +107,7 @@ theorem no_short3 (T : List Nat → Prop) (hT : KnotClass T) (t : Target) (hL : 
     have hN : w.length ≤ 46 := by omega
     obtain ⟨r, hr, hmem⟩ := search_complete hS hN hτ
       (cfgOf w.length (rc.split w.length) (rc.parts w.length) 0 (rc.lo w.length) (rc.hi w.length) rc.lim
-        (rc.plane w.length))
+        (rc.plane w.length) (rc.aotp w.length))
       (hpos _) rfl (gwSound hS hN rc.lim) (fun h => hPl w.length (by omega) h w hTw hmin)
     exact sepW_sound T t hTop w hTw (hComp.2 w.length hp.1 (by omega) heven r hr w hmem)
 

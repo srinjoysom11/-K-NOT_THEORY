@@ -323,6 +323,78 @@ def aotOkP (N : Nat) (c : Cnt) (a b : Nat) (pl : List Ob) (dx dy dz : Int) : Boo
   if pln then aotOkP N c a b pl (planeDebt cx vs) (planeDebt cy vs) (planeDebt cz vs)
   else aotOk N c a b pl
 
+/-! ## The per-plane travel test (U2 `-aotp`, lemma P1 of research/exact/dmon2/DMON2.md)
+
+`aotOk` bounds the gap's letters on an axis by the travel (head end -> single sites -> tail end).  The
+plane debt bounds them by the crossings that every mid-plane still owes.  Both are sums over the mid-planes
+of the axis, so the larger of the two can be taken plane by plane.
+
+Fix an axis and let [l, h] be the range of the head end, the tail end and the single sites (the gap walk
+visits a vertex at level l and one at level h), and let [mn, mx] be the range of that and of the placed
+chain `cs` (the polygon visits both levels).  For a mid-plane p + 1/2, mn <= p < mx:
+* the polygon has vertices on both sides, so it crosses the plane at least `need` times (2; and 4 when
+  `n4` and mn < p and p + 1 < mx, by Lemma 3 as `PlaneOK`) and an even number of times, so the gap owes
+  `owe (crossL cs p) need` crossings;
+* the gap walk goes from the head end c0 through l and h (in one of the two orders) to the tail end ct, and
+  the three parts of this walk lie in different stretches of the gap, so the gap crosses the plane at least
+  `routeCr p c0 x y ct` times, where (x, y) = (l, h) or (h, l): one for each of the three legs whose end
+  levels lie on different sides of the plane.
+The gap's crossings of the planes mn, ..., mx - 1 add up to at most its letters on the axis. -/
+
+/-- 1 if the levels a and b lie on different sides of the mid-plane p + 1/2, else 0 -/
+@[inline] def swc (p a b : Int) : Int := if decide (a ≤ p) == decide (b ≤ p) then 0 else 1
+
+/-- the crossings of the mid-plane p + 1/2 forced by the route c0 -> x -> y -> ct -/
+@[inline] def routeCr (p c0 x y ct : Int) : Int := swc p c0 x + swc p x y + swc p y ct
+
+/-- the crossings the gap owes the mid-plane p + 1/2: the placed chain `cs` crosses it, and the polygon has
+    levels mn and mx -/
+@[inline] def owedP (n4 : Bool) (cs : List Int) (mn mx p : Int) : Int :=
+  owe (crossL cs p) (if n4 && decide (mn < p) && decide (p + 1 < mx) then 4 else 2)
+
+/-- the sum over the mid-planes mn, ..., mx - 1 of the larger of the debt and the route crossings for the
+    route c0 -> x -> y -> ct -/
+def routeTot (n4 : Bool) (cs : List Int) (mn mx c0 ct x y : Int) : Int :=
+  sumI (fun i => let p := mn + (i : Int); max (owedP n4 cs mn mx p) (routeCr p c0 x y ct)) (mx - mn).toNat
+
+/-- the two sums `routeTot ... l h` and `routeTot ... h l` over the planes mn, ..., mn + k - 1, in one pass
+    (the debt of a plane is computed once; `routeSum_eq` in L42/SP/Aotp.lean) -/
+def routeSum (n4 : Bool) (cs : List Int) (mn mx c0 ct l h : Int) : Nat → Int × Int
+  | 0 => (0, 0)
+  | k + 1 =>
+    let r := routeSum n4 cs mn mx c0 ct l h k
+    let p := mn + (k : Int)
+    let ow := owedP n4 cs mn mx p
+    (r.1 + max ow (routeCr p c0 l h ct), r.2 + max ow (routeCr p c0 h l ct))
+
+/-- the least number of gap letters on an axis, by the per-plane bound (cs = the placed levels in chain
+    order, c0 and ct = the levels of the head end and the tail end, [l, h] = the range of the gap):
+    the smaller of the sums for the two orders in which the gap can visit the levels l and h -/
+def routeNeedC (n4 : Bool) (cs : List Int) (c0 ct l h : Int) : Int :=
+  let mn := min (lmin cs) l
+  let mx := max (lmax cs) h
+  let r := routeSum n4 cs mn mx c0 ct l h (mx - mn).toNat
+  min r.1 r.2
+
+/-- the per-plane bound on the axis of coordinate `co` -/
+def routeNeed (n4 : Bool) (co : Nat → Int) (a b : Nat) (pl : List Ob) (vs : List Nat) : Int :=
+  let r := sglRange co pl (min (co a) (co b)) (max (co a) (co b))
+  routeNeedC n4 (vs.map co) (co a) (co b) r.1 r.2
+
+/-- the travel test with the per-plane bound (`-aotp`) -/
+def aotpOk (n4 : Bool) (N : Nat) (c : Cnt) (a b : Nat) (pl : List Ob) (vs : List Nat) : Bool :=
+  let L0 := evenUp ((c.x : Int) + max (axNeed cx a b pl) (routeNeed n4 cx a b pl vs))
+  let L1 := evenUp ((c.y : Int) + max (axNeed cy a b pl) (routeNeed n4 cy a b pl vs))
+  let L2 := evenUp ((c.z : Int) + max (axNeed cz a b pl) (routeNeed n4 cz a b pl vs))
+  let y := max L1 L2
+  let x := max L0 y
+  decide (x + y + L2 ≤ (N : Int))
+
+/-- the travel test of a step: with the per-plane bound when `ap` (then `pln` says whether Lemma 3 is
+    used), else as `aotStep` -/
+@[inline] def aotStepP (ap pln : Bool) (N : Nat) (c : Cnt) (a b : Nat) (pl : List Ob) (vs : List Nat) : Bool :=
+  if ap then aotpOk pln N c a b pl vs else aotStep pln N c a b pl vs
+
 /-! ## DMON8: the mirror rule tau
 
 The word w is compared with `tauWord w`, the canonical word of its x-mirror (Lean42.Spec.tauWord), at the
@@ -386,6 +458,8 @@ structure Cfg where
   gwLim : Nat
   /-- use the plane-crossing test (DMON9, valid for prime knot types by Lemma 3 of the paper) -/
   plane : Bool := false
+  /-- use the per-plane travel test (U2 `-aotp`); valid for every knot type when `plane` is off -/
+  aotp : Bool := false
 
 /-- cheap filters of a head step with letter d (R = letters missing before the step, R >= 2) -/
 @[inline] def headCheap (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) : Bool :=
@@ -404,7 +478,7 @@ structure Cfg where
   cntOk N (R - 1) (s.c.inc (axis e))
 
 /-- a head step with letter d: `none` if a test fails, else the new state (new vertex = its hdE) -/
-def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) (pln : Bool := false) : Option St :=
+def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) (pln : Bool := false) (ap : Bool := false) : Option St :=
   if !headCheap occ N s d R then none
   else
     let nx := mv s.hdE d
@@ -421,12 +495,12 @@ def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) (pln : Bool := fa
         | some p2 =>
           let s1 : St := { s with H := s.H + 1, hp := nx :: s.hp, hd := d :: s.hd, c := s.c.inc (axis d) }
           let tq := tauStep occ N s1 nx p2
-          if oblOk occ nx nx s.tlE (R - 1) tq.2 && aotStep pln N (s.c.inc (axis d)) nx s.tlE tq.2 s1.fwdV then
+          if oblOk occ nx nx s.tlE (R - 1) tq.2 && aotStepP ap pln N (s.c.inc (axis d)) nx s.tlE tq.2 s1.fwdV then
             some { s1 with pend := tq.2, tau := tq.1 }
           else none
 
 /-- a tail step with letter e = w_{n-T-1}: the new tail vertex is v_{n-T-1} = Tl - e -/
-def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) (pln : Bool := false) : Option St :=
+def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) (pln : Bool := false) (ap : Bool := false) : Option St :=
   if !tailCheap occ N s e R then none
   else
     let nx := back s.tlE e
@@ -444,7 +518,7 @@ def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) (pln : Bool := fa
         | some p2 =>
           let s1 : St := { s with T := s.T + 1, tp := nx :: s.tp, td := e :: s.td, c := s.c.inc (axis e) }
           let tq := tauStep occ N s1 nx p2
-          if oblOk occ nx s.hdE nx (R - 1) tq.2 && aotStep pln N (s.c.inc (axis e)) s.hdE nx tq.2 s1.fwdV then
+          if oblOk occ nx s.hdE nx (R - 1) tq.2 && aotStepP ap pln N (s.c.inc (axis e)) s.hdE nx tq.2 s1.fwdV then
             some { s1 with pend := tq.2, tau := tq.1 }
           else none
 
@@ -736,7 +810,7 @@ def dfs (cfg : Cfg) : (fuel : Nat) → (occ : Array Bool) → (s : St) → (acc 
         [0, 1, 2, 3, 4, 5].foldl (fun (sa : Array Bool × Acc) (d : Nat) =>
           let occ := sa.1
           let acc := sa.2
-          match (if side == 0 then headStep occ cfg.N s d R cfg.plane else tailStep occ cfg.N s d R cfg.plane) with
+          match (if side == 0 then headStep occ cfg.N s d R cfg.plane cfg.aotp else tailStep occ cfg.N s d R cfg.plane cfg.aotp) with
           | none => (occ, acc)
           | some s' =>
             let nx := if side == 0 then s'.hdE else s'.tlE
