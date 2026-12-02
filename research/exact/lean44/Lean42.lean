@@ -94,3 +94,4 @@ import Lean42.FanTrans
 import Lean42.FanLists
 import Lean42.FanWalk
 import Lean42.FanRec
+import Lean42.FanDelta
