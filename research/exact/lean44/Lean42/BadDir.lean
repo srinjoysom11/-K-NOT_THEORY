@@ -451,4 +451,325 @@ theorem gadj_fin (D1 D2 k : ℚ) (es : List Edge) (hne : ∀ e ∈ es, e.1 ≠ e
     rw [List.mem_flatMap]
     exact ⟨e, he, List.mem_map.2 ⟨e', he', h.symm⟩⟩
 
+/-! ## 7. Non-adjacent edges: GNonAdj -/
+
+/-- the value of `ε` at which `ev3 x y` vanishes on the line `(D1 + ε, D2 + k ε)` -/
+def rootEv (D1 D2 k : ℚ) (x y : Pt) : ℚ := ev3 x y D1 D2 / (cr0 x y + k * cr1 x y)
+
+/-- the choice of `k` is good for the pair `x, y` -/
+def Good (k : ℚ) (x y : Pt) : Prop := cr0 x y + k * cr1 x y = 0 → cr1 x y = 0
+
+theorem ev_ne_root (D1 D2 k ε : ℚ) (x y : Pt) (hk : Good k x y)
+    (hn : ¬ (cr0 x y = 0 ∧ cr1 x y = 0 ∧ cr2 x y = 0)) (hB : ε ≠ rootEv D1 D2 k x y) :
+    ev3 x y (D1 + ε) (D2 + k * ε) ≠ 0 := by
+  rw [ev3_line]
+  by_cases hS : cr0 x y + k * cr1 x y = 0
+  · have hc1 := hk hS
+    have hc0 : cr0 x y = 0 := by
+      rw [hc1] at hS
+      linarith
+    have hc2 : cr2 x y ≠ 0 := fun h2 => hn ⟨hc0, hc1, h2⟩
+    intro h
+    apply hc2
+    rw [hS, mul_zero, sub_zero] at h
+    unfold ev3 at h
+    rw [hc0, hc1] at h
+    linarith
+  · exact affine_ne _ _ _ hS hB
+
+theorem ev3_swap (x y : Pt) (α β : ℚ) : ev3 x y α β = -ev3 y x α β := by
+  unfold ev3 cr0 cr1 cr2
+  ring
+
+theorem dpt_zero_e (α β : ℚ) (e : Edge) : dpt α β e 0 = prj α β e.1 := by
+  simp [dpt, dl]
+
+theorem dpt_one_e (α β : ℚ) (e : Edge) : dpt α β e 1 = prj α β e.2 := by
+  simp [dpt, dl]
+
+theorem pd_den (α β : ℚ) (e f : Edge) : (pd α β e f).2.2.1 = ev3 (e.2 - e.1) (f.2 - f.1) α β := by
+  simp only [pd, prj, ev3, cr0, cr1, cr2, Pi.sub_apply]
+  ring
+
+/-- a point drawn on the drawn edge `f`: the triple product of `f.2 - f.1` with `p - f.1` vanishes -/
+theorem ev_zero_of_drawn (α β t : ℚ) (p : Pt) (f : Edge) (hm : prj α β p = dpt α β f t) :
+    ev3 (f.2 - f.1) (p - f.1) α β = 0 := by
+  have h0 : p 0 + α * p 2 = (f.1 0 + t * (f.2 0 - f.1 0)) + α * (f.1 2 + t * (f.2 2 - f.1 2)) := by
+    have := congrArg Prod.fst hm
+    rw [dpt_coords] at this
+    exact this
+  have h1 : p 1 + β * p 2 = (f.1 1 + t * (f.2 1 - f.1 1)) + β * (f.1 2 + t * (f.2 2 - f.1 2)) := by
+    have := congrArg Prod.snd hm
+    rw [dpt_coords] at this
+    exact this
+  unfold ev3 cr0 cr1 cr2
+  simp only [Pi.sub_apply]
+  linear_combination ((f.2 0 - f.1 0) + α * (f.2 2 - f.1 2)) * h1
+    - ((f.2 1 - f.1 1) + β * (f.2 2 - f.1 2)) * h0
+
+/-- a drawn point of an edge lies on the drawn line of the other edge -/
+theorem pt_on_edge (α β t : ℚ) (p : Pt) (f : Edge)
+    (hd : (f.2 0 - f.1 0) + α * (f.2 2 - f.1 2) ≠ 0 ∨ (f.2 1 - f.1 1) + β * (f.2 2 - f.1 2) ≠ 0)
+    (hm : prj α β p = dpt α β f t)
+    (hc0 : cr0 (f.2 - f.1) (p - f.1) = 0) (hc1 : cr1 (f.2 - f.1) (p - f.1) = 0) :
+    p = f.1 + t • (f.2 - f.1) := by
+  have h0 : p 0 + α * p 2 = (f.1 0 + t * (f.2 0 - f.1 0)) + α * (f.1 2 + t * (f.2 2 - f.1 2)) := by
+    have := congrArg Prod.fst hm
+    rw [dpt_coords] at this
+    exact this
+  have h1 : p 1 + β * p 2 = (f.1 1 + t * (f.2 1 - f.1 1)) + β * (f.1 2 + t * (f.2 2 - f.1 2)) := by
+    have := congrArg Prod.snd hm
+    rw [dpt_coords] at this
+    exact this
+  unfold cr0 at hc0
+  unfold cr1 at hc1
+  simp only [Pi.sub_apply] at hc0 hc1
+  obtain ⟨w0, w1, w2⟩ := alg_core (f.2 0 - f.1 0) (f.2 1 - f.1 1) (f.2 2 - f.1 2)
+    (p 0 - f.1 0 - t * (f.2 0 - f.1 0)) (p 1 - f.1 1 - t * (f.2 1 - f.1 1))
+    (p 2 - f.1 2 - t * (f.2 2 - f.1 2)) α β hd
+    (by linear_combination h0) (by linear_combination h1)
+    (by linear_combination hc0) (by linear_combination hc1)
+  funext j
+  fin_cases j
+  · show p 0 = f.1 0 + t * (f.2 0 - f.1 0)
+    linear_combination w0
+  · show p 1 = f.1 1 + t * (f.2 1 - f.1 1)
+    linear_combination w1
+  · show p 2 = f.1 2 + t * (f.2 2 - f.1 2)
+    linear_combination w2
+
+/-- the two ends of a common point of two non-adjacent edges give a contradiction -/
+theorem contra_common {e f : Edge} (hpo : PairOK e f) (hinj1 : e.1 ≠ f.1) (hinj2 : e.2 ≠ f.2)
+    (hx1 : e.2 ≠ f.1) (hx2 : f.2 ≠ e.1) {x : Pt} (hxe : x ∈ seg e.1 e.2) (hxf : x ∈ seg f.1 f.2) :
+    False := by
+  obtain ⟨h1, h2⟩ := hpo x hxe hxf
+  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
+  · exact hinj1 (h1.symm.trans h2)
+  · exact hx2 (h2.symm.trans h1)
+  · exact hx1 (h1.symm.trans h2)
+  · exact hinj2 (h1.symm.trans h2)
+
+/-- a drawn point of the edge `g` on the drawn line of `g` with a root off the exceptional set -/
+theorem bnd_point (D1 D2 k ε s : ℚ) (g : Edge) (p : Pt) (hne : g.1 ≠ g.2)
+    (hVg : ε ≠ vroot D1 g) (hG : Good k (g.2 - g.1) (p - g.1))
+    (hB : ε ≠ rootEv D1 D2 k (g.2 - g.1) (p - g.1))
+    (hm : prj (D1 + ε) (D2 + k * ε) p = dpt (D1 + ε) (D2 + k * ε) g s) :
+    p = g.1 + s • (g.2 - g.1) := by
+  have hz := ev_zero_of_drawn (D1 + ε) (D2 + k * ε) s p g hm
+  have hc : cr0 (g.2 - g.1) (p - g.1) = 0 ∧ cr1 (g.2 - g.1) (p - g.1) = 0 := by
+    by_contra hn
+    exact ev_ne_root D1 D2 k ε _ _ hG (fun h => hn ⟨h.1, h.2.1⟩) hB hz
+  exact pt_on_edge (D1 + ε) (D2 + k * ε) s p g
+    (X_ne (gvert_of_ne D1 D2 k g hne ε hVg)) hm hc.1 hc.2
+
+/-- the coordinates of the difference of two drawn points vanish: the two 3D points agree -/
+theorem pt_eq_of_W (e f : Edge) (r t : ℚ)
+    (z0 : e.1 0 + r * (e.2 0 - e.1 0) - (f.1 0 + t * (f.2 0 - f.1 0)) = 0)
+    (z1 : e.1 1 + r * (e.2 1 - e.1 1) - (f.1 1 + t * (f.2 1 - f.1 1)) = 0)
+    (z2 : e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2)) = 0) :
+    e.1 + r • (e.2 - e.1) = f.1 + t • (f.2 - f.1) := by
+  funext j
+  fin_cases j
+  · show e.1 0 + r * (e.2 0 - e.1 0) = f.1 0 + t * (f.2 0 - f.1 0)
+    linear_combination z0
+  · show e.1 1 + r * (e.2 1 - e.1 1) = f.1 1 + t * (f.2 1 - f.1 1)
+    linear_combination z1
+  · show e.1 2 + r * (e.2 2 - e.1 2) = f.1 2 + t * (f.2 2 - f.1 2)
+    linear_combination z2
+
+/-- **Non-adjacent pair**: off the explicit exceptional values, a meeting of the drawn edges is interior and not
+    parallel. -/
+theorem nonadj_pair_ok (D1 D2 k ε : ℚ) (e f : Edge) (hne1 : e.1 ≠ e.2) (hne2 : f.1 ≠ f.2)
+    (hx1 : e.2 ≠ f.1) (hx2 : f.2 ≠ e.1) (hinj1 : e.1 ≠ f.1) (hinj2 : e.2 ≠ f.2)
+    (hpo : PairOK e f) (hVe : ε ≠ vroot D1 e) (hVf : ε ≠ vroot D1 f)
+    (G1 : Good k (e.2 - e.1) (f.2 - f.1)) (G2 : Good k (f.2 - f.1) (e.1 - f.1))
+    (G3 : Good k (f.2 - f.1) (e.2 - f.1)) (G4 : Good k (e.2 - e.1) (f.1 - e.1))
+    (G5 : Good k (e.2 - e.1) (f.2 - e.1))
+    (B1 : ε ≠ rootEv D1 D2 k (e.2 - e.1) (f.2 - f.1))
+    (B2 : ε ≠ rootEv D1 D2 k (f.2 - f.1) (e.1 - f.1))
+    (B3 : ε ≠ rootEv D1 D2 k (f.2 - f.1) (e.2 - f.1))
+    (B4 : ε ≠ rootEv D1 D2 k (e.2 - e.1) (f.1 - e.1))
+    (B5 : ε ≠ rootEv D1 D2 k (e.2 - e.1) (f.2 - e.1))
+    (r t : ℚ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hm : dpt (D1 + ε) (D2 + k * ε) e r = dpt (D1 + ε) (D2 + k * ε) f t) :
+    0 < r ∧ r < 1 ∧ 0 < t ∧ t < 1 ∧ (pd (D1 + ε) (D2 + k * ε) e f).2.2.1 ≠ 0 := by
+  rw [pd_den]
+  -- r = 0: the end e.1 would lie on f
+  have hr_pos : 0 < r := by
+    rcases hr0.lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have hp : prj (D1 + ε) (D2 + k * ε) e.1 = dpt (D1 + ε) (D2 + k * ε) f t := by
+        rw [← dpt_zero_e (D1 + ε) (D2 + k * ε) e]
+        rw [← h] at hm
+        exact hm
+      have hpt := bnd_point D1 D2 k ε t f e.1 hne2 hVf G2 B2 hp
+      exact contra_common hpo hinj1 hinj2 hx1 hx2 (x := e.1) (left_mem_seg e.1 e.2)
+        (by rw [hpt]; exact mem_seg.2 ⟨t, ht0, ht1, rfl⟩)
+  -- r = 1: the end e.2 would lie on f
+  have hr_lt : r < 1 := by
+    rcases hr1.lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have hp : prj (D1 + ε) (D2 + k * ε) e.2 = dpt (D1 + ε) (D2 + k * ε) f t := by
+        rw [← dpt_one_e (D1 + ε) (D2 + k * ε) e]
+        rw [h] at hm
+        exact hm
+      have hpt := bnd_point D1 D2 k ε t f e.2 hne2 hVf G3 B3 hp
+      exact contra_common hpo hinj1 hinj2 hx1 hx2 (x := e.2) (right_mem_seg e.1 e.2)
+        (by rw [hpt]; exact mem_seg.2 ⟨t, ht0, ht1, rfl⟩)
+  -- t = 0: the end f.1 would lie on e
+  have ht_pos : 0 < t := by
+    rcases ht0.lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have hp : prj (D1 + ε) (D2 + k * ε) f.1 = dpt (D1 + ε) (D2 + k * ε) e r := by
+        rw [← dpt_zero_e (D1 + ε) (D2 + k * ε) f]
+        rw [← h] at hm
+        exact hm.symm
+      have hpt := bnd_point D1 D2 k ε r e f.1 hne1 hVe G4 B4 hp
+      exact contra_common hpo hinj1 hinj2 hx1 hx2 (x := f.1) (by rw [hpt]; exact mem_seg.2 ⟨r, hr0, hr1, rfl⟩)
+        (left_mem_seg f.1 f.2)
+  -- t = 1: the end f.2 would lie on e
+  have ht_lt : t < 1 := by
+    rcases ht1.lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have hp : prj (D1 + ε) (D2 + k * ε) f.2 = dpt (D1 + ε) (D2 + k * ε) e r := by
+        rw [← dpt_one_e (D1 + ε) (D2 + k * ε) f]
+        rw [h] at hm
+        exact hm.symm
+      have hpt := bnd_point D1 D2 k ε r e f.2 hne1 hVe G5 B5 hp
+      exact contra_common hpo hinj1 hinj2 hx1 hx2 (x := f.2) (by rw [hpt]; exact mem_seg.2 ⟨r, hr0, hr1, rfl⟩)
+        (right_mem_seg f.1 f.2)
+  -- the drawn determinant is nonzero, unless the two edges are parallel in space
+  by_cases hcr : cr0 (e.2 - e.1) (f.2 - f.1) = 0 ∧ cr1 (e.2 - e.1) (f.2 - f.1) = 0 ∧
+      cr2 (e.2 - e.1) (f.2 - f.1) = 0
+  · exfalso
+    obtain ⟨hc0, hc1, hc2⟩ := hcr
+    have hm0 := congrArg Prod.fst hm
+    have hm1 := congrArg Prod.snd hm
+    rw [dpt_coords, dpt_coords] at hm0 hm1
+    have hXe := X_ne (gvert_of_ne D1 D2 k e hne1 ε hVe)
+    have hc0' : (e.2 1 - e.1 1) * (f.2 2 - f.1 2) - (e.2 2 - e.1 2) * (f.2 1 - f.1 1) = 0 := by
+      unfold cr0 at hc0; simp only [Pi.sub_apply] at hc0; exact hc0
+    have hc1' : (e.2 2 - e.1 2) * (f.2 0 - f.1 0) - (e.2 0 - e.1 0) * (f.2 2 - f.1 2) = 0 := by
+      unfold cr1 at hc1; simp only [Pi.sub_apply] at hc1; exact hc1
+    have hc2' : (e.2 0 - e.1 0) * (f.2 1 - f.1 1) - (e.2 1 - e.1 1) * (f.2 0 - f.1 0) = 0 := by
+      unfold cr2 at hc2; simp only [Pi.sub_apply] at hc2; exact hc2
+    -- the difference of the two meeting points, in coordinates
+    have hW0 : (e.1 0 + r * (e.2 0 - e.1 0) - (f.1 0 + t * (f.2 0 - f.1 0))) +
+        (D1 + ε) * (e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2))) = 0 := by
+      linear_combination hm0
+    have hW1 : (e.1 1 + r * (e.2 1 - e.1 1) - (f.1 1 + t * (f.2 1 - f.1 1))) +
+        (D2 + k * ε) * (e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2))) = 0 := by
+      linear_combination hm1
+    have hcontra : e.1 0 + r * (e.2 0 - e.1 0) - (f.1 0 + t * (f.2 0 - f.1 0)) = 0 →
+        e.1 1 + r * (e.2 1 - e.1 1) - (f.1 1 + t * (f.2 1 - f.1 1)) = 0 →
+        e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2)) = 0 → False := by
+      intro z0 z1 z2
+      have hxy := pt_eq_of_W e f r t z0 z1 z2
+      exact contra_common hpo hinj1 hinj2 hx1 hx2 (x := e.1 + r • (e.2 - e.1))
+        (mem_seg.2 ⟨r, hr0, hr1, rfl⟩) (by rw [hxy]; exact mem_seg.2 ⟨t, ht0, ht1, rfl⟩)
+    by_cases hcw : cr0 (e.2 - e.1) (f.1 - e.1) = 0 ∧ cr1 (e.2 - e.1) (f.1 - e.1) = 0
+    · obtain ⟨hw0, hw1⟩ := hcw
+      unfold cr0 at hw0
+      unfold cr1 at hw1
+      simp only [Pi.sub_apply] at hw0 hw1
+      obtain ⟨z0, z1, z2⟩ := alg_core (e.2 0 - e.1 0) (e.2 1 - e.1 1) (e.2 2 - e.1 2)
+        (e.1 0 + r * (e.2 0 - e.1 0) - (f.1 0 + t * (f.2 0 - f.1 0)))
+        (e.1 1 + r * (e.2 1 - e.1 1) - (f.1 1 + t * (f.2 1 - f.1 1)))
+        (e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2))) (D1 + ε) (D2 + k * ε) hXe hW0 hW1
+        (by linear_combination (-1 : ℚ) * hw0 - t * hc0')
+        (by linear_combination (-1 : ℚ) * hw1 - t * hc1')
+      exact hcontra z0 z1 z2
+    · have hprod : (e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2))) *
+          ev3 (e.2 - e.1) (f.1 - e.1) (D1 + ε) (D2 + k * ε) = 0 := by
+        have hcrossW : cr0 (e.2 - e.1) (f.1 - e.1) *
+              (e.1 0 + r * (e.2 0 - e.1 0) - (f.1 0 + t * (f.2 0 - f.1 0))) +
+            cr1 (e.2 - e.1) (f.1 - e.1) *
+              (e.1 1 + r * (e.2 1 - e.1 1) - (f.1 1 + t * (f.2 1 - f.1 1))) +
+            cr2 (e.2 - e.1) (f.1 - e.1) *
+              (e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2))) = 0 := by
+          unfold cr0 cr1 cr2
+          simp only [Pi.sub_apply]
+          linear_combination ((t * (f.1 0 - e.1 0)) * hc0') + (t * (f.1 1 - e.1 1)) * hc1' +
+            (t * (f.1 2 - e.1 2)) * hc2'
+        unfold ev3
+        linear_combination hcrossW - cr0 (e.2 - e.1) (f.1 - e.1) * hW0 - cr1 (e.2 - e.1) (f.1 - e.1) * hW1
+      by_cases hW2 : e.1 2 + r * (e.2 2 - e.1 2) - (f.1 2 + t * (f.2 2 - f.1 2)) = 0
+      · have z0 : e.1 0 + r * (e.2 0 - e.1 0) - (f.1 0 + t * (f.2 0 - f.1 0)) = 0 := by
+          linear_combination hW0 - (D1 + ε) * hW2
+        have z1 : e.1 1 + r * (e.2 1 - e.1 1) - (f.1 1 + t * (f.2 1 - f.1 1)) = 0 := by
+          linear_combination hW1 - (D2 + k * ε) * hW2
+        exact hcontra z0 z1 hW2
+      · have hz : ev3 (e.2 - e.1) (f.1 - e.1) (D1 + ε) (D2 + k * ε) = 0 :=
+          (mul_eq_zero.1 hprod).resolve_left hW2
+        exact ev_ne_root D1 D2 k ε _ _ G4 (fun h => hcw ⟨h.1, h.2.1⟩) B4 hz
+  · exact ⟨hr_pos, hr_lt, ht_pos, ht_lt, ev_ne_root D1 D2 k ε _ _ G1 hcr B1⟩
+
+/-- the exceptional values of `ε` for the pair `(e, f)` of non-adjacent edges -/
+def nadjRoots (D1 D2 k : ℚ) (e f : Edge) : List ℚ :=
+  [rootEv D1 D2 k (e.2 - e.1) (f.2 - f.1), rootEv D1 D2 k (f.2 - f.1) (e.1 - f.1),
+    rootEv D1 D2 k (f.2 - f.1) (e.2 - f.1), rootEv D1 D2 k (e.2 - e.1) (f.1 - e.1),
+    rootEv D1 D2 k (e.2 - e.1) (f.2 - e.1)]
+
+/-- all exceptional values of `ε` for the non-adjacency condition on the edge list `es` -/
+def nadjB (D1 D2 k : ℚ) (es : List Edge) : Finset ℚ :=
+  ((es.map (vroot D1)) ++ (es.flatMap fun e => es.flatMap fun f => nadjRoots D1 D2 k e f)).toFinset
+
+theorem vroot_ne_nadjB {D1 D2 k ε : ℚ} {es : List Edge} (hε : ε ∉ nadjB D1 D2 k es) {e : Edge}
+    (he : e ∈ es) : ε ≠ vroot D1 e := by
+  intro h
+  apply hε
+  unfold nadjB
+  rw [List.mem_toFinset, List.mem_append]
+  left
+  exact List.mem_map.2 ⟨e, he, h.symm⟩
+
+theorem root_ne_nadjB {D1 D2 k ε : ℚ} {es : List Edge} (hε : ε ∉ nadjB D1 D2 k es) {e f : Edge}
+    (he : e ∈ es) (hf : f ∈ es) : ∀ x ∈ nadjRoots D1 D2 k e f, ε ≠ x := by
+  intro x hx h
+  apply hε
+  unfold nadjB
+  rw [List.mem_toFinset, List.mem_append]
+  right
+  refine List.mem_flatMap.2 ⟨e, he, List.mem_flatMap.2 ⟨f, hf, ?_⟩⟩
+  rw [h]
+  exact hx
+
+/-- the slope `k` for all pairs of differences of the vertices -/
+theorem exists_k2 (Vs : Finset Pt) : ∃ k : ℚ, ∀ u ∈ Vs, ∀ v ∈ Vs, ∀ w ∈ Vs, ∀ z ∈ Vs,
+    Good k (v - u) (z - w) := by
+  obtain ⟨k, hk⟩ := exists_k ((Vs ×ˢ Vs).image fun p : Pt × Pt => p.2 - p.1)
+  refine ⟨k, fun u hu v hv w hw z hz => hk (v - u) ?_ (z - w) ?_⟩
+  · exact Finset.mem_image.2 ⟨(u, v), Finset.mem_product.2 ⟨hu, hv⟩, rfl⟩
+  · exact Finset.mem_image.2 ⟨(w, z), Finset.mem_product.2 ⟨hw, hz⟩, rfl⟩
+
+/-- **GNonAdj** for the edge list, off the finite set `nadjB` -/
+theorem gnonadj_fin (D1 D2 k : ℚ) (Vs : Finset Pt) (es : List Edge) (hne : ∀ e ∈ es, e.1 ≠ e.2)
+    (hVs : ∀ e ∈ es, e.1 ∈ Vs ∧ e.2 ∈ Vs)
+    (hk : ∀ u ∈ Vs, ∀ v ∈ Vs, ∀ w ∈ Vs, ∀ z ∈ Vs, Good k (v - u) (z - w))
+    (hpo : ∀ e ∈ es, ∀ f ∈ es, e ≠ f → PairOK e f)
+    (hinj : ∀ e ∈ es, ∀ f ∈ es, e ≠ f → e.1 ≠ f.1 ∧ e.2 ≠ f.2)
+    (ε : ℚ) (hε : ε ∉ nadjB D1 D2 k es) :
+    GNonAdj (D1 + ε) (D2 + k * ε) es := by
+  unfold GNonAdj
+  intro e he f hf hn r t hr0 hr1 ht0 ht1 hm
+  simp only [nonAdj, decide_eq_true_eq] at hn
+  obtain ⟨hef, hx1, hx2⟩ := hn
+  obtain ⟨hi1, hi2⟩ := hinj e he f hf hef
+  obtain ⟨he1, he2⟩ := hVs e he
+  obtain ⟨hf1, hf2⟩ := hVs f hf
+  have R := root_ne_nadjB hε he hf
+  have G1 := hk e.1 he1 e.2 he2 f.1 hf1 f.2 hf2
+  have G2 := hk f.1 hf1 f.2 hf2 f.1 hf1 e.1 he1
+  have G3 := hk f.1 hf1 f.2 hf2 f.1 hf1 e.2 he2
+  have G4 := hk e.1 he1 e.2 he2 e.1 he1 f.1 hf1
+  have G5 := hk e.1 he1 e.2 he2 e.1 he1 f.2 hf2
+  exact nonadj_pair_ok D1 D2 k ε e f (hne e he) (hne f hf) hx1 hx2 hi1 hi2 (hpo e he f hf hef)
+    (vroot_ne_nadjB hε he) (vroot_ne_nadjB hε hf) G1 G2 G3 G4 G5
+    (R _ (by simp [nadjRoots])) (R _ (by simp [nadjRoots])) (R _ (by simp [nadjRoots]))
+    (R _ (by simp [nadjRoots])) (R _ (by simp [nadjRoots])) r t hr0 hr1 ht0 ht1 hm
+
 end Lean42

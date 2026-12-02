@@ -59,3 +59,4 @@ import Lean42.Meet
 import Lean42.Open
 import Lean42.BadDir
 import Lean42.FanGen
+import Lean42.FanRay
