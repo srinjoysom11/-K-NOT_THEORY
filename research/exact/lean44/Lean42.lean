@@ -83,3 +83,4 @@ import Lean42.TripleRes
 import Lean42.FanV
 import Lean42.FanX
 import Lean42.FanChoice
+import Lean42.FanMerge
