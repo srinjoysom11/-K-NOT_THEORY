@@ -80,3 +80,4 @@ import Lean42.TripleDir
 import Lean42.FanA0
 import Lean42.FanA1
 import Lean42.TripleRes
+import Lean42.FanV
