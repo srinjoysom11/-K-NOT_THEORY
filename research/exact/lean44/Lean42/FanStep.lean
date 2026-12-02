@@ -79,6 +79,11 @@ structure GStep (F : FanCtx α β a b c R s) (z z' : Pt) (onAC : Bool) (θ θ' :
   hzb' : OnBd (ch α β a b c z')
   hτ : tau s (ch α β a b c z) = θ
   hτ' : tau s (ch α β a b c z') = θ'
+  hzT : z ∈ tri a b c
+  hz'T : z' ∈ tri a b c
+  /-- both ends on the same side of `T`: `ac` (first coordinate `0`) or `cb` (coordinates summing to `1`) -/
+  hside : ((ch α β a b c z).1 = 0 ∧ (ch α β a b c z').1 = 0) ∨
+    ((ch α β a b c z).1 + (ch α β a b c z).2 = 1 ∧ (ch α β a b c z').1 + (ch α β a b c z').2 = 1)
 
 variable {F : FanCtx α β a b c R s} {z z' : Pt} {onAC : Bool} {θ θ' : ℚ}
 
@@ -147,6 +152,175 @@ theorem GStep.E_end (St : GStep F z z' onAC θ θ') {e : Edge} (he : e ∈ Ech a
     rcases F.hab e he r s hr0 hr1 h with h' | h'
     · exact lt_irrefl _ h'
     · linarith [F.hs1]
+
+/-! ### Edges of `E` in a step -/
+
+/-- a point at which two barycentric coordinates of a triangle vanish is drawn at a corner -/
+theorem corner_of_two {tA tB tC : Pt} (hO : Odet α β tA tB tC ≠ 0) (X : Pt) {j k : Fin 3} (hjk : j ≠ k)
+    (hj : cd α β tA tB tC j X = 0) (hk : cd α β tA tB tC k X = 0) :
+    prj α β X = prj α β tA ∨ prj α β X = prj α β tB ∨ prj α β X = prj α β tC := by
+  have hr := recon hO X
+  have key : (lb α β tA tB tC X = 0 ∧ lc α β tA tB tC X = 0) ∨ (lb α β tA tB tC X = 1 ∧ lc α β tA tB tC X = 0) ∨
+      (lb α β tA tB tC X = 0 ∧ lc α β tA tB tC X = 1) := by
+    simp only [cd, la] at hj hk
+    fin_cases j <;> fin_cases k <;> simp at hjk hj hk ⊢
+    all_goals first
+      | (left; constructor <;> linarith)
+      | (right; left; constructor <;> linarith)
+      | (right; right; constructor <;> linarith)
+  rcases key with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · left; rw [hr, h1, h2]; ext <;> simp
+  · right; left; rw [hr, h1, h2]; ext <;> simp
+  · right; right; rw [hr, h1, h2]; ext <;> simp
+
+variable {F : FanCtx α β a b c R s} {z z' : Pt} {onAC : Bool} {θ θ' : ℚ}
+
+theorem GStep.hOt (St : GStep F z z' onAC θ θ') : Odet α β z (lerp3 a b s) z' ≠ 0 := St.hcd.1
+
+/-- an edge of `E` passes through no corner of the fan triangle -/
+theorem GStep.noCorner (St : GStep F z z' onAC θ θ') {e : Edge} (he : e ∈ Ech a b R) :
+    NoCorner α β z (lerp3 a b s) z' e.1 e.2 := by
+  intro t ht0 ht1 j k hjk hj hk
+  have hcp : ∀ x : Pt, prj α β (lerp3 e.1 e.2 t) = prj α β x → cp α β a b c e t = ch α β a b c x :=
+    fun x h => ch_of_prj h
+  rcases corner_of_two St.hOt _ hjk hj hk with h | h | h
+  · exact F.noE_z St.hz St.hzb he t ht0.le ht1.le (hcp _ h)
+  · have := hcp _ h
+    rw [ch_bs F.hO] at this
+    rcases F.hab e he t s ht0.le ht1.le this with h' | h'
+    · exact lt_irrefl _ h'
+    · linarith [F.hs1]
+  · exact F.noE_z St.hz' St.hzb' he t ht0.le ht1.le (hcp _ h)
+
+/-- a crossing of `E` with the side `L = (z, z')` is a critical point with slope strictly between the rays -/
+theorem GStep.xingL (St : GStep F z z' onAC θ θ') {e : Edge} (he : e ∈ Ech a b R) {x : Xing}
+    (hx : xing α β e (z, z') = some x) :
+    OnBd (cp α β a b c e x.s) ∧ Crit α β a b c R (cp α β a b c e x.s) ∧
+      θ' < tau s (cp α β a b c e x.s) ∧ tau s (cp α β a b c e x.s) < θ := by
+  obtain ⟨-, -, x1, x2, x3, x4⟩ := xing_params α β e (z, z') x hx
+  have hp : dpt α β e x.s = dpt α β (z, z') x.t := xing_point α β e (z, z') x hx
+  rw [dpt_iff_cp F.hO, cp_eq (e := (z, z'))] at hp
+  simp only [cp_zero, cp_one] at hp
+  obtain ⟨z1, z2, hZ⟩ : ∃ z1 z2 : ℚ, ch α β a b c z = (z1, z2) := ⟨_, _, rfl⟩
+  obtain ⟨w1, w2, hW⟩ : ∃ w1 w2 : ℚ, ch α β a b c z' = (w1, w2) := ⟨_, _, rfl⟩
+  have hzb := St.hzb; have hzb' := St.hzb'; have hτ := St.hτ; have hτ' := St.hτ'; have hside := St.hside
+  rw [hZ] at hzb hτ hside; rw [hW] at hzb' hτ' hside
+  rw [hZ, hW] at hp
+  simp only at hp hside
+  obtain ⟨hz2, ⟨a1, a2, a3⟩, -⟩ := hzb
+  obtain ⟨hw2, ⟨b1, b2, b3⟩, -⟩ := hzb'
+  simp only at hz2 hw2 a1 a2 a3 b1 b2 b3
+  have hθθ : θ' < θ := by
+    have := St.hsh; cases onAC <;> simp only [FanShape] at this <;> exact this.2.2.2
+  set Y := cp α β a b c e x.s with hY
+  have y1 : Y.1 = z1 + x.t * (w1 - z1) := by rw [hp]
+  have y2 : Y.2 = z2 + x.t * (w2 - z2) := by rw [hp]
+  have hY2 : 0 < Y.2 := by rw [y2]; nlinarith
+  -- `gs` is affine along the side; it vanishes at the end on its own ray
+  have gz : s - z1 = θ * z2 := by simp only [tau] at hτ; rw [div_eq_iff hz2.ne'] at hτ; linarith
+  have gw : s - w1 = θ' * w2 := by simp only [tau] at hτ'; rw [div_eq_iff hw2.ne'] at hτ'; linarith
+  have hlt : tau s Y < θ := by
+    rw [tau, div_lt_iff₀ hY2, y1, y2]
+    nlinarith [mul_pos (sub_pos.2 hθθ) (mul_pos x3 hw2)]
+  have hgt : θ' < tau s Y := by
+    rw [tau, lt_div_iff₀ hY2, y1, y2]
+    nlinarith [mul_pos (sub_pos.2 hθθ) (mul_pos (sub_pos.2 x4) hz2)]
+  have hbd : OnBd Y := by
+    refine ⟨hY2, ⟨?_, hY2.le, ?_⟩, ?_⟩
+    · rw [y1]; nlinarith
+    · rw [y1, y2]; nlinarith
+    · rcases hside with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · left; rw [y1, h1, h2]; ring
+      · right; rw [y1, y2]; linear_combination (1 - x.t) * h1 + x.t * h2
+  exact ⟨hbd, Or.inr (Or.inr ⟨hbd, e, he, x.s, x1.le, x2.le, rfl⟩), hgt, hlt⟩
+
+/-- `a` and `b` are drawn strictly outside the fan triangle -/
+theorem GStep.a_out (St : GStep F z z' onAC θ θ') : ∃ k : Fin 3, cd α β z (lerp3 a b s) z' k a < 0 := by
+  rw [St.outside_iff, ch_a]
+  right; left
+  simp [fB, gs, F.hs0]
+
+theorem GStep.b_out (St : GStep F z z' onAC θ θ') : ∃ k : Fin 3, cd α β z (lerp3 a b s) z' k b < 0 := by
+  rw [St.outside_iff, ch_b F.hO]
+  right; right
+  simp [fR, gs]; linarith [F.hs1]
+
+/-- an edge of `E` is free for the fan triangle -/
+theorem GStep.free (St : GStep F z z' onAC θ θ')
+    (hF3 : ∀ e ∈ Ech a b R, ∀ t : ℚ, 0 ≤ t → t ≤ 1 → lerp3 e.1 e.2 t ∈ tri a b c →
+      lerp3 e.1 e.2 t = a ∨ lerp3 e.1 e.2 t = b)
+    {e : Edge} (he : e ∈ Ech a b R) : Free α β z (lerp3 a b s) z' e.1 e.2 :=
+  free_of_corners e.1 e.2 St.hOt (tri_sub St.hzT (lerp3_mem_tri_ab s F.hs0.le F.hs1.le) St.hz'T)
+    (hF3 e he) St.a_out St.b_out
+
+theorem GStep.nonAdjB (St : GStep F z z' onAC θ θ') {e : Edge} (he : e ∈ Ech a b R) :
+    nonAdj e (z, lerp3 a b s) = true := by
+  have h1 : e.2 ≠ z := by
+    intro h; apply F.noE_z St.hz St.hzb he 1 zero_le_one le_rfl; rw [cp_one, h]
+  have h2 : lerp3 a b s ≠ e.1 := by
+    intro h
+    rcases F.hab e he 0 s le_rfl zero_le_one (by rw [cp_zero, ← h, ch_bs F.hO]) with h' | h'
+    · exact lt_irrefl _ h'
+    · linarith [F.hs1]
+  have h3 : e ≠ (z, lerp3 a b s) := by
+    intro h
+    rcases F.hab e he 1 s zero_le_one le_rfl (by rw [cp_one, h, ch_bs F.hO]) with h' | h'
+    · exact lt_irrefl _ h'
+    · linarith [F.hs1]
+  simp [nonAdj, h1, h2, h3]
+
+theorem GStep.nonAdjR (St : GStep F z z' onAC θ θ') {e : Edge} (he : e ∈ Ech a b R) :
+    nonAdj e (z', lerp3 a b s) = true := by
+  have h1 : e.2 ≠ z' := by
+    intro h; apply F.noE_z St.hz' St.hzb' he 1 zero_le_one le_rfl; rw [cp_one, h]
+  have h2 : lerp3 a b s ≠ e.1 := by
+    intro h
+    rcases F.hab e he 0 s le_rfl zero_le_one (by rw [cp_zero, ← h, ch_bs F.hO]) with h' | h'
+    · exact lt_irrefl _ h'
+    · linarith [F.hs1]
+  have h3 : e ≠ (z', lerp3 a b s) := by
+    intro h
+    rcases F.hab e he 1 s zero_le_one le_rfl (by rw [cp_one, h, ch_bs F.hO]) with h' | h'
+    · exact lt_irrefl _ h'
+    · linarith [F.hs1]
+  simp [nonAdj, h1, h2, h3]
+
+theorem GStep.nonAdjL (St : GStep F z z' onAC θ θ') {e : Edge} (he : e ∈ Ech a b R) :
+    nonAdj e (z, z') = true := by
+  have h1 : e.2 ≠ z := by
+    intro h; apply F.noE_z St.hz St.hzb he 1 zero_le_one le_rfl; rw [cp_one, h]
+  have h2 : z' ≠ e.1 := by
+    intro h; apply F.noE_z St.hz' St.hzb' he 0 le_rfl zero_le_one; rw [cp_zero, h]
+  have h3 : e ≠ (z, z') := by
+    intro h; apply F.noE_z St.hz' St.hzb' he 1 zero_le_one le_rfl; rw [cp_one, h]
+  simp [nonAdj, h1, h2, h3]
+
+/-- an end of an edge of `E` that is not a critical point with slope between the rays is strictly outside -/
+theorem GStep.end_out (St : GStep F z z' onAC θ θ') {e : Edge} (he : e ∈ Ech a b R) {r : ℚ} (hr : r = 0 ∨ r = 1)
+    (hnc : ¬ (Crit α β a b c R (cp α β a b c e r) ∧ θ' < tau s (cp α β a b c e r) ∧ tau s (cp α β a b c e r) < θ)) :
+    ∃ k : Fin 3, cd α β z (lerp3 a b s) z' k (lerp3 e.1 e.2 r) < 0 := by
+  rw [St.outside_iff]
+  rcases St.E_end he hr with h | h
+  · exact h
+  · exact absurd h hnc
+
+theorem lerp3_zero'' (x y : Pt) : lerp3 x y 0 = x := by simp [lerp3]
+theorem lerp3_one'' (x y : Pt) : lerp3 x y 1 = y := by simp [lerp3]
+
+/-- **Strands.**  An edge of `E` whose ends are not critical between the rays and which does not cross `L` is a
+    passing strand of the fan triangle. -/
+theorem GStep.outStrand (St : GStep F z z' onAC θ θ')
+    (hF3 : ∀ e ∈ Ech a b R, ∀ t : ℚ, 0 ≤ t → t ≤ 1 → lerp3 e.1 e.2 t ∈ tri a b c →
+      lerp3 e.1 e.2 t = a ∨ lerp3 e.1 e.2 t = b)
+    {e : Edge} (he : e ∈ Ech a b R)
+    (h0 : ¬ (Crit α β a b c R (cp α β a b c e 0) ∧ θ' < tau s (cp α β a b c e 0) ∧ tau s (cp α β a b c e 0) < θ))
+    (h1 : ¬ (Crit α β a b c R (cp α β a b c e 1) ∧ θ' < tau s (cp α β a b c e 1) ∧ tau s (cp α β a b c e 1) < θ))
+    (hL : (xing α β e (z, z')).isSome = false) :
+    OutStrand α β z (lerp3 a b s) z' e := by
+  have o0 := St.end_out he (Or.inl rfl) h0
+  have o1 := St.end_out he (Or.inr rfl) h1
+  rw [lerp3_zero''] at o0; rw [lerp3_one''] at o1
+  exact ⟨St.free hF3 he, o0, o1, St.noCorner he, hL, St.nonAdjB he, St.nonAdjR he⟩
 
 end step
 
