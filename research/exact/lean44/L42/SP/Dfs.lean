@@ -3,8 +3,8 @@ import L42.SP.Step
 namespace L42.SP
 open Lean42.Spec L42
 
-theorem headStep_some {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln : Bool}
-    (h : headStep occ N s d R pln = some s') : occAt occ (mv s.hdE d) = false ∧ s'.hdE = mv s.hdE d := by
+theorem headStep_some {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln ap : Bool}
+    (h : headStep occ N s d R pln ap = some s') : occAt occ (mv s.hdE d) = false ∧ s'.hdE = mv s.hdE d := by
   unfold headStep at h
   by_cases hc : headCheap occ N s d R = true
   · have hf : occAt occ (mv s.hdE d) = false := by
@@ -24,8 +24,8 @@ theorem headStep_some {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln 
           · exact absurd h (by simp)
   · simp [hc] at h
 
-theorem tailStep_some {occ : Array Bool} {N : Nat} {s s' : St} {e R : Nat} {pln : Bool}
-    (h : tailStep occ N s e R pln = some s') : occAt occ (back s.tlE e) = false ∧ s'.tlE = back s.tlE e := by
+theorem tailStep_some {occ : Array Bool} {N : Nat} {s s' : St} {e R : Nat} {pln ap : Bool}
+    (h : tailStep occ N s e R pln ap = some s') : occAt occ (back s.tlE e) = false ∧ s'.tlE = back s.tlE e := by
   unfold tailStep at h
   by_cases hc : tailCheap occ N s e R = true
   · have hf : occAt occ (back s.tlE e) = false := by
@@ -325,7 +325,7 @@ theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwS
   · -- w's letter
     intro sa hsa
     rcases hside with rfl | rfl
-    · obtain ⟨s', hst, hH, hT, hE, hG'⟩ := headStep_ok hS hN hG hR hτ cfg.plane hpo
+    · obtain ⟨s', hst, hH, hT, hE, hG'⟩ := headStep_okA hS hN hG hR hτ cfg.plane cfg.aotp hpo
       rw [← hf, ← hNc] at hst
       obtain ⟨hskip, hdfs⟩ := hchild _ s' hG' (by simp [hH]) (by simp [hT])
       have hg : (gwOk (occ.set! (Pv w (s.H + 1)) true) s' f cfg.gwLim).1 = true := by
@@ -333,8 +333,8 @@ theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwS
       simp only [hsa, beq_self_eq_true, ↓reduceIte, hst, hE, hskip, Bool.false_eq_true, hg,
         Bool.not_true]
       split <;> exact hdfs _
-    · obtain ⟨s', hst0, hH, hT, hE, hG'⟩ := tailStep_ok hS hN hG hR hτ cfg.plane hpo
-      have hst : tailStep occ cfg.N s (dir w (w.length - s.T - 1)) (f + 1) cfg.plane = some s' := by
+    · obtain ⟨s', hst0, hH, hT, hE, hG'⟩ := tailStep_okA hS hN hG hR hτ cfg.plane cfg.aotp hpo
+      have hst : tailStep occ cfg.N s (dir w (w.length - s.T - 1)) (f + 1) cfg.plane cfg.aotp = some s' := by
         rw [hNc, hf]; exact hst0
       obtain ⟨hskip, hdfs⟩ := hchild _ s' hG' (by simp [hH]) (by simp [hT])
       have hg : (gwOk (occ.set! (Pv w (w.length - s.T - 1)) true) s' f cfg.gwLim).1 = true := by

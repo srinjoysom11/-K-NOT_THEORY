@@ -13,7 +13,7 @@
   * The tail step with letter e = w_{N-T-1} puts nx = v_{N-T-1}; the proof is the same with the forward
     views `fwdL`, `fwdV` and the corner at v_{N-T}.
 -/
-import L42.SP.Plane
+import L42.SP.Aotp
 import L42.SP.Tau
 
 namespace L42.SP
@@ -324,8 +324,8 @@ theorem curtain_tail {nx : Nat} (hO : OccIs w s.H (s.T + 1) (occ' occ nx)) (m a 
 
 /-! ## The steps -/
 
-theorem headStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w) :
-    ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) pln = some s' ∧
+theorem headStep_okA (hτ : TauOK w) (pln ap : Bool) (hpo : pln = true → PlaneOK w) :
+    ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) pln ap = some s' ∧
     s'.H = s.H + 1 ∧ s'.T = s.T ∧ s'.hdE = Pv w (s.H + 1) ∧
     Good w (occ.set! (Pv w (s.H + 1)) true) s' := by
   have h6 := hS.1.2.1
@@ -389,9 +389,9 @@ theorem headStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w
   have hfw : s1.fwdV = (List.range (s.H + 1 + s.T + 1)).map fun m => Pv w ((w.length - s.T + m) % w.length) :=
     fwdV_eqW (s := s1) (by show s.H + 1 + s.T < w.length; omega)
       (by show Pv w (s.H + 1) :: s.hp = _; rw [hG.hp, hpW_succ]) hG.tp hS.1.2.2.1
-  have haot : aotStep pln w.length (s.c.inc (axis (dir w s.H))) (Pv w (s.H + 1)) s.tlE tq.2 s1.fwdV = true := by
+  have haot : aotStepP ap pln w.length (s.c.inc (axis (dir w s.H))) (Pv w (s.H + 1)) s.tlE tq.2 s1.fwdV = true := by
     rw [tlE_eq hG, hc', hfw]
-    exact aotStep_gap hS hN pln hpo (by omega) tq.2 hP3
+    exact aotStepP_gap hS hN ap pln hpo (by omega) tq.2 hP3
   refine ⟨⟨s.H + 1, s.T, Pv w (s.H + 1) :: s.hp, dir w s.H :: s.hd, s.tp, s.td,
     s.c.inc (axis (dir w s.H)), tq.2, tq.1⟩, ?_, rfl, rfl, rfl, ?_⟩
   · unfold headStep
@@ -413,8 +413,8 @@ theorem headStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w
       occ := fun q => by rw [occAt_set_Pv hS hN hG.size (by omega)]; exact hO q }
 
 
-theorem tailStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w) :
-    ∃ s', tailStep occ w.length s (dir w (w.length - s.T - 1)) (w.length - s.H - s.T) pln = some s' ∧
+theorem tailStep_okA (hτ : TauOK w) (pln ap : Bool) (hpo : pln = true → PlaneOK w) :
+    ∃ s', tailStep occ w.length s (dir w (w.length - s.T - 1)) (w.length - s.H - s.T) pln ap = some s' ∧
       s'.H = s.H ∧ s'.T = s.T + 1 ∧ s'.tlE = Pv w (w.length - s.T - 1) ∧
       Good w (occ.set! (Pv w (w.length - s.T - 1)) true) s' := by
   have h6 := hS.1.2.1
@@ -484,10 +484,10 @@ theorem tailStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w
   have hfw : s1.fwdV = (List.range (s.H + (s.T + 1) + 1)).map fun m => Pv w ((w.length - (s.T + 1) + m) % w.length) :=
     fwdV_eqW (s := s1) (by show s.H + (s.T + 1) < w.length; omega) hG.hp
       (by show Pv w (w.length - s.T - 1) :: s.tp = _; rw [hG.tp, tpW_succ w s.T (by omega)]) hS.1.2.2.1
-  have haot : aotStep pln w.length (s.c.inc (axis (dir w (w.length - s.T - 1)))) s.hdE
+  have haot : aotStepP ap pln w.length (s.c.inc (axis (dir w (w.length - s.T - 1)))) s.hdE
       (Pv w (w.length - s.T - 1)) tq.2 s1.fwdV = true := by
     rw [hdE_eq hG, hc', hfw, show w.length - s.T - 1 = w.length - (s.T + 1) by omega]
-    exact aotStep_gap hS hN pln hpo (by omega) tq.2 hP3
+    exact aotStepP_gap hS hN ap pln hpo (by omega) tq.2 hP3
   refine ⟨⟨s.H, s.T + 1, s.hp, s.hd, Pv w (w.length - s.T - 1) :: s.tp,
     dir w (w.length - s.T - 1) :: s.td, s.c.inc (axis (dir w (w.length - s.T - 1))), tq.2, tq.1⟩,
     ?_, rfl, rfl, rfl, ?_⟩
@@ -508,6 +508,20 @@ theorem tailStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w
       pend := hP3
       size := by rw [size_set]; exact hG.size
       occ := fun q => by rw [occAt_set_Pv hS hN hG.size (by omega)]; exact hO q }
+
+/-- `headStep_okA` without the per-plane test (the statement of the first version) -/
+theorem headStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w) :
+    ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) pln = some s' ∧
+    s'.H = s.H + 1 ∧ s'.T = s.T ∧ s'.hdE = Pv w (s.H + 1) ∧
+    Good w (occ.set! (Pv w (s.H + 1)) true) s' :=
+  headStep_okA hS hN hG hR hτ pln false hpo
+
+/-- `tailStep_okA` without the per-plane test (the statement of the first version) -/
+theorem tailStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w) :
+    ∃ s', tailStep occ w.length s (dir w (w.length - s.T - 1)) (w.length - s.H - s.T) pln = some s' ∧
+      s'.H = s.H ∧ s'.T = s.T + 1 ∧ s'.tlE = Pv w (w.length - s.T - 1) ∧
+      Good w (occ.set! (Pv w (w.length - s.T - 1)) true) s' :=
+  tailStep_okA hS hN hG hR hτ pln false hpo
 
 end
 
