@@ -73,4 +73,28 @@ theorem free_of_corners {a b c z bs z' : Pt} (u v : Pt) (hOt : Odet α β z bs z
 
 end tris
 
+/-! ### Genericity: meetings of drawn edges -/
+
+section genmeet
+variable {α β : ℚ}
+
+/-- **Meetings in a generic edge list**: two different edges whose drawings meet do so at a crossing (non-adjacent,
+    interior to both, found by `xing`) or at the drawing of their common vertex. -/
+theorem gen_meet {L : List Edge} (hG : Gen α β L) {e f : Edge} (he : e ∈ L) (hf : f ∈ L) (hne : e ≠ f)
+    (r t : ℚ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hm : dpt α β e r = dpt α β f t) :
+    (nonAdj e f = true ∧ ∃ x : Xing, xing α β e f = some x ∧ x.s = r ∧ x.t = t) ∨
+    (e.2 = f.1 ∧ r = 1 ∧ t = 0) ∨ (f.2 = e.1 ∧ r = 0 ∧ t = 1) := by
+  by_cases hn : nonAdj e f = true
+  · obtain ⟨h1, h2, h3, h4, hd⟩ := hG.nonadj e he f hf hn r t hr0 hr1 ht0 ht1 hm
+    exact Or.inl ⟨hn, xing_of_meet α β e f hd r t ⟨h1, h2⟩ ⟨h3, h4⟩ hm⟩
+  · have hn' : ¬ (e ≠ f ∧ e.2 ≠ f.1 ∧ f.2 ≠ e.1) := by simpa [nonAdj] using hn
+    by_cases h21 : e.2 = f.1
+    · exact Or.inr (Or.inl ⟨h21, hG.adj e he f hf h21 hne r t hr0 hr1 ht0 ht1 hm⟩)
+    · have h12 : f.2 = e.1 := by
+        by_contra h; exact hn' ⟨hne, h21, h⟩
+      obtain ⟨a1, a2⟩ := hG.adj f hf e he h12 (Ne.symm hne) t r ht0 ht1 hr0 hr1 hm.symm
+      exact Or.inr (Or.inr ⟨h12, a2, a1⟩)
+
+end genmeet
+
 end Lean42
