@@ -3,7 +3,7 @@
  "campaign": "N36-pilot",
  "credit": {},
  "disputed": [],
- "generated": "2026-12-02T16:24:29Z",
+ "generated": "2026-12-02T17:00:30Z",
  "n_wus": 32,
  "need0": [
   0,
@@ -35,9 +35,13 @@
   26,
   27,
   28,
-  29,
   30,
   31
  ],
- "need1": []
+ "need1": [
+  [
+   29,
+   "chai314"
+  ]
+ ]
 }

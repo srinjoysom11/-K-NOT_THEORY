@@ -176,8 +176,10 @@
    "status": "need"
   },
   {
-   "accounts": [],
-   "canon_wu": null,
+   "accounts": [
+    "chai314"
+   ],
+   "canon_wu": "65a9f9d65aea5af6494b2aafd7be475ef60c9bedb42724ff744714325ebfd37a",
    "how": null,
    "status": "need"
   },
