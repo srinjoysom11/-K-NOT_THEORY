@@ -1,0 +1,136 @@
+"""Transition: turn the ledger's results into a decision for every work unit.
+
+decide() is deterministic: the same inputs give the same state and status.  It never writes files.
+The caller (the CLI or run_intake.py) writes state.json and status.json.
+
+Per work unit the outcome is one of:
+  accepted  (how "trusted": every part of the unit is already public; how "quorum": at least
+             c.quorum distinct accounts agree on the same canonical hash of the unit)
+  disputed  (no quorum, and at least two different answers)
+  need      (no quorum and at most one answer; the answer's accounts are listed)
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from volunteer.campaign import Campaign, n_wus, wu_parts
+from volunteer.formats import sha256_hex
+from volunteer.secrets_ import audit_parts, audit_pick, hmac_canon, hmac_id, is_ringer
+
+
+def _iso_utc(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _canon_wu(canons: list[str]) -> str:
+    """The canonical hash of a work unit from the canon of each part, in increasing R.
+    Same formula as formats.canon_wu."""
+    return sha256_hex("".join(c + "\n" for c in canons).encode())
+
+
+def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: dict[str, str],
+           secret: str | None, now: datetime) -> tuple[dict, dict]:
+    """Return (state, status).
+
+    1. Strikes.  An account is struck when one of its parts disagrees with the public answer:
+         * "part R disagrees with trusted": R is in trusted and the account's canon for R differs;
+         * "ringer R": secret is given, hmac_id(R) is in ringers, and hmac_canon(R, its canon)
+           differs from that ringers entry.
+       Without a secret the ringer check is skipped.  The first reason found is kept.
+    2. Per work unit, using only the results of accounts that are not struck (see above).
+    3. The status for the page (PLAN_WASM_CODING.md, section 2.4).
+    """
+    struck: dict[str, str] = {}
+    for r in results:
+        acc = r["account"]
+        if acc in struck:
+            continue
+        for R, canon in zip(wu_parts(c, int(r["wu"])), r["canon_parts"]):
+            reason = None
+            if R in trusted and trusted[R] != canon:
+                reason = f"part {R} disagrees with trusted"
+            elif secret is not None and ringers:
+                hid = hmac_id(secret, c.id, R)
+                if hid in ringers and hmac_canon(secret, c.id, R, canon) != ringers[hid]:
+                    reason = f"ringer {R}"
+            if reason is not None:
+                struck[acc] = reason
+                break
+
+    live = [r for r in results if r["account"] not in struck]
+    wus: list[dict] = []
+    for w in range(n_wus(c)):
+        Rs = wu_parts(c, w)
+        if all(R in trusted for R in Rs):
+            cw = _canon_wu([trusted[R] for R in Rs])
+            accounts = sorted({r["account"] for r in live if int(r["wu"]) == w and r["canon_wu"] == cw})
+            wus.append({"status": "accepted", "how": "trusted", "canon_wu": cw, "accounts": accounts})
+            continue
+        groups: dict[str, set[str]] = {}
+        for r in live:
+            if int(r["wu"]) == w:
+                groups.setdefault(r["canon_wu"], set()).add(r["account"])
+        qualifying = sorted(cw for cw, accs in groups.items() if len(accs) >= c.quorum)
+        if len(qualifying) == 1:
+            cw = qualifying[0]
+            wus.append({"status": "accepted", "how": "quorum", "canon_wu": cw, "accounts": sorted(groups[cw])})
+        elif len(qualifying) > 1 or len(groups) >= 2:
+            # Two answers each have a quorum, or there are two answers and no quorum: no automatic decision.
+            wus.append({"status": "disputed", "how": None, "canon_wu": None, "accounts": []})
+        elif len(groups) == 1:
+            cw, accs = next(iter(groups.items()))
+            wus.append({"status": "need", "how": None, "canon_wu": cw, "accounts": sorted(accs)})
+        else:
+            wus.append({"status": "need", "how": None, "canon_wu": None, "accounts": []})
+
+    accepted = [w for w, e in enumerate(wus) if e["status"] == "accepted"]
+    need0 = [w for w, e in enumerate(wus) if e["status"] == "need" and not e["accounts"]]
+    need1 = sorted([w, a] for w, e in enumerate(wus) if e["status"] == "need" for a in e["accounts"])
+    disputed = [w for w, e in enumerate(wus) if e["status"] == "disputed"]
+    credit: dict[str, int] = {}
+    for w in accepted:
+        for a in wus[w]["accounts"]:
+            credit[a] = credit.get(a, 0) + 1
+
+    state = {"wus": wus, "struck": dict(sorted(struck.items()))}
+    status = {
+        "campaign": c.id,
+        "generated": _iso_utc(now),
+        "n_wus": n_wus(c),
+        "accepted": len(accepted),
+        "need0": need0,
+        "need1": need1,
+        "disputed": disputed,
+        "credit": dict(sorted(credit.items())),
+    }
+    return state, status
+
+
+def audit_queue(c: Campaign, state: dict, trusted: dict[int, str], ringers: dict[str, str],
+                secret: str | None) -> list[int]:
+    """The part numbers R that Actions must run now, sorted.  Needs the secret.
+
+    The queue contains:
+      * the ringer parts: is_ringer(R), whose hmac_id is not yet in ringers, and R not yet in trusted
+        (an unbuilt ringer);
+      * for each accepted-by-quorum work unit that audit_pick selects, its audit_parts not in trusted;
+      * all parts of each disputed work unit that are not in trusted.
+
+    The output must never be written to a file: it reveals which parts are ringers.
+    """
+    if secret is None:
+        raise ValueError("the audit queue needs the secret (VOL_SECRET)")
+    queue: set[int] = set()
+    for R in range(c.M):
+        if R in trusted or not is_ringer(secret, c.id, R, c.ringer_rate):
+            continue
+        if hmac_id(secret, c.id, R) not in ringers:
+            queue.add(R)
+    for w, entry in enumerate(state["wus"]):
+        Rs = wu_parts(c, w)
+        if entry["status"] == "accepted" and entry["how"] == "quorum" and \
+                audit_pick(secret, c.id, w, c.audit_rate):
+            queue.update(R for R in audit_parts(secret, c.id, w, Rs, c.audit_parts) if R not in trusted)
+        if entry["status"] == "disputed":
+            queue.update(R for R in Rs if R not in trusted)
+    return sorted(queue)

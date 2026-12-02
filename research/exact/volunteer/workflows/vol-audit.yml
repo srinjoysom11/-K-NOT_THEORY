@@ -1,0 +1,75 @@
+# INACTIVE COPY. The user moves this file to .github/workflows/ when the volunteer system is approved.
+name: vol-audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * *"
+
+permissions: { contents: write, issues: write, pull-requests: write }
+concurrency: { group: vol-ledger, cancel-in-progress: false }
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vol/ledger
+
+      # The same install as lean-enum.yml, with the version changed to v4.25.2 and the digest check kept.
+      - name: install Lean 4.25.2 (official release from GitHub)
+        run: |
+          curl -sSL -o /tmp/lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.25.2/lean-4.25.2-linux.tar.zst
+          sha256sum /tmp/lean.tar.zst
+          # compare with the digest GitHub records for the official release asset; stop on any mismatch
+          official=$(curl -sS -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/leanprover/lean4/releases/tags/v4.25.2 \
+            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-4.25.2-linux.tar.zst"))')
+          echo "official release digest: $official"
+          test "$official" = "sha256:$(sha256sum /tmp/lean.tar.zst | cut -c1-64)"
+          mkdir -p /opt/lean && tar --zstd -xf /tmp/lean.tar.zst -C /opt/lean
+          echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
+
+      - name: build the native check42
+        run: cd research/exact/lean44/ci && lake build check42
+
+      - name: git identity for the bot commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # For every open campaign: the queue (never written to a file), then the native runs,
+      # at most 200 per run, 4 in parallel. Only numbers and the exit status reach the shell
+      # command; the stdout and stderr of each run go to a temporary directory.
+      - name: run the audit queue
+        env:
+          VOL_SECRET: ${{ secrets.VOL_SECRET }}
+          VOL_BIN: research/exact/lean44/ci/.lake/build/bin/check42
+        run: |
+          set -uo pipefail
+          VOL=research/exact/volunteer
+          for camp in "$VOL"/campaigns/*/campaign.json; do
+            [ -f "$camp" ] || continue
+            open=$(python3 -I -c 'import json,sys; print("yes" if json.load(open(sys.argv[1]))["open"] else "no")' "$camp")
+            [ "$open" = yes ] || continue
+            id=$(basename "$(dirname "$camp")")
+            N=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["N"])' "$camp")
+            P=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["P"])' "$camp")
+            queue=$(cd "$VOL/py" && python3 -m volunteer audit-queue --campaign "../campaigns/$id/campaign.json" --ledger ../ledger | head -n 200)
+            tmp=$(mktemp -d)
+            printf '%s\n' "$queue" | grep -E '^[0-9]+$' | xargs -r -P4 -I{} sh -c '
+              if [ "$3" = 1 ]; then "$0" "$1" "$2" 1; else "$0" "$1" "$2"; fi > "$4/$2.out" 2> "$4/$2.err"; echo $? > "$4/$2.exit"' \
+              "$VOL_BIN" "$N" {} "$P" "$tmp"
+            for R in $(printf '%s\n' "$queue" | grep -E '^[0-9]+$'); do
+              (cd "$VOL/py" && python3 -m volunteer audit-record --campaign "../campaigns/$id/campaign.json" --ledger ../ledger \
+                --R "$R" --stdout "$tmp/$R.out" --stderr "$tmp/$R.err" --exit "$(cat "$tmp/$R.exit")" --run-id "$GITHUB_RUN_ID")
+            done
+            (cd "$VOL/py" && python3 -m volunteer transition --campaign "../campaigns/$id/campaign.json" --ledger ../ledger > /dev/null)
+            git add "$VOL/ledger/$id"
+            if ! git diff --cached --quiet; then
+              git commit -m "vol: audit $id run $GITHUB_RUN_ID"
+              git push origin HEAD
+            fi
+            rm -rf "$tmp"
+          done

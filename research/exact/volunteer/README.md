@@ -1,0 +1,106 @@
+# Volunteer computing for the lattice knot search
+
+## What the system is
+
+Volunteers run a search program in their web browser. The program checks lattice walks for one
+family of knots and sends back an encrypted result. The maintainers decrypt the results, check
+them, and keep the ones that agree. The search has no server of its own. GitHub hosts the
+issues, the ledger and the workflows.
+
+The program is `check42`, built from the Lean code in `research/exact/lean44`. The browser build
+is WebAssembly. Native and browser output are byte-identical on the reference parts (see
+`engine/compare.sh`).
+
+## Trust model
+
+1. **Encrypted submissions.** A result is sealed to the campaign public key. Only the maintainers
+   can open it. Attachments on GitHub are public, so the encryption matters.
+2. **Quorum of 2.** A work unit counts as done when two different accounts give the same answer.
+3. **Hidden ringers.** Some parts have a known answer that is kept secret. A volunteer who
+   returns a wrong answer for one of them is caught. The public files do not say which parts are
+   ringers.
+4. **Secret audits.** A random share of accepted work units is run again on GitHub Actions. The
+   choice is made with a secret that volunteers cannot compute.
+5. **Strikes.** An account whose answer disagrees with a public answer, or with a ringer, is
+   struck. Its results no longer count.
+6. **Canonical hashes.** Each part has one hash that covers its words, exit status and
+   diagnostic lines. Two answers agree exactly when their hashes agree.
+
+## Files
+
+| path | what it is |
+|---|---|
+| `engine/` | the build of `check42` to WebAssembly, and the comparison with the native program |
+| `spec/vectors/` | the contract test vectors: one part, one sealed submission, a test key |
+| `py/volunteer/formats.py`, `crypto.py` | the shared data format and the sealing scheme (the contract) |
+| `py/volunteer/campaign.py` | campaign files: load, save, work unit arithmetic, creation |
+| `py/volunteer/checks.py` | the rules for words, parts and submissions |
+| `py/volunteer/intake.py` | validates one sealed submission and records it |
+| `py/volunteer/transition.py` | decides each work unit and writes the public status |
+| `py/volunteer/audit.py` | stores a part run on GitHub, as public or as a hidden ringer |
+| `py/volunteer/ledger.py` | reads and writes the ledger files of one campaign |
+| `py/volunteer/secrets_.py` | the keyed helpers for ringers and audits |
+| `py/volunteer/cli.py` | the command line (`python3 -m volunteer ...`) |
+| `py/run_intake.py` | the orchestrator that the intake workflow runs |
+| `py/tests/` | the unit tests |
+| `campaigns/TEST-N24/campaign.json` | the test campaign (N = 24, one part, test key) |
+| `workflows/` | three inactive workflow files; they are not active until moved to `.github/workflows/` |
+| `web/` | the browser client (written separately) |
+
+The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/`.
+
+## How to run the tests
+
+Python 3.13 and the `cryptography` package (version 42 or later) are needed.
+
+```
+cd research/exact/volunteer/py
+python3 -m unittest discover -s tests -t .
+python3 -m volunteer verify-vectors
+```
+
+The first command runs every unit test. The second checks the contract vectors in `spec/vectors/`.
+
+To check the engine against the native program, run `engine/build.sh` and then `engine/compare.sh`.
+Both need Lean 4.25.2 and Emscripten 3.1.74.
+
+To try the browser page, serve the `web/` folder with a static server:
+
+```
+cd research/exact/volunteer/web
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000/`. Add `?mock=1` to use the mock engine.
+
+## Command line
+
+Run from `research/exact/volunteer/py`.
+
+| command | what it does |
+|---|---|
+| `campaign-new --id ID --N N --P P --wu-size K --engine-dist DIR --repo OWNER/REPO --out DIR` | writes `DIR/ID/campaign.json` and prints the private key once |
+| `intake --campaign FILE --ledger DIR --envelope FILE --issue N --author A --author-created ISO` | needs `VOL_PRIVATE_KEY`; prints the verdict; exit 0 if accepted, 3 if rejected |
+| `transition --campaign FILE --ledger DIR` | writes `state.json` and `status.json`; uses `VOL_SECRET` if set |
+| `audit-queue --campaign FILE --ledger DIR` | prints the part numbers to run now; needs `VOL_SECRET`; the output is never saved |
+| `audit-record --campaign FILE --ledger DIR --R R --stdout F --stderr F --exit E --run-id ID` | stores a part run on GitHub; needs `VOL_SECRET` |
+| `verify-vectors` | checks the contract vectors |
+
+Exit codes: 0 for success, 1 for failure, 2 for a missing secret.
+
+## How a campaign is created and opened
+
+These steps are for the maintainer. Nothing here is done automatically.
+
+1. Build the engine with `engine/build.sh`. It writes `engine/dist/`.
+2. Run `campaign-new`. It makes a key pair and writes `campaign.json`. Keep the private key. It
+   is printed once.
+3. Create the `vol/ledger` branch.
+4. Store three Actions secrets: `VOL_PRIVATE_KEY` (the private key, as JSON text), `VOL_SECRET`
+   (32 random bytes in hex), and nothing else. `GH_TOKEN` is supplied by GitHub.
+5. Create the label `vol-result` (for submissions) and the label `vol-rejected`.
+6. Move the three files in `workflows/` to `.github/workflows/`.
+7. Set `"open": true` in `campaign.json` on the ledger branch.
+
+Each submission is one issue with the label `vol-result`. The page prepares the issue text. The
+volunteer drags the sealed file into the issue box.

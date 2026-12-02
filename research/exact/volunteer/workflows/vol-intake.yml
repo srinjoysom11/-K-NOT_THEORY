@@ -1,0 +1,36 @@
+# INACTIVE COPY. The user moves this file to .github/workflows/ when the volunteer system is approved.
+name: vol-intake
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: { contents: write, issues: write, pull-requests: write }
+concurrency: { group: vol-ledger, cancel-in-progress: false }
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vol/ledger
+
+      - name: install the crypto package
+        run: pip install "cryptography>=42"
+
+      - name: git identity for the bot commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Submissions are data. run_intake.py only parses them, with python3 -I, and never
+      # puts issue text into a shell command.
+      - name: validate open result issues
+        env:
+          VOL_PRIVATE_KEY: ${{ secrets.VOL_PRIVATE_KEY }}
+          VOL_SECRET: ${{ secrets.VOL_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I research/exact/volunteer/py/run_intake.py
