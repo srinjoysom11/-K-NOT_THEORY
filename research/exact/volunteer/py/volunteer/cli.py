@@ -15,7 +15,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from volunteer import audit, campaign as camp, crypto, intake, transition
+from volunteer import attest, audit, campaign as camp, crypto, intake, transition
 from volunteer.formats import PartResult, Submission, canon_wu
 from volunteer.ledger import Ledger
 
@@ -74,7 +74,8 @@ def cmd_intake(a: argparse.Namespace) -> int:
 
 
 def _decide(c: camp.Campaign, ledger: Ledger, secret: str | None) -> tuple[dict, dict]:
-    return transition.decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, _now())
+    return transition.decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, _now(),
+                             ledger.credit(), ledger.conflicts())
 
 
 def cmd_transition(a: argparse.Namespace) -> int:
@@ -106,6 +107,45 @@ def cmd_audit_record(a: argparse.Namespace) -> int:
                       Path(a.stderr).read_bytes().decode("utf-8"))
     audit.record(c, ledger, secret, a.R, part, a.run_id)
     return 0
+
+
+def _read_json(path: str):
+    return json.loads(Path(path).read_bytes().decode("utf-8"))
+
+
+def cmd_attest_commit(a: argparse.Namespace) -> int:
+    """Print the source commit S of the verified attestation (the workflow then asks GitHub whether
+    S is part of our main)."""
+    data = Path(a.result).read_bytes()
+    S = attest.source_commit_of(_read_json(a.attestation), attest.sha256_bytes(data))
+    if S is None:
+        print("error: no source commit in the attestation", file=sys.stderr)
+        return 1
+    print(S)
+    return 0
+
+
+def cmd_attest_collect(a: argparse.Namespace) -> int:
+    """Verify one fork run and write the ledger.  Writes the outcome to --out; exit 0 if the result
+    was accepted (even if some work units are unfinished), 3 if it was refused."""
+    c = camp.load(a.campaign)
+    ledger = Ledger(Path(a.ledger), c.id)
+    status = None
+    if a.compare:
+        try:
+            status = _read_json(a.compare).get("status")
+        except (ValueError, OSError, AttributeError):
+            status = None
+    outcome = attest.collect(
+        c, ledger, result_bytes=Path(a.result).read_bytes(), attestation=_read_json(a.attestation),
+        fork=a.fork, run_id=a.run_id, assignment=a.assignment, compare_status=status)
+    if outcome.accepted:
+        state, st = _decide(c, ledger, _secret_from_env(required=False))
+        ledger.write_state(state)
+        ledger.write_status(st)
+    Path(a.out).write_text(json.dumps(outcome.to_json(), sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps(outcome.to_json(), sort_keys=True))
+    return 0 if outcome.accepted else 3
 
 
 def cmd_verify_vectors(_a: argparse.Namespace) -> int:
@@ -181,6 +221,23 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--exit", type=int, required=True)
     s.add_argument("--run-id", required=True)
     s.set_defaults(func=cmd_audit_record)
+
+    s = sub.add_parser("attest-commit", help="print the source commit of a verified attestation")
+    s.add_argument("--result", required=True)
+    s.add_argument("--attestation", required=True, help="output of gh attestation verify --format json")
+    s.set_defaults(func=cmd_attest_commit)
+
+    s = sub.add_parser("attest-collect", help="verify one fork run and record its parts as trusted")
+    s.add_argument("--campaign", required=True)
+    s.add_argument("--ledger", required=True)
+    s.add_argument("--result", required=True)
+    s.add_argument("--attestation", required=True)
+    s.add_argument("--compare", help="output of the compare API for S...main (its status field is used)")
+    s.add_argument("--fork", required=True)
+    s.add_argument("--run-id", required=True)
+    s.add_argument("--assignment", required=True)
+    s.add_argument("--out", required=True, help="file for the outcome JSON")
+    s.set_defaults(func=cmd_attest_collect)
 
     s = sub.add_parser("verify-vectors", help="check the contract vectors in spec/vectors")
     s.set_defaults(func=cmd_verify_vectors)

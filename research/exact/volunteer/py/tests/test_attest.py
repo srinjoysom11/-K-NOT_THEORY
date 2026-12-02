@@ -1,0 +1,268 @@
+"""Tests of attest.py (FORKS.md, section 5), the credit and conflict rules of transition, the runner
+block of the campaign and the two new CLI commands."""
+import json
+import unittest
+from dataclasses import replace
+
+from tests.util import NOW, TempDirCase, make_campaign, make_part
+from volunteer import attest, campaign as camp, cli, transition as tr
+from volunteer.campaign import wu_parts
+from volunteer.ledger import Ledger
+
+FORK = "Alice/-K-NOT_THEORY"
+RUN = "123456789"
+ASSIGN = "ab" * 16
+COMMIT = "c" * 40
+SRC = "d" * 40
+BIN = "e" * 64
+
+
+def campaign():
+    return replace(make_campaign(M=6, wu_size=2),
+                   runner={"source_commit": SRC, "max_jobs": 20, "assignment_wus": 3, "deadline_hours": 6})
+
+
+def result_doc(c, wus=(0, 1), drop=(), **over):
+    parts = [make_part(c, R).to_json() for w in wus for R in wu_parts(c, w) if R not in drop]
+    doc = {"v": 1, "campaign": c.id, "assignment": ASSIGN, "fork": FORK, "run_id": RUN,
+           "source_commit": SRC, "check42_sha256": BIN, "wus": list(wus), "parts": parts}
+    doc.update(over)
+    return doc
+
+
+def to_bytes(doc):
+    return json.dumps(doc, sort_keys=True).encode()
+
+
+def att_for(data, **cert_over):
+    """The shape of one entry of `gh attestation verify --format json`."""
+    cert = {"sourceRepositoryURI": f"https://github.com/{FORK}",
+            "buildConfigURI": f"https://github.com/{FORK}/.github/workflows/vol-run.yml@refs/heads/main",
+            "buildSignerURI": f"https://github.com/{FORK}/.github/workflows/vol-run.yml@refs/heads/main",
+            "runnerEnvironment": "github-hosted", "sourceRepositoryDigest": COMMIT,
+            "githubWorkflowSHA": COMMIT,
+            "runInvocationURI": f"https://github.com/{FORK}/actions/runs/{RUN}/attempts/1"}
+    cert.update(cert_over)
+    return [{"attestation": {"bundle": {"mediaType": "test-bundle", "n": 1}},
+             "verificationResult": {"statement": {"subject": [{"name": "result.json",
+                                                               "digest": {"sha256": attest.sha256_bytes(data)}}]},
+                                    "signature": {"certificate": cert}}}]
+
+
+class TestCollect(TempDirCase):
+    def setUp(self):
+        super().setUp()
+        self.c = campaign()
+        self.L = Ledger(self.tmp / "ledger", self.c.id)
+
+    def run_collect(self, doc=None, status="behind", cert=None, data=None, **kw):
+        data = data if data is not None else to_bytes(doc if doc is not None else result_doc(self.c))
+        args = dict(result_bytes=data, attestation=att_for(data, **(cert or {})), fork=FORK, run_id=RUN,
+                    assignment=ASSIGN, compare_status=status)
+        args.update(kw)
+        return attest.collect(self.c, self.L, **args)
+
+    def assertRefused(self, out, text=""):
+        self.assertFalse(out.accepted, out)
+        self.assertIn(text, out.reason)
+        self.assertEqual(self.L.trusted(), {})
+        self.assertEqual(self.L.credit(), [])
+
+    def test_good_result_is_accepted(self):
+        out = self.run_collect()
+        self.assertTrue(out.accepted, out.reason)
+        self.assertEqual(out.wus_accepted, [0, 1])
+        tr_ = self.L.trusted()
+        self.assertEqual(sorted(tr_), [0, 1, 2, 3])
+        self.assertEqual(tr_[2], make_part(self.c, 2).canon())
+        rec = self.L.trusted_records()[0]
+        self.assertEqual(rec["provenance"]["how"], "attested")
+        self.assertEqual(rec["provenance"]["fork"], FORK)
+        self.assertEqual(rec["provenance"]["source_commit"], COMMIT)
+        self.assertEqual(rec["provenance"]["check42_sha256"], BIN)
+        bundle_file = self.L.dir / "attestations" / f"{rec['provenance']['attestation']}.json"
+        self.assertTrue(bundle_file.exists())
+        self.assertEqual([r["account"] for r in self.L.credit()], ["alice", "alice"])
+
+    def test_identical_status_is_accepted(self):
+        self.assertTrue(self.run_collect(status="identical").accepted)
+
+    def test_wrong_workflow_path(self):
+        bad = f"https://github.com/{FORK}/.github/workflows/other.yml@refs/heads/main"
+        self.assertRefused(self.run_collect(cert={"buildConfigURI": bad, "buildSignerURI": bad}), "workflow")
+
+    def test_self_hosted_runner(self):
+        self.assertRefused(self.run_collect(cert={"runnerEnvironment": "self-hosted"}), "runner environment")
+
+    def test_wrong_repository_in_certificate(self):
+        self.assertRefused(self.run_collect(cert={"sourceRepositoryURI": "https://github.com/bob/x"}),
+                           "source repository")
+
+    def test_wrong_run_id_in_certificate(self):
+        uri = f"https://github.com/{FORK}/actions/runs/999/attempts/1"
+        self.assertRefused(self.run_collect(cert={"runInvocationURI": uri}), "run is")
+
+    def test_commit_diverged(self):
+        self.assertRefused(self.run_collect(status="diverged"), "not an ancestor")
+
+    def test_commit_ahead(self):
+        self.assertRefused(self.run_collect(status="ahead"), "not an ancestor")
+
+    def test_compare_call_failed(self):
+        self.assertRefused(self.run_collect(status=None), "not an ancestor")
+
+    def test_attestation_for_another_file(self):
+        data = to_bytes(result_doc(self.c))
+        other = att_for(b"other file")
+        self.assertRefused(self.run_collect(data=data, attestation=other), "no verified attestation")
+
+    def test_wrong_source_commit_in_file(self):
+        self.assertRefused(self.run_collect(doc=result_doc(self.c, source_commit="f" * 40)), "pinned")
+
+    def test_wrong_assignment_fork_run_campaign(self):
+        self.assertRefused(self.run_collect(doc=result_doc(self.c, assignment="cd" * 16)), "assignment")
+        self.assertRefused(self.run_collect(doc=result_doc(self.c, fork="eve/x")), "fork")
+        self.assertRefused(self.run_collect(doc=result_doc(self.c, run_id="5")), "run_id")
+        self.assertRefused(self.run_collect(doc=result_doc(self.c, campaign="OTHER")), "campaign")
+
+    def test_part_outside_the_assignment(self):
+        doc = result_doc(self.c, wus=(0,))
+        doc["parts"].append(make_part(self.c, 4).to_json())
+        self.assertRefused(self.run_collect(doc=doc), "not in the work units")
+
+    def test_wrong_N_or_P(self):
+        for field, value in (("N", 26), ("P", 1)):
+            doc = result_doc(self.c)
+            doc["parts"][0][field] = value
+            self.assertRefused(self.run_collect(doc=doc), "campaign has")
+
+    def test_bad_part_format(self):
+        doc = result_doc(self.c)
+        doc["parts"][1]["stdout"] = "enws\n"
+        self.assertRefused(self.run_collect(doc=doc), "part 1")
+
+    def test_part_with_nonzero_exit(self):
+        doc = result_doc(self.c)
+        doc["parts"][0]["exit"] = 1
+        self.assertRefused(self.run_collect(doc=doc), "exit status")
+
+    def test_duplicate_part(self):
+        doc = result_doc(self.c)
+        doc["parts"].append(doc["parts"][0])
+        self.assertRefused(self.run_collect(doc=doc), "twice")
+
+    def test_missing_part_leaves_wu_unfinished(self):
+        out = self.run_collect(doc=result_doc(self.c, drop=(3,)))
+        self.assertTrue(out.accepted)
+        self.assertEqual(out.wus_accepted, [0])
+        self.assertEqual(out.wus_unfinished, [1])
+        self.assertEqual(sorted(self.L.trusted()), [0, 1])
+        self.assertEqual([r["wu"] for r in self.L.credit()], [0])
+
+    def test_not_json_and_bad_names(self):
+        self.assertRefused(self.run_collect(data=b"{not json"), "not JSON")
+        self.assertRefused(self.run_collect(fork="../x"), "bad fork")
+        self.assertRefused(self.run_collect(assignment="zz"), "bad assignment")
+        self.assertRefused(self.run_collect(run_id="1;rm"), "bad run id")
+
+    def test_conflict_with_trusted_canon(self):
+        self.L.append_trusted(1, make_part(self.c, 1, nodes=7).canon(), "audit-run")
+        out = self.run_collect()
+        self.assertTrue(out.accepted)
+        self.assertEqual(out.wus_disputed, [0])
+        self.assertEqual(out.wus_accepted, [1])
+        self.assertEqual(self.L.trusted()[1], make_part(self.c, 1, nodes=7).canon())  # not overwritten
+        self.assertNotIn(0, self.L.trusted())                                          # nothing of WU 0 written
+        conflicts = self.L.conflicts()
+        self.assertEqual([(x["wu"], x["R"]) for x in conflicts], [(0, 1)])
+        state, status = tr.decide(self.c, [], self.L.trusted(), {}, None, NOW, self.L.credit(), conflicts)
+        self.assertEqual(state["wus"][0]["status"], "disputed")
+        self.assertEqual(status["disputed"], [0])
+        self.assertEqual(state["wus"][1]["status"], "accepted")
+
+    def test_same_canon_already_trusted_is_not_a_conflict(self):
+        self.L.append_trusted(0, make_part(self.c, 0).canon(), "audit-run")
+        out = self.run_collect()
+        self.assertEqual(out.wus_disputed, [])
+        self.assertEqual(out.wus_accepted, [0, 1])
+
+
+class TestTransitionCredit(unittest.TestCase):
+    def test_credit_merges_into_status(self):
+        c = campaign()
+        trusted = {R: make_part(c, R).canon() for R in range(4)}
+        rows = [{"wu": 0, "account": "alice", "run_id": "1"}, {"wu": 0, "account": "alice", "run_id": "2"},
+                {"wu": 1, "account": "alice", "run_id": "1"}, {"wu": 2, "account": "bob", "run_id": "3"}]
+        state, status = tr.decide(c, [], trusted, {}, None, NOW, rows, [])
+        self.assertEqual(status["credit"], {"alice": 2})       # once per work unit; WU 2 is not accepted
+        self.assertEqual(state["wus"][0]["accounts"], ["alice"])
+        self.assertEqual(status["accepted"], 2)
+
+    def test_old_signature_still_works(self):
+        c = campaign()
+        state, status = tr.decide(c, [], {}, {}, None, NOW)
+        self.assertEqual(status["accepted"], 0)
+
+
+class TestRunnerBlock(TempDirCase):
+    def good(self):
+        return {"source_commit": SRC, "max_jobs": 20, "assignment_wus": 3, "deadline_hours": 6}
+
+    def test_valid_and_absent(self):
+        camp._validate(replace(make_campaign(), runner=self.good()))
+        camp._validate(make_campaign())   # old campaigns have no runner block
+
+    def test_invalid(self):
+        for key, bad in (("source_commit", "abc"), ("source_commit", "D" * 40), ("max_jobs", 0),
+                         ("max_jobs", 21), ("assignment_wus", 0), ("deadline_hours", 0),
+                         ("deadline_hours", 25), ("max_jobs", True)):
+            r = dict(self.good(), **{key: bad})
+            with self.assertRaises(ValueError, msg=(key, bad)):
+                camp._validate(replace(make_campaign(), runner=r))
+
+    def test_round_trip_and_real_campaign_loads(self):
+        c = replace(make_campaign(), runner=self.good())
+        camp.save(c, self.tmp / "c.json")
+        self.assertEqual(camp.load(self.tmp / "c.json").runner, self.good())
+        for p in cli.VOLUNTEER_DIR.glob("campaigns/*/campaign.json"):
+            camp.load(p)
+
+
+class TestCli(TempDirCase):
+    def test_attest_collect_end_to_end(self):
+        c = campaign()
+        camp.save(c, self.tmp / "campaign.json")
+        data = to_bytes(result_doc(c))
+        (self.tmp / "result.json").write_bytes(data)
+        (self.tmp / "att.json").write_text(json.dumps(att_for(data)))
+        (self.tmp / "cmp.json").write_text(json.dumps({"status": "behind"}))
+        common = ["--result", str(self.tmp / "result.json"), "--attestation", str(self.tmp / "att.json")]
+        self.assertEqual(cli.main(["attest-commit"] + common), 0)
+        argv = ["attest-collect", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L"),
+                "--compare", str(self.tmp / "cmp.json"), "--fork", FORK, "--run-id", RUN,
+                "--assignment", ASSIGN, "--out", str(self.tmp / "out.json")] + common
+        self.assertEqual(cli.main(argv), 0)
+        out = json.loads((self.tmp / "out.json").read_text())
+        self.assertEqual(out["wus_accepted"], [0, 1])
+        status = json.loads((self.tmp / "L" / c.id / "status.json").read_text())
+        self.assertEqual(status["credit"], {"alice": 2})
+        self.assertEqual(status["accepted"], 2)
+
+    def test_attest_collect_refused_exit_3(self):
+        c = campaign()
+        camp.save(c, self.tmp / "campaign.json")
+        data = to_bytes(result_doc(c))
+        (self.tmp / "result.json").write_bytes(data)
+        (self.tmp / "att.json").write_text(json.dumps(att_for(data)))
+        (self.tmp / "cmp.json").write_text(json.dumps({"status": "diverged"}))
+        argv = ["attest-collect", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L"),
+                "--compare", str(self.tmp / "cmp.json"), "--fork", FORK, "--run-id", RUN,
+                "--assignment", ASSIGN, "--out", str(self.tmp / "out.json"),
+                "--result", str(self.tmp / "result.json"), "--attestation", str(self.tmp / "att.json")]
+        self.assertEqual(cli.main(argv), 3)
+        self.assertFalse(json.loads((self.tmp / "out.json").read_text())["accepted"])
+        self.assertFalse((self.tmp / "L" / c.id / "trusted.ndjson").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

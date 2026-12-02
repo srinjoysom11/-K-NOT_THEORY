@@ -13,6 +13,7 @@ from pathlib import Path
 from volunteer import crypto
 
 CAMPAIGN_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,40}$")
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 # The policy fields that new() accepts, with their defaults.
 POLICY_DEFAULTS: dict = {
@@ -44,6 +45,7 @@ class Campaign:
     repo: str                 # "owner/name" of the GitHub repository
     ledger_branch: str        # branch that holds the ledger, e.g. "vol/ledger"
     open: bool                # False stops all intake for this campaign
+    runner: dict | None = None  # fork runs: {source_commit, max_jobs, assignment_wus, deadline_hours}
 
 
 def _need(cond: bool, msg: str) -> None:
@@ -78,15 +80,30 @@ def _validate(c: Campaign) -> None:
     _need(isinstance(c.repo, str), "repo must be a string")
     _need(isinstance(c.ledger_branch, str), "ledger_branch must be a string")
     _need(isinstance(c.open, bool), "open must be a boolean")
+    if c.runner is not None:
+        _validate_runner(c.runner)
+
+
+def _validate_runner(r: object) -> None:
+    """The campaign.runner block (FORKS.md, section 3)."""
+    _need(isinstance(r, dict), "runner must be an object")
+    _need(isinstance(r.get("source_commit"), str) and COMMIT_RE.match(r["source_commit"]) is not None,
+          "runner.source_commit must be 40 hex digits")
+    for name in ("max_jobs", "assignment_wus", "deadline_hours"):
+        v = r.get(name)
+        _need(isinstance(v, int) and not isinstance(v, bool), f"runner.{name} must be an integer")
+    _need(1 <= r["max_jobs"] <= 20, "runner.max_jobs must be in 1..20")
+    _need(r["assignment_wus"] >= 1, "runner.assignment_wus must be at least 1")
+    _need(1 <= r["deadline_hours"] <= 24, "runner.deadline_hours must be in 1..24")
 
 
 def load(path) -> Campaign:
     """Read and validate campaign.json."""
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    names = [f for f in Campaign.__dataclass_fields__]
+    names = [f for f in Campaign.__dataclass_fields__ if f != "runner"]
     missing = [n for n in names if n not in d]
     _need(not missing, f"campaign file lacks {missing}")
-    c = Campaign(**{n: d[n] for n in names})
+    c = Campaign(**{n: d[n] for n in names}, runner=d.get("runner"))
     _validate(c)
     return c
 

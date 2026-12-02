@@ -6,7 +6,8 @@ The caller (the CLI or run_intake.py) writes state.json and status.json.
 Per work unit the outcome is one of:
   accepted  (how "trusted": every part of the unit is already public; how "quorum": at least
              c.quorum distinct accounts agree on the same canonical hash of the unit)
-  disputed  (no quorum, and at least two different answers)
+  disputed  (no quorum, and at least two different answers; or an attested part conflicts with the
+             trusted one, see conflicts)
   need      (no quorum and at most one answer; the answer's accounts are listed)
 """
 from __future__ import annotations
@@ -29,7 +30,8 @@ def _canon_wu(canons: list[str]) -> str:
 
 
 def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: dict[str, str],
-           secret: str | None, now: datetime) -> tuple[dict, dict]:
+           secret: str | None, now: datetime, credit_rows: list[dict] | None = None,
+           conflicts: list[dict] | None = None) -> tuple[dict, dict]:
     """Return (state, status).
 
     1. Strikes.  An account is struck when one of its parts disagrees with the public answer:
@@ -39,7 +41,13 @@ def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: d
        Without a secret the ringer check is skipped.  The first reason found is kept.
     2. Per work unit, using only the results of accounts that are not struck (see above).
     3. The status for the page (PLAN_WASM_CODING.md, section 2.4).
+
+    credit_rows (credit.ndjson) are the work units delivered by attested fork runs.  An account in
+    it gets credit for a work unit that is accepted, once per work unit, and is added to the
+    accounts of that unit.  conflicts (conflicts.ndjson) lists attested parts that disagree with a
+    trusted part.  A work unit in it is disputed, whatever else the ledger says about it.
     """
+    disputed_by_conflict = {int(x["wu"]) for x in (conflicts or [])}
     struck: dict[str, str] = {}
     for r in results:
         acc = r["account"]
@@ -61,6 +69,9 @@ def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: d
     wus: list[dict] = []
     for w in range(n_wus(c)):
         Rs = wu_parts(c, w)
+        if w in disputed_by_conflict:
+            wus.append({"status": "disputed", "how": None, "canon_wu": None, "accounts": []})
+            continue
         if all(R in trusted for R in Rs):
             cw = _canon_wu([trusted[R] for R in Rs])
             accounts = sorted({r["account"] for r in live if int(r["wu"]) == w and r["canon_wu"] == cw})
@@ -82,6 +93,11 @@ def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: d
             wus.append({"status": "need", "how": None, "canon_wu": cw, "accounts": sorted(accs)})
         else:
             wus.append({"status": "need", "how": None, "canon_wu": None, "accounts": []})
+
+    for row in credit_rows or []:
+        w, acc = int(row["wu"]), str(row["account"])
+        if 0 <= w < len(wus) and wus[w]["status"] == "accepted" and acc not in wus[w]["accounts"]:
+            wus[w]["accounts"] = sorted(wus[w]["accounts"] + [acc])
 
     accepted = [w for w, e in enumerate(wus) if e["status"] == "accepted"]
     need0 = [w for w, e in enumerate(wus) if e["status"] == "need" and not e["accounts"]]

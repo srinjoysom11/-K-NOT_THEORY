@@ -1,0 +1,295 @@
+# FORKS: volunteer compute on GitHub Actions in forks, run by a central controller
+
+Status: specification, to be implemented. It replaces the browser (WebAssembly) compute. The browser
+engine, the sealed-file flow and the sign-in App stay in the repository as an archive but are no
+longer offered on the page.
+
+## 0. The idea in one paragraph
+
+A volunteer forks this repository, enables Actions in the fork, and installs our GitHub App
+("PanDMONium") on the fork only. From then on a controller (a Cloudflare Worker with a
+schedule) hands each fork a disjoint set of work units and starts the fork's copy of our workflow
+`vol-run.yml` with that set as input. The run computes the parts with the native `check42` on
+GitHub-hosted runners, reports progress live to the controller, and signs its result file with
+GitHub's artifact attestation. When the run ends, the controller starts `vol-collect.yml` in our
+repository, which downloads the result, verifies the signature and the provenance, and records the
+parts in the ledger as trusted, credited to the fork's owner. The page `/compute/` shows the whole
+system live. The volunteer does nothing after the install.
+
+Why a single result is enough: the attestation proves which workflow file at which commit ran, on
+which kind of runner. The controller accepts only runs of `vol-run.yml` at a commit of our `main`
+(section 5.3) on a GitHub-hosted runner, and `vol-run.yml` builds the engine from the source commit
+pinned in the campaign. A volunteer who changes anything in the fork produces a commit outside our
+`main` and is refused. So a run is as trustworthy as our own Actions runs; no quorum, no account age.
+
+## 1. Words
+
+- **part**: one call `check42 N R` (native). Its record is `{N, R, P, exit, stdout, stderr}`, as now.
+- **work unit (WU)**: the parts `wu_parts(c, wu)` of a campaign (8 parts for N36-pilot), as now.
+- **fork**: a public fork of `srinjoysom11/-K-NOT_THEORY` with the App installed on it.
+- **assignment**: the controller's record that fork F computes WUs [w1, ...]: `{id, campaign, fork,
+  wus, state, created, deadline, run_id, attempts}`. `id` is a random 128-bit hex string.
+- **controller**: the Cloudflare Worker `research/exact/volunteer/controller/` (new).
+- **trusted part**: a part recorded in `trusted.ndjson` of the ledger (today only audits write it).
+
+## 2. Components and files
+
+| File (new unless noted) | What it is |
+|---|---|
+| `.github/workflows/vol-run.yml` | Runs in forks. Build job, matrix compute jobs, collect-and-sign job. |
+| `.github/workflows/vol-collect.yml` | Runs in our repository. Verifies one run and writes the ledger. |
+| `research/exact/volunteer/controller/worker.mjs` | The controller (Cloudflare Worker, ES module). |
+| `research/exact/volunteer/controller/schema.sql` | D1 tables. |
+| `research/exact/volunteer/controller/wrangler.toml` | Worker config (cron, D1 binding). No secrets. |
+| `research/exact/volunteer/controller/worker.test.mjs` | Node tests with a fake `fetch`, fake D1. |
+| `research/exact/volunteer/controller/SETUP.md` | Step-by-step setup for the owner (section 9). |
+| `research/exact/volunteer/py/volunteer/attest.py` | Verification logic for `vol-collect` (pure, tested). |
+| `research/exact/volunteer/py/tests/test_attest.py` | Its tests. |
+| `research/exact/volunteer/py/volunteer/ledger.py` (changed) | `append_trusted` gains provenance fields. |
+| `research/exact/volunteer/web/` (changed) | The page becomes the live board (section 7). |
+| `research/exact/volunteer/README.md` (changed) | Describes the new flow; the browser flow moves to an "Archive" section. |
+
+Do not change `research/exact/lean44` (other work is in progress there), `L42/Split.lean`,
+`L42Check.lean`, or the pinned engine under `engine/release/`.
+
+## 3. Campaign file additions
+
+`campaign.json` gains:
+
+```json
+"runner": {
+  "source_commit": "<40-hex commit of our main>",   // lean44 sources check42 is built from
+  "max_jobs": 20,                                    // matrix width per run
+  "assignment_wus": 3,                               // WUs per assignment (3 x 8 = 24 parts)
+  "deadline_hours": 6
+}
+```
+
+`campaign.py` validates it when present (40-hex commit, 1 <= max_jobs <= 20, assignment_wus >= 1,
+1 <= deadline_hours <= 24). Old campaigns without `runner` stay valid.
+
+## 4. `vol-run.yml` (runs in the fork)
+
+Trigger: `workflow_dispatch` only, inputs (all strings, validated in the first step with a regex;
+never interpolated into a shell command directly, pass them through `env:`):
+
+- `assignment` (32 hex), `campaign` (`^[A-Za-z0-9-]{1,40}$`), `wus` (`^[0-9]+(,[0-9]+){0,63}$`),
+  `controller` (`^https://[a-z0-9.-]+(/[a-z0-9/_-]*)?$`).
+
+`run-name: knot ${{ inputs.assignment }}`, so the controller finds the run by name.
+
+Permissions: `contents: read`, `id-token: write`, `attestations: write`, `actions: read`. Nothing else.
+
+Jobs:
+
+1. **build** (ubuntu-latest): install Lean 4.25.2 with the digest check already used in
+   `vol-engine.yml`; check out *our* repository `srinjoysom11/-K-NOT_THEORY` at
+   `campaign.runner.source_commit` (read the campaign from the `vol/ledger` branch of our repository,
+   raw URL, and check the commit is 40 hex) into `src/`; `lake build check42` in `src/research/exact/lean44/ci`;
+   upload the binary as artifact `check42` with its sha256 in `check42.sha256`; output the list of
+   parts (from campaign `M`, `wu_size` and the input WUs, computed by a short Python script with
+   `-I`) as a JSON matrix. Post `{"assignment", "event": "built"}` to the controller (step 4.5).
+2. **part** (matrix over the parts, `max-parallel: campaign.runner.max_jobs`, `fail-fast: false`,
+   `timeout-minutes: 340`): download `check42`, verify its sha256, run `check42 N R` (plus `1` when
+   `P` is 1, exactly as `run_node.mjs` does), store `{N, R, P, exit, stdout, stderr}` as JSON in
+   artifact `part-R`. Post `started` and `done` (with seconds and node count) to the controller.
+3. **result** (needs part, `if: always()`): download all `part-*`, build `result.json`:
+   ```json
+   {"v": 1, "campaign": "...", "assignment": "...", "fork": "${{ github.repository }}",
+    "run_id": "...", "source_commit": "...", "check42_sha256": "...",
+    "wus": [..], "parts": [{N, R, P, exit, stdout, stderr}, ...]}   // parts sorted by R
+   ```
+   Missing parts are left out (the collector then treats their WUs as unfinished). Sign it with
+   `actions/attest-build-provenance` (subject-path `result.json`) and upload `result.json` as
+   artifact `result`. Post `finished` to the controller.
+
+### 4.5 Live progress
+
+Each job calls the controller at `POST {controller}/progress` with a GitHub OIDC token
+(`core.getIDToken` equivalent: `curl` with `ACTIONS_ID_TOKEN_REQUEST_URL` and
+`ACTIONS_ID_TOKEN_REQUEST_TOKEN`, audience `knot-controller`) as `Authorization: Bearer`, and a JSON
+body `{assignment, event, R?, seconds?, nodes?}`. A failed call never fails the job (`|| true`, 10 s
+timeout). Progress is display only; it is never evidence.
+
+## 5. `vol-collect.yml` and `attest.py` (our repository)
+
+Trigger: `workflow_dispatch` with inputs `fork` (`^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$`),
+`run_id` (digits), `assignment` (32 hex). Started by the controller (section 6.4). Concurrency group
+`vol-ledger` (the same as intake), so ledger writes are serialized; the job must take seconds.
+
+Steps:
+
+1. Mint an installation token for the fork with `actions/create-github-app-token`
+   (`app-id: ${{ vars.VOL_APP_ID }}`, `private-key: ${{ secrets.VOL_APP_KEY }}`,
+   `owner` and `repositories` from the fork input), permission actions:read.
+2. Download artifact `result` of `run_id` from the fork (REST: list run artifacts, download zip).
+   Refuse if larger than 64 MiB.
+3. `gh attestation verify result.json --repo <fork> --signer-workflow
+   <fork>/.github/workflows/vol-run.yml --deny-self-hosted-runners --format json` and save the output
+   and the bundle.
+4. Run `python3 -I -m volunteer attest-collect ...` (new CLI command over `attest.py`) which checks,
+   and refuses the whole result on any failure:
+   - the verified certificate's source repository is `<fork>`, its workflow path is
+     `.github/workflows/vol-run.yml`, its runner environment is `github-hosted`, its run ID is
+     `run_id`;
+   - its source commit S is an ancestor of our `main`: `GET /repos/srinjoysom11/-K-NOT_THEORY/compare/S...main`
+     returns `status` `behind` or `identical`. (Do not test "the commit exists in our repository":
+     GitHub serves fork commits under the parent's URL too.)
+   - `result.json` fields: `v == 1`, `campaign` equals the campaign, `assignment` and `fork` equal
+     the inputs, `source_commit` equals `campaign.runner.source_commit`, and every part's
+     `(N, P, R)` matches the campaign and lies in the WUs of the assignment;
+   - every part passes `checks.check_part` (the existing format checks of a part).
+5. For every WU of the assignment whose parts are all present and checked: append each part's
+   canon to `trusted.ndjson` with provenance `{how: "attested", fork, run_id, assignment,
+   source_commit, check42_sha256, attestation: <bundle sha256>}`; store the bundle as
+   `ledger/<campaign>/attestations/<bundle sha256>.json`; credit the fork owner (a new file
+   `credit.ndjson`: `{wu, account, run_id, time}`), then run the existing `transition` so
+   `status.json` is regenerated. If a trusted canon for that R already exists and differs, do not
+   overwrite: append to `conflicts.ndjson` and mark the WU disputed (transition reads it).
+6. Commit to `vol/ledger` and push. Post the outcome (`accepted` with WUs, or `refused` with the
+   reason) to the controller (`POST /collected`, authenticated with the shared secret
+   `VOL_CONTROLLER_TOKEN`).
+
+`transition.decide` gains: credit from `credit.ndjson` merged into `status.credit`; WUs listed in
+`conflicts.ndjson` are `disputed`. All existing tests must keep passing.
+
+## 6. The controller (Cloudflare Worker + D1)
+
+### 6.1 Secrets and bindings (none in the repository)
+
+`APP_ID`, `APP_PRIVATE_KEY` (PKCS#8 PEM, see SETUP), `WEBHOOK_SECRET`, `COLLECTOR_TOKEN` (equals the
+repository secret `VOL_CONTROLLER_TOKEN`), `REPO` = `srinjoysom11/-K-NOT_THEORY`, `CAMPAIGN_URL`
+(raw URL of the campaign on `vol/ledger`), `STATUS_URL`, D1 binding `DB`, cron `*/30 * * * *`.
+
+### 6.2 Tables (`schema.sql`)
+
+- `forks(installation_id INTEGER PRIMARY KEY, repo TEXT UNIQUE, owner TEXT, state TEXT, budget_runs_per_day INTEGER, suspended_reason TEXT, created TEXT)`
+  `state`: `active`, `paused`, `suspended`, `removed`.
+- `assignments(id TEXT PRIMARY KEY, campaign TEXT, repo TEXT, wus TEXT, state TEXT, created TEXT, deadline TEXT, run_id INTEGER, attempts INTEGER, outcome TEXT)`
+  `state`: `dispatched`, `running`, `collecting`, `done`, `failed`, `expired`.
+- `progress(assignment TEXT, R INTEGER, state TEXT, seconds REAL, nodes INTEGER, updated TEXT, PRIMARY KEY(assignment, R))`
+- `events(t TEXT, kind TEXT, detail TEXT)` (last 1000 kept; shown on the page).
+
+### 6.3 Endpoints
+
+- `POST /webhook`: GitHub App webhooks. Verify `X-Hub-Signature-256` (HMAC-SHA256 with
+  `WEBHOOK_SECRET`, constant-time compare) before parsing. Handle:
+  - `installation` / `installation_repositories`: record forks. Accept a repository only if it is a
+    fork whose parent is `REPO` (`GET /repos/{repo}` with an installation token: `fork == true`,
+    `parent.full_name == REPO`) and public. An installation that covers more than one repository:
+    use the first fork found, mark it, and list the others as ignored in `events`. `deleted` or
+    removal: state `removed`, its live assignments go back to the pool.
+  - `workflow_run` (`action: requested|in_progress|completed`) for workflow path
+    `.github/workflows/vol-run.yml`: match the run to the assignment by `run_name` = `knot <id>` and
+    the repository; store `run_id`; on `completed` set state `collecting` and dispatch
+    `vol-collect.yml` in `REPO` (installation token of our own repository, actions:write) with
+    `{fork, run_id, assignment}`.
+  - `workflow_job`: update a job counter for the page.
+- `POST /progress`: verify the GitHub OIDC JWT: RS256 signature against the JWKS at
+  `https://token.actions.githubusercontent.com/.well-known/jwks` (cache 1 hour), `iss`
+  `https://token.actions.githubusercontent.com`, `aud` `knot-controller`, not expired,
+  `repository` equals the assignment's repo, `workflow_ref` starts with
+  `<repo>/.github/workflows/vol-run.yml@`, `runner_environment` `github-hosted`. Then upsert progress.
+  Rate limit: 600 requests per assignment.
+- `POST /collected` (bearer `COLLECTOR_TOKEN`): set the assignment to `done` or `failed` with the
+  outcome; a refused result suspends the fork (`suspended_reason`) and its WUs return to the pool.
+- `GET /status` (public, CORS `*`, cached 10 s): `{campaign, forks: [{owner, repo, state}],
+  assignments: [{id, owner, wus, state, created, parts: {R: {state, seconds, nodes}}}], events,
+  totals}`. No tokens, no installation ids.
+
+### 6.4 Scheduling (cron, and after every `completed`)
+
+1. Fetch campaign and status. `pool` = `status.need0` (then `need1`, then `disputed` are not
+   assigned: attested results settle WUs directly, and disputed ones need the owner).
+2. Remove WUs in live assignments (`dispatched`, `running`, `collecting`). Partition is disjoint:
+   a WU is in at most one live assignment (enforce with a check before insert, in one D1 batch).
+3. Expire assignments past `deadline` (state `expired`, WUs return to the pool; if the run still
+   exists, cancel it with `POST .../actions/runs/{id}/cancel`).
+4. For each `active` fork with no live assignment and under its daily budget, in order of least
+   recently served: take `assignment_wus` WUs from the pool (lowest WU first, so the campaign fills
+   in order), insert the assignment, dispatch `vol-run.yml` on the fork's default branch with
+   inputs `{assignment, campaign, wus, controller}`. A dispatch error: fork `paused` with the reason
+   (e.g. Actions disabled), WUs back to the pool.
+5. Log what was done to `events`.
+
+### 6.5 GitHub App authentication
+
+App JWT: RS256 over `{iat: now-60, exp: now+540, iss: APP_ID}` with WebCrypto
+(`RSASSA-PKCS1-v1_5`, SHA-256, key imported from PKCS#8). Installation tokens:
+`POST /app/installations/{id}/access_tokens`, cached until 5 minutes before expiry. Our own
+repository's installation id is looked up once (`GET /repos/{REPO}/installation`).
+
+## 7. The page `/compute/`
+
+Keep the visual design (tokens, fonts, hero knot, footer). Replace the browser compute with:
+
+1. **Hero**: the knot's lights are the live jobs of all forks (one light per running part,
+   coloured per fork), driven by `/status`.
+2. **Contribute** (three numbered steps with buttons): Fork (link to the fork page); Enable Actions
+   (link `https://github.com/<you>/-K-NOT_THEORY/actions`, the page asks for the username to build
+   it); Install the App (link to the App's install page). A short honest note: what the App can do
+   (start our workflow and read its results, on that one fork), how to pause (uninstall, or disable
+   Actions), and that the runs use the volunteer's free Actions minutes on a public repository.
+3. **Live board**: each live assignment as a row (owner, WUs, a square per part coloured by state,
+   seconds), polling `/status` every 10 s, with the last events.
+4. **Campaign progress**: the existing grid from `status.json` (done, half, open).
+5. **Leaderboard**: `status.credit`.
+6. **About and archive**: a short paragraph that the browser engine was retired, with a link to
+   the README archive section.
+
+Remove from the page: device check, threads, the run loop, sign-in, sealed files, dock. Keep their
+JS files in `web/js/` only if a test still uses them; otherwise move them to `web/archive/`.
+`web/tests/e2e.cjs` is replaced by a test that serves fixture `status.json` and a fixture controller
+`/status` and checks the board, the steps and the hero (no WebAssembly).
+
+## 8. Tests that must pass before handing over
+
+- `node --test research/exact/volunteer/controller/worker.test.mjs`: webhook signature (good, bad,
+  missing), fork acceptance (fork of REPO, not a fork, fork of another repo, private), disjoint
+  partition under two concurrent cron runs, deadline expiry, dispatch error pauses the fork, OIDC
+  JWT checks (good token signed with a test key and a fake JWKS; wrong aud, wrong repo, wrong
+  workflow, self-hosted, expired), `/status` has no secrets.
+- `python3 -m pytest research/exact/volunteer/py/tests`: all existing tests plus `test_attest.py`
+  (accept a good result; refuse: wrong workflow path, self-hosted, commit not an ancestor
+  (status `diverged` and `ahead`), wrong source_commit, part outside the assignment, wrong N or P,
+  bad part format, conflict with an existing trusted canon goes to `conflicts.ndjson`).
+- `actionlint` on the two new workflows if it can be installed; otherwise a YAML parse.
+- The page test of section 7.
+
+## 9. SETUP.md (what the owner does once)
+
+Write it as numbered steps someone can follow on a phone:
+1. Create the GitHub App "PanDMONium": no callback, webhook URL = the Worker URL +
+   `/webhook`, a random webhook secret; repository permissions Actions read and write, Metadata
+   read; subscribe to events Workflow run, Workflow job; installable by any account. Generate a
+   private key; convert it to PKCS#8 (`openssl pkcs8 -topk8 -nocrypt -in key.pem -out key8.pem`, or
+   tell the owner to send it through the Worker dashboard if no terminal is available: document both).
+2. Install the App on `srinjoysom11/-K-NOT_THEORY` (only that repository).
+3. Cloudflare: create D1 database `knot-controller`, run `schema.sql` in its console, create the
+   Worker `knot-controller` from `worker.mjs`, bind `DB`, add the secrets of 6.1, add the cron.
+4. Repository settings: variable `VOL_APP_ID`, secrets `VOL_APP_KEY` (the PEM) and
+   `VOL_CONTROLLER_TOKEN`.
+5. Put `campaign.runner` in the campaign on `vol/ledger` (with `source_commit` = current `main`).
+6. Test with your own fork: install the App on it, run the Worker's cron by hand (dashboard
+   "Trigger"), watch `/compute/`.
+
+## 10. Security rules
+
+- Workflow inputs only through `env:` and validated; no `${{ }}` inside `run:` scripts except
+  `env` mapping. `vol-collect` never checks out or executes anything from the fork; it reads one
+  JSON file and verifies it.
+- Python that reads downloaded files runs with `-I`; zips are extracted into a new empty directory
+  and only `result.json` is read.
+- The controller never trusts the webhook body before the HMAC check, never logs tokens, and
+  `/status` exposes only public facts (owners and repos are public anyway).
+- A result is evidence only through `vol-collect`; the controller's state is a schedule, not a
+  record. If the controller is compromised, the worst case is wasted runs, not wrong results.
+
+## 11. Order of work and commits
+
+1. `attest.py` + tests, ledger and transition changes + tests. Commit.
+2. `vol-run.yml` and `vol-collect.yml`. Commit.
+3. Controller + tests + SETUP.md. Commit.
+4. Page + its test, README. Commit.
+Each commit: `git -c user.name=chai314 -c user.email=chai.piequals3@gmail.com commit`, no
+attribution lines. Do not push; the integrating session reviews and pushes.

@@ -5,6 +5,9 @@ Layout (PLAN_WASM_CODING.md, section 2.3), under <root>/<campaign>/:
   blobs/<wu>/<acc>.json.gz  the accepted submission, gzipped (written by intake)
   trusted.ndjson          one line per part run on Actions and made public (appended by audit)
   ringers.json            hidden ringer checks: {hmac_id(R): hmac_canon(R, canon)} (written by audit)
+  credit.ndjson           one line per work unit delivered by an attested fork run (vol-collect)
+  conflicts.ndjson        one line per attested part whose canon differs from the trusted one
+  attestations/<sha256>.json  the verified attestation bundle of an attested run
   state.json              per work unit decisions, plus strikes (rewritten by transition)
   status.json             the public status for the page (rewritten by transition)
 """
@@ -70,12 +73,54 @@ class Ledger:
             out[int(rec["R"])] = str(rec["canon"])
         return out
 
-    def append_trusted(self, R: int, canon: str, run_id: str) -> None:
+    def append_trusted(self, R: int, canon: str, run_id: str, provenance: dict | None = None) -> None:
+        """Record part R as trusted.  provenance says where the canon comes from; it is stored under
+        "provenance" and is omitted for the audit runs (how "audit" is then implied).  For a part from
+        a fork run it is {how: "attested", fork, run_id, assignment, source_commit, check42_sha256,
+        attestation}."""
         self.dir.mkdir(parents=True, exist_ok=True)
         rec = {"R": R, "canon": canon, "run_id": run_id,
                "time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        if provenance is not None:
+            rec["provenance"] = dict(provenance)
         with open(self._file("trusted.ndjson"), "a", encoding="utf-8") as f:
             f.write(_ndjson_line(rec))
+
+    def trusted_records(self) -> list[dict]:
+        """The lines of trusted.ndjson, as written."""
+        return self._read_ndjson(self._file("trusted.ndjson"))
+
+    # --- credit, conflicts, attestations ------------------------------------------------------
+
+    def credit(self) -> list[dict]:
+        """The lines of credit.ndjson: {wu, account, run_id, time}."""
+        return self._read_ndjson(self._file("credit.ndjson"))
+
+    def append_credit(self, wu: int, account: str, run_id: str) -> None:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        rec = {"wu": wu, "account": self._account(account), "run_id": run_id,
+               "time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        with open(self._file("credit.ndjson"), "a", encoding="utf-8") as f:
+            f.write(_ndjson_line(rec))
+
+    def conflicts(self) -> list[dict]:
+        """The lines of conflicts.ndjson: {wu, R, trusted, new, fork, run_id, time}."""
+        return self._read_ndjson(self._file("conflicts.ndjson"))
+
+    def append_conflict(self, rec: dict) -> None:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        rec = dict(rec, time=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        with open(self._file("conflicts.ndjson"), "a", encoding="utf-8") as f:
+            f.write(_ndjson_line(rec))
+
+    def write_attestation(self, sha256: str, bundle: dict) -> Path:
+        """Store a verified attestation bundle as attestations/<sha256>.json (the name is its hash)."""
+        if not re.fullmatch(r"[0-9a-f]{64}", sha256):
+            raise ValueError("bad bundle hash")
+        path = self.dir / "attestations" / f"{sha256}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(bundle, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+        return path
 
     # --- ringers -------------------------------------------------------------------------------
 
