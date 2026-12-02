@@ -469,21 +469,107 @@ theorem pairB (es : List Edge) (hR : Reg α β es) (he : e ∈ es) (he' : e' ∈
     rw [if_neg hz]
     simp only [decide_eq_decide.2 hDs']
 
+/-- In the plane: if two drawn lines are parallel (`hd`) and the start `P` of the first lies on the second
+line (`hn`), then the start `P'` of the second lies on the first line, provided `P' ≠ Q'`. -/
+theorem lf_coll (P Q P' Q' : ℚ × ℚ)
+    (hd : (Q.1 - P.1) * (Q'.2 - P'.2) - (Q.2 - P.2) * (Q'.1 - P'.1) = 0)
+    (hn : lf P' Q' P = 0) (hq : P' ≠ Q') : lf P Q P' = 0 := by
+  unfold lf at *
+  have h1 : ((Q.1 - P.1) * (P'.2 - P.2) - (Q.2 - P.2) * (P'.1 - P.1)) * (Q'.1 - P'.1) = 0 := by
+    linear_combination (P'.1 - P.1) * hd + (P.1 - Q.1) * hn
+  have h2 : ((Q.1 - P.1) * (P'.2 - P.2) - (Q.2 - P.2) * (P'.1 - P.1)) * (Q'.2 - P'.2) = 0 := by
+    linear_combination (P'.2 - P.2) * hd + (P.2 - Q.2) * hn
+  by_cases hb : Q'.1 - P'.1 = 0
+  · have hb2 : Q'.2 - P'.2 ≠ 0 := fun hb2 => hq (Prod.ext (by linarith) (by linarith))
+    exact (mul_eq_zero.1 h2).resolve_right hb2
+  · exact (mul_eq_zero.1 h1).resolve_right hb
+
+/-- the drawing for the direction `(α + ε u, β + ε v)` moves each point by `ε` times its height times `(u, v)` -/
+theorem dpt_shift (ε s : ℚ) (f : Edge) :
+    dpt (α + ε * u) (β + ε * v) f s =
+      ((dpt α β f s).1 + ε * u * zpt f s, (dpt α β f s).2 + ε * v * zpt f s) := by
+  simp only [dpt, dl, prj, zpt]
+  ext <;> simp only <;> ring
+
+theorem Dn_lin (ε : ℚ) : Dn α β u v e e' ε = Dn α β u v e e' 0 + ε * (Dn α β u v e e' 1 - Dn α β u v e e' 0) := by
+  simp only [Dn, pd, prj]; ring
+
+theorem Nn_lin (ε : ℚ) : Nn α β u v e e' ε = Nn α β u v e e' 0 + ε * (Nn α β u v e e' 1 - Nn α β u v e e' 0) := by
+  simp only [Nn, lf, dP, dQ, prj]; ring
+
+theorem Kn_lin (ε : ℚ) : Kn α β u v e e' ε = Kn α β u v e e' 0 + ε * (Kn α β u v e e' 1 - Kn α β u v e e' 0) := by
+  simp only [Kn, lf, dP, dQ, prj]; ring
+
+/-- the collinear case: the two drawn edges lie on one line at the base point (and are disjoint there, by
+`GNonAdj`).  Then `Dn`, `Nn`, `Kn` vanish at `0` and are linear in `ε`, so the crossing parameters are the same
+for every `ε ≠ 0`.  A crossing at one `ε` would then give a meeting at `ε = 1` and at `ε = 2`; the drawn points move
+affinely in `ε`, so the edges would meet at `ε = 0` too, at interior points, and `GNonAdj` would give `Dn 0 ≠ 0`. -/
+theorem pairA_coll (es : List Edge) (hR : Reg α β es) (he : e ∈ es) (he' : e' ∈ es)
+    (hnd : nonAdj e e' = true) (hD0 : Dn α β u v e e' 0 = 0) (hN0 : Nn α β u v e e' 0 = 0) (ε : ℚ) :
+    Xf α β u v e e' ε = none := by
+  by_contra hX
+  obtain ⟨Y, hY⟩ := Option.ne_none_iff_exists'.1 hX
+  have hDe := Xf_some_D α β u v e e' ε Y hY
+  have hCe := Xf_some_C α β u v e e' ε Y hY
+  have hK0 : Kn α β u v e e' 0 = 0 := by
+    have hd : (Dn α β u v e e' 0) = ((dQ α β e).1 - (dP α β e).1) * ((dQ α β e').2 - (dP α β e').2) -
+        ((dQ α β e).2 - (dP α β e).2) * ((dQ α β e').1 - (dP α β e').1) := by
+      rw [Dn0, pd_den_coord]
+    have hn : lf (dP α β e') (dQ α β e') (dP α β e) = 0 := by rw [← Nn0 α β u v e e']; exact hN0
+    have hk := lf_coll (dP α β e) (dQ α β e) (dP α β e') (dQ α β e') (by rw [← hd]; exact hD0) hn
+      (hR.gen.vert e' he')
+    simpa [Kn] using hk
+  have lD : ∀ x, Dn α β u v e e' x = x * Dn α β u v e e' 1 := fun x => by
+    have := Dn_lin α β u v e e' x; rw [hD0] at this; linarith
+  have lN : ∀ x, Nn α β u v e e' x = x * Nn α β u v e e' 1 := fun x => by
+    have := Nn_lin α β u v e e' x; rw [hN0] at this; linarith
+  have lK : ∀ x, Kn α β u v e e' x = x * Kn α β u v e e' 1 := fun x => by
+    have := Kn_lin α β u v e e' x; rw [hK0] at this; linarith
+  have hc : Dn α β u v e e' 1 ≠ 0 := fun h => hDe (by rw [lD, h, mul_zero])
+  have hε : ε ≠ 0 := fun h => hDe (by rw [lD, h, zero_mul])
+  have sC : ∀ x, x ≠ 0 → Sn α β u v e e' x = Nn α β u v e e' 1 / Dn α β u v e e' 1 := fun x hx => by
+    rw [Sn_eq_div, lN, lD]; field_simp
+  have tC : ∀ x, x ≠ 0 → Tn α β u v e e' x = -Kn α β u v e e' 1 / Dn α β u v e e' 1 := fun x hx => by
+    rw [Tn_eq_div, lK, lD]; field_simp
+  set s := Sn α β u v e e' ε with hs
+  set t := Tn α β u v e e' ε with ht
+  have meet : ∀ x : ℚ, x ≠ 0 → dpt (α + x * u) (β + x * v) e s = dpt (α + x * u) (β + x * v) e' t := by
+    intro x hx
+    have hDx : Dn (α + x * u) (β + x * v) u v e e' 0 ≠ 0 := by
+      rw [Dn0]; show Dn α β u v e e' x ≠ 0
+      rw [lD]; exact mul_ne_zero hx hc
+    have hm := base_meet (α + x * u) (β + x * v) u v e e' hDx
+    rw [Sn0, Tn0] at hm
+    have e1 : (prms (α + x * u) (β + x * v) e e').1 = s := by
+      show Sn α β u v e e' x = s; rw [hs, sC x hx, sC ε hε]
+    have e2 : (prms (α + x * u) (β + x * v) e e').2 = t := by
+      show Tn α β u v e e' x = t; rw [ht, tC x hx, tC ε hε]
+    rw [e1, e2] at hm
+    exact hm
+  have m1 := meet 1 one_ne_zero
+  have m2 := meet 2 two_ne_zero
+  rw [dpt_shift, dpt_shift] at m1 m2
+  have hm0 : dpt α β e s = dpt α β e' t := by
+    obtain ⟨a1, a2⟩ := Prod.ext_iff.1 m1
+    obtain ⟨b1, b2⟩ := Prod.ext_iff.1 m2
+    simp only at a1 a2 b1 b2
+    exact Prod.ext (by linarith) (by linarith)
+  obtain ⟨-, -, -, -, hD⟩ := hR.gen.nonadj e he e' he' hnd s t hCe.1.le hCe.2.1.le hCe.2.2.1.le
+    hCe.2.2.2.le hm0
+  exact hD (by rw [← Dn0 α β u v e e']; exact hD0)
+
 /-- the per-pair equality of the perturbed crossing and the base crossing (keys moved to `Sn ε`) -/
 theorem pairEq (es : List Edge) (hR : Reg α β es)
-    (hcol : ∀ e ∈ es, ∀ e' ∈ es, nonAdj e e' = true → (pd α β e e').2.2.1 = 0 →
-      lf (dP α β e') (dQ α β e') (dP α β e) ≠ 0)
     (he : e ∈ es) (he' : e' ∈ es) (hnd : nonAdj e e' = true) :
     Ev (fun ε => (Xf α β u v e e' ε).map (fun X => (X.s, (e', dat e e' X))) =
       (Xf α β u v e e' 0).map (fun X => (Sn α β u v e e' ε, (e', dat e e' X)))) := by
   cases hX : Xf α β u v e e' 0 with
   | none =>
     by_cases hD : Dn α β u v e e' 0 = 0
-    · have hD' := hD
-      rw [Dn0] at hD'
-      have hN : Nn α β u v e e' 0 ≠ 0 := by
-        rw [Nn0]
-        exact hcol e he e' he' hnd hD'
+    · by_cases hN : Nn α β u v e e' 0 = 0
+      · exact ev_true _ fun ε => by
+          rw [pairA_coll α β u v e e' es hR he he' hnd hD hN ε]
+          rfl
       obtain ⟨δ, hδ, hp⟩ := pairA_par α β u v e e' hN hD
       exact ⟨δ, hδ, fun ε h0 h1 => by
         have := hp ε h0 h1
@@ -605,15 +691,13 @@ theorem pairMono (e x y : Edge) :
 
 /-- for one edge `e`, its sorted code does not change for small `ε` -/
 theorem edge_open (es : List Edge) (hR : Reg α β es)
-    (hcol : ∀ e ∈ es, ∀ e' ∈ es, nonAdj e e' = true → (pd α β e e').2.2.1 = 0 →
-      lf (dP α β e') (dQ α β e') (dP α β e) ≠ 0)
     (e : Edge) (he : e ∈ es) :
     Ev (fun ε => (sortPar (evOn (α + ε * u) (β + ε * v) es e)).map Prod.snd =
       (sortPar (evOn α β es e)).map Prod.snd) := by
   have hPer : Ev (fun ε => ∀ x ∈ es, Gf α β u v e x ε = (Gf α β u v e x 0).map (phi α β u v e ε)) := by
     refine ev_list es _ fun x hx => ?_
     by_cases hnad : nonAdj e x = true
-    · obtain ⟨δ, hδ, hp⟩ := pairEq α β u v e x es hR hcol he hx hnad
+    · obtain ⟨δ, hδ, hp⟩ := pairEq α β u v e x es hR he hx hnad
       exact ⟨δ, hδ, fun ε h0 h1 => by
         have := hp ε h0 h1
         simp only [Gf, if_pos hnad, Option.map_map]
@@ -651,17 +735,14 @@ theorem edge_open (es : List Edge) (hR : Reg α β es)
   rw [hL, h0, hm1, hm0, List.map_map, List.map_map]
   rfl
 
-/-- **Openness of the Gauss code.**  If the code of `es` is regular at `(α, β)` (`Reg`) and the non-parallel
-pairs are as in `hcol`, then the code at `(α + ε u, β + ε v)` equals the code at `(α, β)` for all small `ε > 0`.
-`hcol` says: if two non-adjacent edges are parallel in the drawing, their lines are distinct. -/
-theorem gevs_open (α β u v : ℚ) (es : List Edge) (hR : Reg α β es)
-    (hcol : ∀ e ∈ es, ∀ e' ∈ es, nonAdj e e' = true → (pd α β e e').2.2.1 = 0 →
-      lf (dP α β e') (dQ α β e') (dP α β e) ≠ 0) :
+/-- **Openness of the Gauss code.**  If the edge list `es` is regular at `(α, β)` (`Reg`), then the code at
+`(α + ε u, β + ε v)` equals the code at `(α, β)` for all small `ε > 0`. -/
+theorem gevs_open (α β u v : ℚ) (es : List Edge) (hR : Reg α β es) :
     ∃ ε0 : ℚ, 0 < ε0 ∧ ∀ ε : ℚ, 0 < ε → ε < ε0 → gevs (α + ε * u) (β + ε * v) es = gevs α β es := by
   have hAll : Ev (fun ε => ∀ e ∈ es, (sortPar (evOn (α + ε * u) (β + ε * v) es e)).map Prod.snd =
       (sortPar (evOn α β es e)).map Prod.snd) :=
     ev_list es (fun e ε => (sortPar (evOn (α + ε * u) (β + ε * v) es e)).map Prod.snd =
-      (sortPar (evOn α β es e)).map Prod.snd) (fun e he => edge_open α β u v es hR hcol e he)
+      (sortPar (evOn α β es e)).map Prod.snd) (fun e he => edge_open α β u v es hR e he)
   obtain ⟨δ, hδ, hp⟩ := hAll
   refine ⟨δ, hδ, fun ε h0 h1 => ?_⟩
   have hε := hp ε h0 h1
