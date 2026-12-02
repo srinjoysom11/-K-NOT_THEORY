@@ -92,6 +92,8 @@ em++ -O3 -fwasm-exceptions "$O"/*.o "$RT"/*.o "$WORK/stubs.o" -o "$DIST/check42.
 
 # 7. metadata ----------------------------------------------------------------------------------------
 python3 "$HERE/targets.py" "$L44/L42/Targets.lean" > "$DIST/targets.json"
+# The page's device check runs check42 24 0 and compares with this hash (= spec/vectors/part_n24.json).
+cp "$HERE/release/selftest.json" "$DIST/selftest.json"
 (cd "$DIST" && sha256sum check42.mjs check42.wasm targets.json > SHA256SUMS)
 {
   echo "source_commit $(git -C "$REPO" rev-parse HEAD)"

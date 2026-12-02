@@ -1,0 +1,5 @@
+{
+ "about": "Self-test of the volunteer page: the page runs check42 24 0 and compares the canonical hash of the part with this one (computed natively and in WebAssembly; the same value is spec/vectors/part_n24.json).",
+ "N": 24, "R": 0, "P": 0,
+ "canon": "f51deb4a7c6018f555c4e5ddd974b29e7683719184cd8d92945d1465c0fa4160"
+}

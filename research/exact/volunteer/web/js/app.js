@@ -2,7 +2,13 @@
 //   "campaign" {campaign}           after load()
 //   "status" {status}               after load()
 //   "nothing" {}                    no WU can be chosen
-//   "progress" {wu, done, total}    once at start, then after each part is saved
+//   "progress" {wu, done, total, R} once at start, then after each part is saved (R: the part saved)
+//   "plan" {wu, Rs, have}           the parts of the WU and those already saved (once at start)
+//   "lane" {lane, state}            a worker changed state ('loading','idle','busy','gone')
+//   "part-start" {lane, R, t}       a part started on a worker
+//   "part-done" {lane, R, ms, memBytes}
+//   "retry" {R, attempt, message}   a part failed and runs again
+//   "threads" {n, reason}           the number of workers changed
 //   "sealed" {filename, text, issueUrl}
 //   "submitted" {}                  after submitted()
 //   "stopped" {}                    after stop() while running
@@ -13,6 +19,9 @@ import { Pool } from './pool.js';
 import { seal } from './seal.js';
 
 const ACCOUNT_RE = /^[A-Za-z0-9-]{1,39}$/;
+/** A part that fails is run again up to this many times (on a fresh worker) before the run stops. */
+export const MAX_ATTEMPTS = 3;
+const OUT_OF_MEMORY = /memory|OOM|Aborted|allocation/i;
 
 /** The part numbers R of work unit wu: i*wu_size <= R < min(M, (i+1)*wu_size). */
 export function wuParts(c, wu) {
@@ -52,6 +61,14 @@ export class App extends EventTarget {
     this.token = null;     // identifies the current run; null when idle
     this.pool = null;
     this.sealed = null;    // {wu} after sealing, until submitted()
+    this.threads = 1;
+  }
+
+  /** Change the number of workers, also while running. */
+  setThreads(n, reason = 'user') {
+    this.threads = Math.max(1, n | 0);
+    if (this.pool) this.pool.setSize(this.threads);
+    this.emit('threads', { n: this.threads, reason });
   }
 
   emit(type, detail = {}) {
@@ -88,6 +105,7 @@ export class App extends EventTarget {
 
     const token = {};
     this.token = token;
+    this.threads = Math.max(1, threads | 0);
     try {
       await this.store.setMeta('account', account);
       const nWus = nWusOf(c);
@@ -112,12 +130,18 @@ export class App extends EventTarget {
       const missing = Rs.filter(R => !have.has(R));
       const total = Rs.length;
       let done = total - missing.length;
-      this.emit('progress', { wu, done, total });
+      this.emit('plan', { wu, Rs, have: [...have] });
+      this.emit('progress', { wu, done, total, R: null });
 
       if (missing.length) {
-        const pool = new Pool(threads, {
+        const pool = new Pool(this.threads, {
           base: this.config.engineBase, sha256Wasm: c.engine.sha256_wasm,
           mock: this.config.mock, targets: c.targets, M: c.M,
+        }, (type, d) => {
+          if (type === 'lane') { this.emit('lane', d); return; }   // also after stop(): lanes go away
+          if (this.token !== token) return;
+          else if (type === 'start') this.emit('part-start', d);
+          else if (type === 'done') this.emit('part-done', d);
         });
         this.pool = pool;
         try {
@@ -130,11 +154,31 @@ export class App extends EventTarget {
               if (this.token !== token) return;
               await this.store.putPart(c.id, wu, part);
               done++;
-              this.emit('progress', { wu, done, total });
+              this.emit('progress', { wu, done, total, R: part.R });
             });
             return chain;
           };
-          await Promise.all(missing.map(R => pool.run(c.N, R, c.P).then(finish)));
+          // A failed part runs again on a fresh worker.  A crash that looks like running out of
+          // memory also lowers the number of workers by one (each worker needs its own memory).
+          const attempt = async R => {
+            for (let k = 1; ; k++) {
+              try {
+                return await pool.run(c.N, R, c.P);
+              } catch (e) {
+                const msg = String(e.message || e);
+                if (this.token !== token || msg === 'stopped' || k >= MAX_ATTEMPTS) throw e;
+                this.emit('retry', { R, attempt: k + 1, message: msg });
+                if (OUT_OF_MEMORY.test(msg) && pool.size() > 1) {
+                  this.threads = pool.size() - 1;
+                  pool.setSize(this.threads);
+                  this.emit('threads', { n: this.threads, reason: 'memory' });
+                } else if (pool.size() < this.threads) {
+                  pool.setSize(this.threads);     // replace the crashed worker
+                }
+              }
+            }
+          };
+          await Promise.all(missing.map(R => attempt(R).then(finish)));
         } finally {
           pool.stop();
           if (this.pool === pool) this.pool = null;
