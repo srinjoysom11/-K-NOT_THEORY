@@ -53,3 +53,5 @@ import Lean42.FanTri
 import Lean42.SideCount
 import Lean42.Local
 import Lean42.Slope
+import Lean42.RegBridge
+import Lean42.FanGeo
