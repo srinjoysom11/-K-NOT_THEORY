@@ -173,8 +173,10 @@
           <div class="block-head"><h3>This batch <span class="muted" id="wu-label"></span></h3></div>
           <div id="squares" class="squares" aria-label="Parts of this batch"></div>
           <p class="note" id="sent-text" hidden></p>
-          <p class="note" id="batch-text">Each square is one part. It turns green the moment the part is saved in
-            this browser, so a closed tab or a crash loses at most the parts that were running.</p>
+          <p class="note" id="batch-text">Each square is one part, in the colour of the thread working on it. It
+            turns green the moment the part is saved in this browser, so a closed tab or a crash loses at most the
+            parts that were running. When a batch has fewer parts left than you have threads, the next batch
+            starts on the free threads, so none of them waits.</p>
         </div>
 
         <div class="block">
@@ -195,10 +197,10 @@
       <section id="sealed-section" class="card card-done" hidden aria-labelledby="sealed-h">
         <header class="card-head"><h2 id="sealed-h">Batch done: send it in</h2></header>
         <ol class="steps">
-          <li><a id="download" class="btn btn-primary" href="#" download="result.vres.txt">Download result file</a></li>
-          <li><a id="issue" class="btn btn-outline" href="https://github.com" target="_blank" rel="noopener">Open the GitHub issue</a>
-            <span class="note">Drag the file into the text box, then press <b>Submit new issue</b>.</span></li>
-          <li><button id="submitted" type="button" class="btn btn-outline">I have submitted it</button></li>
+          <li>For each batch, download its file and open its GitHub issue. Drag the file into the issue's text
+            box, then press <b>Submit new issue</b>.
+            <ul id="sealed-files" class="sealed-files"></ul></li>
+          <li><button id="submitted" type="button" class="btn btn-outline">I have submitted them</button></li>
         </ol>
         <p class="note">A robot (a GitHub Actions script that runs every hour) decrypts and checks it, adds it to the
           public ledger, and closes your issue with a comment. Signing in with GitHub skips these steps.</p>

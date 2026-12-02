@@ -23,7 +23,7 @@ jobs:
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: p
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: install Lean 4.25.0 (official release from GitHub)
         if: matrix.engine == 'lean' || matrix.engine == 'check'
         run: |
@@ -100,7 +100,7 @@ jobs:
           done
           wait
           cat lparts/*.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: n${{ matrix.n }}_${{ matrix.engine }}_m${{ matrix.m }}_from${{ matrix.first }}
           path: research/exact/lparts/
@@ -110,10 +110,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true

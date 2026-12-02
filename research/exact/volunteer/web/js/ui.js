@@ -10,6 +10,7 @@ import { runSelfTest } from './selftest.js';
 import { loadAuthConfig, beginSignIn, completeSignIn, currentAuth, signOut, getToken } from './auth.js';
 import { Forwarder } from './forward.js';
 import { KnotView } from './knot.js';
+import { KnotGL } from './knot_gl.js';
 
 const $ = id => document.getElementById(id);
 const EVENT_TYPES = ['campaign', 'status', 'nothing', 'progress', 'plan', 'lane', 'part-start', 'part-done',
@@ -38,13 +39,19 @@ let checking = false;
 let blobUrl = null;
 let wakeLock = null;
 let pausedForBattery = false;
-let currentWu = null;
+const openWus = new Set();       // batches of this run not yet forwarded or sealed
 let hiddenSince = null;
 let signedInAs = null;          // GitHub login when signed in (results are forwarded)
 let authCfg = null;
-const sentParts = new Set();     // parts of the current batch that are on GitHub
+const sentParts = new Map();     // wu -> Set of parts that are on GitHub
 let stateKind = 'idle';
-const knot = new KnotView($('hero-knot'));
+let knot;
+try { knot = new KnotGL($('hero-knot')); } catch { knot = new KnotView($('hero-knot')); }
+
+// Every thread has a colour: its light in the knot, its lane, and the square it is working on.
+const LANE_COLORS = ['#ff8a3d', '#ffd23f', '#3dd6ff', '#ff5fa2', '#a6f06a', '#b48cff', '#ff6b6b', '#5fffd0',
+  '#ffb3f0', '#f0f07a', '#7ab8ff', '#ffa07a', '#c4f5ff', '#e0b0ff', '#9ff5b0', '#ffcf9e'];
+const laneColor = lane => LANE_COLORS[lane % LANE_COLORS.length];
 window.__knot = knot;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -104,11 +111,11 @@ new IntersectionObserver(es => { liveInView = es[0].isIntersecting; $('dock').hi
 $('d-pause').addEventListener('click', () => app.stop());
 
 function refreshButtons() {
-  $('start').disabled = busy || !!app.sealed;
+  $('start').disabled = busy || app.sealed.length > 0;
   $('stop').disabled = !busy || checking;
   $('account').disabled = busy || !!signedInAs;
   $('check').disabled = busy;
-  $('start').textContent = busy ? 'Running' : (meter.parts || currentWu !== null ? 'Resume' : 'Start');
+  $('start').textContent = busy ? 'Running' : (meter.parts || openWus.size ? 'Resume' : 'Start');
 }
 
 // ---- threads: presets, slider and the explanation ----------------------------------------------
@@ -370,17 +377,23 @@ function laneEl(lane) {
   const rows = [...$('lanes').children];
   const before = rows.find(r => Number(r.dataset.lane) > lane);
   el.dataset.lane = String(lane);
+  el.style.setProperty('--lane', laneColor(lane));
   $('lanes').insertBefore(el, before || null);
   L = { el, fill: el.querySelector('.fill'), label: el.querySelector('.label'), R: null, t0: 0 };
   lanes.set(lane, L);
   return L;
 }
+const FIRST_GUESS_MS = 150000;   // how long a part is assumed to take until one has finished
 function renderLanes() {
   const now = Date.now();
   const typ = meter.typicalMs();
-  for (const L of lanes.values()) {
+  const pulses = [];
+  for (const [lane, L] of lanes) {
     if (L.R === null) continue;
     const el = now - L.t0;
+    // the thread's light goes once around the knot per part
+    pulses.push({ id: `lane${lane}`, color: laneColor(lane),
+      pos: Math.min(0.985, el / (Number.isFinite(typ) ? typ : FIRST_GUESS_MS)) });
     let text = `part ${L.R}: working ${ms(el)}`;
     if (Number.isFinite(typ)) {
       text += ` (typical part ${ms(typ)})`;
@@ -390,26 +403,63 @@ function renderLanes() {
     }
     L.label.textContent = text;
   }
+  knot.setPulses(pulses);
 }
 
-// squares of the current batch
-const squares = new Map();
+// squares of the open batches: one group per batch (several are open when there are more threads
+// than parts left in one batch)
+const squares = new Map();   // R -> square (R is unique across batches)
+const groups = new Map();    // wu -> {el, Rs}
+function batchLabel() {
+  const wus = [...groups.keys()];
+  const parts = [...groups.values()].reduce((n, g) => n + g.Rs.length, 0);
+  $('wu-label').textContent = wus.length
+    ? `(${wus.length === 1 ? 'batch' : 'batches'} ${wus.join(', ')}; ${pl(parts, 'part')})` : '';
+  $('wu').textContent = wus.join(',') || 'none';
+}
 function renderPlan({ wu, Rs, have }) {
-  currentWu = wu;
-  $('wu-label').textContent = `(batch ${wu}, ${pl(Rs.length, 'part')})`;
-  $('wu').textContent = String(wu);
-  const box = $('squares');
-  box.replaceChildren();
-  squares.clear();
+  openWus.add(wu);
+  const old = groups.get(wu);
+  if (old) old.el.remove();
+  for (const [k, g] of groups) {          // groups of finished batches go as soon as a new one comes
+    if (g.el.classList.contains('finished')) { g.el.remove(); groups.delete(k); for (const R of g.Rs) squares.delete(R); }
+  }
+  const el = document.createElement('div');
+  el.className = 'batch';
+  el.dataset.wu = String(wu);
+  const head = document.createElement('div');
+  head.className = 'batch-head';
+  head.innerHTML = '<b></b><span class="batch-state"></span>';
+  head.querySelector('b').textContent = `Batch ${wu}`;
+  const grid = document.createElement('div');
+  grid.className = 'batch-grid';
   const haveSet = new Set(have);
   for (const R of Rs) {
     const d = document.createElement('div');
     d.className = 'sq' + (haveSet.has(R) ? ' saved' : '');
     d.title = `part ${R}`;
     d.dataset.r = String(R);
-    box.appendChild(d);
+    grid.appendChild(d);
     squares.set(R, d);
   }
+  el.append(head, grid);
+  $('squares').appendChild(el);
+  groups.set(wu, { el, Rs });
+  batchState(wu);
+  batchLabel();
+  renderGrid();
+}
+function batchState(wu, text) {
+  const g = groups.get(wu);
+  if (!g) return;
+  const saved = g.Rs.filter(R => squares.get(R)?.classList.contains('saved')).length;
+  g.el.querySelector('.batch-state').textContent = text || `${saved} of ${g.Rs.length} saved`;
+}
+function finishGroup(wu, text) {
+  openWus.delete(wu);
+  const g = groups.get(wu);
+  if (g) { g.el.classList.add('finished'); batchState(wu, text); }
+  batchLabel();
   renderGrid();
 }
 
@@ -433,7 +483,7 @@ function renderGrid() {
   for (let wu = 0; wu < s.n_wus; wu++) {
     const d = document.createElement('div');
     let cls = 'done', what = 'done';
-    if (wu === currentWu && busy) { cls = 'mine'; what = 'yours, in progress'; }
+    if (openWus.has(wu) && busy) { cls = 'mine'; what = 'yours, in progress'; }
     else if (need1.has(wu)) { cls = 'half'; what = 'one result in'; }
     else if (need0.has(wu)) { cls = ''; what = 'open'; }
     d.className = `c ${cls}`;
@@ -463,22 +513,42 @@ function renderStatus(s) {
 }
 
 // ---- sealed ------------------------------------------------------------------------------------
-function showSealed({ filename, text, issueUrl }) {
-  if (blobUrl) URL.revokeObjectURL(blobUrl);
-  blobUrl = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const dl = $('download');
-  dl.href = blobUrl;
-  dl.download = filename;
-  dl.textContent = `Download ${filename}`;
-  $('issue').href = issueUrl;
+// one row per sealed batch: download its file, open its issue.  The newest row carries the ids
+// #download and #issue (used by the tests).
+const blobUrls = [];
+function showSealed() {
+  for (const u of blobUrls.splice(0)) URL.revokeObjectURL(u);
+  const list = $('sealed-files');
+  list.replaceChildren();
+  const items = [...app.sealed].reverse();
+  items.forEach((it, i) => {
+    const url = URL.createObjectURL(new Blob([it.text], { type: 'application/json' }));
+    blobUrls.push(url);
+    const li = document.createElement('li');
+    const dl = document.createElement('a');
+    dl.className = 'btn btn-primary';
+    dl.href = url;
+    dl.download = it.filename;
+    dl.textContent = `Download batch ${it.wu}`;
+    const is = document.createElement('a');
+    is.className = 'btn btn-outline';
+    is.href = it.issueUrl;
+    is.target = '_blank';
+    is.rel = 'noopener';
+    is.textContent = 'Open its GitHub issue';
+    if (i === 0) { dl.id = 'download'; is.id = 'issue'; }
+    li.append(dl, is);
+    list.appendChild(li);
+  });
+  $('sealed-h').textContent = items.length === 1 ? 'Batch done: send it in' : `${items.length} batches done: send them in`;
+  const wasHidden = $('sealed-section').hidden;
   $('sealed-section').hidden = false;
-  $('sealed-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  window.__lastSealed = text;
+  if (wasHidden) $('sealed-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (items.length) window.__lastSealed = items[0].text;
 }
 function hideSealed() {
   $('sealed-section').hidden = true;
-  if (blobUrl) URL.revokeObjectURL(blobUrl);
-  blobUrl = null;
+  for (const u of blobUrls.splice(0)) URL.revokeObjectURL(u);
 }
 
 // ---- running -----------------------------------------------------------------------------------
@@ -526,14 +596,14 @@ async function startRun() {
   startProbe();
   wake(true);
   try {
-    await app.start(account, threadsFor(settings.effort));
+    await app.start(account, threadsFor(settings.effort), { continuous: settings.auto });
   } finally {
     busy = false;
     stopProbe();
     wake(false);
     for (const [lane, L] of lanes) { meter.gone(lane); L.R = null; L.label.textContent = 'idle'; L.fill.style.width = '0'; L.el.classList.remove('busy'); }
     await persistStats();
-    if (!app.sealed && !pausedForBattery) setState('idle', meter.parts ? 'Paused. Your saved parts are kept; press Resume to go on.' : 'Not running.');
+    if (!app.sealed.length && !pausedForBattery) setState('idle', meter.parts ? 'Paused. Your saved parts are kept; press Resume to go on.' : 'Not running.');
     refreshButtons();
     renderGrid();
   }
@@ -555,10 +625,10 @@ function onEvent(type, d) {
       break;
     case 'plan':
       renderPlan(d);
-      sentParts.clear();
+      sentParts.set(d.wu, new Set());
       if (app.forwarder && app.campaign) {
         app.forwarder.state(app.campaign.id, d.wu).then(st => {
-          for (const R of st.sent) markSent(R, st);
+          for (const R of st.sent) markSent(d.wu, R, st);
         });
       }
       log(`batch ${d.wu}: ${d.have.length} of ${d.Rs.length} parts already saved`);
@@ -577,7 +647,8 @@ function onEvent(type, d) {
       L.fill.style.width = '0';
       meter.start(d.lane, d.R, d.t);
       squares.get(d.R)?.classList.add('run');
-      setState('run', `Working: ${meter.busy.size} thread${meter.busy.size === 1 ? '' : 's'} busy on batch ${currentWu}.`);
+      squares.get(d.R)?.style.setProperty('--lane', laneColor(d.lane));
+      setState('run', `Working: ${pl(meter.busy.size, 'thread')} busy on ${openWus.size === 1 ? 'batch' : 'batches'} ${[...openWus].join(', ')}.`);
       break;
     }
     case 'part-done': {
@@ -588,6 +659,7 @@ function onEvent(type, d) {
         L.el.classList.add('flash');
         setTimeout(() => L.el.classList.remove('flash'), 800);
       }
+      knot.burst(`lane${d.lane}`, '#00c08b');
       log(`part ${d.R} finished in ${ms(d.ms)}` + (d.memBytes ? `, memory ${Math.round(d.memBytes / 2 ** 20)} MB` : ''));
       bump($('t-parts'));
       break;
@@ -599,8 +671,8 @@ function onEvent(type, d) {
       $('parts-text').textContent = `${done} of ${total} parts`;
       if (R !== null && R !== undefined) {
         const sq = squares.get(R);
-        if (sq) { sq.classList.remove('run'); sq.classList.add('saved', 'new'); }
-        knot.flash('#00c08b', 800);
+        if (sq) { sq.classList.remove('run'); sq.classList.add('saved', 'new'); sq.style.removeProperty('--lane'); }
+        batchState(wu);
         setFavicon();
         log(`part ${R} saved (checkpoint): batch ${wu} has ${done} of ${total}`);
         persistStats();
@@ -617,15 +689,16 @@ function onEvent(type, d) {
       meter.resetBaseline();
       break;
     case 'forwarding':
-      setState('run', 'All parts are done. Making sure every part has reached GitHub...');
+      batchState(d.wu, 'sending to GitHub...');
+      if (d.last) setState('run', 'All parts are done. Making sure every part has reached GitHub...');
       break;
     case 'forwarded':
       stats.wus++;
       persistStats();
       log(`batch ${d.wu} is complete on GitHub: ${d.url}`);
       celebrate(`Batch ${d.wu} is on GitHub. Thank you!`);
-      setState('idle', `Batch ${d.wu} is on GitHub (issue #${d.issue}). The robot checks it within the hour. Thank you!`);
-      currentWu = null;
+      finishGroup(d.wu, `on GitHub, issue #${d.issue}`);
+      if (!openWus.size) setState(busy ? 'run' : 'idle', `Batch ${d.wu} is on GitHub (issue #${d.issue}). The robot checks it within the hour. Thank you!`);
       if (settings.auto) setTimeout(() => { if (!busy) startRun(); }, 1500);
       break;
     case 'sealed':
@@ -633,13 +706,13 @@ function onEvent(type, d) {
       persistStats();
       log('batch sealed. Download the file and attach it to the issue.');
       celebrate('Batch done: send the file in.');
-      setState('idle', 'Batch done! Send the file in (see below).');
-      showSealed(d);
+      finishGroup(d.wu, 'done: send the file in');
+      if (!busy || !openWus.size) setState('idle', 'Batch done! Send the file in (see below).');
+      showSealed();
       break;
     case 'submitted':
       log('submitted.');
       hideSealed();
-      currentWu = null;
       break;
     case 'stopped':
       log('paused. Saved parts are kept.');
@@ -669,10 +742,12 @@ $('submitted').addEventListener('click', async () => {
 });
 
 // ---- signing in and forwarding ---------------------------------------------------------------
-function markSent(R, st) {
-  sentParts.add(R);
+function markSent(wu, R, st) {
+  if (!sentParts.has(wu)) sentParts.set(wu, new Set());
+  sentParts.get(wu).add(R);
   squares.get(R)?.classList.add('sent');
-  const total = squares.size;
+  const total = [...groups.values()].reduce((n, g) => n + g.Rs.length, 0);
+  const sent = [...sentParts.values()].reduce((n, x) => n + x.size, 0);
   const t = $('sent-text');
   t.hidden = false;
   t.replaceChildren();
@@ -681,7 +756,7 @@ function markSent(R, st) {
   a.target = '_blank';
   a.rel = 'noopener';
   a.textContent = `issue #${st.issue}`;
-  t.append(`${sentParts.size} of ${total} parts are on GitHub (`, a, '). They are encrypted; only the campaign can read them.');
+  t.append(`${Math.min(sent, total)} of ${pl(total, 'part')} shown are on GitHub (latest: `, a, '). They are encrypted; only the campaign can read them.');
   knot.flash('#56b4e9', 600);
 }
 
@@ -704,7 +779,7 @@ function useForwarder(auth) {
   fwd.addEventListener('issue', e => log(`opened issue #${e.detail.issue} for batch ${e.detail.wu}: ${e.detail.url}`));
   fwd.addEventListener('sent', e => {
     log(`part ${e.detail.R} sent to GitHub (issue #${e.detail.issue})`);
-    if (e.detail.wu === currentWu) markSent(e.detail.R, e.detail);
+    if (openWus.has(e.detail.wu)) markSent(e.detail.wu, e.detail.R, e.detail);
   });
   fwd.addEventListener('send-error', e => {
     log(`could not send part ${e.detail.R} (${e.detail.message}); trying again in ${e.detail.retryInSec} s. It is saved here meanwhile.`);
@@ -886,9 +961,10 @@ if (authCfg) {
 }
 showAuth();
 const cur = await store.getMeta('current');
-if (cur && typeof cur.wu === 'number') {
-  currentWu = cur.wu;
-  setState('idle', `You have an unfinished batch (${cur.wu}). Press Resume to continue it.`);
+const curWus = cur ? (cur.wus ? cur.wus.map(x => x.wu) : (typeof cur.wu === 'number' ? [cur.wu] : [])) : [];
+if (curWus.length) {
+  for (const wu of curWus) openWus.add(wu);
+  setState('idle', `You have ${curWus.length === 1 ? 'an unfinished batch' : 'unfinished batches'} (${curWus.join(', ')}). Press Resume to continue.`);
 }
 renderThreads();
 renderTiles();

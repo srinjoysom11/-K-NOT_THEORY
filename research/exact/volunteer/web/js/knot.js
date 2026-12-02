@@ -53,6 +53,11 @@ export class KnotView {
 
   setRate(cores) { this.rate = Math.max(0, cores || 0); }
 
+  /** One light per busy thread: [{id, color, pos}], pos in [0, 1) = progress of its part. */
+  setPulses(list) { this.pulses = list.map(p => ({ color: p.color, pos: ((p.pos % 1) + 1) % 1 })); }
+
+  burst(id, color = '#00c08b') { this.flash(color, 900); }
+
   /** A short wash of colour over the whole knot (a part saved, a batch done). */
   flash(color = '#009e73', ms = 700) {
     this.flashColor = color;
@@ -119,7 +124,11 @@ export class KnotView {
     const zr = Math.max(1e-6, zmax - zmin);
     const flashing = now < this.flashUntil;
     const fl = flashing ? (this.flashUntil - now) / 700 : 0;
-    const heads = [0, 1 / 3, 2 / 3].map(f => (this.flow + f * this.n) % this.n);   // three lights
+    // one light per busy thread when known; otherwise three lights moving with the compute rate
+    const own = this.pulses && this.pulses.length;
+    const heads = own ? this.pulses.map(p => p.pos * this.n)
+      : [0, 1 / 3, 2 / 3].map(f => (this.flow + f * this.n) % this.n);
+    const headColor = own ? this.pulses.map(p => p.color) : heads.map(() => C.glow);
     for (const i of pieces) {
       const a = Q[i], b = Q[(i + 1) % m];
       g.lineWidth = lw + lw * 0.9;
@@ -129,18 +138,19 @@ export class KnotView {
       // brightness: a light just behind each head, fading back along the strand
       const pos = i / SUB;
       let k = 0;
-      if (this.shown > 0.02) {
-        for (const hd of heads) {
+      let glow = C.glow;
+      if (this.shown > 0.02 || own) {
+        heads.forEach((hd, j) => {
           let dist = hd - pos;
           if (dist < 0) dist += this.n;
-          if (dist < 3.2) k = Math.max(k, 1 - dist / 3.2);
-        }
-        k *= Math.min(1, this.shown);
+          if (dist < 3.2 && 1 - dist / 3.2 > k) { k = 1 - dist / 3.2; glow = headColor[j]; }
+        });
+        if (!own) k *= Math.min(1, this.shown);
       }
       g.lineWidth = lw;
       g.lineCap = 'round';
       const far = 0.42 * ((a[2] + b[2]) / 2 - zmin) / zr;   // 0 = nearest, 0.42 = farthest
-      g.strokeStyle = mix(k > 0.01 ? mix(C.fg, C.glow, k) : C.fg, C.bg, far);
+      g.strokeStyle = mix(k > 0.01 ? mix(C.fg, glow, k) : C.fg, C.bg, far);
       if (flashing) g.strokeStyle = mix(g.strokeStyle, this.flashColor, Math.min(1, fl * 1.2));
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
     }

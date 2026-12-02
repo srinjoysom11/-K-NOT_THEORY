@@ -73,7 +73,16 @@ The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/
    thread has a lane with its part and elapsed time; each part of the batch is a square that
    turns green when its checkpoint is saved. A failed part runs again (up to 3 attempts); a crash
    that looks like running out of memory also removes one thread.
-4. **Checkpoints.** Every finished part is saved in IndexedDB at once, so a closed tab, a crash or a
+4. **No idle threads.** A batch has only 8 parts, so near its end some threads would wait. The page
+   therefore opens the next batch as soon as a thread is free and every part of the open batches has
+   started (at most ceil(threads / batch size) + 1 batches have parts running at once;
+   `App.start` in `web/js/app.js`). A part is never split: it is the unit that the verified engine
+   computes and that two volunteers must agree on byte for byte. Each batch is still forwarded or
+   sealed on its own. The page remembers which batches it has finished (IndexedDB `done-wus`), so it
+   does not pick one again before the intake has recorded it. Each thread has a colour, used for its
+   light in the hero knot (`web/js/knot_gl.js`, WebGL; `web/js/knot.js` without WebGL), its lane, and
+   the square of the part it runs; the light goes once around the knot per part.
+5. **Checkpoints.** Every finished part is saved in IndexedDB at once, so a closed tab, a crash or a
    sleeping computer loses at most the parts that were running. A pilot part (N = 36) takes about
    2 to 3 minutes in WebAssembly, so a batch of 8 parts is about 20 thread-minutes.
 

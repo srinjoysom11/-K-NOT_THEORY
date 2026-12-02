@@ -3,15 +3,16 @@
 //   "status" {status}               after load()
 //   "nothing" {}                    no WU can be chosen
 //   "progress" {wu, done, total, R} once at start, then after each part is saved (R: the part saved)
-//   "plan" {wu, Rs, have}           the parts of the WU and those already saved (once at start)
+//   "plan" {wu, Rs, have}           a batch was opened: its parts and those already saved
+//                                   (several batches can be open at once; the events name their wu)
 //   "lane" {lane, state}            a worker changed state ('loading','idle','busy','gone')
-//   "part-start" {lane, R, t}       a part started on a worker
-//   "part-done" {lane, R, ms, memBytes}
+//   "part-start" {lane, wu, R, t}   a part started on a worker
+//   "part-done" {lane, wu, R, ms, memBytes}
 //   "retry" {R, attempt, message}   a part failed and runs again
 //   "threads" {n, reason}           the number of workers changed
-//   "forwarding" {wu}               (signed in) all parts done; waiting until every part is on GitHub
+//   "forwarding" {wu, last}         (signed in) all parts of wu done; waiting until they are on GitHub
 //   "forwarded" {wu, issue, url}    (signed in) the batch is on GitHub; no file to send
-//   "sealed" {filename, text, issueUrl}
+//   "sealed" {wu, filename, text, issueUrl}
 //   "submitted" {}                  after submitted()
 //   "stopped" {}                    after stop() while running
 //   "error" {message}               the run stops
@@ -33,6 +34,11 @@ export function wuParts(c, wu) {
   const out = [];
   for (let R = lo; R < hi; R++) out.push(R);
   return out;
+}
+
+/** How many batches a run works on at once: enough to give every thread a part, plus one. */
+export function maxOpen(threads, wuSize) {
+  return Math.ceil(Math.max(1, threads) / Math.max(1, wuSize)) + 1;
 }
 
 export function nWusOf(c) {
@@ -63,7 +69,7 @@ export class App extends EventTarget {
     this.status = null;
     this.token = null;     // identifies the current run; null when idle
     this.pool = null;
-    this.sealed = null;    // {wu} after sealing, until submitted()
+    this.sealed = [];      // sealed batches {wu, filename, text, issueUrl}, until submitted()
     this.threads = 1;
     this.forwarder = null; // a Forwarder (forward.js) when the volunteer is signed in
   }
@@ -96,8 +102,19 @@ export class App extends EventTarget {
     }
   }
 
-  /** Run one work unit (start rules of spec 4.8). Resolves when the run ends. */
-  async start(account, threads) {
+  /**
+   * Run work units until there is nothing left to do (start rules of spec 4.8).  Resolves when the
+   * run ends.
+   *
+   * Batches overlap, so that no thread waits: when every part of the open batches has started and a
+   * thread is free, the next batch is opened and its parts go to the free threads.  At most
+   * maxOpen(threads, wu_size) batches have parts running at once.  Each batch is still finished on
+   * its own (forwarded, or sealed into its own file), exactly as if it had run alone.
+   * continuous: keep opening batches until none is left.  When false, new batches are opened only
+   * while the first one is unfinished (to keep the threads busy), and the run ends when the batches
+   * it opened are done.
+   */
+  async start(account, threads, { continuous = true } = {}) {
     if (this.token) return;
     if (!ACCOUNT_RE.test(account || '')) {
       this.emit('error', { message: 'The GitHub username must be 1 to 39 letters, digits or hyphens.' });
@@ -110,133 +127,242 @@ export class App extends EventTarget {
     const token = {};
     this.token = token;
     this.threads = Math.max(1, threads | 0);
+    const live = () => this.token === token;
+    let pool = null;
     try {
       await this.store.setMeta('account', account);
       const nWus = nWusOf(c);
-      const cur = await this.store.getMeta('current');
-      let wu;
-      let started;
-      if (cur && cur.campaign === c.id && cur.wu < nWus) {
-        wu = cur.wu;
-        started = cur.started;
-      } else {
-        wu = chooseWu(this.status, account, nWus);
-        if (wu === null) {
-          this.emit('nothing');
-          return;
+      const doneMeta = await this.store.getMeta('done-wus');
+      const finished = new Set(doneMeta && doneMeta.campaign === c.id ? doneMeta.wus : []);
+      for (const s of this.sealed) finished.add(s.wu);
+
+      const open = new Map();      // wu -> started: every batch of this run not yet forwarded or sealed
+      const working = new Map();   // wu -> {wu, started, total, done, left}: batches with parts to save
+      const queue = [];            // parts not yet given to a thread: {wu, R}
+      const finals = [];           // batches being forwarded or sealed
+      let firstWu = null;
+      let firstFinished = false;
+      let inflight = 0;
+      let failed = null;
+
+      const saveOpen = () => this.store.setMeta('current', open.size
+        ? { campaign: c.id, wus: [...open].map(([wu, started]) => ({ wu, started })) } : null);
+      // A batch leaves `open` only after it is in `finished`, so that claim() never sees it as free.
+      const close = async wu => {
+        finished.add(wu);
+        open.delete(wu);
+        await saveOpen();
+        await this.store.setMeta('done-wus', { campaign: c.id, wus: [...finished].slice(-500) });
+      };
+
+      const finalize = b => {
+        working.delete(b.wu);
+        if (b.wu === firstWu) firstFinished = true;
+        const p = (async () => {
+          const parts = await this.store.getParts(c.id, b.wu);
+          if (this.forwarder) {
+            try {
+              this.emit('forwarding', { wu: b.wu, last: working.size === 0 && queue.length === 0 });
+              const r = await this.forwarder.flush(c, b.wu, account, b.started, parts);
+              if (!live()) return;
+              await this.store.clearWu(c.id, b.wu);
+              await close(b.wu);
+              this.emit('forwarded', { wu: b.wu, issue: r.issue, url: r.url });
+              return;
+            } catch (e) {
+              if (!(e instanceof AuthLost)) throw e;
+              // signed out while sending: fall back to the result file
+            }
+          }
+          const submission = buildSubmission({
+            campaign: c.id, wu: b.wu, account, client: 'wasm-1', engineSha256: c.engine.sha256_wasm,
+            started: b.started, finished: new Date().toISOString(), parts,
+          });
+          const envelope = await seal(c.public_key, c.id, submission);
+          if (!live()) return;
+          const filename = `${c.id}-wu${b.wu}-${account}.vres.txt`;
+          const text = JSON.stringify(envelope);
+          await close(b.wu);
+          const item = { wu: b.wu, filename, text, issueUrl: issueUrl(c.repo || this.config.repo, c.id, b.wu, filename) };
+          this.sealed.push(item);
+          this.emit('sealed', item);
+        })();
+        p.catch(e => { failed = failed || e; });
+        finals.push(p);
+        p.finally(() => pump());     // a finished batch can make room for another
+      };
+
+      const openBatch = async (wu, started) => {
+        if (firstWu === null) firstWu = wu;
+        open.set(wu, started);
+        await saveOpen();
+        const Rs = wuParts(c, wu);
+        const saved = await this.store.getParts(c.id, wu);
+        const have = new Set(saved.map(p => p.R));
+        const b = { wu, started, total: Rs.length, done: have.size, left: Rs.length - have.size };
+        this.emit('plan', { wu, Rs, have: [...have] });
+        if (this.forwarder) {
+          // parts saved earlier that may not have been sent yet (the forwarder skips sent ones)
+          for (const p of saved) this.forwarder.send(c, wu, account, started, p).catch(() => {});
         }
-        started = new Date().toISOString();
-        await this.store.setMeta('current', { campaign: c.id, wu, started });
-      }
+        this.emit('progress', { wu, done: b.done, total: b.total, R: null });
+        if (b.left) {
+          working.set(wu, b);
+          for (const R of Rs) if (!have.has(R)) queue.push({ wu, R });
+        } else {
+          finalize(b);
+        }
+      };
 
-      const Rs = wuParts(c, wu);
-      const have = new Set((await this.store.getParts(c.id, wu)).map(p => p.R));
-      const missing = Rs.filter(R => !have.has(R));
-      const total = Rs.length;
-      let done = total - missing.length;
-      this.emit('plan', { wu, Rs, have: [...have] });
-      const fwd = this.forwarder;
-      if (fwd && have.size) {
-        // parts saved earlier that may not have been sent yet (the forwarder skips sent ones)
-        for (const p of await this.store.getParts(c.id, wu)) fwd.send(c, wu, account, started, p).catch(() => {});
-      }
-      this.emit('progress', { wu, done, total, R: null });
+      // Open one more batch, if allowed and one is available.
+      const claim = async () => {
+        if (!continuous && firstWu !== null && firstFinished) return false;
+        if (working.size >= maxOpen(this.threads, c.wu_size)) return false;
+        const skip = wu => open.has(wu) || finished.has(wu);
+        const st = this.status || {};
+        const view = { ...st, need0: (st.need0 || []).filter(w => !skip(w)),
+          need1: (st.need1 || []).filter(e => !skip(e[0])) };
+        const wu = chooseWu(view, account, nWus);
+        if (wu === null) return false;
+        await openBatch(wu, new Date().toISOString());
+        return true;
+      };
 
-      if (missing.length) {
-        const pool = new Pool(this.threads, {
+      // Parts are saved one at a time, in completion order. A stop() issued in a "progress"
+      // listener therefore takes effect before the next part is saved.
+      let chain = Promise.resolve();
+      const finish = (wu, part) => {
+        chain = chain.then(async () => {
+          if (!live()) return;
+          const b = working.get(wu);
+          await this.store.putPart(c.id, wu, part);
+          if (this.forwarder) this.forwarder.send(c, wu, account, b.started, part).catch(() => {});
+          b.done++;
+          b.left--;
+          this.emit('progress', { wu, done: b.done, total: b.total, R: part.R });
+          if (!b.left) finalize(b);
+        });
+        return chain;
+      };
+
+      // A failed part runs again on a fresh worker.  A crash that looks like running out of
+      // memory also lowers the number of workers by one (each worker needs its own memory).
+      const attempt = async R => {
+        for (let k = 1; ; k++) {
+          try {
+            return await pool.run(c.N, R, c.P);
+          } catch (e) {
+            const msg = String(e.message || e);
+            if (!live() || msg === 'stopped' || k >= MAX_ATTEMPTS) throw e;
+            this.emit('retry', { R, attempt: k + 1, message: msg });
+            if (OUT_OF_MEMORY.test(msg) && pool.size() > 1) {
+              this.threads = pool.size() - 1;
+              pool.setSize(this.threads);
+              this.emit('threads', { n: this.threads, reason: 'memory' });
+            } else if (pool.size() < this.threads) {
+              pool.setSize(this.threads);     // replace the crashed worker
+            }
+          }
+        }
+      };
+
+      const makePool = () => {
+        pool = new Pool(this.threads, {
           base: this.config.engineBase, sha256Wasm: c.engine.sha256_wasm,
           mock: this.config.mock, targets: c.targets, M: c.M,
         }, (type, d) => {
           if (type === 'lane') { this.emit('lane', d); return; }   // also after stop(): lanes go away
-          if (this.token !== token) return;
-          else if (type === 'start') this.emit('part-start', d);
-          else if (type === 'done') this.emit('part-done', d);
+          if (!live()) return;
+          if (type === 'start') this.emit('part-start', { ...d, wu: Math.floor(d.R / c.wu_size) });
+          else if (type === 'done') this.emit('part-done', { ...d, wu: Math.floor(d.R / c.wu_size) });
         });
         this.pool = pool;
-        try {
-          await pool.ready();
-          // Parts are saved one at a time, in completion order. A stop() issued in a
-          // "progress" listener therefore takes effect before the next part is saved.
-          let chain = Promise.resolve();
-          const finish = part => {
-            chain = chain.then(async () => {
-              if (this.token !== token) return;
-              await this.store.putPart(c.id, wu, part);
-              if (this.forwarder) this.forwarder.send(c, wu, account, started, part).catch(() => {});
-              done++;
-              this.emit('progress', { wu, done, total, R: part.R });
-            });
-            return chain;
-          };
-          // A failed part runs again on a fresh worker.  A crash that looks like running out of
-          // memory also lowers the number of workers by one (each worker needs its own memory).
-          const attempt = async R => {
-            for (let k = 1; ; k++) {
-              try {
-                return await pool.run(c.N, R, c.P);
-              } catch (e) {
-                const msg = String(e.message || e);
-                if (this.token !== token || msg === 'stopped' || k >= MAX_ATTEMPTS) throw e;
-                this.emit('retry', { R, attempt: k + 1, message: msg });
-                if (OUT_OF_MEMORY.test(msg) && pool.size() > 1) {
-                  this.threads = pool.size() - 1;
-                  pool.setSize(this.threads);
-                  this.emit('threads', { n: this.threads, reason: 'memory' });
-                } else if (pool.size() < this.threads) {
-                  pool.setSize(this.threads);     // replace the crashed worker
-                }
-              }
-            }
-          };
-          await Promise.all(missing.map(R => attempt(R).then(finish)));
-        } finally {
-          pool.stop();
-          if (this.pool === pool) this.pool = null;
-        }
-      }
-      if (this.token !== token) return;
+        pool.ready().catch(e => { if (live()) failed = failed || e; pump(); });
+      };
 
-      const parts = await this.store.getParts(c.id, wu);
-      if (this.forwarder) {
+      // Give free threads work; open batches as needed.  waitIdle() resolves when nothing runs and
+      // nothing more can be started.
+      let pumping = false;
+      let waiters = [];
+      const isIdle = () => !live() || !!failed
+        || (!pumping && inflight === 0 && queue.length === 0 && working.size === 0);
+      const waitIdle = () => (isIdle() ? Promise.resolve() : new Promise(r => waiters.push(r)));
+      let again = false;
+      const pump = async () => {
+        if (pumping) { again = true; return; }
+        pumping = true;
         try {
-          this.emit('forwarding', { wu });
-          const r = await this.forwarder.flush(c, wu, account, started, parts);
-          if (this.token !== token) return;
-          await this.store.setMeta('current', null);
-          await this.store.clearWu(c.id, wu);
-          this.token = null;
-          this.emit('forwarded', { wu, issue: r.issue, url: r.url });
-          return;
+          do {
+            again = false;
+            while (live() && !failed && inflight < this.threads) {
+              if (!queue.length) {
+                if (!(await claim())) break;
+                continue;
+              }
+              if (!pool) makePool();
+              const job = queue.shift();
+              inflight++;
+              attempt(job.R).then(part => finish(job.wu, part)).then(
+                () => { inflight--; pump(); },
+                e => {
+                  inflight--;
+                  if (live() && String(e.message || e) !== 'stopped') failed = failed || e;
+                  pump();
+                });
+            }
+          } while (again);
         } catch (e) {
-          if (!(e instanceof AuthLost)) throw e;
-          // signed out while sending: fall back to the result file
+          failed = failed || e;
+        } finally {
+          pumping = false;
         }
+        if (isIdle()) { const w = waiters; waiters = []; for (const f of w) f(); }
+      };
+
+      // resume the batches of an earlier run, or open the first one
+      const cur = await this.store.getMeta('current');
+      const resume = cur && cur.campaign === c.id
+        ? (cur.wus || [{ wu: cur.wu, started: cur.started }])
+          .filter(x => Number.isInteger(x.wu) && x.wu < nWus && !finished.has(x.wu))
+        : [];
+      for (const x of resume) await openBatch(x.wu, x.started);
+      if (!resume.length && !(await claim())) {
+        await saveOpen();
+        this.emit('nothing');
+        return;
       }
-      const submission = buildSubmission({
-        campaign: c.id, wu, account, client: 'wasm-1', engineSha256: c.engine.sha256_wasm,
-        started, finished: new Date().toISOString(), parts,
-      });
-      const envelope = await seal(c.public_key, c.id, submission);
-      const filename = `${c.id}-wu${wu}-${account}.vres.txt`;
-      const text = JSON.stringify(envelope);
-      await this.store.setMeta('current', null);
-      this.sealed = { wu };
-      this.token = null;
-      this.emit('sealed', { filename, text, issueUrl: issueUrl(c.repo || this.config.repo, c.id, wu, filename) });
+
+      // Run until idle, then settle the batches being forwarded or sealed; that can make room for
+      // another batch, so look again until nothing new starts.
+      for (;;) {
+        await pump();
+        await waitIdle();
+        await chain;
+        const n = finals.length;
+        await Promise.allSettled(finals);
+        if (!live() || failed) break;
+        await pump();
+        if (isIdle() && finals.length === n) break;
+      }
+      if (failed) throw failed;
     } catch (e) {
-      if (this.token !== token) return;   // stopped by the user: not an error
+      if (!live()) return;   // stopped by the user: not an error
       this.emit('error', { message: String(e.message || e) });
       this.stop();
     } finally {
+      if (pool) {
+        pool.stop();
+        if (this.pool === pool) this.pool = null;
+      }
       if (this.token === token) this.token = null;
     }
   }
 
-  /** The volunteer has submitted the sealed file: forget the WU's parts. */
+  /** The volunteer has submitted the sealed files: forget their parts. */
   async submitted() {
-    if (!this.sealed) return;
-    await this.store.clearWu(this.campaign.id, this.sealed.wu);
-    this.sealed = null;
+    if (!this.sealed.length) return;
+    for (const s of this.sealed) await this.store.clearWu(this.campaign.id, s.wu);
+    this.sealed = [];
     this.emit('submitted');
   }
 
