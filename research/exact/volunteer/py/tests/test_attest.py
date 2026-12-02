@@ -108,8 +108,15 @@ class TestCollect(TempDirCase):
     def test_commit_ahead(self):
         self.assertRefused(self.run_collect(status="ahead"), "not an ancestor")
 
-    def test_compare_call_failed(self):
-        self.assertRefused(self.run_collect(status=None), "not an ancestor")
+    def test_compare_not_found_is_refused(self):
+        self.assertRefused(self.run_collect(status="not-found"), "not an ancestor")
+
+    def test_compare_call_failed_is_our_error_not_a_refusal(self):
+        for st in (None, "error"):
+            out = self.run_collect(status=st)
+            self.assertFalse(out.accepted)
+            self.assertTrue(out.error)
+            self.assertEqual(self.L.trusted(), {})
 
     def test_attestation_for_another_file(self):
         data = to_bytes(result_doc(self.c))

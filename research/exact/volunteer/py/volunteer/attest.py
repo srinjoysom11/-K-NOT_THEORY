@@ -81,8 +81,8 @@ def check_certificate(att: object, result_sha256: str, fork: str, run_id: str,
                       compare_status: str | None) -> tuple[list[str], str | None]:
     """Check what the verified certificate says.  Returns (errors, S).
 
-    compare_status is the "status" field of GET /repos/<ours>/compare/S...main, or None if the call
-    failed.  The attestation is accepted only if S is an ancestor of our main (status "behind" or
+    compare_status is the "status" field of GET /repos/<ours>/compare/S...main ("not-found" if GitHub
+    answered 404).  collect() handles a failed call (None, "error") before it gets here.  The attestation is accepted only if S is an ancestor of our main (status "behind" or
     "identical").  Testing "the commit exists in our repository" would be wrong: GitHub serves the
     commits of forks under the parent's URL as well.
     """
@@ -187,12 +187,13 @@ class Outcome:
     """What vol-collect reports to the controller."""
     accepted: bool
     reason: str = ""
+    error: bool = False   # our own failure (e.g. the compare call failed): not the fork's fault
     wus_accepted: list[int] = field(default_factory=list)    # recorded as trusted and credited
     wus_unfinished: list[int] = field(default_factory=list)  # some part missing; nothing recorded
     wus_disputed: list[int] = field(default_factory=list)    # a part differs from a trusted part
 
     def to_json(self) -> dict:
-        return {"accepted": self.accepted, "reason": self.reason, "wus_accepted": self.wus_accepted,
+        return {"accepted": self.accepted, "error": self.error, "reason": self.reason, "wus_accepted": self.wus_accepted,
                 "wus_unfinished": self.wus_unfinished, "wus_disputed": self.wus_disputed}
 
 
@@ -218,6 +219,9 @@ def collect(c: Campaign, ledger: Ledger, *, result_bytes: bytes, attestation: ob
     if not ACCOUNT_RE.match(owner):
         return refuse([f"bad fork owner {owner!r}"])
     digest = sha256_bytes(result_bytes)
+    if compare_status in (None, "error"):
+        # We could not ask GitHub.  That is our failure, so the fork must not be punished for it.
+        return Outcome(False, "the compare call to GitHub failed", error=True)
     errors, S = check_certificate(attestation, digest, fork, run_id, compare_status)
     if errors:
         return refuse(errors)

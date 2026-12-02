@@ -1,0 +1,266 @@
+name: vol-run
+
+# Runs in a volunteer's fork (FORKS.md, section 4). The PanDMONium controller starts it with
+# workflow_dispatch and gives it a set of work units. It builds check42 from the source commit
+# pinned in the campaign, runs the parts, and signs result.json with GitHub's artifact attestation.
+# The collector in the main repository (vol-collect.yml) verifies the signature and records the parts.
+on:
+  workflow_dispatch:
+    inputs:
+      assignment: { description: "assignment id (32 hex digits)", required: true, type: string }
+      campaign: { description: "campaign id", required: true, type: string }
+      wus: { description: "work units, comma separated", required: true, type: string }
+      controller: { description: "controller URL (https)", required: true, type: string }
+
+# The controller finds the run by this name.
+run-name: knot ${{ inputs.assignment }}
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+  actions: read
+
+env:
+  OURS: srinjoysom11/-K-NOT_THEORY
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      assignment: ${{ steps.check.outputs.assignment }}
+      campaign: ${{ steps.check.outputs.campaign }}
+      controller: ${{ steps.check.outputs.controller }}
+      wus: ${{ steps.camp.outputs.wus }}
+      parts: ${{ steps.camp.outputs.parts }}
+      N: ${{ steps.camp.outputs.N }}
+      P: ${{ steps.camp.outputs.P }}
+      max_jobs: ${{ steps.camp.outputs.max_jobs }}
+      source_commit: ${{ steps.camp.outputs.source_commit }}
+    steps:
+      # Inputs are text from the caller. They are checked here and reach the shell only through env.
+      - name: check the inputs
+        id: check
+        env:
+          IN_ASSIGNMENT: ${{ inputs.assignment }}
+          IN_CAMPAIGN: ${{ inputs.campaign }}
+          IN_WUS: ${{ inputs.wus }}
+          IN_CONTROLLER: ${{ inputs.controller }}
+        run: |
+          set -euo pipefail
+          echo "$IN_ASSIGNMENT" | grep -Eq '^[0-9a-f]{32}$'
+          echo "$IN_CAMPAIGN" | grep -Eq '^[A-Za-z0-9-]{1,40}$'
+          echo "$IN_WUS" | grep -Eq '^[0-9]+(,[0-9]+){0,63}$'
+          echo "$IN_CONTROLLER" | grep -Eq '^https://[a-z0-9.-]+(/[a-z0-9/_-]*)?$'
+          {
+            echo "assignment=$IN_ASSIGNMENT"
+            echo "campaign=$IN_CAMPAIGN"
+            echo "controller=$IN_CONTROLLER"
+          } >> "$GITHUB_OUTPUT"
+
+      # The campaign file is read from the ledger branch of our repository, never from the fork.
+      - name: read the campaign and list the parts
+        id: camp
+        env:
+          CAMPAIGN: ${{ steps.check.outputs.campaign }}
+          WUS: ${{ inputs.wus }}
+        run: |
+          set -euo pipefail
+          url="https://raw.githubusercontent.com/$OURS/vol/ledger/research/exact/volunteer/campaigns/$CAMPAIGN/campaign.json"
+          curl -fsS --max-time 30 -o campaign.json "$url"
+          python3 -I - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, re, sys
+          c = json.load(open("campaign.json", encoding="utf-8"))
+          r = c["runner"]
+          commit = r["source_commit"]
+          assert re.fullmatch(r"[0-9a-f]{40}", commit), "source_commit is not 40 hex digits"
+          M, wu_size, N, P = (int(c[k]) for k in ("M", "wu_size", "N", "P"))
+          assert P in (0, 1) and 1 <= int(r["max_jobs"]) <= 20
+          n_wus = (M + wu_size - 1) // wu_size
+          wus = [int(x) for x in os.environ["WUS"].split(",")]
+          assert len(set(wus)) == len(wus) and all(0 <= w < n_wus for w in wus), "work unit out of range"
+          parts = [R for w in sorted(wus) for R in range(w * wu_size, min(M, (w + 1) * wu_size))]
+          assert 1 <= len(parts) <= 256, "a matrix has at most 256 jobs"
+          print("source_commit=" + commit)
+          print("N=%d" % N)
+          print("P=%d" % P)
+          print("max_jobs=%d" % int(r["max_jobs"]))
+          print("wus=" + json.dumps(sorted(wus)))
+          print("parts=" + json.dumps(parts))
+          PY
+
+      - uses: actions/checkout@v7
+        with:
+          repository: srinjoysom11/-K-NOT_THEORY
+          ref: ${{ steps.camp.outputs.source_commit }}
+          path: src
+
+      # The same install as vol-engine.yml: Lean 4.25.2 from the official release, digest checked.
+      - name: install Lean 4.25.2 (official release from GitHub)
+        run: |
+          curl -sSL -o /tmp/lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.25.2/lean-4.25.2-linux.tar.zst
+          sha256sum /tmp/lean.tar.zst
+          # compare with the digest GitHub records for the official release asset; stop on any mismatch
+          official=$(curl -sS -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/leanprover/lean4/releases/tags/v4.25.2 \
+            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-4.25.2-linux.tar.zst"))')
+          echo "official release digest: $official"
+          test "$official" = "sha256:$(sha256sum /tmp/lean.tar.zst | cut -c1-64)"
+          mkdir -p /opt/lean && tar --zstd -xf /tmp/lean.tar.zst -C /opt/lean
+          echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
+
+      - name: build the native check42
+        working-directory: src/research/exact/lean44/ci
+        run: lake build check42
+
+      - name: keep the binary and its hash
+        run: |
+          mkdir -p out
+          cp src/research/exact/lean44/ci/.lake/build/bin/check42 out/check42
+          (cd out && sha256sum check42 | cut -c1-64 > check42.sha256)
+          cat out/check42.sha256
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: check42
+          path: out/
+          if-no-files-found: error
+
+      - name: tell the controller that the build is done
+        env:
+          ASSIGNMENT: ${{ steps.check.outputs.assignment }}
+          CONTROLLER: ${{ steps.check.outputs.controller }}
+        run: |
+          post() {
+            jq -nc --arg a "$ASSIGNMENT" --arg e "$1" '{assignment: $a, event: $e}' > body.json || return 0
+            tok=$(curl -sS --max-time 10 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=knot-controller" | jq -r .value) || return 0
+            curl -sS --max-time 10 -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/json" \
+              --data @body.json "$CONTROLLER/progress" > /dev/null || true
+          }
+          post built || true
+
+  part:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.build.outputs.max_jobs) }}
+      matrix:
+        R: ${{ fromJSON(needs.build.outputs.parts) }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: check42
+          path: bin
+
+      - name: verify and run the part
+        env:
+          ASSIGNMENT: ${{ needs.build.outputs.assignment }}
+          CONTROLLER: ${{ needs.build.outputs.controller }}
+          N: ${{ needs.build.outputs.N }}
+          P: ${{ needs.build.outputs.P }}
+          R: ${{ matrix.R }}
+        run: |
+          set -uo pipefail
+          post() {  # post EVENT [SECONDS] [NODES]; never fails the job
+            jq -nc --arg a "$ASSIGNMENT" --arg e "$1" --argjson R "$R" --arg s "${2:-}" --arg n "${3:-}" \
+              '{assignment: $a, event: $e, R: $R} + (if $s == "" then {} else {seconds: ($s | tonumber)} end)
+               + (if $n == "" then {} else {nodes: ($n | tonumber)} end)' > body.json || return 0
+            tok=$(curl -sS --max-time 10 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=knot-controller" | jq -r .value) || return 0
+            curl -sS --max-time 10 -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/json" \
+              --data @body.json "$CONTROLLER/progress" > /dev/null || true
+          }
+          (cd bin && echo "$(cat check42.sha256)  check42" | sha256sum -c -)
+          chmod +x bin/check42
+          mkdir -p part
+          post started || true
+          t0=$(date +%s)
+          # The same call as run_node.mjs: check42 N R, and a final 1 for the plane variant.
+          if [ "$P" = 1 ]; then ./bin/check42 "$N" "$R" 1 > part/stdout 2> part/stderr; else ./bin/check42 "$N" "$R" > part/stdout 2> part/stderr; fi
+          echo $? > part/exit
+          secs=$(( $(date +%s) - t0 ))
+          nodes=$(grep -Eo 'nodes=[0-9]+' part/stderr | tail -n1 | cut -d= -f2 || true)
+          python3 -I - <<'PY'
+          import json, os
+          rd = lambda n: open("part/" + n, "rb").read().decode("utf-8", "replace")
+          rec = {"N": int(os.environ["N"]), "R": int(os.environ["R"]), "P": int(os.environ["P"]),
+                 "exit": int(rd("exit").strip()), "stdout": rd("stdout"), "stderr": rd("stderr")}
+          json.dump(rec, open("part/part.json", "w", encoding="utf-8"))
+          PY
+          if [ "$(cat part/exit)" = 0 ]; then post done "$secs" "$nodes" || true; else post failed "$secs" || true; fi
+          rm part/stdout part/stderr part/exit
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.R }}
+          path: part/part.json
+          if-no-files-found: error
+
+  result:
+    needs: [build, part]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: check42
+          path: bin
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: parts
+
+      # Parts that did not finish, or that exited with a non-zero status, are left out. The collector
+      # then treats their work units as unfinished instead of refusing the whole file.
+      - name: build result.json
+        env:
+          ASSIGNMENT: ${{ needs.build.outputs.assignment }}
+          CAMPAIGN: ${{ needs.build.outputs.campaign }}
+          WUS: ${{ needs.build.outputs.wus }}
+          SOURCE_COMMIT: ${{ needs.build.outputs.source_commit }}
+          FORK: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 -I - <<'PY'
+          import glob, json, os
+          parts = []
+          for path in glob.glob("parts/part-*/part.json"):
+              rec = json.load(open(path, encoding="utf-8"))
+              if rec.get("exit") == 0:
+                  parts.append(rec)
+          parts.sort(key=lambda p: p["R"])
+          sha = open("bin/check42.sha256", encoding="utf-8").read().strip()
+          result = {"v": 1, "campaign": os.environ["CAMPAIGN"], "assignment": os.environ["ASSIGNMENT"],
+                    "fork": os.environ["FORK"], "run_id": os.environ["RUN_ID"],
+                    "source_commit": os.environ["SOURCE_COMMIT"], "check42_sha256": sha,
+                    "wus": json.loads(os.environ["WUS"]), "parts": parts}
+          json.dump(result, open("result.json", "w", encoding="utf-8"), sort_keys=True)
+          print("parts in result.json:", len(parts))
+          PY
+          ls -l result.json
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: result.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: result
+          path: result.json
+          if-no-files-found: error
+
+      - name: tell the controller that the run is finished
+        env:
+          ASSIGNMENT: ${{ needs.build.outputs.assignment }}
+          CONTROLLER: ${{ needs.build.outputs.controller }}
+        run: |
+          jq -nc --arg a "$ASSIGNMENT" '{assignment: $a, event: "finished"}' > body.json || exit 0
+          tok=$(curl -sS --max-time 10 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=knot-controller" | jq -r .value) || exit 0
+          curl -sS --max-time 10 -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/json" \
+            --data @body.json "$CONTROLLER/progress" > /dev/null || true

@@ -127,7 +127,7 @@ def cmd_attest_commit(a: argparse.Namespace) -> int:
 
 def cmd_attest_collect(a: argparse.Namespace) -> int:
     """Verify one fork run and write the ledger.  Writes the outcome to --out; exit 0 if the result
-    was accepted (even if some work units are unfinished), 3 if it was refused."""
+    was accepted (even if some work units are unfinished), 3 if it was refused, 4 if we failed."""
     c = camp.load(a.campaign)
     ledger = Ledger(Path(a.ledger), c.id)
     status = None
@@ -145,7 +145,7 @@ def cmd_attest_collect(a: argparse.Namespace) -> int:
         ledger.write_status(st)
     Path(a.out).write_text(json.dumps(outcome.to_json(), sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(outcome.to_json(), sort_keys=True))
-    return 0 if outcome.accepted else 3
+    return 0 if outcome.accepted else (4 if outcome.error else 3)
 
 
 def cmd_verify_vectors(_a: argparse.Namespace) -> int:
