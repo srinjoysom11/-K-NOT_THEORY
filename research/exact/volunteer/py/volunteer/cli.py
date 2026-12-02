@@ -74,8 +74,7 @@ def cmd_intake(a: argparse.Namespace) -> int:
 
 
 def _decide(c: camp.Campaign, ledger: Ledger, secret: str | None) -> tuple[dict, dict]:
-    return transition.decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, _now(),
-                             ledger.credit(), ledger.conflicts())
+    return transition.decide_ledger(c, ledger, secret, _now())
 
 
 def cmd_transition(a: argparse.Namespace) -> int:
@@ -126,8 +125,9 @@ def cmd_attest_commit(a: argparse.Namespace) -> int:
 
 
 def cmd_attest_collect(a: argparse.Namespace) -> int:
-    """Verify one fork run and write the ledger.  Writes the outcome to --out; exit 0 if the result
-    was accepted (even if some work units are unfinished), 3 if it was refused, 4 if we failed."""
+    """Verify one fork run and write the ledger rows (not state.json and status.json: run `transition`
+    next).  Writes the outcome to --out; exit 0 if the result was accepted (even if some work units are
+    unfinished), 3 if it was refused, 4 if we failed or the fork is out of date (kind "stale")."""
     c = camp.load(a.campaign)
     ledger = Ledger(Path(a.ledger), c.id)
     def status_of(path):
@@ -137,14 +137,12 @@ def cmd_attest_collect(a: argparse.Namespace) -> int:
             return None
 
     status, min_status = status_of(a.compare), status_of(a.compare_min)
+    wus = [int(x) for x in a.wus.split(",")]   # a bad list is a ValueError: exit status 1
     outcome = attest.collect(
         c, ledger, result_bytes=Path(a.result).read_bytes(), attestation=_read_json(a.attestation),
         fork=a.fork, run_id=a.run_id, assignment=a.assignment, compare_status=status,
-        min_status=min_status)
-    if outcome.accepted:
-        state, st = _decide(c, ledger, _secret_from_env(required=False))
-        ledger.write_state(state)
-        ledger.write_status(st)
+        min_status=min_status, assigned_wus=wus)
+    # state.json and status.json are written by the next workflow step (the transition command).
     Path(a.out).write_text(json.dumps(outcome.to_json(), sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(outcome.to_json(), sort_keys=True))
     return 0 if outcome.accepted else (4 if outcome.error else 3)
@@ -239,6 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fork", required=True)
     s.add_argument("--run-id", required=True)
     s.add_argument("--assignment", required=True)
+    s.add_argument("--wus", required=True, help="the work units the controller gave this assignment, comma separated")
     s.add_argument("--out", required=True, help="file for the outcome JSON")
     s.set_defaults(func=cmd_attest_collect)
 

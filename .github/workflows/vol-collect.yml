@@ -2,7 +2,8 @@ name: vol-collect
 
 # Runs in our repository (FORKS.md, section 5). The PanDMONium controller starts it when a fork run
 # has ended. It downloads result.json of that run, verifies GitHub's attestation, checks the content
-# with the volunteer package (py/volunteer/attest.py) and records the parts in the ledger.
+# with the volunteer package (py/volunteer/attest.py), records the parts in the ledger, runs the
+# transition (state.json and status.json) and pushes everything in one commit.
 # Nothing from the fork is checked out or run: one JSON file is read and checked.
 on:
   workflow_dispatch:
@@ -10,9 +11,13 @@ on:
       fork: { description: "fork, owner/name", required: true, type: string }
       run_id: { description: "run id in the fork (digits)", required: true, type: string }
       assignment: { description: "assignment id (32 hex digits)", required: true, type: string }
+      wus: { description: "work units of the assignment, comma separated (given by the controller)", required: true, type: string }
 
 permissions: { contents: write }
-concurrency: { group: vol-ledger, cancel-in-progress: false }
+# One group per assignment. A shared group keeps only one pending run and cancels the others, which
+# would lose collects. Runs for different assignments go on in parallel; push_ledger.sh makes the
+# pushes safe.
+concurrency: { group: "vol-collect-${{ inputs.assignment }}", cancel-in-progress: false }
 
 env:
   OURS: srinjoysom11/-K-NOT_THEORY
@@ -29,30 +34,41 @@ jobs:
           IN_FORK: ${{ inputs.fork }}
           IN_RUN: ${{ inputs.run_id }}
           IN_ASSIGNMENT: ${{ inputs.assignment }}
+          IN_WUS: ${{ inputs.wus }}
         run: |
           set -euo pipefail
-          echo "$IN_FORK" | grep -Eq '^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$'
-          echo "$IN_RUN" | grep -Eq '^[0-9]{1,20}$'
-          echo "$IN_ASSIGNMENT" | grep -Eq '^[0-9a-f]{32}$'
+          # grep checks line by line, so "good\nbad" would pass. Here a newline is refused first, and
+          # [[ =~ ]] matches the whole string.
+          ok() { [[ $1 != *$'\n'* && $1 =~ $2 ]]; }
+          ok "$IN_FORK" '^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$' || { echo "bad fork"; exit 1; }
+          ok "$IN_RUN" '^[0-9]{1,20}$' || { echo "bad run id"; exit 1; }
+          ok "$IN_ASSIGNMENT" '^[0-9a-f]{32}$' || { echo "bad assignment"; exit 1; }
+          ok "$IN_WUS" '^[0-9]+(,[0-9]+){0,63}$' || { echo "bad work units"; exit 1; }
           {
             echo "fork=$IN_FORK"
             echo "owner=${IN_FORK%%/*}"
             echo "repo=${IN_FORK#*/}"
             echo "run_id=$IN_RUN"
             echo "assignment=$IN_ASSIGNMENT"
+            echo "wus=$IN_WUS"
           } >> "$GITHUB_OUTPUT"
 
       # The code comes from main. The ledger and the campaign (with its runner block) come from the
-      # ledger branch, which is where the intake and audit workflows keep them.
+      # ledger branch, which is where the intake and audit workflows keep them. Only the folders that
+      # this workflow reads are checked out (sparse checkout); fetch-depth 1 keeps the clone small.
       - uses: actions/checkout@v7
         with:
           ref: main
           path: code
+          sparse-checkout: research/exact/volunteer/py
 
       - uses: actions/checkout@v7
         with:
           ref: vol/ledger
           path: ledger
+          sparse-checkout: |
+            research/exact/volunteer/campaigns
+            research/exact/volunteer/ledger
 
       - name: git identity for the bot commits
         working-directory: ledger
@@ -89,11 +105,13 @@ jobs:
             jq -nc --arg r "$1" '{accepted: false, error: true, reason: $r, wus_accepted: [], wus_unfinished: [], wus_disputed: []}' > work/outcome.json
             echo "verified=no" >> "$GITHUB_OUTPUT"; exit 0
           }
-          row=$(GH_TOKEN="$FORK_TOKEN" gh api "repos/$FORK/actions/runs/$RUN_ID/artifacts" \
+          # The API lists 30 artifacts by default and a run can have more than 100 (one per part), so the
+          # result artifact must be asked for by name: ?name=result is a filter of the API itself.
+          row=$(GH_TOKEN="$FORK_TOKEN" gh api "repos/$FORK/actions/runs/$RUN_ID/artifacts?name=result&per_page=100" \
             --jq '[.artifacts[] | select(.name == "result" and (.expired | not))][0] | [.id, .size_in_bytes] | @tsv') || fail "cannot list the artifacts of the run"
           id=$(echo "$row" | cut -f1); size=$(echo "$row" | cut -f2)
           # A run that was cancelled or failed early has no result. That is not the fork's fault.
-          echo "$id" | grep -Eq '^[0-9]+$' || fail "the run has no result artifact"
+          [[ $id =~ ^[0-9]+$ ]] || fail "the run has no result artifact"
           [ "$size" -le 67108864 ] || refuse "the result artifact is larger than 64 MiB"
           GH_TOKEN="$FORK_TOKEN" gh api "repos/$FORK/actions/artifacts/$id/zip" > work/result.zip || fail "cannot download the artifact"
           # Only the member result.json is read, into a new empty directory.
@@ -120,7 +138,7 @@ jobs:
         run: |
           set -uo pipefail
           W="$GITHUB_WORKSPACE"
-          py() { (cd "$W/code/$VOLUNTEER/py" && python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' "$@"); }
+          py() { python3 -I "$W/code/$VOLUNTEER/py/vol_cli.py" "$@"; }
           cmp() {  # cmp BASE HEAD OUTFILE: the status of compare BASE...HEAD in our repository
             if gh api "repos/$OURS/compare/$1...$2" --jq '{status: .status}' > "$3" 2> work/compare.err; then
               :
@@ -137,7 +155,7 @@ jobs:
           if [ -n "$camp" ] && [ -f "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json" ]; then
             min=$(python3 -I -c 'import json,re,sys; m=json.load(open(sys.argv[1], encoding="utf-8"))["runner"]["min_commit"]; assert re.fullmatch(r"[0-9a-f]{40}", m); print(m)' "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json") || min=""
           fi
-          if ! echo "$S" | grep -Eq '^[0-9a-f]{40}$' || [ -z "$min" ]; then
+          if ! [[ $S =~ ^[0-9a-f]{40}$ ]] || [ -z "$min" ]; then
             # No usable commit in the certificate, or no campaign with a min_commit: attest.py refuses.
             echo '{"status": "not-found"}' > work/compare.json
             echo '{"status": "not-found"}' > work/compare_min.json
@@ -152,7 +170,7 @@ jobs:
           FORK: ${{ steps.check.outputs.fork }}
           RUN_ID: ${{ steps.check.outputs.run_id }}
           ASSIGNMENT: ${{ steps.check.outputs.assignment }}
-          VOL_SECRET: ${{ secrets.VOL_SECRET }}
+          WUS: ${{ steps.check.outputs.wus }}
         run: |
           set -uo pipefail
           W="$GITHUB_WORKSPACE"
@@ -164,35 +182,49 @@ jobs:
             exit 0
           fi
           echo "campaign=$camp" > "$W/work/campaign.env"
-          cd "code/$VOLUNTEER/py"
-          python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' attest-collect \
+          python3 -I "$W/code/$VOLUNTEER/py/vol_cli.py" attest-collect \
             --campaign "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json" --ledger "$W/ledger/$VOLUNTEER/ledger" \
             --result "$W/work/res/result.json" --attestation "$W/work/attestation.json" --compare "$W/work/compare.json" \
             --compare-min "$W/work/compare_min.json" \
-            --fork "$FORK" --run-id "$RUN_ID" --assignment "$ASSIGNMENT" --out "$W/work/outcome.json"
+            --fork "$FORK" --run-id "$RUN_ID" --assignment "$ASSIGNMENT" --wus "$WUS" --out "$W/work/outcome.json"
           code=$?
           echo "attest-collect exit status: $code"
           [ "$code" = 0 ] || [ "$code" = 3 ] || [ "$code" = 4 ] || exit "$code"
 
-      - name: commit the ledger
+      # Step 5 of FORKS.md section 5: decide every work unit again, with the credit and the conflicts
+      # that attest-collect has just written, so that state.json and status.json are never stale.
+      - name: transition (state.json and status.json)
         if: steps.verify.outputs.verified == 'yes'
-        working-directory: ledger
+        env:
+          VOL_SECRET: ${{ secrets.VOL_SECRET }}
+        run: |
+          set -euo pipefail
+          W="$GITHUB_WORKSPACE"
+          [ -f work/campaign.env ] || exit 0
+          [ "$(jq -r '.accepted' work/outcome.json)" = true ] || exit 0
+          . work/campaign.env
+          python3 -I "$W/code/$VOLUNTEER/py/vol_cli.py" transition \
+            --campaign "$W/ledger/$VOLUNTEER/campaigns/$campaign/campaign.json" --ledger "$W/ledger/$VOLUNTEER/ledger" > /dev/null
+
+      # One commit with the ledger rows, state.json and status.json. If the push is refused because
+      # another collect pushed first, push_ledger.sh puts the commit on the new tip and runs the
+      # transition again. If the push never succeeds, this step FAILS: the next step then tells the
+      # controller "error", not "accepted", and the work units go back to the pool.
+      - name: commit the ledger and push it
+        if: steps.verify.outputs.verified == 'yes'
         env:
           RUN_ID: ${{ steps.check.outputs.run_id }}
           ASSIGNMENT: ${{ steps.check.outputs.assignment }}
+          VOL_SECRET: ${{ secrets.VOL_SECRET }}
         run: |
           set -euo pipefail
-          if [ -f ../work/campaign.env ]; then
-            . ../work/campaign.env
-            git add "$VOLUNTEER/ledger/$campaign"
-          fi
-          if ! git diff --cached --quiet; then
-            git commit -m "vol: collect fork run $RUN_ID (assignment $ASSIGNMENT)"
-            for i in 1 2 3; do
-              git push origin HEAD:vol/ledger && break
-              git pull --rebase origin vol/ledger
-            done
-          fi
+          W="$GITHUB_WORKSPACE"
+          [ -f work/campaign.env ] || exit 0
+          . work/campaign.env
+          bash "$W/code/$VOLUNTEER/py/push_ledger.sh" "$W/ledger" vol/ledger \
+            "vol: collect fork run $RUN_ID (assignment $ASSIGNMENT)" "$VOLUNTEER/ledger/$campaign" -- \
+            python3 -I "$W/code/$VOLUNTEER/py/vol_cli.py" transition \
+              --campaign "$W/ledger/$VOLUNTEER/campaigns/$campaign/campaign.json" --ledger "$W/ledger/$VOLUNTEER/ledger"
 
       # The controller learns the outcome last, so that "accepted" is sent only after the push.
       - name: report the outcome to the controller
@@ -208,10 +240,10 @@ jobs:
           if [ -f work/outcome.json ] && [ "$JOB_STATUS" = success ]; then
             jq -c --arg a "$ASSIGNMENT" '{assignment: $a,
               status: (if .accepted then "accepted" elif .error then "error" else "refused" end),
-              reason: .reason, wus_accepted: .wus_accepted, wus_unfinished: .wus_unfinished,
+              kind: (.kind // ""), reason: .reason, wus_accepted: .wus_accepted, wus_unfinished: .wus_unfinished,
               wus_disputed: .wus_disputed}' work/outcome.json > body.json
           else
-            jq -nc --arg a "$ASSIGNMENT" '{assignment: $a, status: "error", reason: "the collector failed",
+            jq -nc --arg a "$ASSIGNMENT" '{assignment: $a, status: "error", kind: "", reason: "the collector failed",
               wus_accepted: [], wus_unfinished: [], wus_disputed: []}' > body.json
           fi
           curl -sS --max-time 20 -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \

@@ -109,6 +109,27 @@ class TestRunIntake(TempDirCase):
         self.assertEqual(fg.calls[3], ("gh", "issue", "edit", "6", "--add-label", "vol-rejected"))
         self.assertEqual(fg.calls[4], ("gh", "issue", "close", "6"))
 
+    def test_status_commit_uses_credit_and_conflicts_like_the_cli(self):
+        # run_intake and `cli transition` must decide the same way: the fork credit and the conflicts count
+        from pathlib import Path
+        from volunteer import cli
+        from volunteer.ledger import Ledger
+        L = Ledger(self.ledger_root, self.c.id)
+        from tests.util import make_part
+        for R in (0, 1):                                   # wu 0 is trusted, so it is accepted
+            L.append_trusted(R, make_part(self.c, R).canon(), "9")
+        L.append_credit(0, "carol", "9")
+        L.append_conflict({"wu": 1, "R": 2, "trusted": "a", "new": "b", "fork": "carol/x", "run_id": "9", "assignment": "a" * 32})
+        with mock.patch.object(run_intake, "git", FakeGit()):
+            self.assertTrue(run_intake._transition_and_commit(self.c.id, self.campaigns, self.ledger_root, None, NOW))
+        via_intake = json.loads((L.dir / "status.json").read_text())
+        self.assertEqual(via_intake["credit"], {"carol": 1})   # lost if credit.ndjson is not passed
+        self.assertIn(1, via_intake["disputed"])          # the conflict makes wu 1 disputed
+        state, status = cli._decide(self.c, L, None)
+        same = lambda x: {k: v for k, v in json.loads(json.dumps(x)).items() if k != "generated"}
+        self.assertEqual(same(via_intake), same(status))
+        self.assertEqual(same(json.loads((L.dir / "state.json").read_text())), same(state))
+
     def test_per_author_limit_of_20(self):
         issues = [issue(n, "alice", body="no attachment here") for n in range(1, 22)]
         summary, fg, _, _ = self.run_with(issues, {})
