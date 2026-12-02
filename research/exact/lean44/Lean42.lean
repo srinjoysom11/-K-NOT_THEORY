@@ -57,3 +57,5 @@ import Lean42.RegBridge
 import Lean42.FanGeo
 import Lean42.Meet
 import Lean42.Open
+import Lean42.BadDir
+import Lean42.FanGen

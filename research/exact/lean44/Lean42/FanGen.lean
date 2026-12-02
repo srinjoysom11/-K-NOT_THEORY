@@ -215,4 +215,93 @@ theorem gen_of_gm {L : List Edge} (hV : GVert α β L) (hgm : ∀ e ∈ L, ∀ f
 
 end gm
 
+/-! ### Subsegments
+
+A fan edge on a side `σ` of `P` or `P'` is a subsegment `sub σ l1 l2`.  Its meetings with an edge `e` are
+meetings of `e` with `σ`; so `GM e σ` gives `GM e (sub σ l1 l2)`, provided `e` does not pass through the drawn
+end points of the subsegment that are interior to `σ`. -/
+
+section subseg
+variable {α β : ℚ}
+
+def sub (σ : Edge) (l1 l2 : ℚ) : Edge := (lerp3 σ.1 σ.2 l1, lerp3 σ.1 σ.2 l2)
+
+theorem dpt_eq_prj (e : Edge) (r : ℚ) : dpt α β e r = prj α β (lerp3 e.1 e.2 r) := (prj_lerp3 α β _ _ _).symm
+
+theorem dpt_sub (σ : Edge) (l1 l2 ρ : ℚ) :
+    dpt α β (sub σ l1 l2) ρ = dpt α β σ (l1 + ρ * (l2 - l1)) := by
+  simp only [dpt, sub, prj_lerp3, dl]
+  ext <;> simp only <;> ring
+
+theorem den_sub (e σ : Edge) (l1 l2 : ℚ) :
+    (pd α β e (sub σ l1 l2)).2.2.1 = (l2 - l1) * (pd α β e σ).2.2.1 := by
+  simp only [pd, sub, prj_lerp3, dl]; ring
+
+theorem dpt_zero' (e : Edge) : dpt α β e 0 = prj α β e.1 := by simp [dpt, dl]
+theorem dpt_one' (e : Edge) : dpt α β e 1 = prj α β e.2 := by simp [dpt, dl]
+
+theorem lerp3_zero' (x y : Pt) : lerp3 x y 0 = x := by simp [lerp3]
+theorem lerp3_one' (x y : Pt) : lerp3 x y 1 = y := by simp [lerp3]
+
+theorem gm_sub {e σ : Edge} (hσ : GM α β e σ) (l1 l2 : ℚ) (h0 : 0 ≤ l1) (h12 : l1 < l2) (h1 : l2 ≤ 1)
+    (hend1 : l1 ≠ 0 → ∀ r : ℚ, 0 ≤ r → r ≤ 1 → dpt α β e r ≠ dpt α β σ l1)
+    (hend2 : l2 ≠ 1 → ∀ r : ℚ, 0 ≤ r → r ≤ 1 → dpt α β e r ≠ dpt α β σ l2) :
+    GM α β e (sub σ l1 l2) := by
+  intro r ρ hr0 hr1 hρ0 hρ1 hm
+  rw [dpt_sub] at hm
+  have hμ0 : 0 ≤ l1 + ρ * (l2 - l1) := by nlinarith
+  have hμ1 : l1 + ρ * (l2 - l1) ≤ 1 := by nlinarith
+  rcases hσ r _ hr0 hr1 hμ0 hμ1 hm with ⟨hn, a1, a2, a3, a4, hd⟩ | ⟨h21, b1, b2⟩ | ⟨h12', b1, b2⟩
+  · left
+    have hnσ : e ≠ σ ∧ e.2 ≠ σ.1 ∧ σ.2 ≠ e.1 := by simpa [nonAdj] using hn
+    have m1 : e.2 ≠ (sub σ l1 l2).1 := by
+      intro h
+      have q : dpt α β e 1 = dpt α β σ l1 := by rw [dpt_one', dpt_eq_prj, h]; rfl
+      rcases hσ 1 l1 zero_le_one le_rfl h0 (by linarith) q with ⟨-, -, c, -⟩ | ⟨c, -, c2⟩ | ⟨-, c, -⟩
+      · exact lt_irrefl _ c
+      · exact hnσ.2.1 c
+      · exact one_ne_zero c
+    have m2 : (sub σ l1 l2).2 ≠ e.1 := by
+      intro h
+      have q : dpt α β e 0 = dpt α β σ l2 := by rw [dpt_zero', dpt_eq_prj, ← h]; rfl
+      rcases hσ 0 l2 le_rfl zero_le_one (by linarith) h1 q with ⟨-, c, -⟩ | ⟨-, c, -⟩ | ⟨c, -, -⟩
+      · exact lt_irrefl _ c
+      · exact zero_ne_one c
+      · exact hnσ.2.2 c
+    have m3 : e ≠ sub σ l1 l2 := by
+      intro h
+      have q : dpt α β e 0 = dpt α β σ l1 := by rw [dpt_zero', dpt_eq_prj, h]; rfl
+      rcases hσ 0 l1 le_rfl zero_le_one h0 (by linarith) q with ⟨-, c, -⟩ | ⟨-, c, -⟩ | ⟨-, -, c⟩
+      · exact lt_irrefl _ c
+      · exact zero_ne_one c
+      · linarith
+    refine ⟨by simp [nonAdj, m1, m2, m3], a1, a2, ?_, ?_, ?_⟩
+    · rcases lt_or_eq_of_le hρ0 with h | h
+      · exact h
+      · subst h
+        have hl : l1 ≠ 0 := by intro h'; rw [h'] at a3; simp at a3
+        exact absurd (by simpa using hm) (hend1 hl r hr0 hr1)
+    · rcases lt_or_eq_of_le hρ1 with h | h
+      · exact h
+      · subst h
+        have hl : l2 ≠ 1 := by intro h'; rw [h'] at a4; simp at a4
+        exact absurd (by simpa using hm) (hend2 hl r hr0 hr1)
+    · rw [den_sub]; exact mul_ne_zero (by linarith) hd
+  · have hl1 : l1 = 0 := by nlinarith
+    have hρ : ρ = 0 := by
+      have b3 : ρ * l2 = 0 := by rw [hl1] at b2; linarith
+      rcases mul_eq_zero.1 b3 with h | h
+      · exact h
+      · exact absurd h (by linarith)
+    right; left
+    refine ⟨?_, b1, hρ⟩
+    simp only [sub, hl1, lerp3_zero']; exact h21
+  · have hρ : ρ = 1 := by nlinarith
+    have hl2 : l2 = 1 := by rw [hρ] at b2; linarith
+    right; right
+    refine ⟨?_, b1, hρ⟩
+    simp only [sub, hl2, lerp3_one']; exact h12'
+
+end subseg
+
 end Lean42
