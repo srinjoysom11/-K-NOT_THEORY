@@ -815,21 +815,23 @@ theorem exists_k3 (Vs : Finset Pt) : ∃ K : Finset ℚ, ∀ k ∉ K, ∀ u ∈ 
     linarith
 
 /-- **Assembly, modulo NoTriple.**  The Reg condition for every polygon of the list, for all ε off a finite set,
-    on the line `(D1 + ε, D2 + k ε)`.  NoTriple (no triple point) is taken as a hypothesis `hNT`. -/
-theorem exists_good_line (Ls : List (List Pt)) (hS : ∀ L ∈ Ls, Simple L) (D1 D2 : ℚ)
+    on the line `(D1 + ε, D2 + k ε)`, with the slope `k` outside a given finite set `KX`.  NoTriple (no triple point)
+    is taken as a hypothesis `hNT`. -/
+theorem exists_good_slope (Ls : List (List Pt)) (hS : ∀ L ∈ Ls, Simple L) (D1 D2 : ℚ) (KX : Set ℚ) (hKX : KX.Finite)
     (hNT : ∃ K : Set ℚ, K.Finite ∧ ∀ L ∈ Ls, ∀ k ∉ K, ∃ B : Finset ℚ,
       ∀ ε : ℚ, ε ∉ B → NoTriple (D1 + ε) (D2 + k * ε) (edges L)) :
-    ∃ u v : ℚ, ∀ L ∈ Ls, ∃ B : Finset ℚ, ∀ ε : ℚ, ε ∉ B →
-      Reg (D1 + ε * u) (D2 + ε * v) (edges L) := by
+    ∃ k : ℚ, k ∉ KX ∧ ∀ L ∈ Ls, ∃ B : Finset ℚ, ∀ ε : ℚ, ε ∉ B →
+      Reg (D1 + ε) (D2 + k * ε) (edges L) := by
   classical
   obtain ⟨KT, hKT, hT⟩ := hNT
   haveI : Infinite ℚ := Infinite.of_injective (fun n : ℕ => (n : ℚ)) Nat.cast_injective
   let Vs : Finset Pt := (Ls.flatten).toFinset
   obtain ⟨KG, hKG⟩ := exists_k3 Vs
-  obtain ⟨k, hk⟩ := (hKT.union (Finset.finite_toSet KG)).infinite_compl.nonempty
-  have hk1 : k ∉ KT := fun h => hk (Or.inl h)
-  have hk2 : k ∉ KG := fun h => hk (Or.inr (Finset.mem_coe.2 h))
-  refine ⟨1, k, fun L hL => ?_⟩
+  obtain ⟨k, hk⟩ := ((hKT.union (Finset.finite_toSet KG)).union hKX).infinite_compl.nonempty
+  have hk1 : k ∉ KT := fun h => hk (Or.inl (Or.inl h))
+  have hk2 : k ∉ KG := fun h => hk (Or.inl (Or.inr (Finset.mem_coe.2 h)))
+  have hk3 : k ∉ KX := fun h => hk (Or.inr h)
+  refine ⟨k, hk3, fun L hL => ?_⟩
   have hSL := hS L hL
   have hnd := edges_nodup' hSL
   have hL' : L.Nodup := hSL.2.1
@@ -874,7 +876,17 @@ theorem exists_good_line (Ls : List (List Pt)) (hS : ∀ L ∈ Ls, Simple L) (D1
     fun e he f hf hef h21 h12 => no_two_cycle_edges hSL he hf hef h21 h12
   have hpd : ParDistinct (D1 + ε) (D2 + k * ε) (edges L) := pd_of_noTriple hnd (hBT ε hεT)
   have hgen : Gen (D1 + ε) (D2 + k * ε) (edges L) := gen_of_gm hV hgm h2 hpd
-  rw [mul_one, mul_comm ε k]
   exact ⟨hgen, hgt_of_simple (D1 + ε) (D2 + k * ε) L hSL⟩
+
+/-- `exists_good_slope` without a set of slopes to avoid -/
+theorem exists_good_line (Ls : List (List Pt)) (hS : ∀ L ∈ Ls, Simple L) (D1 D2 : ℚ)
+    (hNT : ∃ K : Set ℚ, K.Finite ∧ ∀ L ∈ Ls, ∀ k ∉ K, ∃ B : Finset ℚ,
+      ∀ ε : ℚ, ε ∉ B → NoTriple (D1 + ε) (D2 + k * ε) (edges L)) :
+    ∃ u v : ℚ, ∀ L ∈ Ls, ∃ B : Finset ℚ, ∀ ε : ℚ, ε ∉ B →
+      Reg (D1 + ε * u) (D2 + ε * v) (edges L) := by
+  obtain ⟨k, -, h⟩ := exists_good_slope Ls hS D1 D2 ∅ Set.finite_empty hNT
+  refine ⟨1, k, fun L hL => ?_⟩
+  obtain ⟨B, hB⟩ := h L hL
+  exact ⟨B, fun ε hε => by rw [mul_one, mul_comm ε k]; exact hB ε hε⟩
 
 end Lean42
