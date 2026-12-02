@@ -313,7 +313,7 @@ function renderLanes() {
       text += ` (typical part ${ms(typ)})`;
       L.fill.style.width = `${Math.min(95, (100 * el) / (typ * 1.5))}%`;
     } else {
-      text += ' (an estimate appears when the first part finishes; parts take minutes)';
+      text += ' (estimate after the first part)';
     }
     L.label.textContent = text;
   }
