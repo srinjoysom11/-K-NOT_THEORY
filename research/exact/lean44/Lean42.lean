@@ -77,3 +77,4 @@ import Lean42.SymClass
 import Lean42.FanLoc
 import Lean42.FanStep
 import Lean42.TripleDir
+import Lean42.FanA0
