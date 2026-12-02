@@ -32,7 +32,7 @@ structure CFirstCfg (α β : ℚ) (a b c tA tB tC : Pt) (post1 : List Edge) (g :
   hgR : nonAdj g (c, b) = true ∧ (xing α β g (c, b)).isSome = true
   hgB : ev1 α β g (a, b) = none
   hgL : ev1 α β g (a, c) = none
-  hgfr : Free α β tA tB tC g.1 g.2
+  hgfr : FreeOpen α β tA tB tC g.1 g.2
   hstr : ∀ e ∈ post1, ev1 α β e (a, c) = none ∧
     ((ev1 α β e (a, b) = none ∧ ev1 α β e (c, b) = none) ∨ PassiveAt α β a b c tA tB tC e)
   hNF : ∀ e ∈ post1 ++ [g], ∀ f ∈ post1 ++ [g], e ≠ f → NoShared α β a b c e.1 e.2 f.1 f.2

@@ -60,8 +60,8 @@ theorem frr_events (cfg : FRRCfg α β a b c tA tB tC post em ep) :
   have hfrp' : Free α β tA tB tC em.2 ep.2 := by rw [cfg.hV]; exact cfg.hfrp
   obtain ⟨ho, -, hp⟩ := arm_pair (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 0 em.1 em.2 ep.2 ym yp hym hyp'
     cfg.hpa cfg.hpb cfg.hpc cfg.hdr cfg.hfrm hfrp' cfg.hVin
-  obtain ⟨hA1, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 em cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn1 ym hym cfg.hfrm
-  obtain ⟨hA2, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 ep cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn2 yp hyp cfg.hfrp
+  obtain ⟨hA1, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 em cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn1 ym hym cfg.hfrm.toOpen
+  obtain ⟨hA2, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 ep cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn2 yp hyp cfg.hfrp.toOpen
   exact ⟨ym, yp, hym, hyp, ev1_of_xing α β em (c, b) hn1 ym hym, ev1_of_xing α β ep (c, b) hn2 yp hyp, hA1, hA2, ho,
     hp (by simp [kap])⟩
 

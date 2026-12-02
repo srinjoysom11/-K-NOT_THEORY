@@ -192,8 +192,8 @@ theorem fbr_events (cfg : FBRCfg α β a b c tA tB tC pre post em ep eB eR) :
       obtain ⟨ho, hp, -⟩ := arm_pair (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 2 em.1 em.2 ep.2 y2 y1 hy2' hy1'
         cfg.hpa cfg.hpb cfg.hpc cfg.hdr cfg.hfrm hfrp' cfg.hVin
       exact ⟨ho.symm, (hp (by simp [kap])).symm⟩
-  obtain ⟨hA1, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 eB cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn1 y1 hy1 hfrB
-  obtain ⟨hA2, ⟨z2, hz2, hz2s⟩⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 eR cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn2 y2 hy2 hfrR
+  obtain ⟨hA1, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 eB cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn1 y1 hy1 hfrB.toOpen
+  obtain ⟨hA2, ⟨z2, hz2, hz2s⟩⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 0 eR cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn2 y2 hy2 hfrR.toOpen
   have hRne : eR ≠ (c, b) := nonAdj_ne hn2
   refine ⟨y1, y2, _, _, _, _, hy1, hy2, ev1_of_xing α β eB (a, b) hn1 y1 hy1, ev1_of_xing α β eR (c, b) hn2 y2 hy2,
     hA1, hA2, ?_, ?_, ?_, ?_, ?_⟩

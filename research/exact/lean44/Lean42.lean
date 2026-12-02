@@ -51,3 +51,5 @@ import Lean42.Chart
 import Lean42.Reverse
 import Lean42.FanTri
 import Lean42.SideCount
+import Lean42.Local
+import Lean42.Slope

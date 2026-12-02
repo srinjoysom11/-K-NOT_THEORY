@@ -42,6 +42,13 @@ structure Free (α β : ℚ) (tA tB tC : Pt) (u v : Pt) : Prop where
   same : ∀ s s' : ℚ, 0 ≤ s → s ≤ 1 → 0 ≤ s' → s' ≤ 1 → InDrawn α β tA tB tC (lerp3 u v s) →
     InDrawn α β tA tB tC (lerp3 u v s') → (0 < hgt α β tA tB tC (lerp3 u v s) ↔ 0 < hgt α β tA tB tC (lerp3 u v s'))
 
+/-- the weak form of `Free` used at a single crossing: off the plane at interior points over the drawn triangle -/
+def FreeOpen (α β : ℚ) (tA tB tC : Pt) (u v : Pt) : Prop :=
+  ∀ s : ℚ, 0 < s → s < 1 → InDrawn α β tA tB tC (lerp3 u v s) → hgt α β tA tB tC (lerp3 u v s) ≠ 0
+
+theorem Free.toOpen {α β : ℚ} {tA tB tC u v : Pt} (h : Free α β tA tB tC u v) : FreeOpen α β tA tB tC u v :=
+  fun s h0 h1 hin => h.ne s h0.le h1.le hin
+
 theorem free_of_notin (hO : Odet α β tA tB tC ≠ 0) (u v : Pt)
     (hfree : ∀ t : ℚ, 0 ≤ t → t ≤ 1 → lerp3 u v t ∉ tri tA tB tC) : Free α β tA tB tC u v where
   ne := fun s hs0 hs1 hin h0 => hfree s hs0 hs1 (H0 hO _ hin h0)

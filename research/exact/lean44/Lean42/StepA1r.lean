@@ -30,13 +30,13 @@ theorem arc_event (hO : Odet α β a b c ≠ 0) (i : Fin 3) (e : Edge)
     (hpa : hgt α β tA tB tC a = 0) (hpb : hgt α β tA tB tC b = 0) (hpc : hgt α β tA tB tC c = 0)
     (hdr : ∀ y : Pt, 0 ≤ la α β a b c y → 0 ≤ lb α β a b c y → 0 ≤ lc α β a b c y → InDrawn α β tA tB tC y)
     (hna : nonAdj e (sideE a b c i) = true) (x : Xing) (hx : xing α β e (sideE a b c i) = some x)
-    (hfr : Free α β tA tB tC e.1 e.2) :
+    (hfr : FreeOpen α β tA tB tC e.1 e.2) :
     ev1 α β (sideE a b c i) e = some (x.t, ⟨if x.eOver then (e, sideE a b c i) else (sideE a b c i, e), !x.eOver, x.pos⟩) ∧
       (∃ y : Xing, xing α β (sideE a b c i) e = some y ∧ y.s = x.t) := by
   obtain ⟨si, zi, pi, ti, ri⟩ := xing_side hO i e.1 e.2 x hx
   have hz := hz_of_hgt (tA := tA) (tB := tB) (tC := tC) α β e.1 e.2 (sideE a b c i).1 (sideE a b c i).2 x hx
     (side_plane i hpa hpb hpc).1 (side_plane i hpa hpb hpc).2
-    (hfr.ne _ ri.1.le ri.2.1.le (side_indrawn hO i e.1 e.2 x hx hdr))
+    (hfr _ ri.1 ri.2.1 (side_indrawn hO i e.1 e.2 x hx hdr))
   refine ⟨ev1_swap α β e (sideE a b c i) hna x hx hz, ?_⟩
   obtain ⟨y, hy, hys, -, -⟩ := xing_swap α β e (sideE a b c i) x hx hz
   exact ⟨y, hy, hys⟩
@@ -88,8 +88,8 @@ theorem a1r_e0 {e0 : Edge} (cfg : A1rCfg α β a b c tA tB tC post e0) :
   have hRpost : (c, b) ∉ post := fun h => cfg.hRn (List.mem_cons_of_mem _ h)
   obtain ⟨hov, -, hpos⟩ := two_cross cfg.hO 1 0 (by decide) e0.1 e0.2 xL xR hxL hxR cfg.hpa cfg.hpb cfg.hpc cfg.hdr hfr
   have hposne : xL.pos ≠ xR.pos := hpos (by simp [kap])
-  obtain ⟨hbL, -⟩ := arc_event cfg.hO 1 e0 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hnL xL hxL hfr
-  obtain ⟨hbR, -⟩ := arc_event cfg.hO 0 e0 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hnR xR hxR hfr
+  obtain ⟨hbL, -⟩ := arc_event cfg.hO 1 e0 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hnL xL hxL hfr.toOpen
+  obtain ⟨hbR, -⟩ := arc_event cfg.hO 0 e0 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hnR xR hxR hfr.toOpen
   have hEL := ev1_of_xing α β e0 (a, c) hnL xL hxL
   have hER := ev1_of_xing α β e0 (c, b) hnR xR hxR
   have hLR : (a, c) ≠ (c, b) := by

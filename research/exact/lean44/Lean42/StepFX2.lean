@@ -239,8 +239,8 @@ theorem stepFX (cfg : FXCfg α β a b c tA tB tC post e1 e2 x0) :
   -- the events, explicitly
   obtain ⟨hn1B, -, -, -, hfr1⟩ := cfg.hp1
   obtain ⟨hn2B, -, -, -, hfr2⟩ := cfg.hp2
-  obtain ⟨hA1, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 e1 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn1B yB1 hyB1 hfr1
-  obtain ⟨hA2, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 e2 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn2B yB2 hyB2 hfr2
+  obtain ⟨hA1, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 e1 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn1B yB1 hyB1 hfr1.toOpen
+  obtain ⟨hA2, -⟩ := arc_event (tA := tA) (tB := tB) (tC := tC) cfg.hO 2 e2 cfg.hpa cfg.hpb cfg.hpc cfg.hdr hn2B yB2 hyB2 hfr2.toOpen
   have hA1' : ev1 α β (a, b) e1 = some (yB1.t, ⟨if yB1.eOver then (e1, (a, b)) else ((a, b), e1), !yB1.eOver, yB1.pos⟩) := hA1
   have hA2' : ev1 α β (a, b) e2 = some (yB2.t, ⟨if yB2.eOver then (e2, (a, b)) else ((a, b), e2), !yB2.eOver, yB2.pos⟩) := hA2
   have hE1 := (Prod.mk.inj (Option.some.inj (hB1.symm.trans hA1'))).2
