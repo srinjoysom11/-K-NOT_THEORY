@@ -73,3 +73,5 @@ import Lean42.Certs7
 import Lean42.Certs
 import Lean42.CertLink
 import Lean42.FanState
+import Lean42.SymClass
+import Lean42.FanLoc
