@@ -22,6 +22,8 @@ button.main{background:var(--acc);color:#fff;border-color:var(--acc)}button:disa
 <div class="wrap"><table><thead><tr><th>Step</th><th>Check</th><th></th><th>What was found / what to do</th></tr></thead><tbody id="checks"></tbody></table></div>
 <div class="row" style="margin-top:8px"><button id="recheck">Check again</button></div></section>
 
+<section><h2>Campaign</h2><p class="sum" id="pace">…</p></section>
+
 <section><h2>Scheduler</h2>
 <div class="row">
 <label>Campaign<select id="campaign"></select></label>
@@ -36,9 +38,13 @@ button.main{background:var(--acc);color:#fff;border-color:var(--acc)}button:disa
 <div class="row"><label>Fork<select id="dfork"></select></label><label>Work units (optional, e.g. 4,5,6)<input id="dwus" style="width:180px"></label>
 <button class="main" id="dispatch">Dispatch</button></div></section>
 
-<section><h2>Forks</h2><div class="wrap"><table><thead><tr><th>Fork</th><th>State</th><th>Runs today / budget</th><th></th></tr></thead><tbody id="forks"></tbody></table></div></section>
+<section><h2>Forks</h2><div class="wrap"><table><thead><tr><th>Fork</th><th>State</th><th>Runs today / budget</th><th>Last 7 days</th><th></th></tr></thead><tbody id="forks"></tbody></table></div></section>
 <section><h2>Assignments</h2><div class="wrap"><table><thead><tr><th>Id</th><th>Fork</th><th>Work units</th><th>State</th><th>Created</th><th></th></tr></thead><tbody id="asg"></tbody></table></div></section>
-<section><h2>Log</h2><div class="wrap"><table><tbody id="events"></tbody></table></div></section>
+<section><h2>Log</h2><div class="row" style="margin-bottom:8px"><button id="testalert">Send a test alert</button><span class="fix" id="alertinfo"></span></div>
+<div class="wrap"><table><tbody id="events"></tbody></table></div></section>
+<section><h2>Webhook deliveries</h2><p class="fix">What GitHub sent the Worker, newest first. A delivery that failed (for example while the Worker was being set up) can be sent again.</p>
+<div class="row" style="margin-bottom:8px"><button id="loaddel">Load</button><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="onlybad"> only failed</label></div>
+<div class="wrap"><table><tbody id="deliveries"></tbody></table></div></section>
 <p id="msg"></p>
 </main><script>
 const $ = id => document.getElementById(id);
@@ -96,6 +102,11 @@ async function refresh() {
     $('deadline_hours').value = st.deadline_hours || ''; $('paused').value = st.paused || '';
     campaigns(st.campaign);
   }
+  const p = s.pace;
+  $('pace').textContent = !p ? 'The campaign status cannot be read.' :
+    p.accepted + ' of ' + p.n_wus + ' work units accepted, ' + p.open + ' open. ' +
+    (p.wus_per_day ? p.wus_per_day + ' accepted in the last 24 hours; at that pace it ends in about ' + (p.eta_hours < 48 ? p.eta_hours + ' hours.' : Math.round(p.eta_hours / 24) + ' days.') : 'Nothing accepted in the last 24 hours, so no estimate yet.');
+  $('alertinfo').textContent = s.alerts ? 'Alerts go to the ALERT_WEBHOOK channel.' : 'No ALERT_WEBHOOK set: alerts are off.';
   $('schedinfo').textContent = 'Last pass: ' + (st.last_pass || 'none') + '. Last webhook: ' + (st.last_webhook || 'none') + '. Campaign file: ' + s.urls.campaignUrl;
   const fsel = $('dfork'), keep = fsel.value; fsel.replaceChildren();
   const fb = $('forks'); fb.replaceChildren();
@@ -103,7 +114,9 @@ async function refresh() {
     const o = el('option', f.repo); o.value = f.repo; fsel.append(o);
     const tr = el('tr');
     tr.append(el('td', f.repo), el('td', f.state + (f.suspended_reason ? ': ' + f.suspended_reason : ''), f.state === 'active' ? 'ok' : 'warn'),
-              el('td', f.runs_today + ' / ' + f.budget_runs_per_day));
+              el('td', f.runs_today + ' / ' + f.budget_runs_per_day),
+              el('td', f.done7 + ' done, ' + f.failed7 + ' failed, ' + f.expired7 + ' expired' + (f.minutes7 ? ', ' + Math.round(f.minutes7) + ' min a run' : ''),
+                 f.failed7 + f.expired7 > f.done7 ? 'warn' : ''));
     const td = el('td');
     td.append(button('Check', () => cmd({ cmd: 'fork', repo: f.repo, action: 'check' })));
     if (f.state === 'active') td.append(' ', button('Pause', () => cmd({ cmd: 'fork', repo: f.repo, action: 'pause' })));
@@ -128,6 +141,24 @@ async function refresh() {
   for (const e of s.events) { const tr = el('tr'); tr.append(el('td', e.t, 'mono'), el('td', e.kind), el('td', e.detail)); eb.append(tr); }
 }
 $('recheck').onclick = checks;
+$('testalert').onclick = () => cmd({ cmd: 'test-alert' }, 'sent');
+async function deliveries() {
+  const tb = $('deliveries'); tb.replaceChildren();
+  try {
+    const r = await api('deliveries');
+    if (r.error) { say(r.error, true); return; }
+    for (const d of r.deliveries) {
+      const good = d.code >= 200 && d.code < 300;
+      if ($('onlybad').checked && good) continue;
+      const tr = el('tr');
+      tr.append(el('td', d.at, 'mono'), el('td', d.event + (d.action ? '.' + d.action : '') + (d.redelivery ? ' (again)' : '')), el('td', 'HTTP ' + d.code, good ? 'ok' : 'bad'));
+      const td = el('td'); if (!good) td.append(button('Send again', () => cmd({ cmd: 'redeliver', id: d.id }).then(deliveries)));
+      tr.append(td); tb.append(tr);
+    }
+    if (!tb.children.length) tb.append(el('tr')).append(el('td', 'Nothing to show.'));
+  } catch (e) { say(String(e), true); }
+}
+$('loaddel').onclick = deliveries; $('onlybad').onchange = deliveries;
 $('save').onclick = () => cmd({ cmd: 'settings', settings: { campaign: $('campaign').value, interval_min: Number($('interval_min').value),
   assignment_wus: $('assignment_wus').value === '' ? '' : Number($('assignment_wus').value),
   deadline_hours: $('deadline_hours').value === '' ? '' : Number($('deadline_hours').value), paused: $('paused').value === '1' } }, 'saved');

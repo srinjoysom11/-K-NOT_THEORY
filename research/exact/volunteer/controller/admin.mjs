@@ -162,6 +162,7 @@ export async function selfCheck(env, H, origin) {
   add(2, 'Scheduler', set.paused === '1' ? null : !!lastPass && tnow - age < (every + 10) * 60 * 1000,
     set.paused === '1' ? 'paused on this page' : lastPass ? `last pass ${lastPass}` : 'no pass yet',
     'Add the cron trigger */5 * * * * (Settings > Triggers), or press "Run the scheduler now".');
+  add(6, 'Alerts', env.ALERT_WEBHOOK ? true : null, env.ALERT_WEBHOOK ? 'ALERT_WEBHOOK is set; use "Send a test alert"' : 'no ALERT_WEBHOOK: problems show only on this page');
   const fk = await H.rows(env, `SELECT state, COUNT(*) AS n FROM forks GROUP BY state`);
   const nActive = fk.find(x => x.state === 'active')?.n || 0;
   add(5, 'Forks', nActive > 0 ? true : null, fk.length ? fk.map(x => `${x.n} ${x.state}`).join(', ') : 'none yet',
@@ -174,13 +175,27 @@ export async function selfCheck(env, H, origin) {
 async function state(env, H) {
   const set = await H.getSettings(env);
   const t = env.CLOCK ? env.CLOCK() : Date.now();
+  // Health of each fork over 7 days: assignments done, failed and expired, and the mean run time of the done ones.
   const forks = await H.rows(env, `SELECT f.installation_id, f.repo, f.state, f.suspended_reason, f.budget_runs_per_day, f.updated,
-      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ?) AS runs_today
-      FROM forks f WHERE f.state != 'removed' ORDER BY f.repo`, H.iso(t - 24 * 3600 * 1000));
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ?) AS runs_today,
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ? AND a.state = 'done') AS done7,
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ? AND a.state = 'failed') AS failed7,
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ? AND a.state = 'expired') AS expired7,
+      (SELECT AVG((julianday(a.finished) - julianday(a.created)) * 24 * 60) FROM assignments a
+        WHERE a.repo = f.repo AND a.created > ? AND a.state = 'done') AS minutes7
+      FROM forks f WHERE f.state != 'removed' ORDER BY f.repo`,
+    H.iso(t - 24 * 3600 * 1000), ...Array(4).fill(H.iso(t - 7 * 24 * 3600 * 1000)));
   const assignments = await H.rows(env, `SELECT id, repo, campaign, wus, state, created, deadline, run_id, outcome, finished
       FROM assignments ORDER BY created DESC LIMIT 60`);
   const events = await H.rows(env, 'SELECT t, kind, detail FROM events ORDER BY rowid DESC LIMIT 100');
-  return { settings: set, forks, assignments, events, urls: H.campaignUrls(env, set), repo: env.REPO };
+  let pace = null;
+  try {
+    const st = await H.getJson(H.campaignUrls(env, set).statusUrl);
+    const p = await H.one(env, `SELECT COALESCE(SUM(json_array_length(wus)), 0) AS n FROM assignments WHERE state = 'done' AND finished > ?`, H.iso(t - 24 * 3600 * 1000));
+    const left = Math.max(0, (st.n_wus || 0) - (st.accepted || 0));
+    pace = { n_wus: st.n_wus, accepted: st.accepted, open: (st.need0 || []).length, wus_per_day: p.n, eta_hours: p.n ? Math.round((left / p.n) * 240) / 10 : null };
+  } catch { /* shown as unknown */ }
+  return { settings: set, forks, assignments, events, pace, alerts: !!env.ALERT_WEBHOOK, urls: H.campaignUrls(env, set), repo: env.REPO };
 }
 
 /** The campaigns on the ledger branch, with N, P and M, so that the operator can pick one. */
@@ -252,8 +267,13 @@ async function command(env, H, who, body) {
         const c = await H.checkFork(env, f.installation_id, f.repo);
         if (!c.ok) return { ok: false, detail: c.why };
         const w = await H.gh('GET', `/repos/${f.repo}/actions/workflows/vol-run.yml`, await H.installationToken(env, f.installation_id));
-        const detail = w.status === 200 ? `public fork of ${env.REPO}; vol-run.yml is ${w.data.state}` : `public fork, but vol-run.yml cannot be read (status ${w.status}): Actions may be off in the fork`;
-        return { ok: w.status === 200 && w.data.state === 'active', detail };
+        let minCommit = null;
+        try { minCommit = (await H.getJson(H.campaignUrls(env, await H.getSettings(env)).campaignUrl)).runner?.min_commit; } catch { /* not checked */ }
+        const full = await H.one(env, 'SELECT installation_id, repo, default_branch FROM forks WHERE installation_id = ?', f.installation_id);
+        const cur = await H.forkCurrent(env, full, minCommit);
+        const detail = (w.status === 200 ? `public fork of ${env.REPO}; vol-run.yml is ${w.data.state}` : `public fork, but vol-run.yml cannot be read (status ${w.status}): Actions may be off in the fork`)
+          + (cur === false ? '; the fork is OLDER than min_commit: its owner must press "Sync fork"' : cur === null ? '; could not compare with min_commit' : '; up to date with min_commit');
+        return { ok: w.status === 200 && w.data.state === 'active' && cur !== false, detail };
       } else return { error: 'unknown action' };
       await say(`${f.repo}: ${body.action}${body.action === 'budget' ? ' ' + body.budget : ''}`);
       return { ok: true };
@@ -278,6 +298,17 @@ async function command(env, H, who, body) {
         return r.status === 204 ? { ok: true } : { error: `GitHub answered ${r.status}` };
       }
       return { error: 'unknown action' };
+    }
+    case 'test-alert': {
+      if (!env.ALERT_WEBHOOK) return { error: 'ALERT_WEBHOOK is not set (SETUP.md, step 6)' };
+      const ok = await H.alert(env, 'test', `a test alert from ${who}`, true);
+      return ok ? { ok: true, detail: 'sent; look in your channel' } : { error: 'the alert webhook did not accept it' };
+    }
+    case 'redeliver': {
+      if (!/^\d{1,20}$/.test(String(body.id || ''))) return { error: 'bad delivery id' };
+      const r = await H.gh('POST', `/app/hook/deliveries/${body.id}/attempts`, await H.appJwt(env));
+      await say(`redelivered webhook ${body.id}: status ${r.status}`);
+      return r.status === 202 ? { ok: true, detail: 'GitHub is sending it again' } : { error: `GitHub answered ${r.status}` };
     }
     default: return { error: 'unknown command' };
   }
@@ -307,6 +338,11 @@ export async function admin(request, env, H) {
     if (route === 'state') return H.json({ who, ...(await state(env, H)) }, 200, HEADERS);
     if (route === 'check') return H.json({ checks: await selfCheck(env, H, url.origin) }, 200, HEADERS);
     if (route === 'campaigns') return H.json(await campaigns(env, H), 200, HEADERS);
+    if (route === 'deliveries') {
+      const r = await H.gh('GET', '/app/hook/deliveries?per_page=50', await H.appJwt(env));
+      if (r.status !== 200 || !Array.isArray(r.data)) return H.json({ error: `GitHub answered ${r.status}` }, 200, HEADERS);
+      return H.json({ deliveries: r.data.map(d => ({ id: d.id, at: d.delivered_at, event: d.event, action: d.action, code: d.status_code, redelivery: d.redelivery })) }, 200, HEADERS);
+    }
   } else if (request.method === 'POST' && route === 'command') {
     let body;
     try { body = await request.json(); } catch { return H.json({ error: 'bad json' }, 400, HEADERS); }

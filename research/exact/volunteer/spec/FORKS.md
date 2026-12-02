@@ -347,3 +347,12 @@ campaign and the assignment size in a new `settings` table. The cron is a 5-minu
 runs at the panel's interval. Manual commands: run the scheduler, dispatch to one fork, pause, resume,
 suspend, budget, check a fork, cancel an assignment, collect again. `dist/pandmonium-worker.mjs` is
 the one-file bundle for the dashboard editor (`node controller/bundle.mjs`).
+
+**Comforts (added after the build).** Fork state `needs_sync`: before an assignment the scheduler
+compares the fork's default branch with `runner.min_commit` (compare API, through the fork's
+installation) and gives no work to an older fork; it is checked again at every pass. `/status` gives
+each fork a `need` (`sync`, `actions` or null), the work units accepted in the last day and the
+estimated hours left, and the scheduler interval. The page shows "Your fork" for the name typed in
+step 02 (remembered in the browser), and thanks the volunteer after install (`?installed=1`, the App's
+Setup URL). Alerts go to `ALERT_WEBHOOK` (Discord or Slack), at most one per kind every 15 minutes.
+The panel adds campaign pace, 7-day fork records, a test alert, and webhook redelivery.

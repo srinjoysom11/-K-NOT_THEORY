@@ -19,7 +19,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const NOW = new Date().toISOString();
 const CONTROLLER = {
   campaign: 'TEST',
-  forks: [{ owner: 'alice', repo: 'alice/-K-NOT_THEORY', state: 'active' }, { owner: 'bob', repo: 'bob/-K-NOT_THEORY', state: 'active' }],
+  forks: [{ owner: 'alice', repo: 'alice/-K-NOT_THEORY', state: 'active' }, { owner: 'bob', repo: 'bob/-K-NOT_THEORY', state: 'active' },
+    { owner: 'dave', repo: 'dave/-K-NOT_THEORY', state: 'paused', need: 'actions' }, { owner: 'erin', repo: 'erin/-K-NOT_THEORY', state: 'needs_sync', need: 'sync' }],
   assignments: [
     { id: 'a'.repeat(32), owner: 'alice', wus: [0, 1], state: 'running', created: NOW, deadline: NOW,
       parts: { 0: { state: 'done', seconds: 61.5, nodes: 10 }, 1: { state: 'running' }, 2: { state: 'running' }, 3: { state: 'pending' } },
@@ -29,7 +30,7 @@ const CONTROLLER = {
     { id: 'c'.repeat(32), owner: 'carol', wus: [5], state: 'done', created: NOW, deadline: NOW, parts: { 40: { state: 'done', seconds: 5 } }, jobs: {} },
   ],
   events: [{ t: NOW, kind: 'dispatch', detail: 'alice/-K-NOT_THEORY: work units 0,1' }],
-  totals: { forks: 2, active_forks: 2, live_assignments: 2, parts_running: 2, parts_done: 2, campaign: null },
+  totals: { forks: 2, active_forks: 2, live_assignments: 2, parts_running: 2, parts_done: 2, campaign: null, wus_per_day: 2, eta_hours: 84, every_min: 30 },
 };
 const LEDGER = { campaign: 'TEST', generated: NOW, n_wus: 10, accepted: 3, need0: [0, 1, 2, 3, 6], need1: [[4, 'dave']], disputed: [5],
   credit: { alice: 2, bob: 1 } };
@@ -107,6 +108,17 @@ async function main() {
       await page.fill('#gh-user', 'bad name!');
       assert.equal(await page.getAttribute('#link-actions', 'href'), null, 'a bad name gives no link');
       assert.ok((await page.textContent('#ready')).includes('PanDMONium'));
+
+      step = 'your fork';
+      const mine = async u => { await page.fill('#gh-user', u); return page.textContent('#my-fork'); };
+      assert.match(await mine('alice'), /computing.*0, 1.*1 of 4 parts done/s);
+      assert.match(await mine('Alice'), /Recorded so far: 2 work units/, 'names match without case');
+      assert.match(await mine('dave'), /Actions are off/);
+      assert.match(await mine('erin'), /Sync fork/);
+      assert.match(await mine('zed'), /not joined yet/);
+      await page.fill('#gh-user', '');
+      assert.equal(await page.isHidden('#my-fork'), true, 'hidden with no name');
+      assert.match(await page.textContent('#campaign-name'), /2 done in the last day; at that pace the rest takes about 4 days/);
 
       step = 'board';
       const rows = page.locator('#board .row');

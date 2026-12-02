@@ -409,3 +409,9 @@ ol#credit li::before { content: counter(c) "."; color: var(--ink-2); display: in
   .three { grid-template-columns: 1fr; }
   .card.wide.card-live { padding: calc(var(--u) * 1.5) 12px calc(var(--u) * 2); }
 }
+
+/* "Your fork": what the controller knows about the fork of the name typed in step 02 */
+.my-fork { margin: 1rem 0 0; padding: .7rem .9rem; border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 8px; max-width: 72ch; }
+.my-fork p { margin: .25rem 0; }
+.my-fork[hidden] { display: none; }
+.mine-thanks { font-weight: 600; }

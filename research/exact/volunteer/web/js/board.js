@@ -86,8 +86,54 @@ function drawSteps() {
   if (l.actions) { a.href = l.actions; a.removeAttribute('aria-disabled'); a.classList.remove('disabled'); }
   else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.classList.add('disabled'); }
 }
-$('gh-user').addEventListener('input', drawSteps);
+$('gh-user').addEventListener('input', () => {
+  drawSteps(); drawMine();
+  try { localStorage.setItem('pandmonium-user', $('gh-user').value.trim()); } catch { /* private window */ }
+});
+try { $('gh-user').value = localStorage.getItem('pandmonium-user') || ''; } catch { /* private window */ }
 drawSteps();
+
+// ---- your fork: what the controller knows about the fork of the name typed in step 02 ---------------
+// After installing the App, GitHub sends the volunteer back here with ?installed=1 (the App's Setup URL).
+const justInstalled = new URL(window.location.href).searchParams.has('installed');
+function drawMine() {
+  const box = $('my-fork');
+  const user = $('gh-user').value.trim();
+  const ok = /^[A-Za-z0-9-]{1,39}$/.test(user);
+  box.replaceChildren();
+  if (justInstalled) box.append(el('p', { class: 'mine-thanks' }, 'Thank you for installing PanDMONium. ' + (ok ? '' : 'Type your GitHub username in step 02 to watch your fork join.')));
+  if (!ok) { box.hidden = !justInstalled; return; }
+  box.hidden = false;
+  const say = (...kids) => box.append(el('p', {}, ...kids));
+  const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
+  if (!control) { say('Your fork: the controller is not reachable right now, so its state is unknown.'); return; }
+  const f = (control.forks || []).find(x => x.owner.toLowerCase() === user.toLowerCase());
+  const credit = ledger?.credit ? Object.entries(ledger.credit).find(([k]) => k.toLowerCase() === user.toLowerCase())?.[1] : null;
+  if (!f) {
+    say(el('b', {}, 'Your fork: '), justInstalled
+      ? 'not seen yet. It appears here within a minute of installing the App on the fork. If it does not, check that the fork is public and that you chose it when installing.'
+      : 'not joined yet. Do the three steps above; it appears here within a minute of the last one.');
+  } else if (f.need === 'actions') {
+    say(el('b', {}, 'Your fork: waiting for you. '), 'Actions are off in your fork. ', link(links(config, user).actions, 'Open its Actions page'), ' and press the green button. It gets work at the next hand-out.');
+  } else if (f.need === 'sync') {
+    say(el('b', {}, 'Your fork: waiting for you. '), 'Your fork is older than the workflow we trust. ', link(`https://github.com/${f.repo}`, 'Open your fork'), ', press "Sync fork", then "Update branch". It gets work at the next hand-out.');
+  } else if (f.state === 'suspended') {
+    say(el('b', {}, 'Your fork: suspended. '), 'A result from it was refused, so it gets no work for now. ', link(`https://github.com/${config.repo}/issues`, 'Open an issue'), ' and we will look at it with you.');
+  } else if (f.state === 'paused') {
+    say(el('b', {}, 'Your fork: paused. '), 'The controller will try it again within six hours.');
+  } else {
+    const a = (control.assignments || []).find(x => x.owner.toLowerCase() === user.toLowerCase() && LIVE.includes(x.state));
+    if (a) {
+      const ps = Object.values(a.parts || {});
+      say(el('b', {}, 'Your fork: computing. '), `${pl(a.wus.length, 'work unit')} (${a.wus.join(', ')}), ${ps.filter(p => p.state === 'done').length} of ${pl(ps.length, 'part')} done. Your row is on the live board below.`);
+    } else {
+      const every = control.totals?.every_min || 30;
+      say(el('b', {}, 'Your fork: ready. '), control.totals?.paused ? 'The hand-out is paused by the maintainers for now.' : `It gets work at the next hand-out (every ${every} minutes) while work units are open.`);
+    }
+  }
+  if (credit) say(`Recorded so far: ${pl(credit, 'work unit')}. Thank you.`);
+}
+drawMine();
 
 // ---- the live board -------------------------------------------------------------------------
 function drawBoard() {
@@ -101,7 +147,7 @@ function drawBoard() {
   const recent = control.assignments.filter(a => !LIVE.includes(a.state)).slice(0, 3);
   if (!live.length) {
     box.append(el('p', { class: 'note', id: 'board-msg' },
-      control.totals.active_forks ? 'No fork is computing at this moment. Work is handed out every 30 minutes.' : 'No fork has joined yet. Be the first: follow the three steps above.'));
+      control.totals.active_forks ? `No fork is computing at this moment. Work is handed out every ${control.totals.every_min || 30} minutes.` : 'No fork has joined yet. Be the first: follow the three steps above.'));
   }
   for (const a of [...live, ...recent]) {
     const color = forkColor(a.owner);
@@ -140,7 +186,9 @@ function drawCampaign() {
   const running = new Set();
   for (const a of (control?.assignments || [])) if (LIVE.includes(a.state)) for (const w of a.wus) running.add(w);
   const open = new Set([...(s.need0 || [])]);
-  $('campaign-name').textContent = `Campaign ${s.campaign}: ${s.accepted} of ${pl(n, 'work unit')} done.`;
+  const eta = control?.totals?.eta_hours;
+  $('campaign-name').textContent = `Campaign ${s.campaign}: ${s.accepted} of ${pl(n, 'work unit')} done.` +
+    (control?.totals?.wus_per_day ? ` ${control.totals.wus_per_day} done in the last day; at that pace the rest takes about ${eta < 48 ? pl(Math.round(eta), 'hour') : pl(Math.round(eta / 24), 'day')}.` : '');
   $('strip-done').style.width = `${(100 * (s.accepted || 0)) / Math.max(1, n)}%`;
   const grid = $('wu-grid');
   grid.replaceChildren();
@@ -183,11 +231,13 @@ async function pollControl() {
   drawBoard();
   drawCampaign();
   drawLights();
+  drawMine();
   window.__board = Object.assign(window.__board || {}, { polled: (window.__board?.polled || 0) + 1 });
 }
 async function pollLedger() {
   try { ledger = await getJson(config.statusUrl); } catch { ledger = null; }
   drawCampaign();
+  drawMine();
 }
 await pollLedger();
 await pollControl();

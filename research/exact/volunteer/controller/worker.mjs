@@ -84,6 +84,26 @@ async function log(env, kind, detail) {
     q(env, 'INSERT INTO events (t, kind, detail) VALUES (?, ?, ?)', iso(now(env)), kind, String(detail).slice(0, 300)),
     q(env, 'DELETE FROM events WHERE rowid <= (SELECT MAX(rowid) FROM events) - 1000'),
   ]);
+  if (ALERT_KINDS.has(kind)) { try { await alert(env, kind, detail); } catch { /* an alert never stops the controller */ } }
+}
+
+// Alerts: the events the operator should hear about at once are posted to ALERT_WEBHOOK (a Discord
+// or Slack incoming-webhook URL, kept as a secret). At most one alert per kind every 15 minutes; the
+// next one says how many were held back, so a burst of expiries is one message, not fifty.
+const ALERT_KINDS = new Set(['error', 'expired', 'paused', 'refused', 'needs_sync', 'campaign_done', 'test']);
+const ALERT_GAP_MS = 15 * 60 * 1000;
+export async function alert(env, kind, detail, force = false) {
+  if (!env.ALERT_WEBHOOK || !/^https:\/\//.test(env.ALERT_WEBHOOK)) return false;
+  const set = await getSettings(env);
+  const last = Date.parse(set[`alert_at:${kind}`] || '');
+  const held = Number(set[`alert_held:${kind}`] || 0);
+  if (!force && Number.isFinite(last) && now(env) - last < ALERT_GAP_MS) { await setSetting(env, `alert_held:${kind}`, held + 1); return false; }
+  const text = `PanDMONium ${kind}: ${String(detail).slice(0, 300)}` + (held ? ` (and ${held} more ${kind} since the last alert)` : '');
+  // Discord reads "content", Slack reads "text"; each ignores the other field.
+  const r = await fetch(env.ALERT_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text, text }) });
+  await setSetting(env, `alert_at:${kind}`, iso(now(env)));
+  await setSetting(env, `alert_held:${kind}`, '');
+  return r.ok;
 }
 
 // --- operator settings (set on the /admin page, kept in the settings table) ----------------------------
@@ -459,7 +479,7 @@ async function collected(request, env, ctx) {
 // --- status (section 6.3) ----------------------------------------------------------------------------------
 
 async function status(env) {
-  const forks = await rows(env, `SELECT owner, repo, state FROM forks WHERE state != 'removed' ORDER BY owner`);
+  const forks = await rows(env, `SELECT owner, repo, state, suspended_reason FROM forks WHERE state != 'removed' ORDER BY owner`);
   const cut = iso(now(env) - 24 * 3600 * 1000);
   const as = await rows(env, `SELECT id, repo, wus, state, created, deadline FROM assignments
                               WHERE state IN ('dispatched','running','collecting') OR created > ? ORDER BY created DESC LIMIT 40`, cut);
@@ -475,8 +495,9 @@ async function status(env) {
   }
   const events = (await rows(env, 'SELECT t, kind, detail FROM events ORDER BY rowid DESC LIMIT 40'));
   let campaign = null, progressTotals = null;
+  const set = await getSettings(env);
   try {
-    const s = await (await fetch(campaignUrls(env, await getSettings(env)).statusUrl)).json();
+    const s = await (await fetch(campaignUrls(env, set).statusUrl)).json();
     campaign = s.campaign || null;
     progressTotals = { n_wus: s.n_wus, accepted: s.accepted };
   } catch { /* the page shows the campaign progress from its own copy of status.json */ }
@@ -484,7 +505,7 @@ async function status(env) {
   const count = st => out.reduce((n, a) => n + Object.values(a.parts).filter(p => p.state === st).length, 0);
   return {
     campaign,
-    forks: forks.map(f => ({ owner: f.owner, repo: f.repo, state: f.state })),
+    forks: forks.map(f => ({ owner: f.owner, repo: f.repo, state: f.state, need: needOf(f) })),
     assignments: out,
     events,
     totals: {
@@ -492,8 +513,37 @@ async function status(env) {
       live_assignments: live.length,
       parts_running: live.reduce((n, a) => n + Object.values(a.parts).filter(p => p.state === 'running').length, 0),
       parts_done: count('done'), campaign: progressTotals,
+      ...(await pace(env, progressTotals)),
+      every_min: Math.max(5, Number(set.interval_min) || 30), paused: set.paused === '1',
     },
   };
+}
+
+/** What a fork's owner must do before it gets work: 'sync' (the fork is older than min_commit),
+ *  'actions' (Actions are off in the fork), or null.  Shown to the owner on the page. */
+function needOf(f) {
+  if (f.state === 'needs_sync') return 'sync';
+  if (f.state === 'paused' && /actions/i.test(f.suspended_reason || '')) return 'actions';
+  return null;
+}
+
+/** Work units accepted in the last 24 hours, and the hours left at that pace (null if none). */
+async function pace(env, totals) {
+  const r = await one(env, `SELECT COALESCE(SUM(json_array_length(wus)), 0) AS n FROM assignments WHERE state = 'done' AND finished > ?`,
+    iso(now(env) - 24 * 3600 * 1000));
+  const perDay = r?.n || 0;
+  const left = totals && Number.isFinite(totals.n_wus) ? Math.max(0, totals.n_wus - (totals.accepted || 0)) : null;
+  return { wus_per_day: perDay, eta_hours: perDay && left !== null ? Math.round((left / perDay) * 24 * 10) / 10 : null };
+}
+
+/** Is the fork's default branch at or after min_commit?  true, false, or null (could not tell). */
+async function forkCurrent(env, f, minCommit) {
+  if (!/^[0-9a-f]{40}$/.test(minCommit || '')) return true;
+  try {
+    const r = await gh('GET', `/repos/${f.repo}/compare/${minCommit}...${encodeURIComponent(f.default_branch || 'main')}`, await installationToken(env, f.installation_id));
+    if (r.status !== 200) return null;
+    return r.data?.status === 'ahead' || r.data?.status === 'identical';
+  } catch { return null; }
 }
 
 // --- scheduling (section 6.4) -------------------------------------------------------------------------------
@@ -532,6 +582,10 @@ export async function schedule(env, opts = {}) {
   let c, st;
   try { [c, st] = await Promise.all([getJson(campaignUrl), getJson(statusUrl)]); }
   catch (e) { await log(env, 'error', `scheduler: ${e.message}`); return { assigned: 0, error: e.message }; }
+  if (Array.isArray(st.need0) && !st.need0.length && !(st.need1 || []).length && !set[`done_alerted:${c.id}`]) {
+    await setSetting(env, `done_alerted:${c.id}`, iso(t));
+    await log(env, 'campaign_done', `campaign ${c.id} has every work unit settled (${st.accepted} accepted)`);
+  }
   if (!c.runner || !Array.isArray(st.need0)) { await log(env, 'error', 'scheduler: the campaign has no runner block'); return { assigned: 0, error: 'no runner block' }; }
   // The operator may override the size of an assignment and its deadline (the campaign gives the defaults).
   const r = { ...c.runner };
@@ -554,11 +608,11 @@ export async function schedule(env, opts = {}) {
 
   // 4. Forks without a live assignment and under their daily budget, least recently served first.
   const forks = await rows(env, `
-    SELECT f.installation_id, f.repo, f.default_branch, f.budget_runs_per_day,
+    SELECT f.installation_id, f.repo, f.state, f.default_branch, f.budget_runs_per_day,
            (SELECT MAX(created) FROM assignments a WHERE a.repo = f.repo) AS last_served,
            (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ?) AS runs_today
     FROM forks f
-    WHERE f.state = 'active'
+    WHERE f.state IN ('active', 'needs_sync')
       AND NOT EXISTS (SELECT 1 FROM assignments a WHERE a.repo = f.repo AND a.state IN ('dispatched','running','collecting'))
     ORDER BY last_served IS NOT NULL, last_served, f.installation_id`, iso(t - 24 * 3600 * 1000));
   let assigned = 0;
@@ -566,6 +620,22 @@ export async function schedule(env, opts = {}) {
     // A manual dispatch (opts.only) serves one fork and ignores its daily budget.
     if (opts.only) { if (f.repo.toLowerCase() !== String(opts.only).toLowerCase()) continue; }
     else if (f.runs_today >= f.budget_runs_per_day) continue;
+    // A fork older than min_commit would run a workflow that vol-collect refuses: ask its owner to sync it
+    // (the page shows a "Sync fork" link), and check again at every pass.
+    const cur = await forkCurrent(env, f, r.min_commit);
+    if (cur === false) {
+      if (f.state !== 'needs_sync') {
+        await exec(env, `UPDATE forks SET state = 'needs_sync', suspended_reason = ?, updated = ? WHERE installation_id = ?`,
+          'older than min_commit: press "Sync fork" on GitHub', iso(now(env)), f.installation_id);
+        await log(env, 'needs_sync', `${f.repo}: the fork is older than the trusted workflow; its owner must sync it`);
+      }
+      continue;
+    }
+    if (f.state === 'needs_sync') {
+      if (cur !== true) continue;
+      await exec(env, `UPDATE forks SET state = 'active', suspended_reason = NULL, updated = ? WHERE installation_id = ?`, iso(now(env)), f.installation_id);
+      await log(env, 'fork', `${f.repo} is synced and active again`);
+    }
     let made = null;
     for (let attempt = 0; attempt < 3 && !made; attempt++) {
       const taken = new Set((await rows(env, 'SELECT wu FROM live_wus WHERE campaign = ?', c.id)).map(x => x.wu));
@@ -599,7 +669,10 @@ export async function schedule(env, opts = {}) {
       assigned++;
       await log(env, 'dispatch', `${f.repo}: work units ${made.wus.join(',')}`);
     } else {
-      const why = `dispatch failed (status ${res.status}${res.data?.message ? ': ' + String(res.data.message).slice(0, 100) : ''})`;
+      const msg = String(res.data?.message || '');
+      const why = /disabled|not enabled/i.test(msg) || res.status === 404
+        ? `Actions are off in the fork (status ${res.status}): enable them on its Actions tab`
+        : `dispatch failed (status ${res.status}${msg ? ': ' + msg.slice(0, 100) : ''})`;
       await finish(env, made.id, 'failed', { reason: why });
       await exec(env, `UPDATE forks SET state = 'paused', suspended_reason = ?, updated = ? WHERE installation_id = ?`, why, iso(now(env)), f.installation_id);
       await log(env, 'paused', `${f.repo}: ${why}`);
@@ -610,7 +683,7 @@ export async function schedule(env, opts = {}) {
 
 // The helpers that the /admin routes (admin.mjs) use.
 const H = { gh, appJwt, installationToken, ownToken, checkFork, finish, log, rows, one, exec, iso, now, json, schedule,
-  getSettings, setSetting, campaignUrls, getJson, CAMPAIGN_ID_RE, LIVE };
+  getSettings, setSetting, campaignUrls, getJson, CAMPAIGN_ID_RE, LIVE, alert, forkCurrent };
 
 // --- entry points -------------------------------------------------------------------------------------------
 

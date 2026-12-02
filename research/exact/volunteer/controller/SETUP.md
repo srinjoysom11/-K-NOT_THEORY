@@ -32,6 +32,7 @@ slug down. The page needs it (step 8).
 | GitHub App name | `PanDMONium` (or `PanDMONium Runner`) |
 | Homepage URL | `https://srinjoysom11.github.io/-K-NOT_THEORY/compute/` |
 | Callback URL | leave empty |
+| Setup URL | `https://srinjoysom11.github.io/-K-NOT_THEORY/compute/?installed=1`, and tick **Redirect on update**. After installing, the volunteer lands on the page, which thanks them and shows their fork joining. |
 | Request user authorization (OAuth) during installation | unticked |
 | Webhook, Active | ticked |
 | Webhook URL | the Worker URL from step 3, followed by `/webhook` |
@@ -171,6 +172,13 @@ refuses everyone instead of opening.
    | `ADMIN_EMAILS` | the same e-mails as the policy, separated by commas |
 
    Until all three are set, `/admin` answers "The control panel is off".
+
+   Optional, for alerts: add a **Secret** `ALERT_WEBHOOK` holding a Discord or Slack incoming-webhook
+   URL (Discord: channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL; Slack: an
+   app with Incoming Webhooks). The controller then posts there when a result is refused, a fork is
+   paused or needs a sync, an assignment expires, the scheduler hits an error, or the campaign is
+   finished. At most one message per kind every 15 minutes; the next one says how many were held
+   back. The panel's **Send a test alert** button checks it.
 4. Check the lock: in a private browser window open `<Worker URL>/admin`. You should get the
    Cloudflare login page; after the e-mail code, the panel. Then open `<Worker URL>/status` in the
    same private window: it must show JSON without a login. If it asks for a login, the Access path is
@@ -209,12 +217,26 @@ it on `vol/ledger` (with `python3 -m volunteer.cli campaign-new --id N38 --N 38 
 or with the ones you type (only open, unassigned ones are sent). It ignores the fork's daily budget,
 but a fork still runs one assignment at a time.
 
-**Forks**: each fork's state and runs today. **Check** reads the fork through the App and says whether
+**Campaign**: work units accepted and open, how many were accepted in the last 24 hours, and the
+estimated time to finish at that pace.
+
+**Forks**: each fork's state, runs today, and its record over 7 days (done, failed, expired, and the
+mean minutes a run takes), so an unreliable fork stands out. **Check** reads the fork through the App and says whether
 it is a public fork and whether its `vol-run.yml` is enabled (Actions off in a fork is the usual
 problem). **Pause**, **Resume**, **Suspend** (no work until resumed) and **Budget** (runs a day).
 
 **Assignments**: **Cancel** cancels the run in the fork and returns its work units. **Collect again**
 starts `vol-collect.yml` for that run once more (for example after fixing a repository secret).
+
+**Out-of-date forks.** When `vol-run.yml` changes and you move `min_commit` forward, forks that have
+not synced would run a workflow that `vol-collect` refuses. Before giving a fork work, the scheduler
+compares the fork with `min_commit`. A fork that is older gets state `needs_sync` and no work; its
+owner sees "press Sync fork" on the page (in "Your fork", under step 02). The scheduler checks it again
+at every pass and makes it active as soon as it is synced. A fork whose Actions are off is shown to
+its owner the same way, with a link to its Actions page.
+
+**Webhook deliveries**: what GitHub sent the Worker, with the status code. A failed one can be sent
+again with **Send again**.
 
 **Log**: the controller's events, newest first. Every action on the panel is logged with the
 operator's e-mail.

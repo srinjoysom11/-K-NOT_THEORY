@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 // BUNDLE=1 runs the same tests against the one-file bundle that is pasted into Cloudflare.
 const mod = await import(process.env.BUNDLE ? './dist/pandmonium-worker.mjs' : './worker.mjs');
-const { default: worker, resetCaches, schedule, pkcs1ToPkcs8, campaignUrls } = mod;
+const { default: worker, resetCaches, schedule, pkcs1ToPkcs8, campaignUrls, alert } = mod;
 const { resetAdminCaches } = process.env.BUNDLE ? mod : await import('./admin.mjs');
 
 const SCHEMA = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -572,7 +572,7 @@ test('/status is public, cached, and holds no secrets or installation ids', asyn
   const text = await r.text();
   const s = JSON.parse(text);
   assert.equal(s.campaign, 'C');
-  assert.deepEqual(s.forks, [{ owner: 'alice', repo: 'alice/-K-NOT_THEORY', state: 'active' }]);
+  assert.deepEqual(s.forks, [{ owner: 'alice', repo: 'alice/-K-NOT_THEORY', state: 'active', need: null }]);
   assert.equal(s.assignments[0].owner, 'alice');
   assert.deepEqual(s.assignments[0].wus, [0, 1, 2]);
   assert.equal(s.assignments[0].parts['2'].state, 'running');
@@ -714,4 +714,98 @@ test('the campaign setting swaps the campaign id in both URLs', () => {
   const e = { CAMPAIGN_URL: 'https://raw.x/b/campaigns/N36-pilot/campaign.json', STATUS_URL: 'https://raw.x/b/ledger/N36-pilot/status.json' };
   assert.deepEqual(campaignUrls(e, { campaign: 'N38' }), { campaignUrl: 'https://raw.x/b/campaigns/N38/campaign.json', statusUrl: 'https://raw.x/b/ledger/N38/status.json' });
   assert.deepEqual(campaignUrls(e, { campaign: '../x' }), { campaignUrl: e.CAMPAIGN_URL, statusUrl: e.STATUS_URL });
+});
+
+// --- volunteer and operator comforts ------------------------------------------------------------------------
+
+function extraRoutes(routes) {
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    for (const [re, f] of routes) { const m = re.exec(String(url)); if (m) return f(m, init); }
+    return inner(url, init);
+  };
+}
+const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status });
+
+test('a fork older than min_commit gets no work and is marked needs_sync; after a sync it is active again', async () => {
+  gh.campaign.runner.min_commit = 'c'.repeat(40);
+  let cmp = 'behind';
+  extraRoutes([[/\/compare\//, () => reply({ status: cmp })]]);
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  assert.equal((await schedule(env, {})).assigned, 0);
+  assert.equal(forks()[0].state, 'needs_sync');
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.equal(st.forks[0].need, 'sync');
+  assert.equal(events().filter(e => e.kind === 'needs_sync').length, 1);
+  await schedule(env, {});
+  assert.equal(events().filter(e => e.kind === 'needs_sync').length, 1);   // said once, not at every pass
+  cmp = 'ahead';
+  assert.equal((await schedule(env, {})).assigned, 1);
+  assert.equal(forks()[0].state, 'active');
+});
+
+test('a dispatch refused because Actions are off is shown to the owner as need = actions', async () => {
+  gh.dispatchStatus = 403;
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  assert.match(forks()[0].suspended_reason, /Actions are off/);
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.equal(st.forks[0].need, 'actions');
+});
+
+test('alerts: posted to ALERT_WEBHOOK, at most one per kind in 15 minutes, the next one counts the held ones', async () => {
+  const sent = [];
+  env.ALERT_WEBHOOK = 'https://discord.example/hook';
+  extraRoutes([[/^https:\/\/discord\.example\//, (m, init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); }]]);
+  let t = T0;
+  env.CLOCK = () => t;
+  gh.dispatchStatus = 500;
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await addFork(8, 'bob/-K-NOT_THEORY');
+  await schedule(env, {});                          // two forks paused: one alert, one held
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].content, /^PanDMONium paused: /);
+  assert.equal(sent[0].text, sent[0].content);
+  t += 16 * 60 * 1000;
+  await alert(env, 'paused', 'carol/-K-NOT_THEORY: test');
+  assert.equal(sent.length, 2);
+  assert.match(sent[1].content, /and 1 more paused/);
+  delete env.ALERT_WEBHOOK;
+  assert.equal(await alert(env, 'error', 'x'), false);
+});
+
+test('pace: work units accepted in the last day and the hours left', async () => {
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  env.DB.raw.exec(`UPDATE assignments SET state = 'done', finished = '${new Date(T0 - 3600e3).toISOString()}'`);
+  gh.status.accepted = 8;
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.equal(st.totals.wus_per_day, 3);
+  assert.equal(st.totals.eta_hours, Math.round(((32 - 8) / 3) * 24 * 10) / 10);
+});
+
+test('admin: fork health, pace, test alert, webhook deliveries and redelivery', async () => {
+  withAdmin();
+  const sent = [];
+  env.ALERT_WEBHOOK = 'https://discord.example/hook';
+  extraRoutes([
+    [/^https:\/\/discord\.example\//, (m, init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); }],
+    [/\/app\/hook\/deliveries\?per_page=50$/, () => reply([{ id: 11, delivered_at: 'x', event: 'workflow_run', action: 'completed', status_code: 401, redelivery: false }])],
+    [/\/app\/hook\/deliveries\/11\/attempts$/, () => reply({}, 202)],
+  ]);
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  env.DB.raw.exec(`UPDATE assignments SET state = 'done', finished = '${new Date(T0).toISOString()}', created = '${new Date(T0 - 1800e3).toISOString()}'`);
+  const s = await (await adminReq('/admin/api/state')).json();
+  assert.equal(s.forks[0].done7, 1);
+  assert.equal(Math.round(s.forks[0].minutes7), 30);
+  assert.equal(s.pace.wus_per_day, 3);
+  const t = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'test-alert' } })).json();
+  assert.equal(t.ok, true);
+  assert.match(sent[0].content, /test alert from op@example.org/);
+  const d = await (await adminReq('/admin/api/deliveries')).json();
+  assert.equal(d.deliveries[0].code, 401);
+  const r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'redeliver', id: 11 } })).json();
+  assert.equal(r.ok, true);
+  assert.match((await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'redeliver', id: '1/../x' } })).json()).error, /bad delivery/);
 });
