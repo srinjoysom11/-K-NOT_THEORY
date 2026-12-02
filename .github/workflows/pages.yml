@@ -6,8 +6,8 @@ name: pages
 #                fonts/, vendor/three.js, figs/ static fallbacks)
 #   /paper/len52.pdf
 #   /out/lean/COMPCERT.txt
-#   /compute/    the volunteer computing page (research/exact/volunteer/web) with the pinned
-#                WebAssembly engine in /compute/engine/ (research/exact/volunteer/engine/release)
+#   /compute/    the live page of the fork-based volunteer computing (research/exact/volunteer/web).
+#                The browser engine was retired and is no longer published.
 on:
   push:
     branches: [main]
@@ -34,11 +34,9 @@ jobs:
           cp -r $S/site/fonts $S/site/vendor $S/site/figs _site/site/
           cp $S/paper/len52.pdf _site/paper/ || true
           cp $S/out/lean/COMPCERT.txt _site/out/lean/ || true
-          mkdir -p _site/compute/engine
-          cp $S/volunteer/web/index.html $S/volunteer/web/style.css $S/volunteer/web/auth.json _site/compute/
+          mkdir -p _site/compute
+          cp $S/volunteer/web/index.html $S/volunteer/web/style.css _site/compute/
           cp -r $S/volunteer/web/js $S/volunteer/web/fonts _site/compute/
-          cp $S/volunteer/engine/release/* _site/compute/engine/
-          (cd _site/compute/engine && sha256sum -c SHA256SUMS)
           cat > _site/index.html <<'HTML'
           <!doctype html><meta charset="utf-8"><title>The knot 5₂ needs 36 steps</title>
           <meta http-equiv="refresh" content="0; url=site/"><link rel="canonical" href="site/">

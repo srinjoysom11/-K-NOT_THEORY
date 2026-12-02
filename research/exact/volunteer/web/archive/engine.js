@@ -1,6 +1,6 @@
 // The engine, used inside the worker only (spec 4.4).
-import { sha256Hex, linesText } from './formats.js';
-import { mockRunArgs } from './mock_engine.js';
+import { sha256Hex, linesText } from '../js/formats.js';
+import { mockRunArgs } from '../js/mock_engine.js';
 
 /**
  * base: absolute URL of the engine directory (it ends with "/").

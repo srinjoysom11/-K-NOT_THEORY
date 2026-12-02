@@ -46,7 +46,7 @@ export class Pool {
 
   /** Create one worker; the returned promise resolves on "ready" and rejects on "fatal". */
   _spawn() {
-    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('../archive/worker.js', import.meta.url), { type: 'module' });
     const entry = { worker, lane: this._freeLane(), state: 'starting', job: null, retire: false, reject: null };
     this.entries.push(entry);
     this._lane(entry, 'loading');

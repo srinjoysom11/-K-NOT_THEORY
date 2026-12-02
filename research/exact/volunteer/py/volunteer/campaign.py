@@ -13,6 +13,7 @@ from pathlib import Path
 from volunteer import crypto
 
 CAMPAIGN_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,40}$")
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 # The policy fields that new() accepts, with their defaults.
 POLICY_DEFAULTS: dict = {
@@ -44,6 +45,7 @@ class Campaign:
     repo: str                 # "owner/name" of the GitHub repository
     ledger_branch: str        # branch that holds the ledger, e.g. "vol/ledger"
     open: bool                # False stops all intake for this campaign
+    runner: dict | None = None  # fork runs: {source_commit, max_jobs, assignment_wus, deadline_hours}
 
 
 def _need(cond: bool, msg: str) -> None:
@@ -68,6 +70,12 @@ def _validate(c: Campaign) -> None:
     _need(c.quorum >= 1, "quorum must be at least 1")
     _need(c.audit_parts >= 0, "audit_parts must not be negative")
     _need(c.min_account_age_days >= 0, "min_account_age_days must not be negative")
+    composite = [t["name"] for t in c.targets if isinstance(t, dict) and isinstance(t.get("name"), str) and "#" in t["name"]] \
+        if isinstance(c.targets, list) else []
+    _need(not (c.P == 1 and composite),
+          f"P = 1 (the plane test, rcPlane) is not allowed with composite targets {composite}: "
+          "its Lemma 3 is proved in the paper but not in Lean, and it is used for prime targets only; "
+          "run the composite targets in a separate campaign with P = 0")
     for name in ("audit_rate", "ringer_rate"):
         _need(_is_rate(getattr(c, name)), f"{name} must be a number in [0, 1]")
     for name in ("engine", "public_key"):
@@ -78,15 +86,32 @@ def _validate(c: Campaign) -> None:
     _need(isinstance(c.repo, str), "repo must be a string")
     _need(isinstance(c.ledger_branch, str), "ledger_branch must be a string")
     _need(isinstance(c.open, bool), "open must be a boolean")
+    if c.runner is not None:
+        _validate_runner(c.runner)
+
+
+def _validate_runner(r: object) -> None:
+    """The campaign.runner block (FORKS.md, section 3)."""
+    _need(isinstance(r, dict), "runner must be an object")
+    _need(isinstance(r.get("source_commit"), str) and COMMIT_RE.match(r["source_commit"]) is not None,
+          "runner.source_commit must be 40 hex digits")
+    _need(isinstance(r.get("min_commit"), str) and COMMIT_RE.match(r["min_commit"]) is not None,
+          "runner.min_commit must be 40 hex digits")
+    for name in ("max_jobs", "assignment_wus", "deadline_hours"):
+        v = r.get(name)
+        _need(isinstance(v, int) and not isinstance(v, bool), f"runner.{name} must be an integer")
+    _need(1 <= r["max_jobs"] <= 20, "runner.max_jobs must be in 1..20")
+    _need(r["assignment_wus"] >= 1, "runner.assignment_wus must be at least 1")
+    _need(1 <= r["deadline_hours"] <= 24, "runner.deadline_hours must be in 1..24")
 
 
 def load(path) -> Campaign:
     """Read and validate campaign.json."""
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    names = [f for f in Campaign.__dataclass_fields__]
+    names = [f for f in Campaign.__dataclass_fields__ if f != "runner"]
     missing = [n for n in names if n not in d]
     _need(not missing, f"campaign file lacks {missing}")
-    c = Campaign(**{n: d[n] for n in names})
+    c = Campaign(**{n: d[n] for n in names}, runner=d.get("runner"))
     _validate(c)
     return c
 

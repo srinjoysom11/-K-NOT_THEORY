@@ -1,0 +1,218 @@
+name: vol-collect
+
+# Runs in our repository (FORKS.md, section 5). The PanDMONium controller starts it when a fork run
+# has ended. It downloads result.json of that run, verifies GitHub's attestation, checks the content
+# with the volunteer package (py/volunteer/attest.py) and records the parts in the ledger.
+# Nothing from the fork is checked out or run: one JSON file is read and checked.
+on:
+  workflow_dispatch:
+    inputs:
+      fork: { description: "fork, owner/name", required: true, type: string }
+      run_id: { description: "run id in the fork (digits)", required: true, type: string }
+      assignment: { description: "assignment id (32 hex digits)", required: true, type: string }
+
+permissions: { contents: write }
+concurrency: { group: vol-ledger, cancel-in-progress: false }
+
+env:
+  OURS: srinjoysom11/-K-NOT_THEORY
+  VOLUNTEER: research/exact/volunteer
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: check the inputs
+        id: check
+        env:
+          IN_FORK: ${{ inputs.fork }}
+          IN_RUN: ${{ inputs.run_id }}
+          IN_ASSIGNMENT: ${{ inputs.assignment }}
+        run: |
+          set -euo pipefail
+          echo "$IN_FORK" | grep -Eq '^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$'
+          echo "$IN_RUN" | grep -Eq '^[0-9]{1,20}$'
+          echo "$IN_ASSIGNMENT" | grep -Eq '^[0-9a-f]{32}$'
+          {
+            echo "fork=$IN_FORK"
+            echo "owner=${IN_FORK%%/*}"
+            echo "repo=${IN_FORK#*/}"
+            echo "run_id=$IN_RUN"
+            echo "assignment=$IN_ASSIGNMENT"
+          } >> "$GITHUB_OUTPUT"
+
+      # The code comes from main. The ledger and the campaign (with its runner block) come from the
+      # ledger branch, which is where the intake and audit workflows keep them.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: code
+
+      - uses: actions/checkout@v7
+        with:
+          ref: vol/ledger
+          path: ledger
+
+      - name: git identity for the bot commits
+        working-directory: ledger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # A token for the fork only, with permission to read its Actions runs and artifacts.
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.VOL_APP_ID }}
+          private-key: ${{ secrets.VOL_APP_KEY }}
+          owner: ${{ steps.check.outputs.owner }}
+          repositories: ${{ steps.check.outputs.repo }}
+          permission-actions: read
+
+      # Steps 2 to 4 of FORKS.md section 5. A failure here writes outcome.json and later steps skip.
+      - name: download and verify the result
+        id: verify
+        env:
+          FORK: ${{ steps.check.outputs.fork }}
+          RUN_ID: ${{ steps.check.outputs.run_id }}
+          FORK_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p work/res
+          refuse() {  # refuse REASON: the fork's result cannot be accepted
+            jq -nc --arg r "$1" '{accepted: false, error: false, reason: $r, wus_accepted: [], wus_unfinished: [], wus_disputed: []}' > work/outcome.json
+            echo "verified=no" >> "$GITHUB_OUTPUT"; exit 0
+          }
+          fail() {  # fail REASON: our own failure, not the fork's fault
+            jq -nc --arg r "$1" '{accepted: false, error: true, reason: $r, wus_accepted: [], wus_unfinished: [], wus_disputed: []}' > work/outcome.json
+            echo "verified=no" >> "$GITHUB_OUTPUT"; exit 0
+          }
+          row=$(GH_TOKEN="$FORK_TOKEN" gh api "repos/$FORK/actions/runs/$RUN_ID/artifacts" \
+            --jq '[.artifacts[] | select(.name == "result" and (.expired | not))][0] | [.id, .size_in_bytes] | @tsv') || fail "cannot list the artifacts of the run"
+          id=$(echo "$row" | cut -f1); size=$(echo "$row" | cut -f2)
+          # A run that was cancelled or failed early has no result. That is not the fork's fault.
+          echo "$id" | grep -Eq '^[0-9]+$' || fail "the run has no result artifact"
+          [ "$size" -le 67108864 ] || refuse "the result artifact is larger than 64 MiB"
+          GH_TOKEN="$FORK_TOKEN" gh api "repos/$FORK/actions/artifacts/$id/zip" > work/result.zip || fail "cannot download the artifact"
+          # Only the member result.json is read, into a new empty directory.
+          python3 -I - <<'PY' || refuse "the artifact is not a zip file with result.json"
+          import zipfile
+          with zipfile.ZipFile("work/result.zip") as z:
+              info = z.getinfo("result.json")
+              if info.file_size > 64 * 1024 * 1024:
+                  raise SystemExit(1)
+              open("work/res/result.json", "wb").write(z.read(info))
+          PY
+          gh attestation verify work/res/result.json --repo "$FORK" \
+            --signer-workflow "$FORK/.github/workflows/vol-run.yml" \
+            --deny-self-hosted-runners --format json > work/attestation.json || refuse "the attestation did not verify"
+          echo "verified=yes" >> "$GITHUB_OUTPUT"
+
+      # The commit that the certificate names must be part of our main. GET compare says "behind" or
+      # "identical" for such a commit. A test "the commit exists in our repository" would be wrong:
+      # GitHub serves the commits of forks under the parent's URL as well.
+      - name: ask GitHub whether the signed commit lies between min_commit and main
+        if: steps.verify.outputs.verified == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          W="$GITHUB_WORKSPACE"
+          py() { (cd "$W/code/$VOLUNTEER/py" && python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' "$@"); }
+          cmp() {  # cmp BASE HEAD OUTFILE: the status of compare BASE...HEAD in our repository
+            if gh api "repos/$OURS/compare/$1...$2" --jq '{status: .status}' > "$3" 2> work/compare.err; then
+              :
+            elif grep -q '404' work/compare.err; then
+              echo '{"status": "not-found"}' > "$3"
+            else
+              echo '{"status": "error"}' > "$3"
+            fi
+            cat "$3"
+          }
+          S=$(py attest-commit --result "$W/work/res/result.json" --attestation "$W/work/attestation.json") || S=""
+          camp=$(python3 -I -c 'import json,re,sys; c=json.load(open(sys.argv[1], encoding="utf-8"))["campaign"]; assert re.fullmatch(r"[A-Za-z0-9-]{1,40}", c); print(c)' "$W/work/res/result.json") || camp=""
+          min=""
+          if [ -n "$camp" ] && [ -f "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json" ]; then
+            min=$(python3 -I -c 'import json,re,sys; m=json.load(open(sys.argv[1], encoding="utf-8"))["runner"]["min_commit"]; assert re.fullmatch(r"[0-9a-f]{40}", m); print(m)' "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json") || min=""
+          fi
+          if ! echo "$S" | grep -Eq '^[0-9a-f]{40}$' || [ -z "$min" ]; then
+            # No usable commit in the certificate, or no campaign with a min_commit: attest.py refuses.
+            echo '{"status": "not-found"}' > work/compare.json
+            echo '{"status": "not-found"}' > work/compare_min.json
+            exit 0
+          fi
+          cmp "$S" main work/compare.json          # S must be behind main, or main itself
+          cmp "$min" "$S" work/compare_min.json    # S must be ahead of min_commit, or min_commit itself
+
+      - name: check the result and write the ledger
+        if: steps.verify.outputs.verified == 'yes'
+        env:
+          FORK: ${{ steps.check.outputs.fork }}
+          RUN_ID: ${{ steps.check.outputs.run_id }}
+          ASSIGNMENT: ${{ steps.check.outputs.assignment }}
+          VOL_SECRET: ${{ secrets.VOL_SECRET }}
+        run: |
+          set -uo pipefail
+          W="$GITHUB_WORKSPACE"
+          # The campaign is named by the (still unverified) file; the name is checked and the file
+          # must exist on the ledger branch. attest-collect then checks that the file agrees with it.
+          camp=$(python3 -I -c 'import json,re,sys; c=json.load(open(sys.argv[1], encoding="utf-8"))["campaign"]; assert re.fullmatch(r"[A-Za-z0-9-]{1,40}", c); print(c)' "$W/work/res/result.json") || camp=""
+          if [ -z "$camp" ] || [ ! -f "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json" ]; then
+            echo '{"accepted": false, "error": false, "reason": "unknown campaign", "wus_accepted": [], "wus_unfinished": [], "wus_disputed": []}' > "$W/work/outcome.json"
+            exit 0
+          fi
+          echo "campaign=$camp" > "$W/work/campaign.env"
+          cd "code/$VOLUNTEER/py"
+          python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' attest-collect \
+            --campaign "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json" --ledger "$W/ledger/$VOLUNTEER/ledger" \
+            --result "$W/work/res/result.json" --attestation "$W/work/attestation.json" --compare "$W/work/compare.json" \
+            --compare-min "$W/work/compare_min.json" \
+            --fork "$FORK" --run-id "$RUN_ID" --assignment "$ASSIGNMENT" --out "$W/work/outcome.json"
+          code=$?
+          echo "attest-collect exit status: $code"
+          [ "$code" = 0 ] || [ "$code" = 3 ] || [ "$code" = 4 ] || exit "$code"
+
+      - name: commit the ledger
+        if: steps.verify.outputs.verified == 'yes'
+        working-directory: ledger
+        env:
+          RUN_ID: ${{ steps.check.outputs.run_id }}
+          ASSIGNMENT: ${{ steps.check.outputs.assignment }}
+        run: |
+          set -euo pipefail
+          if [ -f ../work/campaign.env ]; then
+            . ../work/campaign.env
+            git add "$VOLUNTEER/ledger/$campaign"
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "vol: collect fork run $RUN_ID (assignment $ASSIGNMENT)"
+            for i in 1 2 3; do
+              git push origin HEAD:vol/ledger && break
+              git pull --rebase origin vol/ledger
+            done
+          fi
+
+      # The controller learns the outcome last, so that "accepted" is sent only after the push.
+      - name: report the outcome to the controller
+        if: always()
+        env:
+          ASSIGNMENT: ${{ steps.check.outputs.assignment }}
+          CONTROLLER_URL: ${{ vars.VOL_CONTROLLER_URL }}
+          TOKEN: ${{ secrets.VOL_CONTROLLER_TOKEN }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -uo pipefail
+          [ -n "${CONTROLLER_URL:-}" ] || { echo "VOL_CONTROLLER_URL is not set"; exit 0; }
+          if [ -f work/outcome.json ] && [ "$JOB_STATUS" = success ]; then
+            jq -c --arg a "$ASSIGNMENT" '{assignment: $a,
+              status: (if .accepted then "accepted" elif .error then "error" else "refused" end),
+              reason: .reason, wus_accepted: .wus_accepted, wus_unfinished: .wus_unfinished,
+              wus_disputed: .wus_disputed}' work/outcome.json > body.json
+          else
+            jq -nc --arg a "$ASSIGNMENT" '{assignment: $a, status: "error", reason: "the collector failed",
+              wus_accepted: [], wus_unfinished: [], wus_disputed: []}' > body.json
+          fi
+          curl -sS --max-time 20 -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            --data @body.json "$CONTROLLER_URL/collected"

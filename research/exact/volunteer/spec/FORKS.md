@@ -7,7 +7,7 @@ longer offered on the page.
 ## 0. The idea in one paragraph
 
 A volunteer forks this repository, enables Actions in the fork, and installs our GitHub App
-("Knot search runner") on the fork only. From then on a controller (a Cloudflare Worker with a
+("PanDMONium") on the fork only. From then on a controller (a Cloudflare Worker with a
 schedule) hands each fork a disjoint set of work units and starts the fork's copy of our workflow
 `vol-run.yml` with that set as input. The run computes the parts with the native `check42` on
 GitHub-hosted runners, reports progress live to the controller, and signs its result file with
@@ -59,13 +59,20 @@ Do not change `research/exact/lean44` (other work is in progress there), `L42/Sp
 ```json
 "runner": {
   "source_commit": "<40-hex commit of our main>",   // lean44 sources check42 is built from
+  "min_commit": "<40-hex commit of our main>",      // oldest vol-run.yml still trusted (see 5, step 4)
   "max_jobs": 20,                                    // matrix width per run
   "assignment_wus": 3,                               // WUs per assignment (3 x 8 = 24 parts)
   "deadline_hours": 6
 }
 ```
 
-`campaign.py` validates it when present (40-hex commit, 1 <= max_jobs <= 20, assignment_wus >= 1,
+Campaigns for prime target knots use the plane test (`P = 1`, rcPlane); its Lemma 3 is proved in
+the paper text but not in Lean. Composite targets (names containing `#`, such as `3_1#3_1`) keep
+`P = 0`, and `campaign.py` refuses `P = 1` when any target name contains `#`. So the prime and the
+composite targets of one length are run as two campaigns. `vol-run.yml` passes `P` through to
+`check42` (a final argument `1`).
+
+`campaign.py` validates it when present (40-hex commits, 1 <= max_jobs <= 20, assignment_wus >= 1,
 1 <= deadline_hours <= 24). Old campaigns without `runner` stay valid.
 
 ## 4. `vol-run.yml` (runs in the fork)
@@ -133,7 +140,9 @@ Steps:
      `.github/workflows/vol-run.yml`, its runner environment is `github-hosted`, its run ID is
      `run_id`;
    - its source commit S is an ancestor of our `main`: `GET /repos/srinjoysom11/-K-NOT_THEORY/compare/S...main`
-     returns `status` `behind` or `identical`. (Do not test "the commit exists in our repository":
+     returns `status` `behind` or `identical`; and S is not older than `runner.min_commit`:
+     `compare/<min_commit>...S` returns `ahead` or `identical`. (Without the second test, a volunteer could
+     pin the fork to an early, buggy `vol-run.yml`.) (Do not test "the commit exists in our repository":
      GitHub serves fork commits under the parent's URL too.)
    - `result.json` fields: `v == 1`, `campaign` equals the campaign, `assignment` and `fork` equal
      the inputs, `source_commit` equals `campaign.runner.source_commit`, and every part's
@@ -202,7 +211,9 @@ repository secret `VOL_CONTROLLER_TOKEN`), `REPO` = `srinjoysom11/-K-NOT_THEORY`
 1. Fetch campaign and status. `pool` = `status.need0` (then `need1`, then `disputed` are not
    assigned: attested results settle WUs directly, and disputed ones need the owner).
 2. Remove WUs in live assignments (`dispatched`, `running`, `collecting`). Partition is disjoint:
-   a WU is in at most one live assignment (enforce with a check before insert, in one D1 batch).
+   a WU is in at most one live assignment. The table `live_wus(campaign, wu, assignment, PRIMARY KEY(campaign, wu))`
+   enforces it: the assignment row and its `live_wus` rows are inserted in one `DB.batch`, so a duplicate WU
+   makes the whole batch fail (the pass then skips or retries). Rows are deleted when the assignment ends.
 3. Expire assignments past `deadline` (state `expired`, WUs return to the pool; if the run still
    exists, cancel it with `POST .../actions/runs/{id}/cancel`).
 4. For each `active` fork with no live assignment and under its daily budget, in order of least
@@ -259,7 +270,7 @@ JS files in `web/js/` only if a test still uses them; otherwise move them to `we
 ## 9. SETUP.md (what the owner does once)
 
 Write it as numbered steps someone can follow on a phone:
-1. Create the GitHub App "Knot search runner": no callback, webhook URL = the Worker URL +
+1. Create the GitHub App "PanDMONium": no callback, webhook URL = the Worker URL +
    `/webhook`, a random webhook secret; repository permissions Actions read and write, Metadata
    read; subscribe to events Workflow run, Workflow job; installable by any account. Generate a
    private key; convert it to PKCS#8 (`openssl pkcs8 -topk8 -nocrypt -in key.pem -out key8.pem`, or
@@ -293,3 +304,36 @@ Write it as numbered steps someone can follow on a phone:
 4. Page + its test, README. Commit.
 Each commit: `git -c user.name=chai314 -c user.email=chai.piequals3@gmail.com commit`, no
 attribution lines. Do not push; the integrating session reviews and pushes.
+
+## 12. Deviations (what the implementation does differently, and why)
+
+- **`min_commit`.** Added to `campaign.runner` after review (section 3 and 5). Without it, any old commit of
+  `main` would pass the ancestor test.
+- **`live_wus`.** The disjointness check is a table with a primary key (section 6.4), not a check before the
+  insert, because a cron pass and a webhook pass can run at the same time. The database also has a unique
+  index that allows one live assignment per fork. A work unit of an assignment that finished less than 10
+  minutes ago is not given out again, because the published `status.json` can lag behind the ledger.
+- **Bundle.** The attestation bundle that is stored comes from the output of `gh attestation verify --format json`
+  (`attestation.bundle`), so no second download is needed. It is named by the sha256 of its JSON with sorted keys.
+- **Python path.** `python3 -I` ignores the current directory and `PYTHONPATH`, so the workflows run the package
+  as `python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' ...`
+  from `py/`. The code is taken from `main`; the ledger and the campaign from `vol/ledger`.
+- **Compare calls.** The workflow makes the two compare calls and gives their `status` to `attest-collect`
+  (`--compare`, `--compare-min`). A failed call (not a 404) is our error, not a refusal: the outcome has
+  `status: error`, the fork is not suspended, and its work units return to the pool.
+- **Parts that failed.** `vol-run.yml` leaves out parts with a non-zero exit status, so their work units are
+  unfinished. `check_part` would refuse the whole file otherwise. A run with no `result` artifact is also our
+  error, not a refusal.
+- **Outcome of `/collected`.** Body `{assignment, status: accepted|refused|error, reason, wus_accepted,
+  wus_unfinished, wus_disputed}`. Only `refused` suspends the fork.
+- **Controller settings.** `APP_ID` and `CONTROLLER_URL` are plain variables (they are not secrets); the repository
+  variable `VOL_CONTROLLER_URL` tells `vol-collect` where to report. `APP_PRIVATE_KEY` may be PKCS#1 or PKCS#8:
+  the Worker wraps PKCS#1 itself.
+- **Added columns.** `forks.default_branch` and `forks.updated`, `assignments.finished` and `assignments.requests`,
+  and the table `jobs`. A paused fork is made active again after 6 hours.
+- **Page.** The controller URL and the App slug are constants in `web/js/config.js`. The browser-flow modules that
+  tests still use stay in `web/js/`; the rest moved to `web/archive/`. The browser engine is no longer published
+  by `pages.yml`.
+- **Names.** The App is called PanDMONium (fallback PanDMONium Runner), the Worker `pandmonium-controller`, the
+  database `pandmonium`.
+- **Prime and composite targets.** `P = 1` is refused when a target name contains `#` (section 3).
