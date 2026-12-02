@@ -79,6 +79,7 @@ def fmt_num(s):
     return s
 
 ARCHIVE_SHA = re.search(r"\\newcommand\{\\ArchiveSHA\}\{([0-9a-f]{40})\}", src).group(1)
+TOP_SHA = re.search(r"\\newcommand\{\\TopSHA\}\{([0-9a-f]{40})\}", src).group(1)
 ARCHIVE_URL = re.search(r"\\newcommand\{\\ArchiveURL\}\{([^}]*)\}", src).group(1)
 MACROS = {}
 for m in re.finditer(r"\\newcommand\{\\(\w+)\}\{(.*)\}\s*$", nums, re.M):
@@ -107,7 +108,12 @@ def expand(t):
     t = re.sub(r"\\lfile\{([^}]*)\}\{" + TXT + r"\}", lambda m: f"\\href{{{base % 'blob'}research/exact/{m.group(1)}}}{{{m.group(2)}}}", t)
     t = re.sub(r"\\ltree\{([^}]*)\}\{" + TXT + r"\}", lambda m: f"\\href{{{base % 'tree'}research/exact/{m.group(1)}}}{{{m.group(2)}}}", t)
     t = re.sub(r"\\lroot\{([^}]*)\}\{" + TXT + r"\}", lambda m: f"\\href{{{base % 'blob'}{m.group(1)}}}{{{m.group(2)}}}", t)
-    t = t.replace("\\ArchiveSHA", ARCHIVE_SHA)
+    # links to the later commit of the Lean proof of the topological hypothesis: \tsrc{file}{line}{text} (a file of
+    # lean44/Lean42) and \ttree{dir}{text}
+    tb = ARCHIVE_URL + "/%s/" + TOP_SHA + "/"
+    t = re.sub(r"\\tsrc\{([^}]*)\}\{(\d+)\}\{" + TXT + r"\}", lambda m: f"\\href{{{tb % 'blob'}research/exact/lean44/Lean42/{m.group(1)}#L{m.group(2)}}}{{{m.group(3)}}}", t)
+    t = re.sub(r"\\ttree\{([^}]*)\}\{" + TXT + r"\}", lambda m: f"\\href{{{tb % 'tree'}research/exact/{m.group(1)}}}{{{m.group(2)}}}", t)
+    t = t.replace("\\ArchiveSHA", ARCHIVE_SHA).replace("\\TopSHA", TOP_SHA)
     t = re.sub(r"\\(lean|word)\{", r"\\texttt{", t)
     t = t.replace("C\\texttt{++}", "C++")
     return t
@@ -304,7 +310,7 @@ def wbr(m):
 H = re.sub(r'<code>([^<]*)</code>', wbr, H)
 
 # heading levels: the page title is the only h1; sections h2, subsections h3; LaTeX \\paragraph is a run-in heading
-H = re.sub(r'<h4[^>]*>(.*?)</h4>\s*<p>', lambda m: f'<p><strong class="runin">{m.group(1)}</strong> ', H, flags=re.S)
+H = re.sub(r'<h4[^>]*>((?:(?!</h4>).)*?)</h4>\s*<p>', lambda m: f'<p><strong class="runin">{m.group(1)}</strong> ', H, flags=re.S)
 H = re.sub(r'<h4[^>]*>(.*?)</h4>', lambda m: f'<p><strong class="runin">{m.group(1)}</strong></p>', H, flags=re.S)
 H = re.sub(r'<(/?)h2([ >])', r'<\1h3\2', H)
 H = re.sub(r'<(/?)h1([ >])', r'<\1h2\2', H)
@@ -347,6 +353,6 @@ toc_html = "\n".join(f'<li><a href="#{i}" data-sec="{k + 1}"><span class="toc-n"
 page = (tpl.replace("{{ABSTRACT}}", ABS).replace("{{BODY}}", H).replace("{{TOC}}", toc_html)
         .replace("{{REFS}}", "\n".join(refs_html)).replace("{{TITLE}}", title_meta))
 # links into the frozen archive get a class, so that the style sheet can colour them
-page = re.sub(r'<a href="(' + re.escape(ARCHIVE_URL) + r'/(?:blob|tree)/' + ARCHIVE_SHA + r'/[^"]*)"', r'<a class="src" href="\1"', page)
+page = re.sub(r'<a href="(' + re.escape(ARCHIVE_URL) + r'/(?:blob|tree)/(?:' + ARCHIVE_SHA + '|' + TOP_SHA + r')/[^"]*)"', r'<a class="src" href="\1"', page)
 open(os.path.join(HERE, "index.html"), "w").write(page)
 print("index.html:", len(page), "bytes;", len(FIGS), "figures;", len(toc), "sections")

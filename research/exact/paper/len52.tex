@@ -63,6 +63,10 @@
 \newcommand{\lfile}[2]{\href{\ArchiveURL/blob/\ArchiveSHA/research/exact/#1}{\textcolor{srclink}{#2}}}
 \newcommand{\ltree}[2]{\href{\ArchiveURL/tree/\ArchiveSHA/research/exact/#1}{\textcolor{srclink}{#2}}}
 \newcommand{\lroot}[2]{\href{\ArchiveURL/blob/\ArchiveSHA/#1}{\textcolor{srclink}{#2}}}
+% the Lean proof of the topological hypothesis (Section 7.1) is at a later commit than the archive
+\newcommand{\TopSHA}{d19ee8e5aee2e7f2bc1cad0e7c9aa3c43fc1bb72}
+\newcommand{\tsrc}[3]{\href{\ArchiveURL/blob/\TopSHA/research/exact/lean44/Lean42/#1\#L#2}{\textcolor{srclink}{#3}}}
+\newcommand{\ttree}[2]{\href{\ArchiveURL/tree/\TopSHA/research/exact/#1}{\textcolor{srclink}{#2}}}
 \newcommand{\Kft}{K_{5_2}}
 \newcommand{\dmon}[1]{\textup{DMON#1}}
 \newcommand{\psiZ}{\psi_Z}
@@ -169,12 +173,16 @@ proof with three kinds of ingredient. \Cref{sec:lean} lists every result with it
 \begin{enumerate}[label=(\roman*)]
 \item \emph{Theorems checked by the Lean kernel}~\cite{Lean4}, with no axioms beyond Lean's standard three:
 the normal-form theorem, the completeness of the search program that was run (the PanDMONium theorem), and
-the soundness of the certificates. A follow-up Lean development also proves that the class of polygons
-that are $\Delta$-equivalent to a fixed polygon is a knot class (\cref{cor:knotclass}).
+the soundness of the certificates. A follow-up Lean development proves two more results. First, the class of
+polygons that are $\Delta$-equivalent to a lattice image of a fixed polygon is a knot class
+(\cref{cor:knotclass}). Second, for our $36$-step polygon this class satisfies the topological hypothesis
+\lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}}: every regular diagram of a member has a non-constant Fox
+$7$-colouring (\cref{sec:tophyp}). So in Lean, the lower bound for this class has the computation as its only
+hypothesis.
 \item \emph{Theorems proved in full in this paper:} that a $\Delta$-move preserves the knot type
 (\cref{thm:deltamove}); that all regular diagrams of a knot have the same number of Fox $7$-colourings
-(\cref{thm:fox}), which with \cref{lem:fiftytwo} is the statement that the Lean theorem takes as its
-hypothesis \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}}; and that our $36$-step polygon is the knot $5_2$ and our $24$-step polygon the
+(\cref{thm:fox}), which with \cref{lem:fiftytwo} proves \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}} for the
+class of all polygons of type $5_2$ or $5_2^*$; and that our $36$-step polygon is the knot $5_2$ and our $24$-step polygon the
 trefoil (\cref{sec:upper}). Where such a proof uses a textbook theorem, the theorem is quoted with its
 reference, for example the Wirtinger presentation of the knot group in \cref{thm:fox}.
 \item \emph{The computation:} \num{1358} closed Boolean terms, one for each part of the search. The compiled
@@ -325,7 +333,9 @@ orientation-preserving because it is the identity on an open set.
 
 Reidemeister used $\Delta$-moves to found knot theory combinatorially, first in a short paper~\cite{Rei27} and then in his book~\cite{Rei32}. The converse
 (equivalent polygonal knots are related by finitely many $\Delta$-moves) also holds; it needs
-approximation results for homeomorphisms~\cite[Ch.~1]{BZ},~\cite[Chs.~33--36]{Moi77}. We never use it.
+approximation results for homeomorphisms~\cite[Ch.~1]{BZ},~\cite[Chs.~33--36]{Moi77}. The proof of
+\cref{thm:main} in the text never uses it. It is used only to read the Lean theorem of \cref{sec:tophyp},
+which is about $\Delta$-equivalence, as a statement about knot types.
 
 \begin{definition}
 $\Len(K)$ is the least $n$ such that some lattice polygon with $n$ edges has knot type $K$.
@@ -1339,6 +1349,10 @@ certificate, so by \cref{lem:certsound} that diagram has only constant colouring
 This is a contradiction.
 \end{proof}
 
+The last step of this proof, that every regular diagram of a polygon of the class has a non-constant colouring, is
+also proved in Lean, without \cref{thm:fox}, for the class of polygons $\Delta$-equivalent to a lattice image of
+$|w_{36}|$ (\cref{sec:tophyp}).
+
 %=====================================================================================================
 \section{The upper bound}\label{sec:upper}
 
@@ -1511,11 +1525,130 @@ that every word returned by every part of the search passes the colouring test.
 Lean development proves it again in the kernel, for the class of polygons that are $\Delta$-equivalent
 to a lattice image of a fixed polygon (\lsrc{lean42/Lean42/Knot.lean}{93}{\texttt{Lean42.knotClass}}, see after \cref{cor:knotclass}).
 \item \textbf{\lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}}.} \Cref{thm:fox} and \cref{lem:fiftytwo} prove it for $T_{5_2}$: every regular diagram
-of a polygon of type $5_2$ or $5_2^*$ has $49$ Fox $7$-colourings, so a non-constant one. This is a proof in
-this paper, not in Lean: it speaks about homeomorphisms of $\R^3$ and the knot group, and the Lean
-development contains no knot groups. It quotes textbook theorems, each with its reference, chiefly the Wirtinger presentation of the knot group.
+of a polygon of type $5_2$ or $5_2^*$ has $49$ Fox $7$-colourings, so a non-constant one. This proof speaks
+about homeomorphisms of $\R^3$ and the knot group, and quotes textbook theorems, chiefly the Wirtinger
+presentation of the knot group. The follow-up Lean development proves the hypothesis in the kernel, by a
+different route that needs no knot groups, for the class of polygons that are $\Delta$-equivalent to a lattice
+image of $|w_{36}|$ (\cref{sec:tophyp}).
 \item \textbf{\lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}}.} It is a statement about a finite computation, described next.
 \end{itemize}
+
+\subsection{The topological hypothesis in Lean}\label{sec:tophyp}
+
+\Cref{thm:fox} proves \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}} with the knot group, which a proof
+assistant does not have at hand. This subsection describes a second proof of the hypothesis, checked by the Lean
+kernel, for the class of polygons that are $\Delta$-equivalent to a lattice image of $|w_{36}|$. It replaces the
+knot group by a direct count: the number of Fox $7$-colourings of a diagram, computed from the polygon, does not
+change under any of the moves that generate $\Delta$-equivalence. The proof is in the follow-up development
+(\ttree{lean44}{\texttt{research/exact/lean44}}, Lean~4.25 with Mathlib, about \num{33000} lines, of which \num{3900}
+are the colouring certificates). Its theorems are:
+\begin{lstlisting}
+def P36 : List Pt := wpoly Len52.w52
+theorem topHyp6_P36 : TopHyp6 (KnotType P36)
+theorem no_short_P36 (hComp : Len52.CompCert) :
+    ∀ w, KnotType P36 w → 36 ≤ w.length
+\end{lstlisting}
+\lean{\#print axioms} reports only \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} for both, and the
+development contains no \lean{sorry}, \lean{axiom} or \lean{native\_decide}.
+
+\paragraph{The statement.} \tsrc{TopHypProof.lean}{37}{\texttt{P36}} is the polygon $|w_{36}|$, with
+vertices in $\mathbb{Q}^3$. \tsrc{Knot.lean}{34}{\texttt{KnotType P w}} says that $w$ is a polygon word and that $|w|$
+is equivalent (\lsrc{lean42/Lean42/Delta.lean}{51}{\texttt{Lean42.Equiv}}) to the image of $P$ under a lattice symmetry.
+\texttt{Equiv} is generated by the $\Delta$-moves of \cref{thm:deltamove}, together with three moves that do not
+change the knot: rotating the list of vertices, reversing it, and translating all vertices by one vector.
+\tsrc{Main6.lean}{16}{\texttt{TopHyp6 T}} is \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp T}} with $D$ restricted to
+the six directions of the certificates. That is all that the proof of \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}} uses:
+the direction it applies the hypothesis to is returned by the colouring test, which only tries these six.
+\tsrc{Main6.lean}{24}{\texttt{no\_short6}} is \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}} with this weaker
+hypothesis, and \tsrc{TopHypProof.lean}{136}{\texttt{no\_short\_P36}} applies it to $T=$
+\texttt{KnotType P36}, which is a knot class by \lsrc{lean42/Lean42/Knot.lean}{93}{\texttt{Lean42.knotClass}}.
+
+\paragraph{How to read it.} \tsrc{TopHypProof.lean}{136}{\texttt{no\_short\_P36}} says: if the computation is correct,
+then no polygon word with at most $34$ letters gives a polygon that is $\Delta$-equivalent to a lattice image of
+$|w_{36}|$. Three facts from the text turn this into \cref{thm:lower}. First, $|w_{36}|$ has type $5_2^*$
+(\cref{sec:upper}), so its lattice images have type $5_2$ or $5_2^*$ (\cref{lem:rigid}(c)). Second, the moves of
+\texttt{Equiv} keep the knot type (\cref{thm:deltamove} and \cref{lem:rigid}(a),(b); a translation is an isotopy).
+So \texttt{KnotType P36} is contained in $T_{5_2}$. Third, any two polygons of the same knot type are
+$\Delta$-equivalent, by the converse of \cref{thm:deltamove}, which is quoted after its proof. So every polygon of
+type $5_2$ or $5_2^*$ is $\Delta$-equivalent to $|w_{36}|$ or to its mirror image, and the mirror image is a lattice
+image. Hence \texttt{KnotType P36} is exactly $T_{5_2}$.
+
+\paragraph{Drawings and the count.} A direction is given by two rationals $(\alpha,\beta)$. The point
+$p=(x,y,z)$ is drawn at $(x+\alpha z,\ y+\beta z)$, which is the projection along the vector $(-\alpha,-\beta,1)$.
+The direction $D$ of \cref{sec:diagrams} is the case $\alpha=-D_x/D_z$, $\beta=-D_y/D_z$. A list of edges is
+\emph{regular} for $(\alpha,\beta)$ (\tsrc{GenDef.lean}{40}{\texttt{Reg}}) when:
+\begin{itemize}
+\item \emph{(vertices)} no edge is drawn as a point;
+\item \emph{(adjacent edges)} two consecutive edges are drawn meeting only at the drawing of their common vertex;
+\item \emph{(other pairs)} two edges with no common vertex are drawn disjoint, or crossing in one point that is
+interior to both, with drawings that are not parallel;
+\item \emph{(no triple points)} no two crossings on one edge are at the same point of the edge;
+\item \emph{(heights)} at a crossing the two edges have different heights, so one is over the other.
+\end{itemize}
+These are the conditions that \lsrc{lean/Len52/Diagram.lean}{119}{\texttt{diagram}} checks
+(\cref{sec:diagrams}). The \emph{signed Gauss code} (\tsrc{PolyGauss.lean}{122}{\texttt{gevs}}) lists, edge by edge, the
+crossings met along the edge, in order. For each crossing it records the name, whether the edge is over or under,
+and the sign. The count \tsrc{PolyGauss.lean}{130}{\texttt{colP R7}} is the number of ways to give each piece of the
+polygon between two crossings a colour in $\Z/7$, such that the colour does not change at an over-passage, and
+changes from $x$ to $2o-x$ at an under-passage whose over-strand has colour $o$. The colour does not change where
+the strand passes over, so the colour is constant along an arc, and the count is the number of Fox $7$-colourings
+of the diagram. In Lean the count is the trace of a product of $7\times7$ transfer matrices, one per entry of the
+code, summed over the colours of the over-strands (\tsrc{Gauss.lean}{203}{\texttt{colG}}).
+
+\paragraph{The proof.} Fix a direction $D$ of the certificates, a word $w$ in \texttt{KnotType P36}, and suppose that
+the diagram of $w$ along $D$ is regular. Write $d_0=(-D_x/D_z,-D_y/D_z)$.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{The target.} The lattice symmetry is one of $48$ explicit tables (\tsrc{SymClass.lean}{75}{\texttt{isSym\_table}}),
+say number $s$, and the image of $|w_{36}|$ under it is the polygon of the word $w_{36}$ with each letter
+replaced by its image under table $s$ (\tsrc{Ops.lean}{104}{\texttt{wpoly\_map}}). For each $s<48$ and each of the six
+directions, a certificate checked by the kernel (\tsrc{Certs.lean}{52}{\texttt{cert\_all}}, $288$ cases) gives a
+regular diagram and eight different Fox $7$-colourings of it. So the image $Q$ is regular at $d_0$ and its count
+there is more than $7$ (\tsrc{CertLink.lean}{274}{\texttt{colP\_gt\_of\_symD}}).
+\item \emph{The start.} The polygon $P=|w|$ is regular at $d_0$ (\tsrc{RegBridge.lean}{503}{\texttt{reg\_of\_diagram}}).
+\item \emph{One move at a time} (\tsrc{Chain.lean}{58}{\texttt{step\_colP}}). Let $X\to Y$ be one generating move, with
+$X$ and $Y$ both regular at a direction $(\alpha,\beta)$. Then $X$ and $Y$ have the same count at $(\alpha,\beta)$. For a
+rotation of the list, the code is rotated, and the trace of a product does not change under a cyclic rotation
+(\tsrc{PolyGauss.lean}{192}{\texttt{colP\_rotate}}). For a translation, the code is the same up to the names of the crossings
+(\tsrc{PolyGauss.lean}{303}{\texttt{colP\_translate}}). For a reversal, every transfer matrix is symmetric, because
+$x\mapsto2o-x$ is its own inverse, so the trace of the reversed product is the same
+(\tsrc{Reverse.lean}{320}{\texttt{colP\_reverse\_R7}}). For a $\Delta$-move that replaces $[a,b]$ by $[a,c]\cup[c,b]$, there
+are two cases. If $c$ lies on the line $ab$, then $c$ lies strictly between $a$ and $b$, because the new polygon is
+simple; the move only inserts a vertex into an edge, and the code does not change
+(\tsrc{ChainCol.lean}{72}{\texttt{delta\_coll}}). Otherwise the theorem \tsrc{FanDelta.lean}{48}{\texttt{delta\_colEq}} needs one
+more condition: the triangle $abc$ is not drawn as a segment. Its proof (\tsrc{FanRec.lean}{210}{\texttt{FanCtx.delta}}) cuts
+the triangle into thin triangles. They have a common corner on the open edge $(a,b)$, and they are separated by the
+finitely many directions, seen from that corner, in which the drawing has a vertex or a crossing. The edge is moved
+across one thin triangle at a time. Each such step changes the code by Reidemeister moves of the signed code (of
+the first, second or third kind), a cyclic rotation, or a renaming of the crossings, and none of these changes the
+number of colourings by any quandle (\tsrc{Rm.lean}{105}{\texttt{ColEq}}).
+\item \emph{One direction for the whole chain.} Since $P$ and $Q$ are equivalent, there is a finite list
+$P=X_0,X_1,\dots,X_m=Q$ in which each $X_{i+1}$ comes from $X_i$ by a generating move or its inverse
+(\tsrc{Chain.lean}{30}{\texttt{equiv\_list}}). Every $X_i$ is simple, because $P$ is simple and each move keeps
+simplicity (\tsrc{TopHypProof.lean}{60}{\texttt{chain\_simple}}). Take directions on a line
+$d_0+\varepsilon\,(1,k)$. \tsrc{Dir.lean}{74}{\texttt{exists\_dir}} gives a slope $k$ and a finite set $B$ of values such
+that, for every $\varepsilon\notin B$, every $X_i$ is regular and no triangle of three non-collinear vertices of the
+chain is drawn as a segment. The reason is that each way of failing forces $\varepsilon$ to be a root of a polynomial
+that is not identically zero. A drawn determinant, such as the drawn area of a triangle, is an affine function of the
+direction (it is the triple product of the two edge vectors with $(-\alpha,-\beta,1)$), so it has at most one root once
+it is not identically zero. The triple points need a quadratic condition, and the argument that it does not vanish
+identically is \tsrc{TripleIII.lean}{251}{\texttt{noTriple\_line}}. For such $\varepsilon$, step~(3) applies to each pair
+$X_i,X_{i+1}$, so $P$ and $Q$ have the same count at $d_0+\varepsilon\,(1,k)$
+(\tsrc{Chain.lean}{80}{\texttt{chain\_colP}}).
+\item \emph{Back to $d_0$.} A polygon that is regular at $d_0$ has the same signed Gauss code at
+$d_0+\varepsilon\,(1,k)$ for all small $\varepsilon>0$ (\tsrc{Open.lean}{740}{\texttt{Opn.gevs\_open}}). The parameters of
+each crossing, its sign and the order of the heights are given by ratios of affine functions of $\varepsilon$. Each
+of them is defined at $\varepsilon=0$, and a strict inequality between them that holds at $\varepsilon=0$ still holds
+for small $\varepsilon$. One case needs a separate argument: two edges drawn on one line, disjoint. Then the
+parameters of their meeting point do not depend on $\varepsilon\neq0$, so a crossing for one $\varepsilon$ would give
+meetings at $\varepsilon=1$ and $\varepsilon=2$. The drawn points move affinely with $\varepsilon$, so the edges would also
+meet at $\varepsilon=0$, which regularity at $d_0$ excludes (\tsrc{Open.lean}{507}{\texttt{pairA\_coll}}).
+\item \emph{Conclusion.} Apply~(5) to $P$ and to $Q$, and choose $\varepsilon>0$ smaller than both bounds and not in $B$.
+$B$ is finite, so such an $\varepsilon$ exists. Then the count of $P$ at $d_0$ equals its count at
+$d_0+\varepsilon(1,k)$, which equals that of $Q$ there by~(4), which equals that of $Q$ at $d_0$
+(\tsrc{TopHypProof.lean}{84}{\texttt{colP\_equiv}}). By~(1) this is more than $7$. Only $7$ colourings are constant, so the
+diagram of $w$ along $D$ has a non-constant Fox $7$-colouring (\tsrc{Match.lean}{607}{\texttt{hasNontrivialColoring\_of\_colP}}).
+This is \tsrc{TopHypProof.lean}{112}{\texttt{topHyp6\_P36}}.
+\end{enumerate}
 
 \paragraph{The computation.} By a one-line Lean lemma (\lsrc{lean/Len52/Cert.lean}{38}{\texttt{compCert\_of\_checks}}), \lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}} is
 equivalent to the truth of \num{1358} closed Boolean terms $\mathtt{checkPart}\ n\ r$: for each even $n\le34$
@@ -1554,7 +1687,9 @@ and the commit is frozen: it is the first commit of the branch
 computation, the scripts and the two workflows). Its file \lroot{ARCHIVE.md}{\texttt{ARCHIVE.md}} says
 what each file is and how to re-run the proof and the check of the computation, and \lroot{MANIFEST.sha256}{\texttt{MANIFEST.sha256}} lists
 the SHA-256 of every file. The branch keeps the history of the repository, because the GitHub runs are
-identified by their commits.
+identified by their commits. The Lean proof of the topological hypothesis (\cref{sec:tophyp}) was completed after
+the archive was made. Its names link to the commit \texttt{\TopSHA}, where the whole follow-up development builds
+and its axioms are printed.
 
 \Cref{tab:deps} lists every result of the paper with its Lean name and what it depends on. Read from
 the bottom up, it is the dependency chain of the proof: \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}} combines the normal form
@@ -1578,11 +1713,13 @@ Result & Lean name & Depends on \\
 \Cref{lem:curtain,lem:corner}, \cref{thm:normal} & \lsrc{lean/Len52/NF/Moves.lean}{83}{\texttt{curtainOK\_of\_min}}, \lsrc{lean/Len52/NF/Moves.lean}{132}{\texttt{cornerOK\_of\_min}}, \lsrc{lean/Len52/NormalForm.lean}{24}{\texttt{exists\_survivor}} & \lsrc{lean/Len52/Spec.lean}{147}{\texttt{KnotClass}} \\
 \Cref{lem:state,lem:invariant}, \cref{thm:pandmonium} (PanDMONium) & \lsrc{lean/Len52/SearchProof.lean}{20}{\texttt{search\_complete}}, \lsrc{lean/Len52/SearchProof.lean}{27}{\texttt{search\_complete\_parts}} (files \ltree{lean/Len52/SP}{\texttt{SP/*.lean}}) & \lsrc{lean/Len52/Spec.lean}{110}{\texttt{Survive}} \\
 \Cref{thm:fox} with \cref{lem:fiftytwo} & hypothesis \lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}} (text) & Wirtinger presentation (quoted) \\
+\lsrc{lean/Len52/Statement.lean}{29}{\texttt{TopHyp}} for the $\Delta$-class of $|w_{36}|$ (\cref{sec:tophyp}) & \tsrc{TopHypProof.lean}{112}{\texttt{Lean42.topHyp6\_P36}}; \tsrc{FanDelta.lean}{48}{\texttt{delta\_colEq}}, \tsrc{Chain.lean}{80}{\texttt{chain\_colP}}, \tsrc{Dir.lean}{74}{\texttt{exists\_dir}}, \tsrc{Open.lean}{740}{\texttt{Opn.gevs\_open}}, \tsrc{Certs.lean}{52}{\texttt{cert\_all}} & -- \\
 \Cref{lem:fiftytwo} (49 colourings of every diagram of $5_2$) & text, not formalised & \cref{thm:fox} \\
 non-constant colouring of the diagrams of $|w_{36}|$ & \lsrc{lean/Len52/Coloring.lean}{528}{\texttt{w52\_coloring}}, \lsrc{lean/Len52/Figure.lean}{27}{\texttt{fig\_coloring}} & -- \\
 \Cref{lem:certsound} & \lsrc{lean/Len52/Coloring.lean}{332}{\texttt{colorCheck\_sound}}; \lsrc{lean/Len52/Coloring.lean}{497}{\texttt{square\_ok}} & -- \\
 \lsrc{lean/Len52/Cert.lean}{29}{\texttt{CompCert}} from \num{1358} Booleans & \lsrc{lean/Len52/Cert.lean}{38}{\texttt{compCert\_of\_checks}} & the computation (this section) \\
 \Cref{thm:lower} & \lsrc{lean/Len52/Main.lean}{22}{\texttt{no\_short}} & all of the above \\
+\Cref{thm:lower} for the $\Delta$-class of $|w_{36}|$ & \tsrc{TopHypProof.lean}{136}{\texttt{Lean42.no\_short\_P36}} & the computation; to read it as \cref{thm:lower}, the converse of \cref{thm:deltamove} (quoted) \\
 Upper bound, \cref{prop:pd} & \lsrc{lean/Len52/Coloring.lean}{520}{\texttt{w52\_polygon}}, \lsrc{lean/Len52/PD.lean}{150}{\texttt{w52\_pd}}, \lsrc{lean/Len52/Figure.lean}{22}{\texttt{fig\_pd\_eq}}, \lsrc{lean/Len52/Figure.lean}{35}{\texttt{fig\_relabel}} & the argument of \cref{sec:upper}, only for the name \\
 \Cref{cor:trefoil} & \lsrc{lean/Len52/SearchProof.lean}{20}{\texttt{search\_complete}}, \lsrc{lean/Len52/NormalForm.lean}{24}{\texttt{exists\_survivor}}, \lsrc{lean/Len52/Figure.lean}{58}{\texttt{wTre\_pd}} & the runs $n\le24$; the argument of \cref{sec:upper} for the name \\
 \bottomrule
