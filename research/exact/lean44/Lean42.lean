@@ -97,3 +97,4 @@ import Lean42.FanRec
 import Lean42.FanDelta
 import Lean42.TripleIII
 import Lean42.ChainCol
+import Lean42.Chain
