@@ -112,20 +112,10 @@
    "status": "need"
   },
   {
-   "accounts": [],
-   "canon_wu": null,
-   "how": null,
-   "status": "need"
-  },
-  {
-   "accounts": [],
-   "canon_wu": null,
-   "how": null,
-   "status": "need"
-  },
-  {
-   "accounts": [],
-   "canon_wu": null,
+   "accounts": [
+    "chai314"
+   ],
+   "canon_wu": "f28d1bf92dd755de928d4aec9828b0dfe15f0d828edfd0aecccb5b9e24339de0",
    "how": null,
    "status": "need"
   },
@@ -181,13 +171,31 @@
    "accounts": [
     "chai314"
    ],
+   "canon_wu": "620cc20390c57bdd18054b6940a6528cce18a2c7fdf7ce6d6d9ffeb09278db63",
+   "how": null,
+   "status": "need"
+  },
+  {
+   "accounts": [
+    "chai314"
+   ],
+   "canon_wu": "fb13124c52e2a0fc81b3d9c8b25cbf293fdb13ccafc19b081ee28b68ab8a6ad2",
+   "how": null,
+   "status": "need"
+  },
+  {
+   "accounts": [
+    "chai314"
+   ],
    "canon_wu": "65a9f9d65aea5af6494b2aafd7be475ef60c9bedb42724ff744714325ebfd37a",
    "how": null,
    "status": "need"
   },
   {
-   "accounts": [],
-   "canon_wu": null,
+   "accounts": [
+    "chai314"
+   ],
+   "canon_wu": "99e45cf336aa17407b08929e9e2a8e324bc5ea657e7b113759aed3bca7470bfe",
    "how": null,
    "status": "need"
   },
