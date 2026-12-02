@@ -357,7 +357,7 @@ It uses `subprocess.run([...])` with **argument lists only, never `shell=True`**
 Write it so that every external call is in one small function (`gh(*args)`, `git(*args)`, `download(url)`).
 The tests replace them with fakes.
 
-### 3.10 Workflows (inactive files in `volunteer/workflows/`)
+### 3.10 Workflows (now active in `.github/workflows/vol-*.yml`)
 
 All three use the following, and **never** put `github.event.*` text into `run:` or `${{ }}`:
 

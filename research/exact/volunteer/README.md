@@ -44,7 +44,9 @@ is WebAssembly. Native and browser output are byte-identical on the reference pa
 | `py/run_intake.py` | the orchestrator that the intake workflow runs |
 | `py/tests/` | the unit tests |
 | `campaigns/TEST-N24/campaign.json` | the test campaign (N = 24, one part, test key) |
-| `workflows/` | three inactive workflow files; they are not active until moved to `.github/workflows/` |
+| `campaigns/N36-pilot/campaign.json` | the pilot campaign (N = 36, 16 parts per work unit) |
+| `engine/release/` | the pinned engine that the page serves (copied from `engine/dist/`; hashes in `SHA256SUMS`) |
+| `.github/workflows/vol-*.yml` | the intake (hourly and manual), audit (daily and manual) and engine workflows |
 | `web/` | the browser client (written separately) |
 
 The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/`.
@@ -92,14 +94,16 @@ Exit codes: 0 for success, 1 for failure, 2 for a missing secret.
 
 These steps are for the maintainer. Nothing here is done automatically.
 
-1. Build the engine with `engine/build.sh`. It writes `engine/dist/`.
+1. Build the engine with `engine/build.sh`. It writes `engine/dist/`. Copy the files to
+   `engine/release/` and commit them: builds are not byte-reproducible across machines, so the
+   campaign pins the committed binary by its hash.
 2. Run `campaign-new`. It makes a key pair and writes `campaign.json`. Keep the private key. It
    is printed once.
 3. Create the `vol/ledger` branch.
 4. Store three Actions secrets: `VOL_PRIVATE_KEY` (the private key, as JSON text), `VOL_SECRET`
    (32 random bytes in hex), and nothing else. `GH_TOKEN` is supplied by GitHub.
 5. Create the label `vol-result` (for submissions) and the label `vol-rejected`.
-6. Move the three files in `workflows/` to `.github/workflows/`.
+6. In Settings, Actions, General, allow GitHub Actions to create and approve pull requests.
 7. Set `"open": true` in `campaign.json` on the ledger branch.
 
 Each submission is one issue with the label `vol-result`. The page prepares the issue text. The

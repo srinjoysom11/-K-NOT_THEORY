@@ -1,4 +1,3 @@
-# INACTIVE COPY. The user moves this file to .github/workflows/ when the volunteer system is approved.
 name: vol-audit
 
 on:
