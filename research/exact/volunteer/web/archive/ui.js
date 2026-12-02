@@ -5,12 +5,12 @@
 import { readConfig } from './config.js';
 import { openStore } from './store.js';
 import { App } from './app.js';
-import { Meter } from './meter.js';
-import { runSelfTest } from './selftest.js';
+import { Meter } from '../js/meter.js';
+import { runSelfTest } from '../js/selftest.js';
 import { loadAuthConfig, beginSignIn, completeSignIn, currentAuth, signOut, getToken } from './auth.js';
-import { Forwarder } from './forward.js';
-import { KnotView } from './knot.js';
-import { KnotGL } from './knot_gl.js';
+import { Forwarder } from '../js/forward.js';
+import { KnotView } from '../js/knot.js';
+import { KnotGL } from '../js/knot_gl.js';
 
 const $ = id => document.getElementById(id);
 const EVENT_TYPES = ['campaign', 'status', 'nothing', 'progress', 'plan', 'lane', 'part-start', 'part-done', 'task-start', 'task-done', 'part-progress',

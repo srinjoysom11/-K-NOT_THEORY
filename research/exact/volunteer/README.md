@@ -2,6 +2,78 @@
 
 ## What the system is
 
+A volunteer forks the repository, enables Actions in the fork, and installs the GitHub App
+**PanDMONium** on the fork only. A controller (a Cloudflare Worker with a schedule) gives each fork
+a set of work units and starts the fork's copy of `vol-run.yml` with that set as input. The run
+builds the native `check42`, computes the parts on GitHub-hosted runners, reports progress to the
+controller, and signs its result file with GitHub's artifact attestation. When the run ends, the
+controller starts `vol-collect.yml` in this repository. It downloads the result, verifies the
+signature, and records the parts in the ledger as trusted, credited to the fork's owner. The page
+`/compute/` shows the whole system live. After the install, the volunteer does nothing.
+
+The full specification is `spec/FORKS.md`. The owner's one-time setup is `controller/SETUP.md`.
+
+## Why one result is enough
+
+The attestation says which workflow file, at which commit, ran in which repository, on which kind of
+runner. `vol-collect` accepts a run only if all of these hold:
+
+- the workflow is `.github/workflows/vol-run.yml` of the fork, on a GitHub-hosted runner, in the run
+  that the controller named;
+- its commit is part of our `main` (the compare API says `behind` or `identical`), and not older than
+  the campaign's `runner.min_commit`, so an old buggy workflow cannot be pinned;
+- the file says the parts were computed by `check42` built from the commit `runner.source_commit`
+  of the campaign;
+- every part passes the format checks (`checks.check_part`), and lies in the assignment.
+
+A volunteer who changes anything in the fork produces a commit outside `main` and is refused. So a
+run is as trustworthy as one of our own Actions runs. No second volunteer and no account age rule is
+needed. If a part differs from an already trusted part, nothing is overwritten: the conflict goes to
+`conflicts.ndjson` and the work unit is disputed.
+
+Campaigns for prime targets use the plane test (`P = 1`); its Lemma 3 is proved in the paper but not
+in Lean. Composite targets (names with `#`) keep `P = 0`, and the campaign loader refuses the mix.
+
+## Files (fork flow)
+
+| path | what it is |
+|---|---|
+| `spec/FORKS.md` | the specification, with its deviations |
+| `.github/workflows/vol-run.yml` | runs in the fork: build, one job per part, result and attestation |
+| `.github/workflows/vol-collect.yml` | runs here: verifies one run and writes the ledger |
+| `controller/worker.mjs`, `schema.sql`, `wrangler.toml` | the controller, its D1 tables and its config |
+| `controller/worker.test.mjs` | its tests (`node --test`, fake GitHub, SQLite as fake D1) |
+| `controller/SETUP.md` | the owner's setup: App, Cloudflare, repository settings |
+| `py/volunteer/attest.py` | the checks of one fork run (pure) |
+| `py/tests/test_attest.py` | their tests |
+| `web/` | the live page, published at `/compute/` (`index.html`, `js/board.js`, `js/config.js`) |
+| `web/tests/e2e.cjs` | the page test (Chromium, fixture servers, no WebAssembly) |
+
+The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/`. Besides the older
+files it now holds `credit.ndjson` (work units delivered by fork runs), `conflicts.ndjson` and
+`attestations/<sha256>.json` (the verified attestation of every recorded run). Each line of
+`trusted.ndjson` that came from a fork run carries a `provenance` object.
+
+## How to run the tests
+
+```
+cd research/exact/volunteer/py && python3 -m pytest -q tests
+node --test research/exact/volunteer/controller/worker.test.mjs     # Node 22 or later (uses node:sqlite)
+node research/exact/volunteer/web/tests/e2e.cjs                     # needs Playwright and Chromium
+node --test research/exact/volunteer/web/tests/                     # tests of the archived browser modules
+```
+
+## Archive: the browser (WebAssembly) flow
+
+The browser flow was retired. The page no longer offers it. Its code stays in the repository:
+`engine/` (the WebAssembly build), `engine/release/` (the pinned engine), `auth-worker/` (the sign-in
+worker), `web/archive/` (the page code, the sign-in module and the engine loader), and in `web/js/`
+the modules that the old tests still check (`formats.js`, `seal.js`, `forward.js`, `meter.js`,
+`selftest.js`, `chooser.js`, `pool.js`, `mock_engine.js`). The intake and audit workflows still work
+on results of this kind. The old description follows.
+
+### What the system is
+
 Volunteers run a search program in their web browser. The program checks lattice walks for one
 family of knots and sends back an encrypted result. The maintainers decrypt the results, check
 them, and keep the ones that agree. The search has no server of its own. GitHub hosts the
@@ -11,7 +83,7 @@ The program is `check42`, built from the Lean code in `research/exact/lean44`. T
 is WebAssembly. Native and browser output are byte-identical on the reference parts (see
 `engine/compare.sh`).
 
-## Trust model
+### Trust model
 
 1. **Encrypted submissions.** A result is sealed to the campaign public key. Only the maintainers
    can open it. Attachments on GitHub are public, so the encryption matters.
@@ -26,7 +98,7 @@ is WebAssembly. Native and browser output are byte-identical on the reference pa
 6. **Canonical hashes.** Each part has one hash that covers its words, exit status and
    diagnostic lines. Two answers agree exactly when their hashes agree.
 
-## Files
+### Files
 
 | path | what it is |
 |---|---|
@@ -54,7 +126,7 @@ is WebAssembly. Native and browser output are byte-identical on the reference pa
 
 The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/`.
 
-## The page (what a volunteer sees)
+### The page (what a volunteer sees)
 
 1. **Device check** (`web/js/selftest.js`, about 20 s). It checks, in order: the campaign file
    loads; IndexedDB can save a checkpoint; Web Crypto can seal a result; the engine downloads and its
@@ -103,7 +175,7 @@ The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/
    intake accepts their results too, since each build was checked to print the same bytes as
    native check42.
 
-## How results reach GitHub
+### How results reach GitHub
 
 - **Signed in (the usual way).** The volunteer presses "Sign in with GitHub" once (a GitHub App that
   may only read and write Issues of this repository; setup in `auth-worker/SETUP.md`). At the first
@@ -119,7 +191,7 @@ The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/
 - Issues are found by title as well as by label, because GitHub drops the label of a new-issue link
   or API call when the author cannot triage the repository.
 
-## How to run the tests
+### How to run the tests
 
 Python 3.13 and the `cryptography` package (version 42 or later) are needed.
 
@@ -143,7 +215,7 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000/`. Add `?mock=1` to use the mock engine.
 
-## Command line
+### Command line
 
 Run from `research/exact/volunteer/py`.
 
@@ -158,7 +230,7 @@ Run from `research/exact/volunteer/py`.
 
 Exit codes: 0 for success, 1 for failure, 2 for a missing secret.
 
-## How a campaign is created and opened
+### How a campaign is created and opened
 
 These steps are for the maintainer. Nothing here is done automatically.
 

@@ -16,11 +16,11 @@
 //   "submitted" {}                  after submitted()
 //   "stopped" {}                    after stop() while running
 //   "error" {message}               the run stops
-import { buildSubmission } from './formats.js';
-import { chooseWu } from './chooser.js';
-import { Pool } from './pool.js';
-import { seal } from './seal.js';
-import { AuthLost } from './forward.js';
+import { buildSubmission } from '../js/formats.js';
+import { chooseWu } from '../js/chooser.js';
+import { Pool } from '../js/pool.js';
+import { seal } from '../js/seal.js';
+import { AuthLost } from '../js/forward.js';
 import { cutDepth, parseEnum, dealChunks, mergePart } from './split.js';
 
 const ACCOUNT_RE = /^[A-Za-z0-9-]{1,39}$/;
