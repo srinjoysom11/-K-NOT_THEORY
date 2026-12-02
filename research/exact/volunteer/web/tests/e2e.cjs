@@ -3,7 +3,7 @@
 // The server root is volunteer/ (not web/): the real engine lives in volunteer/engine/dist, and run 2
 // reaches it with engine=../engine/dist/ from the page at /web/index.html.  Everything else is
 // served from there too (web/, web/tests/fixtures/).
-// Runs: 1 mock, 2 real engine (only if engine/dist exists), 3 tamper, 4 resume.
+// Runs: 1 mock, 2 real engine (only if engine/dist exists), 3 tamper, 4 resume, 5 signed in (forwarding).
 // Prints "E2E PASS" (exit 0), or "E2E FAIL: <step>: <reason>" (exit 1).
 'use strict';
 const { chromium } = require('playwright');
@@ -147,6 +147,62 @@ async function run1(browser, base, errors, state) {
   }
 }
 
+// Run 5: signed in.  GitHub (api.github.com) and auth.json are faked by the browser context; a
+// token is planted in IndexedDB.  Every part must be posted as an issue comment holding a sealed
+// part, and the batch must end with "forwarded" (no download).
+async function run5(browser, base, errors) {
+  const context = await browser.newContext();
+  const posted = [];
+  await context.route('**/web/auth.json', r => r.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ client_id: 'Iv.test', token_url: 'https://auth.invalid' }) }));
+  await context.route('https://api.github.com/**', async r => {
+    const req = r.request();
+    posted.push({ url: req.url(), method: req.method(), auth: req.headers().authorization, body: req.postDataJSON() });
+    const isIssue = req.url().endsWith('/issues');
+    await r.fulfill({ status: 201, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify(isIssue ? { number: 41, html_url: 'https://github.com/o/r/issues/41' } : { id: 1 }) });
+  });
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  const url = pageUrl(base, { campaign: 'tests/fixtures/campaign_test.json', status: 'tests/fixtures/status_test.json',
+    mock: '1', threads: '1' });
+  try {
+    await page.goto(url);
+    await page.waitForFunction(() => window.__events && window.__events.some(e => e.type === 'campaign'), null, { timeout: STEP_TIMEOUT });
+    await page.evaluate(() => new Promise((ok, bad) => {
+      const r = indexedDB.open('knot-volunteer', 1);
+      r.onsuccess = () => {
+        const tx = r.result.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ k: 'auth', v: { access_token: 'ghu_test', expires_at: Date.now() + 3600e3,
+          refresh_token: null, refresh_expires_at: null, login: 'test-user' } });
+        tx.oncomplete = () => { r.result.close(); ok(); };
+        tx.onerror = () => bad(tx.error);
+      };
+      r.onerror = () => bad(r.error);
+    }));
+    await page.goto(url);
+    await page.waitForFunction(() => document.getElementById('gh-login').textContent === '@test-user', null, { timeout: STEP_TIMEOUT });
+    await page.click('#start');
+    await page.waitForFunction(() => window.__events.some(e => e.type === 'forwarded'), null, { timeout: STEP_TIMEOUT });
+    const issues = posted.filter(p => p.url.endsWith('/issues'));
+    const comments = posted.filter(p => p.url.endsWith('/comments'));
+    assert.equal(issues.length, 1, 'one issue');
+    assert.equal(issues[0].body.title, 'vol-result TEST-N24 WU 0');
+    assert.equal(issues[0].auth, 'Bearer ghu_test');
+    assert.equal(comments.length, 1, 'one comment per part');
+    const m = /```vres\n(\{.*\})\n```/s.exec(comments[0].body.body);
+    assert.ok(m, 'the comment holds a vres block');
+    const { submission } = decryptOrThrow(m[1]);
+    assert.equal(submission.account, 'test-user');
+    assert.deepEqual(submission.parts.map(p => p.R), [0]);
+    assert.ok(await page.locator('#sealed-section').isHidden(), 'no download step when signed in');
+    log('  one issue, one sealed part per comment, batch forwarded; no download');
+    assert.deepEqual(errors, [], 'page errors');
+  } finally {
+    await context.close();
+  }
+}
+
 async function run2(browser, base, errors) {
   const { context, page } = await openPage(browser, {
     campaign: 'tests/fixtures/campaign_test.json', status: 'tests/fixtures/status_test.json',
@@ -250,6 +306,7 @@ async function main() {
       ['run 2 (real engine)', () => run2(browser, base, errors), !haveEngine],
       ['run 3 (tamper)', () => run3(state)],
       ['run 4 (resume)', () => run4(browser, base, errors)],
+      ['run 5 (signed in, forwarding)', () => run5(browser, base, errors)],
     ];
     for (const [name, fn, skip] of runs) {
       step = name;

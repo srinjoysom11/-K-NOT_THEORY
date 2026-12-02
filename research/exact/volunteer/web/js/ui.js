@@ -7,10 +7,12 @@ import { openStore } from './store.js';
 import { App } from './app.js';
 import { Meter } from './meter.js';
 import { runSelfTest } from './selftest.js';
+import { loadAuthConfig, beginSignIn, completeSignIn, currentAuth, signOut, getToken } from './auth.js';
+import { Forwarder } from './forward.js';
 
 const $ = id => document.getElementById(id);
 const EVENT_TYPES = ['campaign', 'status', 'nothing', 'progress', 'plan', 'lane', 'part-start', 'part-done',
-  'retry', 'threads', 'sealed', 'submitted', 'stopped', 'error'];
+  'retry', 'threads', 'forwarding', 'forwarded', 'sealed', 'submitted', 'stopped', 'error'];
 const LOG_MAX = 200;
 const CHECK_MAX_AGE_MS = 7 * 24 * 3600 * 1000;   // the device check is redone after a week
 const STATUS_POLL_MS = 3 * 60 * 1000;
@@ -25,7 +27,7 @@ window.__meter = meter;
 
 const cores = Math.max(1, navigator.hardwareConcurrency || 2);
 const settings = Object.assign({ effort: 'balanced', custom: Math.max(1, Math.floor(cores / 2)),
-  awake: false, battery: false, auto: false, window: 600 }, (await store.getMeta('settings')) || {});
+  awake: false, battery: false, auto: true, window: 600 }, (await store.getMeta('settings')) || {});
 let preflight = (await store.getMeta('preflight')) || null;   // {sha, when, ok, rates, rec, cores}
 let stats = Object.assign({ sec: 0, parts: 0, wus: 0 }, (await store.getMeta('stats')) || {});
 let sessionBase = 0;           // meter.threadSeconds() already added to stats.sec
@@ -37,6 +39,9 @@ let wakeLock = null;
 let pausedForBattery = false;
 let currentWu = null;
 let hiddenSince = null;
+let signedInAs = null;          // GitHub login when signed in (results are forwarded)
+let authCfg = null;
+const sentParts = new Set();     // parts of the current batch that are on GitHub
 
 // ---- small helpers ----------------------------------------------------------------------------
 const logLines = [];
@@ -66,7 +71,7 @@ function setState(kind, text) {
 function refreshButtons() {
   $('start').disabled = busy || !!app.sealed;
   $('stop').disabled = !busy || checking;
-  $('account').disabled = busy;
+  $('account').disabled = busy || !!signedInAs;
   $('check').disabled = busy;
   $('start').textContent = busy ? 'Running' : (meter.parts || currentWu !== null ? 'Resume' : 'Start');
 }
@@ -476,6 +481,12 @@ function onEvent(type, d) {
       break;
     case 'plan':
       renderPlan(d);
+      sentParts.clear();
+      if (app.forwarder && app.campaign) {
+        app.forwarder.state(app.campaign.id, d.wu).then(st => {
+          for (const R of st.sent) markSent(R, st);
+        });
+      }
       log(`batch ${d.wu}: ${d.have.length} of ${d.Rs.length} parts already saved`);
       break;
     case 'lane': {
@@ -529,6 +540,17 @@ function onEvent(type, d) {
         : `now using ${d.n} thread${d.n === 1 ? '' : 's'}`);
       meter.resetBaseline();
       break;
+    case 'forwarding':
+      setState('run', 'All parts are done. Making sure every part has reached GitHub...');
+      break;
+    case 'forwarded':
+      stats.wus++;
+      persistStats();
+      log(`batch ${d.wu} is complete on GitHub: ${d.url}`);
+      setState('idle', `Batch ${d.wu} is on GitHub (issue #${d.issue}). The robot checks it within the hour. Thank you!`);
+      currentWu = null;
+      if (settings.auto) setTimeout(() => { if (!busy) startRun(); }, 1500);
+      break;
     case 'sealed':
       stats.wus++;
       persistStats();
@@ -566,6 +588,65 @@ $('submitted').addEventListener('click', async () => {
   refreshButtons();
   if (settings.auto) await startRun();
   else setState('idle', 'Thank you! Press Start for the next batch.');
+});
+
+// ---- signing in and forwarding ---------------------------------------------------------------
+function markSent(R, st) {
+  sentParts.add(R);
+  squares.get(R)?.classList.add('sent');
+  const total = squares.size;
+  const t = $('sent-text');
+  t.hidden = false;
+  t.replaceChildren();
+  const a = document.createElement('a');
+  a.href = st.url || '#';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = `issue #${st.issue}`;
+  t.append(`\u2191 ${sentParts.size} of ${total} parts are on GitHub (`, a, '). They are encrypted; only the campaign can read them.');
+}
+
+function showAuth() {
+  $('gh-auth').hidden = !authCfg;
+  $('gh-auth').querySelector('.auth-out').hidden = !!signedInAs;
+  $('gh-auth').querySelector('.auth-in').hidden = !signedInAs;
+  $('manual-account').hidden = !!signedInAs;
+  $('account-label').textContent = authCfg ? 'Or, without signing in, your GitHub username' : 'Your GitHub username';
+  if (signedInAs) {
+    $('gh-login').textContent = '@' + signedInAs;
+    $('account').value = signedInAs;
+  }
+  refreshButtons();
+}
+
+function useForwarder(auth) {
+  signedInAs = auth.login;
+  const fwd = new Forwarder({ store, repo: config.repo, getToken: () => getToken(authCfg, store) });
+  fwd.addEventListener('issue', e => log(`opened issue #${e.detail.issue} for batch ${e.detail.wu}: ${e.detail.url}`));
+  fwd.addEventListener('sent', e => {
+    log(`part ${e.detail.R} sent to GitHub (issue #${e.detail.issue})`);
+    if (e.detail.wu === currentWu) markSent(e.detail.R, e.detail);
+  });
+  fwd.addEventListener('send-error', e => {
+    log(`could not send part ${e.detail.R} (${e.detail.message}); trying again in ${e.detail.retryInSec} s. It is saved here meanwhile.`);
+  });
+  fwd.addEventListener('auth-lost', () => {
+    signedInAs = null;
+    app.forwarder = null;
+    showError('Your GitHub sign-in has expired. Sign in again: finished parts are kept here and will be sent.');
+    showAuth();
+  });
+  app.forwarder = fwd;
+  showAuth();
+}
+
+$('signin').addEventListener('click', () => { beginSignIn(authCfg, store); });
+$('signout').addEventListener('click', async () => {
+  await signOut(store);
+  signedInAs = null;
+  app.forwarder = null;
+  log('signed out; batches will need to be sent by hand');
+  showAuth();
 });
 
 // ---- more settings -----------------------------------------------------------------------------
@@ -650,12 +731,24 @@ setInterval(async () => {
 
 window.addEventListener('resize', drawGraph);
 window.addEventListener('beforeunload', e => {
-  if (busy) { persistStats(); e.preventDefault(); e.returnValue = ''; }
+  if (busy || (app.forwarder && app.forwarder.pending > 0)) { persistStats(); e.preventDefault(); e.returnValue = ''; }
 });
 
 // ---- start-up ----------------------------------------------------------------------------------
 const savedAccount = await store.getMeta('account');
 if (typeof savedAccount === 'string') $('account').value = savedAccount;
+authCfg = await loadAuthConfig(location.href);
+if (authCfg) {
+  try {
+    const fresh = await completeSignIn(authCfg, store);
+    if (fresh) log(`signed in as @${fresh.login}`);
+  } catch (e) {
+    showError(`Sign-in did not work: ${e.message}`);
+  }
+  const auth = await currentAuth(store);
+  if (auth) useForwarder(auth);
+}
+showAuth();
 const cur = await store.getMeta('current');
 if (cur && typeof cur.wu === 'number') {
   currentWu = cur.wu;
