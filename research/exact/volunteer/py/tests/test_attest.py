@@ -13,13 +13,14 @@ FORK = "Alice/-K-NOT_THEORY"
 RUN = "123456789"
 ASSIGN = "ab" * 16
 COMMIT = "c" * 40
+MIN = "b" * 40
 SRC = "d" * 40
 BIN = "e" * 64
 
 
 def campaign():
     return replace(make_campaign(M=6, wu_size=2),
-                   runner={"source_commit": SRC, "max_jobs": 20, "assignment_wus": 3, "deadline_hours": 6})
+                   runner={"source_commit": SRC, "min_commit": MIN, "max_jobs": 20, "assignment_wus": 3, "deadline_hours": 6})
 
 
 def result_doc(c, wus=(0, 1), drop=(), **over):
@@ -55,10 +56,11 @@ class TestCollect(TempDirCase):
         self.c = campaign()
         self.L = Ledger(self.tmp / "ledger", self.c.id)
 
-    def run_collect(self, doc=None, status="behind", cert=None, data=None, **kw):
+    def run_collect(self, doc=None, status="behind", cert=None, data=None, min_status="ahead", **kw):
         data = data if data is not None else to_bytes(doc if doc is not None else result_doc(self.c))
         args = dict(result_bytes=data, attestation=att_for(data, **(cert or {})), fork=FORK, run_id=RUN,
-                    assignment=ASSIGN, compare_status=status)
+                    assignment=ASSIGN, compare_status=status,
+                    min_status=min_status)
         args.update(kw)
         return attest.collect(self.c, self.L, **args)
 
@@ -107,6 +109,19 @@ class TestCollect(TempDirCase):
 
     def test_commit_ahead(self):
         self.assertRefused(self.run_collect(status="ahead"), "not an ancestor")
+
+    def test_commit_older_than_min_commit_is_refused(self):
+        # compare min_commit...S says "behind" when S is an ancestor of min_commit, "diverged" on a side branch
+        for st in ("behind", "diverged", "not-found"):
+            self.assertRefused(self.run_collect(min_status=st), "min_commit")
+
+    def test_commit_equal_to_min_commit_is_accepted(self):
+        self.assertTrue(self.run_collect(min_status="identical").accepted)
+
+    def test_min_compare_call_failed_is_our_error(self):
+        out = self.run_collect(min_status="error")
+        self.assertTrue(out.error)
+        self.assertEqual(self.L.trusted(), {})
 
     def test_compare_not_found_is_refused(self):
         self.assertRefused(self.run_collect(status="not-found"), "not an ancestor")
@@ -213,14 +228,14 @@ class TestTransitionCredit(unittest.TestCase):
 
 class TestRunnerBlock(TempDirCase):
     def good(self):
-        return {"source_commit": SRC, "max_jobs": 20, "assignment_wus": 3, "deadline_hours": 6}
+        return {"source_commit": SRC, "min_commit": MIN, "max_jobs": 20, "assignment_wus": 3, "deadline_hours": 6}
 
     def test_valid_and_absent(self):
         camp._validate(replace(make_campaign(), runner=self.good()))
         camp._validate(make_campaign())   # old campaigns have no runner block
 
     def test_invalid(self):
-        for key, bad in (("source_commit", "abc"), ("source_commit", "D" * 40), ("max_jobs", 0),
+        for key, bad in (("source_commit", "abc"), ("source_commit", "D" * 40), ("min_commit", "abc"), ("min_commit", None), ("max_jobs", 0),
                          ("max_jobs", 21), ("assignment_wus", 0), ("deadline_hours", 0),
                          ("deadline_hours", 25), ("max_jobs", True)):
             r = dict(self.good(), **{key: bad})
@@ -235,6 +250,19 @@ class TestRunnerBlock(TempDirCase):
             camp.load(p)
 
 
+class TestPlaneRule(unittest.TestCase):
+    def test_plane_test_refused_with_composite_targets(self):
+        targets = [{"name": "5_2", "L": 36}, {"name": "3_1#3_1", "L": 40}]
+        with self.assertRaises(ValueError) as cm:
+            camp._validate(replace(make_campaign(), P=1, targets=targets))
+        self.assertIn("composite", str(cm.exception))
+        self.assertIn("3_1#3_1", str(cm.exception))
+
+    def test_plane_test_allowed_with_prime_targets_and_composites_with_P0(self):
+        camp._validate(replace(make_campaign(), P=1, targets=[{"name": "5_2", "L": 36}]))
+        camp._validate(replace(make_campaign(), P=0, targets=[{"name": "3_1#3_1", "L": 40}]))
+
+
 class TestCli(TempDirCase):
     def test_attest_collect_end_to_end(self):
         c = campaign()
@@ -243,10 +271,12 @@ class TestCli(TempDirCase):
         (self.tmp / "result.json").write_bytes(data)
         (self.tmp / "att.json").write_text(json.dumps(att_for(data)))
         (self.tmp / "cmp.json").write_text(json.dumps({"status": "behind"}))
+        (self.tmp / "cmp_min.json").write_text(json.dumps({"status": "ahead"}))
         common = ["--result", str(self.tmp / "result.json"), "--attestation", str(self.tmp / "att.json")]
         self.assertEqual(cli.main(["attest-commit"] + common), 0)
         argv = ["attest-collect", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L"),
-                "--compare", str(self.tmp / "cmp.json"), "--fork", FORK, "--run-id", RUN,
+                "--compare", str(self.tmp / "cmp.json"), "--compare-min", str(self.tmp / "cmp_min.json"),
+                "--fork", FORK, "--run-id", RUN,
                 "--assignment", ASSIGN, "--out", str(self.tmp / "out.json")] + common
         self.assertEqual(cli.main(argv), 0)
         out = json.loads((self.tmp / "out.json").read_text())
@@ -262,8 +292,10 @@ class TestCli(TempDirCase):
         (self.tmp / "result.json").write_bytes(data)
         (self.tmp / "att.json").write_text(json.dumps(att_for(data)))
         (self.tmp / "cmp.json").write_text(json.dumps({"status": "diverged"}))
+        (self.tmp / "cmp_min.json").write_text(json.dumps({"status": "ahead"}))
         argv = ["attest-collect", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L"),
-                "--compare", str(self.tmp / "cmp.json"), "--fork", FORK, "--run-id", RUN,
+                "--compare", str(self.tmp / "cmp.json"), "--compare-min", str(self.tmp / "cmp_min.json"),
+                "--fork", FORK, "--run-id", RUN,
                 "--assignment", ASSIGN, "--out", str(self.tmp / "out.json"),
                 "--result", str(self.tmp / "result.json"), "--attestation", str(self.tmp / "att.json")]
         self.assertEqual(cli.main(argv), 3)

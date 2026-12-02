@@ -32,8 +32,10 @@ ASSIGNMENT_RE = re.compile(r"^[0-9a-f]{32}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 MAX_RESULT_BYTES = 64 * 1024 * 1024
-# What the compare API says about S...main when S is part of main.
+# What the compare API says about S...main when S is part of main (S is behind main, or is main).
 ANCESTOR_STATUSES = ("behind", "identical")
+# What it says about min_commit...S when S is not older than min_commit (S is ahead of it, or is it).
+NOT_OLDER_STATUSES = ("ahead", "identical")
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -78,8 +80,13 @@ def source_commit_of(att: object, result_sha256: str) -> str | None:
 
 
 def check_certificate(att: object, result_sha256: str, fork: str, run_id: str,
-                      compare_status: str | None) -> tuple[list[str], str | None]:
+                      compare_status: str | None, min_status: str | None = None
+                      ) -> tuple[list[str], str | None]:
     """Check what the verified certificate says.  Returns (errors, S).
+
+    S must lie between runner.min_commit and our main.  "S is part of main" alone would also accept
+    an old commit with an early, buggy vol-run.yml.  min_status is the "status" of
+    GET /repos/<ours>/compare/<min_commit>...S: "ahead" or "identical" means S is not older.
 
     compare_status is the "status" field of GET /repos/<ours>/compare/S...main ("not-found" if GitHub
     answered 404).  collect() handles a failed call (None, "error") before it gets here.  The attestation is accepted only if S is an ancestor of our main (status "behind" or
@@ -118,6 +125,8 @@ def check_certificate(att: object, result_sha256: str, fork: str, run_id: str,
         errors.append("the workflow file was read at a different commit than the source commit")
     if compare_status not in ANCESTOR_STATUSES:
         errors.append(f"commit {S} is not an ancestor of our main (compare status {compare_status!r})")
+    if min_status not in NOT_OLDER_STATUSES:
+        errors.append(f"commit {S} is older than the campaign's min_commit (compare status {min_status!r})")
     return errors, S
 
 
@@ -203,7 +212,8 @@ def refuse(errors: list[str]) -> Outcome:
 
 
 def collect(c: Campaign, ledger: Ledger, *, result_bytes: bytes, attestation: object, fork: str,
-            run_id: str, assignment: str, compare_status: str | None) -> Outcome:
+            run_id: str, assignment: str, compare_status: str | None,
+            min_status: str | None = None) -> Outcome:
     """Verify one run and write the ledger files (not state.json and status.json: the caller runs
     transition afterwards).  attestation is the parsed output of `gh attestation verify --format json`.
     """
@@ -219,10 +229,10 @@ def collect(c: Campaign, ledger: Ledger, *, result_bytes: bytes, attestation: ob
     if not ACCOUNT_RE.match(owner):
         return refuse([f"bad fork owner {owner!r}"])
     digest = sha256_bytes(result_bytes)
-    if compare_status in (None, "error"):
+    if compare_status in (None, "error") or min_status in (None, "error"):
         # We could not ask GitHub.  That is our failure, so the fork must not be punished for it.
         return Outcome(False, "the compare call to GitHub failed", error=True)
-    errors, S = check_certificate(attestation, digest, fork, run_id, compare_status)
+    errors, S = check_certificate(attestation, digest, fork, run_id, compare_status, min_status)
     if errors:
         return refuse(errors)
     try:

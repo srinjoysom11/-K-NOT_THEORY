@@ -70,6 +70,12 @@ def _validate(c: Campaign) -> None:
     _need(c.quorum >= 1, "quorum must be at least 1")
     _need(c.audit_parts >= 0, "audit_parts must not be negative")
     _need(c.min_account_age_days >= 0, "min_account_age_days must not be negative")
+    composite = [t["name"] for t in c.targets if isinstance(t, dict) and isinstance(t.get("name"), str) and "#" in t["name"]] \
+        if isinstance(c.targets, list) else []
+    _need(not (c.P == 1 and composite),
+          f"P = 1 (the plane test, rcPlane) is not allowed with composite targets {composite}: "
+          "its Lemma 3 is proved in the paper but not in Lean, and it is used for prime targets only; "
+          "run the composite targets in a separate campaign with P = 0")
     for name in ("audit_rate", "ringer_rate"):
         _need(_is_rate(getattr(c, name)), f"{name} must be a number in [0, 1]")
     for name in ("engine", "public_key"):
@@ -89,6 +95,8 @@ def _validate_runner(r: object) -> None:
     _need(isinstance(r, dict), "runner must be an object")
     _need(isinstance(r.get("source_commit"), str) and COMMIT_RE.match(r["source_commit"]) is not None,
           "runner.source_commit must be 40 hex digits")
+    _need(isinstance(r.get("min_commit"), str) and COMMIT_RE.match(r["min_commit"]) is not None,
+          "runner.min_commit must be 40 hex digits")
     for name in ("max_jobs", "assignment_wus", "deadline_hours"):
         v = r.get(name)
         _need(isinstance(v, int) and not isinstance(v, bool), f"runner.{name} must be an integer")

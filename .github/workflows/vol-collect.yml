@@ -92,7 +92,8 @@ jobs:
           row=$(GH_TOKEN="$FORK_TOKEN" gh api "repos/$FORK/actions/runs/$RUN_ID/artifacts" \
             --jq '[.artifacts[] | select(.name == "result" and (.expired | not))][0] | [.id, .size_in_bytes] | @tsv') || fail "cannot list the artifacts of the run"
           id=$(echo "$row" | cut -f1); size=$(echo "$row" | cut -f2)
-          echo "$id" | grep -Eq '^[0-9]+$' || refuse "the run has no result artifact"
+          # A run that was cancelled or failed early has no result. That is not the fork's fault.
+          echo "$id" | grep -Eq '^[0-9]+$' || fail "the run has no result artifact"
           [ "$size" -le 67108864 ] || refuse "the result artifact is larger than 64 MiB"
           GH_TOKEN="$FORK_TOKEN" gh api "repos/$FORK/actions/artifacts/$id/zip" > work/result.zip || fail "cannot download the artifact"
           # Only the member result.json is read, into a new empty directory.
@@ -112,26 +113,38 @@ jobs:
       # The commit that the certificate names must be part of our main. GET compare says "behind" or
       # "identical" for such a commit. A test "the commit exists in our repository" would be wrong:
       # GitHub serves the commits of forks under the parent's URL as well.
-      - name: ask GitHub whether the signed commit is part of main
+      - name: ask GitHub whether the signed commit lies between min_commit and main
         if: steps.verify.outputs.verified == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          S=$(cd code/$VOLUNTEER/py && python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' \
-            attest-commit --result "$GITHUB_WORKSPACE/work/res/result.json" --attestation "$GITHUB_WORKSPACE/work/attestation.json") || S=""
-          if ! echo "$S" | grep -Eq '^[0-9a-f]{40}$'; then
-            echo '{"status": "not-found"}' > work/compare.json   # no usable commit in the certificate: refused by attest.py
+          W="$GITHUB_WORKSPACE"
+          py() { (cd "$W/code/$VOLUNTEER/py" && python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' "$@"); }
+          cmp() {  # cmp BASE HEAD OUTFILE: the status of compare BASE...HEAD in our repository
+            if gh api "repos/$OURS/compare/$1...$2" --jq '{status: .status}' > "$3" 2> work/compare.err; then
+              :
+            elif grep -q '404' work/compare.err; then
+              echo '{"status": "not-found"}' > "$3"
+            else
+              echo '{"status": "error"}' > "$3"
+            fi
+            cat "$3"
+          }
+          S=$(py attest-commit --result "$W/work/res/result.json" --attestation "$W/work/attestation.json") || S=""
+          camp=$(python3 -I -c 'import json,re,sys; c=json.load(open(sys.argv[1], encoding="utf-8"))["campaign"]; assert re.fullmatch(r"[A-Za-z0-9-]{1,40}", c); print(c)' "$W/work/res/result.json") || camp=""
+          min=""
+          if [ -n "$camp" ] && [ -f "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json" ]; then
+            min=$(python3 -I -c 'import json,re,sys; m=json.load(open(sys.argv[1], encoding="utf-8"))["runner"]["min_commit"]; assert re.fullmatch(r"[0-9a-f]{40}", m); print(m)' "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json") || min=""
+          fi
+          if ! echo "$S" | grep -Eq '^[0-9a-f]{40}$' || [ -z "$min" ]; then
+            # No usable commit in the certificate, or no campaign with a min_commit: attest.py refuses.
+            echo '{"status": "not-found"}' > work/compare.json
+            echo '{"status": "not-found"}' > work/compare_min.json
             exit 0
           fi
-          if gh api "repos/$OURS/compare/$S...main" --jq '{status: .status}' > work/compare.json 2> work/compare.err; then
-            :
-          elif grep -q '404' work/compare.err; then
-            echo '{"status": "not-found"}' > work/compare.json
-          else
-            echo '{"status": "error"}' > work/compare.json
-          fi
-          cat work/compare.json
+          cmp "$S" main work/compare.json          # S must be behind main, or main itself
+          cmp "$min" "$S" work/compare_min.json    # S must be ahead of min_commit, or min_commit itself
 
       - name: check the result and write the ledger
         if: steps.verify.outputs.verified == 'yes'
@@ -155,6 +168,7 @@ jobs:
           python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' attest-collect \
             --campaign "$W/ledger/$VOLUNTEER/campaigns/$camp/campaign.json" --ledger "$W/ledger/$VOLUNTEER/ledger" \
             --result "$W/work/res/result.json" --attestation "$W/work/attestation.json" --compare "$W/work/compare.json" \
+            --compare-min "$W/work/compare_min.json" \
             --fork "$FORK" --run-id "$RUN_ID" --assignment "$ASSIGNMENT" --out "$W/work/outcome.json"
           code=$?
           echo "attest-collect exit status: $code"

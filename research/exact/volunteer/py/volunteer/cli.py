@@ -130,15 +130,17 @@ def cmd_attest_collect(a: argparse.Namespace) -> int:
     was accepted (even if some work units are unfinished), 3 if it was refused, 4 if we failed."""
     c = camp.load(a.campaign)
     ledger = Ledger(Path(a.ledger), c.id)
-    status = None
-    if a.compare:
+    def status_of(path):
         try:
-            status = _read_json(a.compare).get("status")
+            return _read_json(path).get("status") if path else None
         except (ValueError, OSError, AttributeError):
-            status = None
+            return None
+
+    status, min_status = status_of(a.compare), status_of(a.compare_min)
     outcome = attest.collect(
         c, ledger, result_bytes=Path(a.result).read_bytes(), attestation=_read_json(a.attestation),
-        fork=a.fork, run_id=a.run_id, assignment=a.assignment, compare_status=status)
+        fork=a.fork, run_id=a.run_id, assignment=a.assignment, compare_status=status,
+        min_status=min_status)
     if outcome.accepted:
         state, st = _decide(c, ledger, _secret_from_env(required=False))
         ledger.write_state(state)
@@ -233,6 +235,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--result", required=True)
     s.add_argument("--attestation", required=True)
     s.add_argument("--compare", help="output of the compare API for S...main (its status field is used)")
+    s.add_argument("--compare-min", help="output of the compare API for min_commit...S (its status field is used)")
     s.add_argument("--fork", required=True)
     s.add_argument("--run-id", required=True)
     s.add_argument("--assignment", required=True)

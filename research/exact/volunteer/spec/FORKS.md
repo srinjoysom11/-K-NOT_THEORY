@@ -65,6 +65,12 @@ Do not change `research/exact/lean44` (other work is in progress there), `L42/Sp
 }
 ```
 
+Campaigns for prime target knots use the plane test (`P = 1`, rcPlane); its Lemma 3 is proved in
+the paper text but not in Lean. Composite targets (names containing `#`, such as `3_1#3_1`) keep
+`P = 0`, and `campaign.py` refuses `P = 1` when any target name contains `#`. So the prime and the
+composite targets of one length are run as two campaigns. `vol-run.yml` passes `P` through to
+`check42` (a final argument `1`).
+
 `campaign.py` validates it when present (40-hex commit, 1 <= max_jobs <= 20, assignment_wus >= 1,
 1 <= deadline_hours <= 24). Old campaigns without `runner` stay valid.
 

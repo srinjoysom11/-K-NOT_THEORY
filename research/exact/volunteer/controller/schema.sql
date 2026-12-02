@@ -1,0 +1,74 @@
+-- D1 tables of the PanDMONium controller (FORKS.md, section 6.2).
+-- The controller's state is a schedule, not a record. The ledger on the vol/ledger branch is the record.
+
+-- One row per volunteer fork with the App installed on it.
+-- state: active, paused, suspended, removed.
+CREATE TABLE IF NOT EXISTS forks (
+  installation_id INTEGER PRIMARY KEY,
+  repo TEXT UNIQUE,
+  owner TEXT,
+  state TEXT,
+  budget_runs_per_day INTEGER DEFAULT 6,
+  suspended_reason TEXT,
+  created TEXT,
+  default_branch TEXT DEFAULT 'main',  -- the branch the workflow is started on
+  updated TEXT                         -- last change of state (a paused fork is tried again after 6 hours)
+);
+
+-- One row per set of work units given to a fork.
+-- state: dispatched, running, collecting, done, failed, expired.
+CREATE TABLE IF NOT EXISTS assignments (
+  id TEXT PRIMARY KEY,                 -- random 128-bit hex string
+  campaign TEXT,
+  repo TEXT,
+  wus TEXT,                            -- JSON list of work units
+  state TEXT,
+  created TEXT,
+  deadline TEXT,
+  run_id INTEGER,
+  attempts INTEGER,
+  outcome TEXT,                        -- JSON, set when the collector has answered
+  finished TEXT,
+  requests INTEGER DEFAULT 0           -- progress calls so far (limit 600)
+);
+
+-- A fork has at most one live assignment. The database enforces it, so that two cron runs
+-- at the same time cannot give one fork two assignments.
+CREATE UNIQUE INDEX IF NOT EXISTS one_live_assignment_per_fork ON assignments(repo)
+  WHERE state IN ('dispatched', 'running', 'collecting');
+
+-- A work unit is in at most one live assignment. The assignment row and its live_wus rows are
+-- inserted in one batch, so a duplicate work unit makes the whole batch fail and nothing is inserted.
+-- The rows are deleted when the assignment ends (done, failed, expired, fork removed).
+CREATE TABLE IF NOT EXISTS live_wus (
+  campaign TEXT,
+  wu INTEGER,
+  assignment TEXT,
+  PRIMARY KEY (campaign, wu)
+);
+
+-- One row per part of an assignment. state: pending, running, done, failed.
+CREATE TABLE IF NOT EXISTS progress (
+  assignment TEXT,
+  R INTEGER,
+  state TEXT,
+  seconds REAL,
+  nodes INTEGER,
+  updated TEXT,
+  PRIMARY KEY (assignment, R)
+);
+
+-- The jobs of a run, from the workflow_job webhook. status: queued, in_progress, completed.
+CREATE TABLE IF NOT EXISTS jobs (
+  assignment TEXT,
+  job_id INTEGER,
+  status TEXT,
+  PRIMARY KEY (assignment, job_id)
+);
+
+-- The log shown on the page. Only the last 1000 rows are kept.
+CREATE TABLE IF NOT EXISTS events (
+  t TEXT,
+  kind TEXT,
+  detail TEXT
+);
