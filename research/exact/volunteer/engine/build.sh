@@ -33,11 +33,11 @@ fi
 # shellcheck disable=SC1091
 source "$WORK/emsdk/emsdk_env.sh" >/dev/null 2>&1
 emcc --version | head -1 | grep -q "$EMSDK_VERSION" || { echo "emcc is not $EMSDK_VERSION"; exit 1; }
-if [ ! -d "$WORK/lean4src/src/runtime" ]; then
+if [ ! -d "$WORK/lean4src/src/util" ]; then
   log "fetching Lean runtime sources $LEAN_VERSION"
   rm -rf "$WORK/lean4src"
   git clone -q --depth 1 --branch "$LEAN_VERSION" --filter=blob:none --sparse https://github.com/leanprover/lean4 "$WORK/lean4src"
-  (cd "$WORK/lean4src" && git sparse-checkout set --no-cone /src/runtime/ /src/include/)
+  (cd "$WORK/lean4src" && git sparse-checkout set --no-cone /src/runtime/ /src/include/ /src/util/)
 fi
 if [ ! -f "$WORK/libuv/include/uv.h" ]; then
   log "fetching libuv headers $LIBUV_TAG"
