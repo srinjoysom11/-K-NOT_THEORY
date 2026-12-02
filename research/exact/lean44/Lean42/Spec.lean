@@ -144,6 +144,10 @@ def swapAt (w : List Nat) (i : Nat) : List Nat :=
 def removeUturn (w : List Nat) (i : Nat) : List Nat :=
   w.take i ++ [dir w (i + 1)] ++ w.drop (i + 3)
 
+/-- replace the edge at `i` by the three-edge U-turn with first direction `c` -/
+def insertUturn (w : List Nat) (i c : Nat) : List Nat :=
+  w.take i ++ c :: dir w i :: rev c :: w.drop (i + 1)
+
 /-- The properties of the class of words whose polygons have one of the knot types in question
     (5_2 or its mirror image).  Each field is a standard fact of knot theory, proved in PROOF_RIGOROUS.md
     section 2 (they say: rotation, reversal and translation do not change the polygon; a lattice symmetry
@@ -158,5 +162,7 @@ structure KnotClass (T : List Nat → Prop) : Prop where
     vtx w (i - 1) + unit (dir w i) ∉ vset w → T (swapAt w i)
   uturn : ∀ w i, T w → 6 ≤ w.length → i + 3 ≤ w.length →
     axis (dir w (i + 1)) ≠ axis (dir w i) → dir w (i + 2) = rev (dir w i) → T (removeUturn w i)
+  insertUturn : ∀ w i c, T w → i < w.length → axis c ≠ axis (dir w i) →
+    IsPolygon (insertUturn w i c) → T (insertUturn w i c)
 
 end Lean42.Spec

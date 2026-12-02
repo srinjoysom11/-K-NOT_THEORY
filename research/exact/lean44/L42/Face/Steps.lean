@@ -45,6 +45,20 @@ def UIns (T : List Nat → Prop) : Prop :=
   ∀ (pre post : List Nat) (a b : Nat), T (pre ++ b :: post) → IsPolygon (pre ++ a :: b :: rev a :: post) →
     axis a ≠ axis b → T (pre ++ a :: b :: rev a :: post)
 
+/-- `UIns` is the field `insertUturn` of `KnotClass` -/
+theorem uins_of {T : List Nat → Prop} (hT : KnotClass T) : UIns T := by
+  intro pre post a b h hp hax
+  have hd : dir (pre ++ b :: post) pre.length = b := dir_split0 pre b post
+  have e : insertUturn (pre ++ b :: post) pre.length a = pre ++ a :: b :: rev a :: post := by
+    unfold insertUturn
+    rw [hd, List.take_left]
+    have : (pre ++ b :: post).drop (pre.length + 1) = post := by
+      rw [List.drop_append_eq_append_drop]; simp
+    rw [this]
+  have := hT.insertUturn (pre ++ b :: post) pre.length a h (by simp)
+    (by rw [hd]; exact hax) (by rw [e]; exact hp)
+  rwa [e] at this
+
 /-! ## Absorbing a letter that does not turn back -/
 
 theorem step_app {T : List Nat → Prop} (hT : KnotClass T) {pre γ R : List Nat} {l : Nat} (hl : l < 4)
