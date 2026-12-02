@@ -100,3 +100,4 @@ import Lean42.TripleIII
 import Lean42.ChainCol
 import Lean42.Chain
 import Lean42.Dir
+import Lean42.TopHypProof

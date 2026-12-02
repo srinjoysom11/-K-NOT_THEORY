@@ -260,3 +260,18 @@ Still to do for `TopHyp6 (KnotType P36)`:
 4. The 48 images of `P36` at the six directions: count `> 7` (a non-constant Fox colouring as a kernel-checked
    witness, and `colG` at least the number of arc solutions).
 5. Assembly of `TopHyp6` and `no_short6`.
+
+## 13. TopHyp proven (2 Dec 2026)
+
+`Lean42.topHyp6_P36 : TopHyp6 (KnotType P36)` (`Lean42/TopHypProof.lean`), axioms propext, Classical.choice,
+Quot.sound; no sorry, axiom or native_decide in `Lean42/`.  `P36 := wpoly Len52.w52`.
+Corollary `Lean42.no_short_P36 : Len52.CompCert → ∀ w, KnotType P36 w → 36 ≤ w.length` (`no_short6` with
+`knotClass_transfer (knotClass P36)`); `CompCert` stays a hypothesis.
+
+Last steps:
+* `SimpleRev.lean`: `Simple.reverse`, `Simple.of_reverse`.
+* `Open.lean` (namespace `Opn`): `gevs_open` without the distinct-lines hypothesis; the collinear disjoint case
+  is `pairA_coll`.
+* `TopHypProof.lean`: `chain_simple`, `colP_equiv` (two `Equiv` polygons regular at `d0` have the same count at
+  `d0`), `topHyp6_P36`, `no_short_P36`.
+* Name clashes removed so that the whole library `Lean42` builds in one import.
