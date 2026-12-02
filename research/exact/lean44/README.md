@@ -13,6 +13,8 @@ for this directory are this README and RESUME.md.
      least length in the knot class T has `PlaneOK`.
    * Search (`L42/Search.lean`, `Cfg.plane`): the travel test of each step (`aotStep`) also needs,
      on each axis, as many gap letters as the plane debt of the placed chain (`planeDebt`).
+     Its repeated per-plane crossing count uses a tail-recursive loop; `planeDebtC_eq_spec` proves
+     that it computes the same debt as the original `crossL` specification.
    * Proof (`L42/SP/Plane.lean`): the debt is at most the gap's letters on the axis, under `PlaneOK`.
      A closed polygon crosses each mid-plane an even number of times, and at least twice if it has
      vertices on both sides.  Each letter on the axis crosses exactly one mid-plane.

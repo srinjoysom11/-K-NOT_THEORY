@@ -74,7 +74,8 @@ def cmd_intake(a: argparse.Namespace) -> int:
 
 
 def _decide(c: camp.Campaign, ledger: Ledger, secret: str | None) -> tuple[dict, dict]:
-    return transition.decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, _now())
+    return transition.decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, _now(),
+                             ledger.golden_conflicts())
 
 
 def cmd_transition(a: argparse.Namespace) -> int:

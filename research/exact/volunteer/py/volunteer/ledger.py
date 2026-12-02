@@ -70,10 +70,15 @@ class Ledger:
             out[int(rec["R"])] = str(rec["canon"])
         return out
 
-    def append_trusted(self, R: int, canon: str, run_id: str) -> None:
+    def golden_conflicts(self) -> list[dict]:
+        """Recorded disagreements between a golden Actions result and an existing trusted canon."""
+        return self._read_ndjson(self._file("golden-conflicts.ndjson"))
+
+    def append_trusted(self, R: int, canon: str, run_id: str, **provenance: str) -> None:
         self.dir.mkdir(parents=True, exist_ok=True)
         rec = {"R": R, "canon": canon, "run_id": run_id,
                "time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        rec.update(provenance)
         with open(self._file("trusted.ndjson"), "a", encoding="utf-8") as f:
             f.write(_ndjson_line(rec))
 

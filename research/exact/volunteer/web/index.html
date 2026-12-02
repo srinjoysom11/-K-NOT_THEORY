@@ -221,8 +221,27 @@
       </div>
       <p id="acc"></p>
       <p id="generated" class="note"></p>
+      <p id="golden-conflicts" class="banner warn" role="alert" hidden></p>
       <h3>Volunteers</h3>
       <ol id="credit"></ol>
+      <div id="coordinator-board" class="coordinator-board" hidden>
+        <h3>Volunteer coordinator</h3>
+        <p id="coordinator-note" class="note">Live presence is visible only to active compute clients.
+          Everyone else sees these fetched historical session records. Verified sign-in lets the
+          coordinator avoid assigning your account its own double-check; anonymous sessions use
+          pseudonyms, and the ledger still checks distinct submissions.</p>
+        <div id="coordinator-live" hidden>
+          <h4>Live activity</h4>
+          <p id="coordinator-phase" class="note"></p>
+          <ul id="coordinator-volunteers" class="activity-list"></ul>
+          <h4>GitHub Actions now</h4>
+          <ul id="coordinator-actions-live" class="activity-list"></ul>
+        </div>
+        <h4>Recent volunteer sessions</h4>
+        <ul id="coordinator-history" class="activity-list"></ul>
+        <h4>Recent GitHub Actions runs</h4>
+        <ul id="coordinator-actions-history" class="activity-list"></ul>
+      </div>
     </section>
 
     <section id="about" class="card wide prose" aria-labelledby="about-h">
@@ -251,7 +270,9 @@
           <h3>Privacy</h3>
           <p>The page reads the campaign and its status from GitHub. Results are encrypted for the campaign before
             they leave your browser. If you sign in, the page can only open and comment on issues in this one
-            repository. The paper and its interactive version are at <a href="../site/">../site/</a>.</p>
+            repository. The coordinator stores no IP address or hardware details. Live volunteer presence is
+            visible only while computing; other visitors see completed session history. The paper and its
+            interactive version are at <a href="../site/">../site/</a>.</p>
         </div>
       </div>
     </section>

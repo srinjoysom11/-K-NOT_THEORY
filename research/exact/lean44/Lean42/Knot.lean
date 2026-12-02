@@ -157,6 +157,36 @@ theorem knotClass (P : List Pt) : KnotClass (KnotType P) where
     obtain ⟨hpoly, heq⟩ := uturn_wpoly pre post a b hw hax' h6
     rw [hru]
     exact ⟨hpoly, f, hf, heq.symm.trans hE⟩
+  insertUturn := by
+    intro w i c hT hi hax hnew
+    obtain ⟨hw, f, hf, hE⟩ := hT
+    let pre := w.take i
+    let post := w.drop (i + 1)
+    let b := dir w i
+    have hdec : w = pre ++ b :: post := by
+      dsimp [pre, post, b]
+      conv_lhs => rw [← List.take_append_drop i w]
+      rw [List.drop_eq_getElem_cons hi]
+      simp [dir, List.getD_eq_getElem?_getD, hi]
+    have hnew' : IsPolygon (pre ++ c :: b :: rev c :: post) := by
+      simpa [insertUturn, pre, post, b] using hnew
+    have h6 : 6 ≤ (pre ++ c :: b :: rev c :: post).length := by
+      have hlen : (pre ++ c :: b :: rev c :: post).length = w.length + 2 := by
+        dsimp [pre, post, b]
+        simp [List.length_take_of_le (Nat.le_of_lt hi), List.length_drop]
+        omega
+      have hwlen := hw.1
+      rw [hlen]
+      omega
+    obtain ⟨_, heq⟩ := uturn_wpoly pre post c b hnew' hax h6
+    have heq' : Equiv (wpoly (pre ++ c :: b :: rev c :: post)) (wpoly w) := by
+      rw [← hdec] at heq
+      exact heq
+    have hnewEq : insertUturn w i c = pre ++ c :: b :: rev c :: post := by
+      simp [insertUturn, pre, post, b]
+    refine ⟨hnew, f, hf, ?_⟩
+    rw [hnewEq]
+    exact heq'.trans hE
 
 /-! ## The class contains the target and its mirror image -/
 

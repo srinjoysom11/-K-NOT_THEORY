@@ -281,6 +281,33 @@ def crossL : List Int → Int → Nat
   | a :: b :: rest, p => (if min a b = p ∧ a ≠ b then 1 else 0) + crossL (b :: rest) p
   | _, _ => 0
 
+/-- Tail-recursive crossing count used by the search's repeated plane-debt test. -/
+def crossLLoop (p : Int) : List Int → Option Int → Nat → Nat
+  | [], _, n => n
+  | a :: rest, none, n => crossLLoop p rest (some a) n
+  | a :: rest, some b, n =>
+    crossLLoop p rest (some a) (n + if min b a = p ∧ b ≠ a then 1 else 0)
+
+theorem crossLLoop_some (p : Int) (cs : List Int) (prev : Int) (n : Nat) :
+    crossLLoop p cs (some prev) n = n + crossL (prev :: cs) p := by
+  induction cs generalizing prev n with
+  | nil => simp [crossLLoop, crossL]
+  | cons a rest ih =>
+    change crossLLoop p rest (some a)
+        (n + if min prev a = p ∧ prev ≠ a then 1 else 0) =
+      n + ((if min prev a = p ∧ prev ≠ a then 1 else 0) + crossL (a :: rest) p)
+    rw [ih]
+    omega
+
+theorem crossLLoop_eq (cs : List Int) (p : Int) :
+    crossLLoop p cs none 0 = crossL cs p := by
+  cases cs with
+  | nil => rfl
+  | cons a rest =>
+    change crossLLoop p rest (some a) 0 = crossL (a :: rest) p
+    rw [crossLLoop_some]
+    simp
+
 /-- least and greatest element of a list (0 for the empty list) -/
 def lmin : List Int → Int
   | [] => 0
@@ -304,7 +331,16 @@ def planeDebtC (cs : List Int) : Int :=
   let lo := lmin cs
   let hi := lmax cs
   sumI (fun i => let p := lo + (i : Int)
-    owe (crossL cs p) (if lo < p ∧ p + 1 < hi then 4 else 2)) (hi - lo).toNat
+    owe (crossLLoop p cs none 0) (if lo < p ∧ p + 1 < hi then 4 else 2)) (hi - lo).toNat
+
+/-- The loop implementation is exactly the specification crossing count on every coordinate list. -/
+theorem planeDebtC_eq_spec (cs : List Int) :
+    planeDebtC cs =
+      (let lo := lmin cs
+       let hi := lmax cs
+       sumI (fun i => let p := lo + (i : Int)
+         owe (crossL cs p) (if lo < p ∧ p + 1 < hi then 4 else 2)) (hi - lo).toNat) := by
+  simp [planeDebtC, crossLLoop_eq]
 
 def planeDebt (co : Nat → Int) (vs : List Nat) : Int := planeDebtC (vs.map co)
 

@@ -1,0 +1,15 @@
+name = "knot-volunteer-coordinator"
+main = "worker.mjs"
+compatibility_date = "2026-12-03"
+
+[vars]
+SOURCE_BASE_URL = "https://raw.githubusercontent.com/srinjoysom11/-K-NOT_THEORY/vol/ledger/research/exact/volunteer"
+ALLOWED_ORIGINS = "https://srinjoysom11.github.io"
+
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "VolunteerCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VolunteerCoordinator"]

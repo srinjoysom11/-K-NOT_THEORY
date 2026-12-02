@@ -46,6 +46,13 @@
   --knot-bg: #005a8d; color-scheme: dark;
 }
 
+.coordinator-board { margin-top: calc(var(--u) * 3); padding-top: calc(var(--u) * 2); border-top: 1px solid var(--rule); }
+.coordinator-board h3 { margin-bottom: var(--u); }
+.coordinator-board h4 { margin: calc(var(--u) * 2) 0 var(--u); font: 700 .76rem/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; }
+.activity-list { display: grid; gap: var(--u); margin: 0; padding: 0; list-style: none; }
+.activity-list li { padding: var(--u); border: 1px solid var(--rule); font: 500 .86rem/1.4 var(--sans); overflow-wrap: anywhere; }
+.activity-list .conflict { border-color: var(--bad); color: var(--bad); font-weight: 700; }
+
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--u) * 3); }
 body { font-variant-numeric: tabular-nums lining-nums; margin: 0; background: var(--ground); color: var(--ink); font: 400 1.04rem/1.6 var(--serif);

@@ -29,7 +29,8 @@ def _canon_wu(canons: list[str]) -> str:
 
 
 def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: dict[str, str],
-           secret: str | None, now: datetime) -> tuple[dict, dict]:
+           secret: str | None, now: datetime,
+           golden_conflicts: list[dict] | None = None) -> tuple[dict, dict]:
     """Return (state, status).
 
     1. Strikes.  An account is struck when one of its parts disagrees with the public answer:
@@ -58,9 +59,13 @@ def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: d
                 break
 
     live = [r for r in results if r["account"] not in struck]
+    conflict_wus = {int(r["wu"]) for r in (golden_conflicts or []) if "wu" in r}
     wus: list[dict] = []
     for w in range(n_wus(c)):
         Rs = wu_parts(c, w)
+        if w in conflict_wus:
+            wus.append({"status": "disputed", "how": None, "canon_wu": None, "accounts": []})
+            continue
         if all(R in trusted for R in Rs):
             cw = _canon_wu([trusted[R] for R in Rs])
             accounts = sorted({r["account"] for r in live if int(r["wu"]) == w and r["canon_wu"] == cw})
@@ -101,6 +106,7 @@ def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: d
         "need0": need0,
         "need1": need1,
         "disputed": disputed,
+        "golden_conflicts": sorted(conflict_wus),
         "credit": dict(sorted(credit.items())),
     }
     return state, status

@@ -4,12 +4,14 @@
 
 Volunteers run a search program in their web browser. The program checks lattice walks for one
 family of knots and sends back an encrypted result. The maintainers decrypt the results, check
-them, and keep the ones that agree. The search has no server of its own. GitHub hosts the
-issues, the ledger and the workflows.
+them, and keep the ones that agree. The search does not depend on a central compute server. When
+enabled, a small Cloudflare Worker coordinates leases; GitHub hosts the issues, ledger and
+workflows.
 
 The program is `check42`, built from the Lean code in `research/exact/lean44`. The browser build
 is WebAssembly. Native and browser output are byte-identical on the reference parts (see
-`engine/compare.sh`).
+`engine/compare.sh`). An optional Cloudflare Worker coordinates exclusive work-unit leases;
+the GitHub ledger remains the authority for which work is open.
 
 ## Trust model
 
@@ -50,6 +52,7 @@ is WebAssembly. Native and browser output are byte-identical on the reference pa
 | `web/` | the browser client; published at `/compute/` by `.github/workflows/pages.yml` |
 | `web/auth.json` | the GitHub App client ID and the sign-in worker URL (empty: no sign-in offered) |
 | `auth-worker/` | the Cloudflare Worker for sign-in, its tests, and `SETUP.md` |
+| `coordinator/` | the Cloudflare Durable Object, daily Actions worker and deployment notes |
 | `engine/release/selftest.json` | the known part (check42 24 0) and its hash, for the page's device check |
 
 The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/`.
@@ -176,3 +179,30 @@ These steps are for the maintainer. Nothing here is done automatically.
 
 Each submission is one issue with the label `vol-result`. The page prepares the issue text. The
 volunteer drags the sealed file into the issue box.
+
+## Compute coordination and trusted Actions results
+
+The compute page uses a Cloudflare Durable Object with SQLite for exclusive leases. Deploy it
+using [`coordinator/README.md`](coordinator/README.md), then set
+`DEFAULT_COORDINATOR_URL` in `web/js/config.js` to the Worker URL before publishing Pages. The
+`?coordinator=URL` query parameter can override it for testing. A first-result work unit (`need0`)
+always takes priority; no double-check (`need1`) lease is issued while any first result remains.
+Anonymous participants receive pseudonyms. When a GitHub identity is verified against
+`api.github.com/user`, the coordinator avoids assigning that account a second result for its own
+first submission. The ledger's distinct-account quorum remains authoritative for every result.
+
+Leases expire after five minutes without a heartbeat and can then be reassigned. A completed lease
+is held for up to one hour while the ledger catches up. The coordinator stores only lease/session
+IDs, pseudonymous or verified display labels, work-unit progress and timestamps; it does not store
+IP addresses or hardware details. Live participants and progress are returned only to a client
+presenting a valid active-lease token. Idle/public page views fetch completed historical sessions
+and Actions records only.
+
+The `vol-golden` workflow runs daily and can also be started with **Run workflow**. It claims only
+unleased first-result work from the coordinator, computes it with native `check42`, and records
+successful part hashes in `trusted.ndjson`. The record carries the Actions run ID, the repository
+and ledger commit SHAs, the pinned engine SHA-256, and the native binary SHA-256. Identical retries
+do not append duplicate trusted part records; a different result for an already trusted part is
+written to `golden-conflicts.ndjson` and makes the affected WU disputed. Configure the Worker URL
+and shared authorization token as described in the coordinator deployment notes before enabling
+the workflow.

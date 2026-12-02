@@ -71,6 +71,16 @@ class TestCli(TempDirCase):
         self.assertEqual(ledger.read_state()["wus"][0]["status"], "need")
         self.assertEqual(json.loads(out)["need1"], [[0, "alice"]])
 
+    def test_transition_keeps_golden_conflicts_disputed(self):
+        ledger = Ledger(self.ledger_root, self.c.id)
+        ledger.dir.mkdir(parents=True)
+        (ledger.dir / "golden-conflicts.ndjson").write_text('{"R":0,"wu":0}\n', encoding="utf-8")
+        code, out, _ = run_cli("transition", "--campaign", str(self.camp_file), "--ledger", str(self.ledger_root))
+        self.assertEqual(code, 0)
+        status = json.loads(out)
+        self.assertEqual(status["disputed"], [0])
+        self.assertEqual(status["golden_conflicts"], [0])
+
     def test_audit_queue_needs_secret_and_prints_parts(self):
         code, _, _ = run_cli("audit-queue", "--campaign", str(self.camp_file), "--ledger", str(self.ledger_root), env={})
         self.assertEqual(code, 2)

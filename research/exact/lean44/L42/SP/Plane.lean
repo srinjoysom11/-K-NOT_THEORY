@@ -301,7 +301,7 @@ theorem planeDebtC_le (hpl : PlaneOK w) (hA : A < 3) (H T : Nat) (hH : H + T < w
   have hne : cs ≠ [] := by rw [← hcs]; simp
   have hlo := lmin_mem cs hne
   have hhi := lmax_mem cs hne
-  unfold planeDebtC
+  rw [planeDebtC_eq_spec]
   generalize lmin cs = lo at hlo
   generalize lmax cs = hi at hhi
   rw [← hcs] at hlo hhi

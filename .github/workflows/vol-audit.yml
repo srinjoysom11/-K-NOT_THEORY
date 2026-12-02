@@ -44,6 +44,8 @@ jobs:
       - name: run the audit queue
         env:
           VOL_SECRET: ${{ secrets.VOL_SECRET }}
+          VOL_COORDINATOR_URL: ${{ vars.VOL_COORDINATOR_URL }}
+          VOL_COORDINATOR_TOKEN: ${{ secrets.VOL_COORDINATOR_TOKEN }}
           VOL_BIN: research/exact/lean44/ci/.lake/build/bin/check42
         run: |
           set -uo pipefail
@@ -55,10 +57,30 @@ jobs:
             id=$(basename "$(dirname "$camp")")
             N=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["N"])' "$camp")
             P=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["P"])' "$camp")
+            CAMPAIGN_M=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["M"])' "$camp")
+            CAMPAIGN_ID=$id
+            WU_SIZE=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["wu_size"])' "$camp")
+            export CAMPAIGN_ID CAMPAIGN_M WU_SIZE
             queue=$(cd "$VOL/py" && python3 -m volunteer audit-queue --campaign "../campaigns/$id/campaign.json" --ledger ../ledger | head -n 200)
             tmp=$(mktemp -d)
             printf '%s\n' "$queue" | grep -E '^[0-9]+$' | xargs -r -P4 -I{} sh -c '
-              if [ "$3" = 1 ]; then "$0" "$1" "$2" 1; else "$0" "$1" "$2"; fi > "$4/$2.out" 2> "$4/$2.err"; echo $? > "$4/$2.exit"' \
+              report() {
+                if [ -n "${VOL_COORDINATOR_URL:-}" ] && [ -n "${VOL_COORDINATOR_TOKEN:-}" ]; then
+                  wu=$(( $2 / WU_SIZE ))
+                  total=$(( CAMPAIGN_M - wu * WU_SIZE ))
+                  if [ "$total" -gt "$WU_SIZE" ]; then total=$WU_SIZE; fi
+                  curl -fsS -X POST "$VOL_COORDINATOR_URL/$CAMPAIGN_ID/actions" \
+                    -H "Authorization: Bearer $VOL_COORDINATOR_TOKEN" -H "Content-Type: application/json" \
+                    --data "{\"run_id\":\"$GITHUB_RUN_ID\",\"job\":\"$CAMPAIGN_ID-audit-part-$2\",\"status\":\"$1\",\"wu\":$wu,\"part\":$2,\"total\":$total}" \
+                    >/dev/null 2>&1 || true
+                fi
+              }
+              report running "$2"
+              if [ "$3" = 1 ]; then "$0" "$1" "$2" 1 > "$4/$2.out" 2> "$4/$2.err"
+              else "$0" "$1" "$2" > "$4/$2.out" 2> "$4/$2.err"; fi
+              code=$?
+              echo "$code" > "$4/$2.exit"
+              if [ "$code" -eq 0 ]; then report completed "$2"; else report failed "$2"; fi' \
               "$VOL_BIN" "$N" {} "$P" "$tmp"
             for R in $(printf '%s\n' "$queue" | grep -E '^[0-9]+$'); do
               (cd "$VOL/py" && python3 -m volunteer audit-record --campaign "../campaigns/$id/campaign.json" --ledger ../ledger \

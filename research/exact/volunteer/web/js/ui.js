@@ -3,6 +3,7 @@
 // Test hooks (used by tests/e2e.cjs): window.__app, window.__events (every App event, in order),
 // window.__lastSealed (the sealed file text), window.__meter.
 import { readConfig } from './config.js';
+import { Coordinator } from './coordinator.js';
 import { openStore } from './store.js';
 import { App } from './app.js';
 import { Meter } from './meter.js';
@@ -14,7 +15,7 @@ import { KnotGL } from './knot_gl.js';
 
 const $ = id => document.getElementById(id);
 const EVENT_TYPES = ['campaign', 'status', 'nothing', 'progress', 'plan', 'lane', 'part-start', 'part-done', 'task-start', 'task-done', 'part-progress',
-  'retry', 'threads', 'forwarding', 'forwarded', 'sealed', 'submitted', 'stopped', 'error'];
+  'retry', 'threads', 'forwarding', 'forwarded', 'sealed', 'submitted', 'stopped', 'lease', 'lease-progress', 'lease-ended', 'error'];
 const LOG_MAX = 200;
 const CHECK_MAX_AGE_MS = 7 * 24 * 3600 * 1000;   // the device check is redone after a week
 const STATUS_POLL_MS = 3 * 60 * 1000;
@@ -43,6 +44,10 @@ const openWus = new Set();       // batches of this run not yet forwarded or sea
 let hiddenSince = null;
 let signedInAs = null;          // GitHub login when signed in (results are forwarded)
 let authCfg = null;
+if (config.coordinatorUrl) {
+  app.coordinator = new Coordinator(config.coordinatorUrl,
+    async () => authCfg ? getToken(authCfg, store) : null);
+}
 const sentParts = new Map();     // wu -> Set of parts that are on GitHub
 let stateKind = 'idle';
 let knot;
@@ -507,6 +512,11 @@ function renderStatus(s) {
   $('acc').textContent = `${s.accepted} of ${pl(s.n_wus, 'batch', 'batches')} done by ${pl(vols, 'volunteer')}`
     + (vols ? '.' : ' so far. Be the first!');
   $('generated').textContent = `Status updated ${new Date(s.generated).toLocaleString()} (the robot checks for new results every hour).`;
+  const conflicts = s.golden_conflicts || [];
+  $('golden-conflicts').hidden = !conflicts.length;
+  $('golden-conflicts').textContent = conflicts.length
+    ? `Conflicting trusted Actions result${conflicts.length === 1 ? '' : 's'}: WU ${conflicts.join(', ')}. These batches are disputed pending maintainer review.`
+    : '';
   const list = $('credit');
   list.replaceChildren();
   const top = Object.entries(s.credit || {})
@@ -518,6 +528,86 @@ function renderStatus(s) {
     list.appendChild(li);
   }
   renderGrid();
+}
+
+function dateLabel(value) {
+  return value ? new Date(value).toLocaleString() : 'unknown time';
+}
+
+function activityRow(text, className = '') {
+  const li = document.createElement('li');
+  li.textContent = text;
+  if (className) li.className = className;
+  return li;
+}
+
+async function refreshCoordinatorHistory() {
+  if (!app.coordinator || !app.campaign) return;
+  const board = $('coordinator-board');
+  board.hidden = false;
+  try {
+    const data = await app.coordinator.history(app.campaign.id);
+    const sessions = $('coordinator-history');
+    sessions.replaceChildren();
+    for (const s of data.sessions || []) {
+      sessions.appendChild(activityRow(
+        `${s.label}: online ${dateLabel(new Date(s.started).toISOString())} – ${dateLabel(new Date(s.ended).toISOString())}; `
+        + `${s.wus_done} batch${s.wus_done === 1 ? '' : 'es'} and ${s.parts_done} parts computed.`,
+      ));
+    }
+    if (!sessions.childElementCount) sessions.appendChild(activityRow('No completed coordinator sessions yet.'));
+    const actions = $('coordinator-actions-history');
+    actions.replaceChildren();
+    for (const a of data.actions || []) {
+      const location = a.wu === null ? '' : `; WU ${a.wu}${a.part === null ? '' : `, part ${a.part}`
+        + (a.parts_total === null ? '' : `; ${a.parts_total} parts in the WU`)}`;
+      const conflict = a.status === 'conflict';
+      actions.appendChild(activityRow(
+        `run ${a.run_id}, ${a.job}: ${a.status}${location}; ${dateLabel(new Date(a.ended).toISOString())}`,
+        conflict ? 'conflict' : '',
+      ));
+    }
+    if (!actions.childElementCount) actions.appendChild(activityRow('No completed Actions activity yet.'));
+  } catch {
+    $('coordinator-note').textContent =
+      'Coordinator history is temporarily unavailable. The published campaign and ledger status still work.';
+  }
+}
+
+async function refreshCoordinatorLive() {
+  if (!app.coordinator || !app.campaign) return;
+  const lease = app.leases.values().next().value;
+  if (!lease) {
+    $('coordinator-live').hidden = true;
+    return;
+  }
+  try {
+    const data = await app.coordinator.live(app.campaign.id, lease);
+    $('coordinator-live').hidden = false;
+    const c = data.campaign;
+    $('coordinator-phase').textContent = c
+      ? `${c.id}: ${c.phase}; ${c.accepted} of ${c.total} batches accepted. ${c.need0} first results remain; ${c.need1} need a second result.`
+      : 'Current campaign status is temporarily unavailable.';
+    const volunteers = $('coordinator-volunteers');
+    volunteers.replaceChildren();
+    for (const v of data.volunteers || []) {
+      volunteers.appendChild(activityRow(
+        `${v.label}: WU ${v.wu}, ${v.phase === 'need0' ? 'first result' : 'double-check'}; `
+        + `${v.progress} of ${v.total} parts${v.part === null ? '' : ` (part ${v.part})`}.`,
+      ));
+    }
+    if (!volunteers.childElementCount) volunteers.appendChild(activityRow('No other compute leases are active.'));
+    const actions = $('coordinator-actions-live');
+    actions.replaceChildren();
+    for (const a of data.actions || []) {
+      const location = a.wu === null ? '' : `; WU ${a.wu}${a.part === null ? '' : `, part ${a.part}`
+        + (a.parts_total === null ? '' : `; ${a.parts_total} parts in the WU`)}`;
+      actions.appendChild(activityRow(`run ${a.run_id}, ${a.job}: ${a.status}${location}`));
+    }
+    if (!actions.childElementCount) actions.appendChild(activityRow('No GitHub Actions job is active.'));
+  } catch {
+    $('coordinator-live').hidden = true;
+  }
 }
 
 // ---- sealed ------------------------------------------------------------------------------------
@@ -630,6 +720,13 @@ function onEvent(type, d) {
     case 'nothing':
       log('no batch is open for you right now');
       setState('idle', 'Every batch is taken or done. Thank you! Check back later.');
+      break;
+    case 'lease':
+    case 'lease-progress':
+      refreshCoordinatorLive();
+      break;
+    case 'lease-ended':
+      refreshCoordinatorLive();
       break;
     case 'plan':
       renderPlan(d);
@@ -962,6 +1059,11 @@ setInterval(async () => {
   } catch { /* offline: keep the old status */ }
 }, STATUS_POLL_MS);
 
+setInterval(() => {
+  refreshCoordinatorHistory();
+  refreshCoordinatorLive();
+}, STATUS_POLL_MS);
+
 window.addEventListener('resize', drawGraph);
 window.addEventListener('beforeunload', e => {
   if (busy || (app.forwarder && app.forwarder.pending > 0)) { persistStats(); e.preventDefault(); e.returnValue = ''; }
@@ -993,4 +1095,5 @@ renderThreads();
 renderTiles();
 refreshButtons();
 await app.load();
+await refreshCoordinatorHistory();
 drawGraph();

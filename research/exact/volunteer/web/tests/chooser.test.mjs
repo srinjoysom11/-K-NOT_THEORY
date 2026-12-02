@@ -1,4 +1,4 @@
-// chooseWu (spec 4.3): probabilities with a seeded rand, own-WU exclusion, empty lists, bounds.
+// chooseWu: phase gate, own-WU exclusion, empty lists and bounds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseWu } from '../js/chooser.js';
@@ -12,24 +12,15 @@ function seeded(seed) {
   };
 }
 
-test('rand 0.5 takes the need1 branch (0.5 < 0.7) and picks by index floor(0.5 * 2)', () => {
+test('need0 is chosen before any second replica regardless of random input', () => {
   const status = { need0: [3], need1: [[1, 'alice'], [2, 'bob']] };
-  assert.equal(chooseWu(status, 'carol', 5, () => 0.5), 2);
-});
-
-test('rand 0.8 skips the need1 branch and picks from need0', () => {
-  const status = { need0: [3], need1: [[1, 'alice'], [2, 'bob']] };
+  assert.equal(chooseWu(status, 'carol', 5, () => 0), 3);
   assert.equal(chooseWu(status, 'carol', 5, () => 0.8), 3);
 });
 
-test('about 70% of picks come from need1 when both lists are non-empty', () => {
-  const status = { need0: [3, 4], need1: [[1, 'alice']] };
-  const rand = seeded(42);
-  let fromNeed1 = 0;
-  const n = 20000;
-  for (let i = 0; i < n; i++) if (chooseWu(status, 'carol', 5, rand) === 1) fromNeed1++;
-  const frac = fromNeed1 / n;
-  assert.ok(Math.abs(frac - 0.7) < 0.02, `fraction from need1 was ${frac}`);
+test('invalid need0 entries do not open the second-replica phase', () => {
+  const status = { need0: [9], need1: [[1, 'bob']] };
+  assert.equal(chooseWu(status, 'carol', 5, () => 0), null);
 });
 
 test('never returns a WU that need1 names for the same account (case-insensitive)', () => {
@@ -55,7 +46,7 @@ test('never returns a WU outside [0, nWus)', () => {
   const rand = seeded(3);
   const seen = new Set();
   for (let i = 0; i < 2000; i++) seen.add(chooseWu(status, 'carol', 5, rand));
-  assert.deepEqual([...seen].sort(), [2, 4].sort());
+  assert.deepEqual([...seen].sort(), [2]);
   assert.equal(chooseWu({ need0: [5, 9], need1: [] }, 'carol', 5, Math.random), null);
 });
 

@@ -1,0 +1,78 @@
+name: vol-golden
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions: { contents: write }
+concurrency: { group: vol-ledger, cancel-in-progress: false }
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: vol/ledger
+          path: ledger-checkout
+
+      - name: install Lean 4.25.2 and verify the official release digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSL -o research/exact/volunteer/coordinator/lean.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.25.2/lean-4.25.2-linux.tar.zst
+          sha256sum research/exact/volunteer/coordinator/lean.tar.zst
+          official=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/leanprover/lean4/releases/tags/v4.25.2 \
+            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-4.25.2-linux.tar.zst"))')
+          echo "official release digest: $official"
+          test "$official" = "sha256:$(sha256sum research/exact/volunteer/coordinator/lean.tar.zst | cut -c1-64)"
+          mkdir -p /opt/lean && tar --zstd -xf research/exact/volunteer/coordinator/lean.tar.zst -C /opt/lean
+          rm research/exact/volunteer/coordinator/lean.tar.zst
+          echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.elan/toolchains"
+          ln -s /opt/lean/lean-4.25.2-linux "$HOME/.elan/toolchains/leanprover--lean4---v4.25.2"
+
+      - name: build native check42
+        run: cd research/exact/lean44/ci && lake build check42
+
+      - name: git identity for trusted ledger records
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: reserve and compute first-pass work units
+        id: golden
+        continue-on-error: true
+        env:
+          VOL_COORDINATOR_URL: ${{ vars.VOL_COORDINATOR_URL }}
+          VOL_COORDINATOR_TOKEN: ${{ secrets.VOL_COORDINATOR_TOKEN }}
+          VOL_SECRET: ${{ secrets.VOL_SECRET }}
+          VOL_GOLDEN_MAX_WUS: ${{ vars.VOL_GOLDEN_MAX_WUS }}
+          VOL_BIN: research/exact/lean44/ci/.lake/build/bin/check42
+          VOL_LEDGER_ROOT: ${{ github.workspace }}/ledger-checkout/research/exact/volunteer/ledger
+        run: |
+          set +e
+          VOL=research/exact/volunteer
+          export VOL_LEDGER_COMMIT="$(git -C ledger-checkout rev-parse HEAD)"
+          for camp in ledger-checkout/$VOL/campaigns/*/campaign.json; do
+            [ -f "$camp" ] || continue
+            python3 -I "$VOL/coordinator/actions_worker.py" "$camp" || exit $?
+          done
+
+      - name: commit golden records and conflicts
+        if: always()
+        run: |
+          git -C ledger-checkout add research/exact/volunteer/ledger
+          if ! git -C ledger-checkout diff --cached --quiet; then
+            git -C ledger-checkout commit -m "vol: daily Actions golden records run $GITHUB_RUN_ID"
+            git -C ledger-checkout push origin HEAD:vol/ledger
+          fi
+
+      - name: fail the run when computation or a golden conflict failed
+        if: steps.golden.outcome == 'failure'
+        run: exit 1

@@ -73,6 +73,8 @@ export class App extends EventTarget {
     this.sealed = [];      // sealed batches {wu, filename, text, issueUrl}, until submitted()
     this.threads = 1;
     this.forwarder = null; // a Forwarder (forward.js) when the volunteer is signed in
+    this.coordinator = null;
+    this.leases = new Map();
   }
 
   /** Change the number of workers, also while running. */
@@ -130,6 +132,7 @@ export class App extends EventTarget {
     this.threads = Math.max(1, threads | 0);
     const live = () => this.token === token;
     let pool = null;
+    let leaseTimer = null;
     try {
       await this.store.setMeta('account', account);
       const nWus = nWusOf(c);
@@ -147,13 +150,20 @@ export class App extends EventTarget {
       let failed = null;
 
       const saveOpen = () => this.store.setMeta('current', open.size
-        ? { campaign: c.id, wus: [...open].map(([wu, started]) => ({ wu, started })) } : null);
+        ? { campaign: c.id, wus: [...open].map(([wu, started]) => ({ wu, started, lease: this.leases.get(wu) || null })) } : null);
       // A batch leaves `open` only after it is in `finished`, so that claim() never sees it as free.
       const close = async wu => {
         finished.add(wu);
         open.delete(wu);
         await saveOpen();
         await this.store.setMeta('done-wus', { campaign: c.id, wus: [...finished].slice(-500) });
+        const lease = this.leases.get(wu);
+        if (lease && this.coordinator) {
+          try { await this.coordinator.complete(c.id, lease, wuParts(c, wu).length); }
+          catch { /* expiry safely makes the assignment available again */ }
+          this.leases.delete(wu);
+          this.emit('lease-ended', { wu });
+        }
       };
 
       const finalize = b => {
@@ -207,6 +217,11 @@ export class App extends EventTarget {
           for (const p of saved) this.forwarder.send(c, wu, account, started, p).catch(() => {});
         }
         this.emit('progress', { wu, done: b.done, total: b.total, R: null });
+        const lease = this.leases.get(wu);
+        if (lease && this.coordinator) {
+          await this.coordinator.heartbeat(c.id, lease, { progress: b.done, total: b.total });
+          this.emit('lease', { lease, wu, active: true });
+        }
         if (b.left) {
           working.set(wu, b);
           for (const R of Rs) if (!have.has(R)) queue.push({ wu, R });
@@ -219,6 +234,14 @@ export class App extends EventTarget {
       const claim = async () => {
         if (!continuous && firstWu !== null && firstFinished) return false;
         if (working.size >= maxOpen(this.threads, c.wu_size)) return false;
+        if (this.coordinator) {
+          const lease = await this.coordinator.claim(c.id);
+          if (!lease) return false;
+          this.leases.set(lease.wu, lease);
+          await openBatch(lease.wu, new Date().toISOString());
+          this.emit('lease', { lease, wu: lease.wu, active: true });
+          return true;
+        }
         const skip = wu => open.has(wu) || finished.has(wu);
         const st = this.status || {};
         const view = { ...st, need0: (st.need0 || []).filter(w => !skip(w)),
@@ -242,6 +265,18 @@ export class App extends EventTarget {
           b.done++;
           b.left--;
           this.emit('progress', { wu, done: b.done, total: b.total, R: part.R });
+          const lease = this.leases.get(wu);
+          if (lease && this.coordinator) {
+            this.coordinator.heartbeat(c.id, lease, { progress: b.done, total: b.total, part: part.R })
+              .catch(e => {
+                if (live()) {
+                  failed = failed || new Error(`coordinator lease lost: ${e.message || e}`);
+                  if (pool) pool.stop();
+                  pump();
+                }
+              });
+            this.emit('lease-progress', { wu, done: b.done, total: b.total, R: part.R });
+          }
           if (!b.left) finalize(b);
         });
         return chain;
@@ -383,6 +418,18 @@ export class App extends EventTarget {
       const isIdle = () => !live() || !!failed
         || (!pumping && inflight === 0 && queue.length === 0 && active.length === 0 && working.size === 0);
       const waitIdle = () => (isIdle() ? Promise.resolve() : new Promise(r => waiters.push(r)));
+      if (this.coordinator) {
+        leaseTimer = setInterval(() => {
+          for (const [wu, lease] of this.leases) {
+            this.coordinator.heartbeat(c.id, lease).catch(e => {
+              if (!live()) return;
+              failed = failed || new Error(`coordinator lease lost: ${e.message || e}`);
+              if (pool) pool.stop();
+              pump();
+            });
+          }
+        }, 60_000);
+      }
       let again = false;
       const pump = async () => {
         if (pumping) { again = true; return; }
@@ -429,8 +476,18 @@ export class App extends EventTarget {
         ? (cur.wus || [{ wu: cur.wu, started: cur.started }])
           .filter(x => Number.isInteger(x.wu) && x.wu < nWus && !finished.has(x.wu))
         : [];
-      for (const x of resume) await openBatch(x.wu, x.started);
-      if (!resume.length && !(await claim())) {
+      let resumed = 0;
+      for (const x of resume) {
+        if (this.coordinator) {
+          let lease = x.lease ? await this.coordinator.resume(c.id, x.lease) : null;
+          if (!lease) lease = await this.coordinator.claim(c.id, x.wu);
+          if (!lease) continue;
+          this.leases.set(x.wu, lease);
+        }
+        await openBatch(x.wu, x.started);
+        resumed++;
+      }
+      if (!resumed && !(await claim())) {
         await saveOpen();
         this.emit('nothing');
         return;
@@ -454,6 +511,7 @@ export class App extends EventTarget {
       this.emit('error', { message: String(e.message || e) });
       this.stop();
     } finally {
+      if (leaseTimer) clearInterval(leaseTimer);
       if (pool) {
         pool.stop();
         if (this.pool === pool) this.pool = null;
@@ -477,6 +535,13 @@ export class App extends EventTarget {
     if (this.pool) {
       this.pool.stop();
       this.pool = null;
+    }
+    if (this.coordinator) {
+      for (const [wu, lease] of this.leases) {
+        this.coordinator.release(this.campaign.id, lease).catch(() => {});
+        this.emit('lease-ended', { wu });
+      }
+      this.leases.clear();
     }
     if (wasRunning) this.emit('stopped');
   }
