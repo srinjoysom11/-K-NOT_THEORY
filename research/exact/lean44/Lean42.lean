@@ -56,3 +56,4 @@ import Lean42.Slope
 import Lean42.RegBridge
 import Lean42.FanGeo
 import Lean42.Meet
+import Lean42.Open
