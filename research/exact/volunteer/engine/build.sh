@@ -63,8 +63,10 @@ log "closure: $(wc -l < "$WORK/closure.txt") modules"
 grep -E '^(Init|Std)[. ]' "$WORK/closure.txt" | while read -r mod path; do
   [ -s "$C/$mod.c" ] || echo "$mod $path"
 done | xargs -r -P "$JOBS" -n 2 sh -c 'cd "$0" && lean -c "$1/$2.c.tmp" "$3" && mv "$1/$2.c.tmp" "$1/$2.c"' "$TC/src/lean" "$C"
+# only the modules of the closure (lake may hold the C of other programs, e.g. search42's L42Main)
 for f in $(cd "$IR" && find . -name '*.c' | sed 's#^\./##'); do
-  cp "$IR/$f" "$C/$(echo "${f%.c}" | tr / .).c"
+  mod="$(echo "${f%.c}" | tr / .)"
+  if [ "$mod" = L42Check ] || grep -q "^$mod " "$WORK/closure.txt"; then cp "$IR/$f" "$C/$mod.c"; fi
 done
 log "C files: $(ls "$C"/*.c | wc -l)"
 

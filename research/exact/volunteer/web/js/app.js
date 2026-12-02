@@ -369,10 +369,11 @@ export class App extends EventTarget {
           { ...info, kind: 'chunk', chunk: t.i, of: job.chunks.length });
         if (!live()) return;
         job.outs[t.i] = { stdout: out.stdout, stderr: out.stderr };
-        job.done++;
+        const done = ++job.done;
+        const last = done === job.chunks.length;   // decided now: another chunk may finish during the save
+        this.emit('part-progress', { wu: job.wu, R: job.R, done, total: job.chunks.length });
+        if (last) return completeJob(job);
         await saveJob(job);
-        this.emit('part-progress', { wu: job.wu, R: job.R, done: job.done, total: job.chunks.length });
-        if (job.done === job.chunks.length) return completeJob(job);
       };
 
       // Give free threads work; open batches as needed.  waitIdle() resolves when nothing runs and

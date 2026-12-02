@@ -303,13 +303,15 @@ async function run6(browser, base, errors) {
     await page.click('#start');
     await page.waitForFunction(() => window.__events.filter(e => e.type === 'sealed').length === 3, null, { timeout: STEP_TIMEOUT });
     const ev = await page.evaluate(() => window.__events.map(e => ({ type: e.type, d: e.detail })));
-    let busy = 0, maxBusy = 0;
-    const wusBusy = new Set();
+    // threads busy = engine calls running (a part is now shared by several threads: enum, chunks)
+    let maxBusy = 0;
     let overlapped = false;
+    const running = new Map();   // lane -> wu of its running call
     for (const e of ev) {
-      if (e.type === 'part-start') { busy++; wusBusy.add(e.d.wu); if (new Set(wusBusy).size > 1) overlapped = true; }
-      if (e.type === 'part-done') { busy--; }
-      maxBusy = Math.max(maxBusy, busy);
+      if (e.type === 'task-start') running.set(e.d.lane, e.d.wu);
+      if (e.type === 'task-done') running.delete(e.d.lane);
+      if (new Set(running.values()).size > 1) overlapped = true;
+      maxBusy = Math.max(maxBusy, running.size);
     }
     const threads = ev.filter(e => e.type === 'lane').map(e => e.d.lane);
     const nLanes = new Set(threads).size;
