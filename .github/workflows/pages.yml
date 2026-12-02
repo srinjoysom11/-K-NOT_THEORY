@@ -36,7 +36,7 @@ jobs:
           cp $S/out/lean/COMPCERT.txt _site/out/lean/ || true
           mkdir -p _site/compute/engine
           cp $S/volunteer/web/index.html $S/volunteer/web/style.css $S/volunteer/web/auth.json _site/compute/
-          cp -r $S/volunteer/web/js _site/compute/
+          cp -r $S/volunteer/web/js $S/volunteer/web/fonts _site/compute/
           cp $S/volunteer/engine/release/* _site/compute/engine/
           (cd _site/compute/engine && sha256sum -c SHA256SUMS)
           cat > _site/index.html <<'HTML'

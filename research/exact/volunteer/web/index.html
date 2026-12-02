@@ -3,186 +3,273 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Lend your computer to a proof in knot theory: find the shortest lattice knots, right in your browser.">
   <title>Knot search volunteer</title>
+  <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230072b2'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Knot search volunteer</h1>
-      <p class="lede">Lend your computer to a search for the shortest lattice knots. The search runs in this
-        tab, saves its work as it goes, and you send the encrypted result to GitHub when a batch is done.
-        <a href="#about">How it works</a>.</p>
-    </header>
+  <a class="skip" href="#live">Skip to the live view</a>
 
-    <!-- 1. Device check ------------------------------------------------------------------------- -->
-    <section id="check-section" aria-labelledby="check-h">
-      <div class="section-head">
-        <h2 id="check-h"><span class="num">1</span> Check your device</h2>
-        <button id="check" type="button" class="secondary">Run the check</button>
-      </div>
-      <p class="muted" id="check-intro">About 20 seconds. It proves that this browser computes the right answer,
-        then measures how many threads make your device faster.</p>
-      <ul id="checklist" class="checklist">
-        <li data-step="campaign"><span class="mark"></span><b>Campaign</b> <span class="txt">not checked yet</span></li>
-        <li data-step="storage"><span class="mark"></span><b>Checkpoints</b> <span class="txt">not checked yet</span></li>
-        <li data-step="seal"><span class="mark"></span><b>Encryption</b> <span class="txt">not checked yet</span></li>
-        <li data-step="engine"><span class="mark"></span><b>Engine</b> <span class="txt">not checked yet</span></li>
-        <li data-step="answer"><span class="mark"></span><b>Correct answer</b> <span class="txt">not checked yet</span></li>
-        <li data-step="speed"><span class="mark"></span><b>Speed test</b> <span class="txt">not checked yet</span></li>
-      </ul>
-      <div id="speed-result" hidden>
-        <p class="small">Work done per second, relative to one thread:</p>
-        <div id="speed-bars" class="speed-bars"></div>
-      </div>
-    </section>
-
-    <!-- 2. Settings ---------------------------------------------------------------------------- -->
-    <section id="setup" aria-labelledby="setup-h">
-      <h2 id="setup-h"><span class="num">2</span> Settings</h2>
-      <div id="gh-auth" class="auth" hidden>
-        <p class="auth-out"><button id="signin" type="button">Sign in with GitHub</button>
-          <span class="small muted">Recommended. Each finished part is then sent to GitHub at once, in your name:
-          nothing to download or upload, and nothing is lost if the tab closes.</span></p>
-        <p class="auth-in" hidden><span class="dot run"></span> Signed in as <b id="gh-login"></b>.
-          Results go to GitHub automatically. <button id="signout" type="button" class="linkish">Sign out</button></p>
-      </div>
-      <div id="manual-account">
-        <label for="account"><span id="account-label">Your GitHub username</span>
-          <span class="muted">(results and credit are filed under it)</span></label>
-        <input id="account" type="text" required autocomplete="username" spellcheck="false"
-               pattern="[A-Za-z0-9\-]{1,39}" maxlength="39" placeholder="octocat">
-      </div>
-
-      <fieldset id="effort">
-        <legend>How much of your computer to use</legend>
-        <div class="presets">
-          <label class="preset"><input type="radio" name="effort" value="light">
-            <span><b>Light</b><small>1 thread. You will barely notice it.</small></span></label>
-          <label class="preset"><input type="radio" name="effort" value="balanced">
-            <span><b>Balanced</b><small id="balanced-sub">Half the recommended threads.</small></span></label>
-          <label class="preset"><input type="radio" name="effort" value="full">
-            <span><b>Full</b><small id="full-sub">The recommended number.</small></span></label>
-          <label class="preset"><input type="radio" name="effort" value="custom">
-            <span><b>Custom</b><small>Choose below.</small></span></label>
-        </div>
-        <label for="threads">Threads: <output id="threads-out">1</output> <span class="muted" id="threads-of"></span></label>
-        <input id="threads" type="range" min="1" max="1" value="1">
-        <p id="threads-help" class="small"></p>
-        <p id="threads-warn" class="small warn" hidden></p>
-      </fieldset>
-
-      <details id="more-settings">
-        <summary>More settings</summary>
-        <label class="toggle"><input id="opt-awake" type="checkbox"> Keep the screen on while working
-          <small>(a sleeping computer stops the work; this asks the browser to keep it awake)</small></label>
-        <label class="toggle" id="opt-battery-row" hidden><input id="opt-battery" type="checkbox"> Pause while on battery,
-          resume when the charger is plugged in</label>
-        <label class="toggle"><input id="opt-auto" type="checkbox"> Start the next batch automatically when one is done
-          <small>(when signed in, batches go to GitHub by themselves, so the page can keep going)</small></label>
-        <label for="opt-window">Graph shows the last</label>
-        <select id="opt-window">
-          <option value="120">2 minutes</option>
-          <option value="600" selected>10 minutes</option>
-          <option value="3600">hour</option>
-        </select>
-      </details>
-    </section>
-
-    <!-- 3. Run --------------------------------------------------------------------------------- -->
-    <section id="progress-section" aria-labelledby="run-h">
-      <div class="section-head">
-        <h2 id="run-h"><span class="num">3</span> Contribute</h2>
-        <div class="buttons tight">
-          <button id="start" type="button">Start</button>
-          <button id="stop" type="button" class="secondary" disabled>Pause</button>
+  <!-- Masthead: what this is, the whole search at a glance, and the live knot -------------------- -->
+  <header class="mast">
+    <div class="mast-in">
+      <div class="mast-text">
+        <h1>Lend your computer to knot theory.</h1>
+        <p class="mast-sum">How few steps on the cubic lattice does it take to tie a knot? We are proving the answer
+          for every small knot by checking every possible path. This page runs part of that search in your
+          browser, saves its work as it goes, and sends the result to GitHub.</p>
+        <dl class="mast-stats">
+          <div><dt>Batches done</dt><dd id="h-batches">&ndash;</dd></div>
+          <div><dt>Volunteers</dt><dd id="h-vols">&ndash;</dd></div>
+          <div><dt>Your computing time</dt><dd id="h-time">0:00:00</dd></div>
+        </dl>
+        <div class="mast-cta">
+          <a class="btn btn-light" href="#ready">Get started</a>
+          <a class="btn btn-ghost" href="#about">How it works</a>
+          <a class="btn btn-ghost" href="../site/">Read the paper</a>
         </div>
       </div>
-      <p id="state-line" class="state" role="status" aria-live="polite"><span class="dot idle"></span>
-        <span id="state-text">Not running.</span></p>
-      <p id="error" class="error" role="alert"></p>
-      <p id="throttle" class="banner warn" hidden></p>
+      <figure class="mast-knot">
+        <canvas id="hero-knot" aria-hidden="true"></canvas>
+        <figcaption id="hero-caption">The trefoil needs 24 steps. The light flows when your computer is working.</figcaption>
+      </figure>
+    </div>
+  </header>
 
-      <div class="tiles">
-        <div class="tile"><div class="k">Computing time given</div><div class="v" id="t-time">0:00:00</div>
-          <div class="s" id="t-time-all">all time: 0:00:00</div></div>
-        <div class="tile"><div class="k">Parts finished</div><div class="v" id="t-parts">0</div>
-          <div class="s" id="t-parts-all">all time: 0</div></div>
-        <div class="tile"><div class="k">Working now</div><div class="v" id="t-now">0 threads</div>
-          <div class="s" id="t-speed">speed: not measured yet</div></div>
-      </div>
+  <main class="grid">
+    <!-- Left: get ready --------------------------------------------------------------------------- -->
+    <div class="col-ready" id="ready">
 
-      <h3>Live compute</h3>
-      <div class="graph-wrap">
-        <canvas id="graph" height="160" role="img" aria-label="Threads working over time"></canvas>
-        <div class="legend small">
-          <span><i class="sw busy"></i>threads working</span>
-          <span><i class="sw eff"></i>full-speed cores given (falls if your device slows down)</span>
-          <span><i class="sw mark"></i>part saved</span>
+      <section id="check-section" class="card" aria-labelledby="check-h">
+        <header class="card-head">
+          <h2 id="check-h"><span class="num">01</span> Check your device</h2>
+          <button id="check" type="button" class="btn btn-outline btn-sm">Run the check</button>
+        </header>
+        <p class="note" id="check-intro">About 20 seconds. It proves that this browser computes exactly the right
+          answer, then measures how many threads make your device faster.</p>
+        <ul id="checklist" class="checklist">
+          <li data-step="campaign"><span class="mark"></span><b>Campaign</b> <span class="txt">not checked yet</span></li>
+          <li data-step="storage"><span class="mark"></span><b>Checkpoints</b> <span class="txt">not checked yet</span></li>
+          <li data-step="seal"><span class="mark"></span><b>Encryption</b> <span class="txt">not checked yet</span></li>
+          <li data-step="engine"><span class="mark"></span><b>Engine</b> <span class="txt">not checked yet</span></li>
+          <li data-step="answer"><span class="mark"></span><b>Correct answer</b> <span class="txt">not checked yet</span></li>
+          <li data-step="speed"><span class="mark"></span><b>Speed test</b> <span class="txt">not checked yet</span></li>
+        </ul>
+        <div id="speed-result" hidden>
+          <p class="label">Work per second, relative to one thread</p>
+          <div id="speed-bars" class="speed-bars"></div>
         </div>
-      </div>
+      </section>
 
-      <h3>This batch <span class="muted small" id="wu-label"></span></h3>
-      <div id="squares" class="squares" aria-label="Parts of this batch"></div>
-      <p class="small" id="sent-text" hidden></p>
-      <p class="small muted" id="batch-text">Each square is one part. A part is saved in this browser the moment it
-        finishes, so closing the tab or a crash loses at most the parts that were running.</p>
+      <section id="setup" class="card" aria-labelledby="setup-h">
+        <header class="card-head"><h2 id="setup-h"><span class="num">02</span> Settings</h2></header>
+        <div id="gh-auth" class="auth" hidden>
+          <div class="auth-out">
+            <button id="signin" type="button" class="btn btn-dark btn-block">
+              <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              Sign in with GitHub</button>
+            <p class="note">Recommended. Every finished part then goes to GitHub at once, in your name. Nothing to
+              download or upload, and nothing is lost if the tab closes.</p>
+          </div>
+          <div class="auth-in" hidden>
+            <p class="signed"><span class="dot run"></span> Signed in as <b id="gh-login"></b>
+              <button id="signout" type="button" class="linkish">Sign out</button></p>
+            <p class="note">Results go to GitHub automatically.</p>
+          </div>
+        </div>
+        <div id="manual-account">
+          <label for="account" class="label"><span id="account-label">Your GitHub username</span></label>
+          <input id="account" type="text" required autocomplete="username" spellcheck="false"
+                 pattern="[A-Za-z0-9\-]{1,39}" maxlength="39" placeholder="octocat">
+          <p class="note">Results and credit are filed under it.</p>
+        </div>
 
-      <h3>Threads</h3>
-      <div id="lanes" class="lanes"></div>
+        <fieldset id="effort">
+          <legend class="label">How much of your computer to use</legend>
+          <div class="presets">
+            <label class="preset"><input type="radio" name="effort" value="light">
+              <span><b>Light</b><small>1 thread. You will barely notice it.</small></span></label>
+            <label class="preset"><input type="radio" name="effort" value="balanced">
+              <span><b>Balanced</b><small id="balanced-sub">Half the recommended threads.</small></span></label>
+            <label class="preset"><input type="radio" name="effort" value="full">
+              <span><b>Full</b><small id="full-sub">The recommended number.</small></span></label>
+            <label class="preset"><input type="radio" name="effort" value="custom">
+              <span><b>Custom</b><small>Choose below.</small></span></label>
+          </div>
+          <div class="slider-row">
+            <label for="threads">Threads <output id="threads-out">1</output></label>
+            <span class="note" id="threads-of"></span>
+          </div>
+          <input id="threads" type="range" min="1" max="1" value="1">
+          <p id="threads-help" class="note"></p>
+          <p id="threads-warn" class="note warn" hidden></p>
+        </fieldset>
 
-      <details id="log-box">
-        <summary>Log</summary>
-        <pre id="log" aria-live="off"></pre>
-      </details>
-      <!-- kept for older scripts and tests -->
-      <span id="wu" hidden>none</span><progress id="bar" max="1" value="0" hidden></progress>
-      <span id="parts-text" hidden></span><span id="elapsed" hidden></span>
-    </section>
+        <details id="more-settings">
+          <summary>More settings</summary>
+          <label class="toggle"><input id="opt-awake" type="checkbox"><span>Keep the screen on while working
+            <small>A sleeping computer stops the work.</small></span></label>
+          <label class="toggle" id="opt-battery-row" hidden><input id="opt-battery" type="checkbox"><span>Pause while
+            on battery <small>It resumes when the charger is plugged in.</small></span></label>
+          <label class="toggle"><input id="opt-auto" type="checkbox"><span>Start the next batch automatically
+            <small>When signed in, batches go to GitHub by themselves, so the page can keep going.</small></span></label>
+          <label class="toggle" id="opt-notify-row"><input id="opt-notify" type="checkbox"><span>Tell me when a batch
+            is done <small>A browser notification, useful when the tab is in the background.</small></span></label>
+          <div class="select-row">
+            <label for="opt-window" class="label">Graph shows the last</label>
+            <select id="opt-window">
+              <option value="120">2 minutes</option>
+              <option value="600" selected>10 minutes</option>
+              <option value="3600">hour</option>
+            </select>
+          </div>
+        </details>
+      </section>
+    </div>
 
-    <!-- When a batch is sealed ------------------------------------------------------------------ -->
-    <section id="sealed-section" class="highlight" hidden aria-labelledby="sealed-h">
-      <h2 id="sealed-h">Batch done: send it in</h2>
-      <ol class="steps">
-        <li><a id="download" class="button" href="#" download="result.vres.txt">Download result file</a></li>
-        <li><a id="issue" class="button" href="https://github.com" target="_blank" rel="noopener">Open the GitHub issue</a>
-          and drag the file into the text box, then press <b>Submit new issue</b>.</li>
-        <li><button id="submitted" type="button">I have submitted it</button></li>
-      </ol>
-      <p class="small muted">A robot (a GitHub Actions script, checked every hour) decrypts and checks it, then
-        adds it to the public ledger and closes your issue with a comment.</p>
-    </section>
+    <!-- Right: live ----------------------------------------------------------------------------- -->
+    <div class="col-live" id="live">
+      <section id="progress-section" class="card card-live" aria-labelledby="run-h">
+        <header class="card-head">
+          <h2 id="run-h"><span class="num">03</span> Contribute</h2>
+          <div class="buttons tight">
+            <button id="start" type="button" class="btn btn-primary">Start</button>
+            <button id="stop" type="button" class="btn btn-outline" disabled>Pause</button>
+          </div>
+        </header>
+        <p id="state-line" class="state" role="status" aria-live="polite"><span class="dot idle"></span>
+          <span id="state-text">Not running.</span></p>
+        <p id="error" class="error" role="alert"></p>
+        <p id="throttle" class="banner warn" hidden></p>
+
+        <div class="tiles">
+          <div class="tile"><div class="k">Computing time given</div><div class="v" id="t-time">0:00:00</div>
+            <div class="s" id="t-time-all">all time: 0:00:00</div></div>
+          <div class="tile"><div class="k">Parts finished</div><div class="v" id="t-parts">0</div>
+            <div class="s" id="t-parts-all">all time: 0</div></div>
+          <div class="tile"><div class="k">Working now</div><div class="v" id="t-now">0 threads</div>
+            <div class="s" id="t-speed">speed: not measured yet</div></div>
+        </div>
+
+        <div class="block">
+          <div class="block-head"><h3>Live compute</h3>
+            <div class="legend">
+              <span><i class="sw busy"></i>threads working</span>
+              <span><i class="sw eff"></i>full-speed cores</span>
+              <span><i class="sw mark"></i>part saved</span>
+            </div>
+          </div>
+          <div class="graph-wrap">
+            <canvas id="graph" role="img" aria-label="Threads working and full-speed cores over time"></canvas>
+          </div>
+          <p class="note">"Full-speed cores" falls below the threads if your device slows down (heat, battery saver,
+            a background tab).</p>
+        </div>
+
+        <div class="block">
+          <div class="block-head"><h3>This batch <span class="muted" id="wu-label"></span></h3></div>
+          <div id="squares" class="squares" aria-label="Parts of this batch"></div>
+          <p class="note" id="sent-text" hidden></p>
+          <p class="note" id="batch-text">Each square is one part. It turns green the moment the part is saved in
+            this browser, so a closed tab or a crash loses at most the parts that were running.</p>
+        </div>
+
+        <div class="block">
+          <div class="block-head"><h3>Threads</h3></div>
+          <div id="lanes" class="lanes"><p class="note empty">Press Start, and each thread appears here with the
+            part it is working on.</p></div>
+        </div>
+
+        <details id="log-box">
+          <summary>Log</summary>
+          <pre id="log" aria-live="off"></pre>
+        </details>
+        <!-- kept for older scripts and tests -->
+        <span id="wu" hidden>none</span><progress id="bar" max="1" value="0" hidden></progress>
+        <span id="parts-text" hidden></span><span id="elapsed" hidden></span>
+      </section>
+
+      <section id="sealed-section" class="card card-done" hidden aria-labelledby="sealed-h">
+        <header class="card-head"><h2 id="sealed-h">Batch done: send it in</h2></header>
+        <ol class="steps">
+          <li><a id="download" class="btn btn-primary" href="#" download="result.vres.txt">Download result file</a></li>
+          <li><a id="issue" class="btn btn-outline" href="https://github.com" target="_blank" rel="noopener">Open the GitHub issue</a>
+            <span class="note">Drag the file into the text box, then press <b>Submit new issue</b>.</span></li>
+          <li><button id="submitted" type="button" class="btn btn-outline">I have submitted it</button></li>
+        </ol>
+        <p class="note">A robot (a GitHub Actions script that runs every hour) decrypts and checks it, adds it to the
+          public ledger, and closes your issue with a comment. Signing in with GitHub skips these steps.</p>
+      </section>
+    </div>
 
     <!-- The whole search ------------------------------------------------------------------------- -->
-    <section id="status-section" aria-labelledby="status-h">
-      <h2 id="status-h">The whole search</h2>
+    <section id="status-section" class="card wide" aria-labelledby="status-h">
+      <header class="card-head"><h2 id="status-h">The whole search</h2></header>
       <p id="campaign-name">Loading the campaign...</p>
+      <div class="progress-strip" aria-hidden="true"><span id="strip-done"></span><span id="strip-half"></span></div>
       <div id="wu-grid" class="wu-grid" aria-label="All batches of the campaign"></div>
-      <div class="legend small">
+      <div class="legend">
         <span><i class="sw g-done"></i>done (two volunteers agree)</span>
         <span><i class="sw g-half"></i>one result in, needs a second</span>
         <span><i class="sw g-open"></i>open</span>
         <span><i class="sw g-mine"></i>yours, in progress</span>
       </div>
       <p id="acc"></p>
-      <p id="generated" class="small muted"></p>
+      <p id="generated" class="note"></p>
       <h3>Volunteers</h3>
       <ol id="credit"></ol>
     </section>
 
-    <section id="about" aria-labelledby="about-h">
-      <h2 id="about-h">How it works</h2>
-      <p>A lattice knot is a closed path on the cubic lattice. For each knot, the search asks how few steps a
-        path needs to tie it. The search for paths of length N is split into parts; a batch is a group of parts.
-        Every batch is computed by two volunteers, and their answers must agree.</p>
-      <p><b>Threads.</b> A thread is one copy of the search program. Each copy keeps one processor core fully
-        busy. More threads give more work per hour only while there are free cores; past that they compete,
-        and the device just gets hotter. The device check measures where that point is on your device.</p>
-      <p><b>Privacy.</b> The page reads the campaign and its status from GitHub and sends nothing by itself.
-        The result file is encrypted for the campaign, and you send it yourself.
-        The paper and its interactive version are at <a href="../site/">../site/</a>.</p>
+    <section id="about" class="card wide prose" aria-labelledby="about-h">
+      <header class="card-head"><h2 id="about-h">How it works</h2></header>
+      <div class="cols">
+        <div>
+          <h3>The question</h3>
+          <p>A lattice knot is a closed path on the cubic lattice, made of unit steps east, west, north, south, up
+            and down. For each knot, we ask how few steps a path needs to tie it. For the trefoil the answer is 24.
+            To prove such an answer, a computer checks every shorter path, and Lean, a proof assistant, checks
+            that the search misses nothing.</p>
+        </div>
+        <div>
+          <h3>Your part</h3>
+          <p>The search for paths of a given length is split into parts, and a batch is a group of parts. Your
+            browser runs the same verified program as our reference machine, compiled to WebAssembly. Every
+            batch is computed by two volunteers, and their answers must agree before it counts.</p>
+        </div>
+        <div>
+          <h3>Threads</h3>
+          <p>A thread is one copy of the search program, and it keeps one processor core busy. More threads give
+            more work per hour only while there are free cores; past that they compete, and the device just gets
+            hotter. The device check measures where that point is on your device.</p>
+        </div>
+        <div>
+          <h3>Privacy</h3>
+          <p>The page reads the campaign and its status from GitHub. Results are encrypted for the campaign before
+            they leave your browser. If you sign in, the page can only open and comment on issues in this one
+            repository. The paper and its interactive version are at <a href="../site/">../site/</a>.</p>
+        </div>
+      </div>
     </section>
   </main>
+
+  <footer class="foot">
+    <p>Part of <i>The knot 5<sub>2</sub> needs 36 steps</i> and its sequels. Code MIT, text CC BY 4.0.</p>
+  </footer>
+
+  <!-- Docked status, shown while running when the live view is off screen -->
+  <div id="dock" class="dock" hidden>
+    <span class="dot run" id="d-dot"></span>
+    <span id="d-text">Working</span>
+    <span class="d-num" id="d-time">0:00:00</span>
+    <span class="d-num" id="d-parts">0 parts</span>
+    <a href="#live" class="linkish">Live view</a>
+    <button id="d-pause" type="button" class="btn btn-outline btn-sm">Pause</button>
+  </div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
   <script type="module" src="js/ui.js"></script>
 </body>
 </html>

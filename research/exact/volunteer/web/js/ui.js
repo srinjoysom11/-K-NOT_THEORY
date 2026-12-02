@@ -9,6 +9,7 @@ import { Meter } from './meter.js';
 import { runSelfTest } from './selftest.js';
 import { loadAuthConfig, beginSignIn, completeSignIn, currentAuth, signOut, getToken } from './auth.js';
 import { Forwarder } from './forward.js';
+import { KnotView } from './knot.js';
 
 const $ = id => document.getElementById(id);
 const EVENT_TYPES = ['campaign', 'status', 'nothing', 'progress', 'plan', 'lane', 'part-start', 'part-done',
@@ -42,6 +43,10 @@ let hiddenSince = null;
 let signedInAs = null;          // GitHub login when signed in (results are forwarded)
 let authCfg = null;
 const sentParts = new Set();     // parts of the current batch that are on GitHub
+let stateKind = 'idle';
+const knot = new KnotView($('hero-knot'));
+window.__knot = knot;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- small helpers ----------------------------------------------------------------------------
 const logLines = [];
@@ -64,9 +69,39 @@ const saveSettings = () => store.setMeta('settings', settings).catch(() => {});
 function showError(message) { $('error').textContent = message; }
 
 function setState(kind, text) {
+  stateKind = kind;
   $('state-line').querySelector('.dot').className = `dot ${kind}`;
   $('state-text').textContent = text;
+  $('d-dot').className = `dot ${kind}`;
+  $('d-text').textContent = kind === 'run' ? 'Working' : kind === 'warn' ? 'Needs you' : 'Paused';
+  setFavicon();
 }
+
+// ---- tab title, favicon, dock: the state is visible from another tab and from anywhere on the page
+const FAV = { run: '#009e73', warn: '#d55e00', idle: '#0072b2' };
+let favKey = '';
+function setFavicon() {
+  const frac = squares.size ? [...squares.values()].filter(d => d.classList.contains('saved')).length / squares.size : 0;
+  const key = `${stateKind}:${busy ? Math.round(frac * 8) : -1}`;
+  if (key === favKey) return;
+  favKey = key;
+  // a lattice square in the state colour; while running, a white bar fills up with the batch
+  const bar = busy ? `<rect x='2' y='11' width='${Math.max(1, Math.round(12 * frac))}' height='3' fill='white'/>` : '';
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='${FAV[stateKind] || FAV.idle}'/>`
+    + `<rect x='2' y='2' width='12' height='7' fill='none' stroke='white' stroke-width='1.5'/>${bar}</svg>`;
+  $('favicon').href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+const BASE_TITLE = document.title;
+function renderTitleAndDock(sec) {
+  document.title = busy ? `${hms(sec)} \u00b7 ${pl(meter.parts, 'part')} \u00b7 ${BASE_TITLE}` : BASE_TITLE;
+  $('d-time').textContent = hms(sec);
+  $('d-parts').textContent = pl(meter.parts, 'part');
+  $('dock').hidden = !(busy && !liveInView);
+}
+let liveInView = true;
+new IntersectionObserver(es => { liveInView = es[0].isIntersecting; $('dock').hidden = !(busy && !liveInView); },
+  { threshold: 0.08 }).observe($('progress-section'));
+$('d-pause').addEventListener('click', () => app.stop());
 
 function refreshButtons() {
   $('start').disabled = busy || !!app.sealed;
@@ -240,7 +275,7 @@ function drawGraph() {
   const x = t => L + ((t - (now - win)) / win) * (w - L - R);
   const y = v => T + (1 - v / maxY) * (h - T - B);
   const fg = cssVar('--muted'), line = cssVar('--line');
-  g.font = '11px system-ui, sans-serif';
+  g.font = '500 11px Archivo, "Helvetica Neue", Arial, sans-serif';
   g.fillStyle = fg;
   g.strokeStyle = line;
   g.lineWidth = 1;
@@ -256,7 +291,10 @@ function drawGraph() {
   const pts = meter.series.filter(p => p.t >= now - win - 2000);
   if (pts.length) {
     // threads working: filled steps
-    g.fillStyle = cssVar('--busy');
+    const grad = g.createLinearGradient(0, T, 0, h - B);
+    grad.addColorStop(0, cssVar('--busy'));
+    grad.addColorStop(1, cssVar('--track'));
+    g.fillStyle = grad;
     g.beginPath(); g.moveTo(x(pts[0].t), y(0));
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
@@ -274,13 +312,43 @@ function drawGraph() {
   // saved parts: green ticks
   g.fillStyle = cssVar('--ok');
   for (const m of meter.marks) if (m.t >= now - win) g.fillRect(x(m.t) - 1, T, 2, h - T - B);
+  // hover: a crosshair and the values at that moment
+  const tip = graphTip();
+  if (hoverX !== null && hoverX >= L && hoverX <= w - R && pts.length) {
+    const t = now - win + ((hoverX - L) / (w - L - R)) * win;
+    let best = null;
+    for (const p of pts) if (!best || Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    if (best && Math.abs(best.t - t) < 4000) {
+      g.strokeStyle = cssVar('--fg'); g.lineWidth = 1; g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(Math.round(x(best.t)) + 0.5, T); g.lineTo(Math.round(x(best.t)) + 0.5, h - B); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = cssVar('--accent');
+      g.fillRect(x(best.t) - 3, y(best.eff) - 3, 6, 6);
+      const ago = Math.round((now - best.t) / 1000);
+      tip.textContent = `${pl(best.busy, 'thread')} working \u00b7 ${best.eff.toFixed(1)} full-speed \u00b7 ${ago ? hms(ago) + ' ago' : 'now'}`;
+      tip.style.left = `${Math.min(w - 90, Math.max(90, x(best.t)))}px`;
+      tip.classList.add('on');
+      return;
+    }
+  }
+  tip.classList.remove('on');
 }
+let hoverX = null;
+function graphTip() {
+  let t = document.querySelector('.graph-tip');
+  if (!t) { t = document.createElement('div'); t.className = 'graph-tip'; $('graph').parentElement.appendChild(t); }
+  return t;
+}
+$('graph').addEventListener('pointermove', e => { hoverX = e.offsetX; drawGraph(); });
+$('graph').addEventListener('pointerleave', () => { hoverX = null; drawGraph(); });
 
 function renderTiles() {
   const now = Date.now();
   const sec = meter.threadSeconds(now);
   $('t-time').textContent = hms(sec);
   $('t-time-all').textContent = `all time: ${hms(stats.sec + sec - sessionBase)}`;
+  $('h-time').textContent = hms(stats.sec + sec - sessionBase);
+  renderTitleAndDock(sec);
   $('t-parts').textContent = String(meter.parts);
   $('t-parts-all').textContent = `all time: ${pl(stats.parts, 'part')}, ${pl(stats.wus, 'batch', 'batches')}`;
   const n = meter.busy.size;
@@ -338,6 +406,7 @@ function renderPlan({ wu, Rs, have }) {
     const d = document.createElement('div');
     d.className = 'sq' + (haveSet.has(R) ? ' saved' : '');
     d.title = `part ${R}`;
+    d.dataset.r = String(R);
     box.appendChild(d);
     squares.set(R, d);
   }
@@ -346,6 +415,7 @@ function renderPlan({ wu, Rs, have }) {
 
 // ---- the whole search --------------------------------------------------------------------------
 function renderCampaign(c) {
+  knotCaption();
   const nWus = Math.ceil(c.M / c.wu_size);
   $('campaign-name').textContent =
     `Campaign ${c.id}: all paths of length ${c.N}, split into ${pl(c.M, 'part')} and ${pl(nWus, 'batch', 'batches')} of up to ${pl(c.wu_size, 'part')}.`;
@@ -358,6 +428,8 @@ function renderGrid() {
   box.replaceChildren();
   const need0 = new Set(s.need0 || []);
   const need1 = new Set((s.need1 || []).map(e => e[0]));
+  $('strip-done').style.width = `${(100 * (s.accepted || 0)) / Math.max(1, s.n_wus)}%`;
+  $('strip-half').style.width = `${(100 * need1.size) / Math.max(1, s.n_wus)}%`;
   for (let wu = 0; wu < s.n_wus; wu++) {
     const d = document.createElement('div');
     let cls = 'done', what = 'done';
@@ -372,6 +444,8 @@ function renderGrid() {
 }
 function renderStatus(s) {
   const vols = Object.keys(s.credit || {}).length;
+  $('h-batches').textContent = `${s.accepted} / ${s.n_wus}`;
+  $('h-vols').textContent = String(Math.max(vols, new Set((s.need1 || []).map(e => e[1])).size));
   $('acc').textContent = `${s.accepted} of ${pl(s.n_wus, 'batch', 'batches')} done by ${pl(vols, 'volunteer')}`
     + (vols ? '.' : ' so far. Be the first!');
   $('generated').textContent = `Status updated ${new Date(s.generated).toLocaleString()} (the robot checks for new results every hour).`;
@@ -526,6 +600,8 @@ function onEvent(type, d) {
       if (R !== null && R !== undefined) {
         const sq = squares.get(R);
         if (sq) { sq.classList.remove('run'); sq.classList.add('saved', 'new'); }
+        knot.flash('#00c08b', 800);
+        setFavicon();
         log(`part ${R} saved (checkpoint): batch ${wu} has ${done} of ${total}`);
         persistStats();
       }
@@ -547,6 +623,7 @@ function onEvent(type, d) {
       stats.wus++;
       persistStats();
       log(`batch ${d.wu} is complete on GitHub: ${d.url}`);
+      celebrate(`Batch ${d.wu} is on GitHub. Thank you!`);
       setState('idle', `Batch ${d.wu} is on GitHub (issue #${d.issue}). The robot checks it within the hour. Thank you!`);
       currentWu = null;
       if (settings.auto) setTimeout(() => { if (!busy) startRun(); }, 1500);
@@ -555,6 +632,7 @@ function onEvent(type, d) {
       stats.wus++;
       persistStats();
       log('batch sealed. Download the file and attach it to the issue.');
+      celebrate('Batch done: send the file in.');
       setState('idle', 'Batch done! Send the file in (see below).');
       showSealed(d);
       break;
@@ -603,7 +681,8 @@ function markSent(R, st) {
   a.target = '_blank';
   a.rel = 'noopener';
   a.textContent = `issue #${st.issue}`;
-  t.append(`\u2191 ${sentParts.size} of ${total} parts are on GitHub (`, a, '). They are encrypted; only the campaign can read them.');
+  t.append(`${sentParts.size} of ${total} parts are on GitHub (`, a, '). They are encrypted; only the campaign can read them.');
+  knot.flash('#56b4e9', 600);
 }
 
 function showAuth() {
@@ -653,6 +732,16 @@ $('signout').addEventListener('click', async () => {
 $('opt-awake').checked = settings.awake;
 $('opt-auto').checked = settings.auto;
 $('opt-window').value = String(settings.window);
+$('opt-notify').checked = !!settings.notify && 'Notification' in window && Notification.permission === 'granted';
+$('opt-notify-row').hidden = !('Notification' in window);
+$('opt-notify').addEventListener('change', async e => {
+  settings.notify = e.target.checked;
+  if (settings.notify && Notification.permission !== 'granted') {
+    settings.notify = (await Notification.requestPermission()) === 'granted';
+    e.target.checked = settings.notify;
+  }
+  saveSettings();
+});
 $('opt-awake').addEventListener('change', e => { settings.awake = e.target.checked; saveSettings(); wake(busy && settings.awake); });
 $('opt-auto').addEventListener('change', e => { settings.auto = e.target.checked; saveSettings(); });
 $('opt-window').addEventListener('change', e => { settings.window = Number(e.target.value); saveSettings(); drawGraph(); });
@@ -713,7 +802,53 @@ setInterval(() => {
     t.hidden = true;
   }
   if (document.visibilityState === 'visible') drawGraph();
+  knot.setRate(busy ? meter.busy.size * meter.speed : 0);
+  knotCaption();
 }, 1000);
+
+// ---- the hero knot's caption, and the end-of-batch celebration -----------------------------------
+function knotCaption() {
+  const n = meter.busy.size;
+  $('hero-caption').textContent = busy && n
+    ? `The light flows at the speed of your computer: ${pl(n, 'thread')} at ${Math.round(meter.speed * 100)}% speed, `
+      + `${pl(meter.parts, 'part')} finished so far.`
+    : 'The trefoil, the simplest knot, needs 24 steps on the lattice. The light flows when your computer is working.';
+}
+
+function celebrate(text) {
+  knot.flash('#00c08b', 1600);
+  if (settings.notify && document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('Knot search', { body: text, tag: 'knot-batch' }); } catch { /* not allowed here */ }
+  }
+  if (reduceMotion) return;
+  // a burst of lattice squares in the Fox colours from the batch squares, falling under gravity
+  const cv = $('confetti');
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const g = cv.getContext('2d');
+  const r = $('squares').getBoundingClientRect();
+  const ox = r.width ? r.left + r.width / 2 : innerWidth / 2, oy = r.height ? r.top + r.height / 2 : innerHeight / 2;
+  const cols = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#56b4e9', '#e69f00'];
+  const bits = Array.from({ length: 90 }, () => {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 6 + Math.random() * 9;
+    return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 5 + Math.random() * 6, r: Math.random() * 6,
+      vr: (Math.random() - 0.5) * 0.3, c: cols[(Math.random() * cols.length) | 0] };
+  });
+  const t0 = performance.now();
+  const step = now => {
+    const k = (now - t0) / 1600;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    if (k >= 1) return;
+    g.globalAlpha = 1 - k * k;
+    for (const b of bits) {
+      b.vy += 0.38; b.vx *= 0.985; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 2, b.s, b.s); g.restore();
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 setInterval(() => {
   if (document.visibilityState !== 'visible') return;
@@ -733,6 +868,7 @@ window.addEventListener('resize', drawGraph);
 window.addEventListener('beforeunload', e => {
   if (busy || (app.forwarder && app.forwarder.pending > 0)) { persistStats(); e.preventDefault(); e.returnValue = ''; }
 });
+window.__celebrate = celebrate;
 
 // ---- start-up ----------------------------------------------------------------------------------
 const savedAccount = await store.getMeta('account');
