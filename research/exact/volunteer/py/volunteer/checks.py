@@ -129,7 +129,9 @@ def check_submission(s: Submission, c: Campaign, author: str) -> tuple[list[str]
     """Check a whole submission.  Returns (errors, ok_false over all parts).
 
     * s.v == 1; s.campaign == c.id; s.account equals author (case-insensitive);
-    * s.client == "wasm-1" and s.engine_sha256 == c.engine["sha256_wasm"];
+    * s.client == "wasm-1" and s.engine_sha256 is c.engine["sha256_wasm"] or one of
+      c.engine["earlier_sha256_wasm"] (engines replaced during the campaign; each one was checked to
+      print the same bytes as native check42, so their results are equally valid);
     * 0 <= s.wu < n_wus(c), and the part numbers of s, in order, equal wu_parts(c, s.wu);
     * every part passes check_part, with R_expected taken from wu_parts;
     * the total stdout size is at most MAX_STDOUT_BYTES (32 MiB).
@@ -149,7 +151,7 @@ def check_submission(s: Submission, c: Campaign, author: str) -> tuple[list[str]
         err(f"submission account {s.account!r} is not the author {author!r}")
     if s.client != "wasm-1":
         err(f"client {s.client!r}, expected 'wasm-1'")
-    if s.engine_sha256 != c.engine.get("sha256_wasm"):
+    if s.engine_sha256 not in [c.engine.get("sha256_wasm"), *c.engine.get("earlier_sha256_wasm", [])]:
         err("engine hash does not match the campaign")
     if not (0 <= s.wu < n_wus(c)):
         err(f"work unit {s.wu} out of range")

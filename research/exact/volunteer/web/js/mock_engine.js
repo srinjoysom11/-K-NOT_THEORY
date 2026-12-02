@@ -22,3 +22,38 @@ export function mockRun(N, R, P, targets, M) {
   const stderr = err.map(s => s + '\n').join('');
   return { N, R, P, exit: 0, stdout, stderr };
 }
+
+/**
+ * The mock of `check42 enum N R P D` and `check42 sub N R P D K...` (see split.js).  Part R has
+ * 5 + R % 4 subtrees with keys "1", "2", ...; word j of mockRun lies in subtree j + 1, every subtree
+ * has one node, and the enum has the rest, so mergePart gives exactly mockRun(N, R, P, targets, M).
+ */
+export function mockRunArgs(args, targets, M) {
+  const [mode, ...rest] = args;
+  const [N, R, P, D] = rest.slice(0, 4).map(Number);
+  const whole = mockRun(N, R, P, targets, M);
+  const words = whole.stdout.split('\n').filter(Boolean);
+  const names = targets.filter(t => N < t.L).map(t => t.name);
+  const cfg = `CFG ${P ? 'rcPlane' : 'rcMain'}`;
+  const K = 5 + (R % 4);
+  const text = a => a.map(x => x + '\n').join('');
+  if (mode === 'enum') {
+    const keys = Array.from({ length: K }, (_, i) => String(i + 1));
+    return { exit: 0, stdout: text(keys), stderr: text([cfg,
+      `ENUM n=${N} part=${R}/${M} d=${D} nodes=${1000 + R - K} gwCalls=0 gwDead=0 gwStates=0 subs=${K} targets=${names.join(',')}`]) };
+  }
+  if (mode === 'sub') {
+    const out = [];
+    const err = [cfg];
+    for (const k of rest.slice(4)) {
+      const i = Number(k);
+      if (!(i >= 1 && i <= K)) return { exit: 1, stdout: text(out), stderr: text([...err, `sub: part ${R} has no subtree with key ${k} at depth ${D}`]) };
+      const ws = i <= words.length ? [words[i - 1]] : [];
+      out.push(`= ${k}`, ...ws);
+      err.push(`SUB key=${k} nodes=1 words=${ws.length} gwCalls=0 gwDead=0 gwStates=0 ok=${names.map(n => n + ':true').join(',')}`);
+    }
+    return { exit: 0, stdout: text(out), stderr: text(err) };
+  }
+  const r = mockRun(Number(args[0]), Number(args[1]), args[2] ? 1 : 0, targets, M);
+  return { exit: r.exit, stdout: r.stdout, stderr: r.stderr };
+}

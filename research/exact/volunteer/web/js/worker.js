@@ -1,8 +1,8 @@
 // Worker: one engine per worker, message protocol of spec 4.6, plus timing for the live display.
-//   in:  {type:'init', base, sha256Wasm, mock, targets, M}   {type:'run', id, N, R, P}
+//   in:  {type:'init', base, sha256Wasm, mock, targets, M}   {type:'run', id, args}   (args: the arguments of check42)
 //   out: {type:'ready', loadMs}   {type:'fatal', message}
 //        {type:'started', id, t}  (the engine is about to run; t = performance.timeOrigin + now)
-//        {type:'done', id, part, ms, memBytes}   {type:'error', id, message}
+//        {type:'done', id, out, ms, memBytes}   (out: {exit, stdout, stderr})   {type:'error', id, message}
 import { loadEngine } from './engine.js';
 
 let runner = null;
@@ -23,8 +23,8 @@ self.onmessage = async ev => {
     try {
       if (!runner) throw new Error('engine not initialised');
       self.postMessage({ type: 'started', id: m.id, t: now() });
-      const { part, ms, memBytes } = await runner.runPart(m.N, m.R, m.P);
-      self.postMessage({ type: 'done', id: m.id, part, ms, memBytes });
+      const { out, ms, memBytes } = await runner.run(m.args);
+      self.postMessage({ type: 'done', id: m.id, out, ms, memBytes });
     } catch (e) {
       self.postMessage({ type: 'error', id: m.id, message: String(e && e.message ? e.message : e) });
     }

@@ -4,9 +4,10 @@
 // while the worker lives and is reused by the next worker.  The pool reports what happens through
 // the optional callback onEvent(type, detail):
 //   'lane'  {lane, state}            state: 'loading' | 'idle' | 'busy' | 'gone'
-//   'start' {lane, N, R, t}          a part started (t: epoch milliseconds)
-//   'done'  {lane, N, R, ms, memBytes}
-//   'fail'  {lane, N, R, message}    the part failed or its worker crashed
+//   'start' {lane, ...info, t}       a job started (t: epoch milliseconds)
+//   'done'  {lane, ...info, ms, memBytes}
+//   'fail'  {lane, ...info, message} the job failed or its worker crashed
+// where info is what the caller passed with the job (for parts: {N, R}; see run).
 
 export class Pool {
   /** Starts n workers.  initMsg = {base, sha256Wasm, mock, targets, M}; it is sent to each worker. */
@@ -14,7 +15,7 @@ export class Pool {
     this.initMsg = initMsg;
     this.onEvent = onEvent;
     this.entries = [];      // {worker, lane, state: 'starting'|'idle'|'busy', job, retire, reject}
-    this.queue = [];        // jobs not yet sent: {id, N, R, P, resolve, reject}
+    this.queue = [];        // jobs not yet sent: {id, args, info, resolve, reject}
     this.seq = 0;
     this.stopped = false;
     const starts = [];
@@ -75,16 +76,16 @@ export class Pool {
       this._kill(entry, err);
     } else if (msg.type === 'started') {
       const job = entry.job;
-      if (job && job.id === msg.id) this.onEvent('start', { lane: entry.lane, N: job.N, R: job.R, t: msg.t });
+      if (job && job.id === msg.id) this.onEvent('start', { lane: entry.lane, ...job.info, t: msg.t });
     } else if (msg.type === 'done' || msg.type === 'error') {
       const job = entry.job;
       entry.job = null;
       if (job && job.id === msg.id) {
         if (msg.type === 'done') {
-          this.onEvent('done', { lane: entry.lane, N: job.N, R: job.R, ms: msg.ms, memBytes: msg.memBytes });
-          job.resolve(msg.part);
+          this.onEvent('done', { lane: entry.lane, ...job.info, ms: msg.ms, memBytes: msg.memBytes });
+          job.resolve(msg.out);
         } else {
-          this.onEvent('fail', { lane: entry.lane, N: job.N, R: job.R, message: msg.message });
+          this.onEvent('fail', { lane: entry.lane, ...job.info, message: msg.message });
           job.reject(new Error(msg.message));
         }
       }
@@ -101,7 +102,7 @@ export class Pool {
   /** Terminate a worker and reject its current job. */
   _kill(entry, err) {
     if (entry.job) {
-      this.onEvent('fail', { lane: entry.lane, N: entry.job.N, R: entry.job.R, message: err.message });
+      this.onEvent('fail', { lane: entry.lane, ...entry.job.info, message: err.message });
       entry.job.reject(err);
       entry.job = null;
     }
@@ -124,7 +125,7 @@ export class Pool {
       entry.state = 'busy';
       entry.job = job;
       this._lane(entry, 'busy');
-      entry.worker.postMessage({ type: 'run', id: job.id, N: job.N, R: job.R, P: job.P });
+      entry.worker.postMessage({ type: 'run', id: job.id, args: job.args });
     }
   }
 
@@ -133,13 +134,20 @@ export class Pool {
     return this.readyP;
   }
 
-  /** Queue one part.  Resolves with the part {N,R,P,exit,stdout,stderr}. */
-  run(N, R, P) {
+  /** Queue one call `check42 args...`.  Resolves with {exit, stdout, stderr}.  info is passed on
+   *  in the events of this job. */
+  run(args, info = {}) {
     if (this.stopped) return Promise.reject(new Error('stopped'));
     return new Promise((resolve, reject) => {
-      this.queue.push({ id: ++this.seq, N, R, P, resolve, reject });
+      this.queue.push({ id: ++this.seq, args, info, resolve, reject });
       this._dispatch();
     });
+  }
+
+  /** Queue one whole part (`check42 N R [1]`).  Resolves with the part {N,R,P,exit,stdout,stderr}. */
+  async runPart(N, R, P) {
+    const out = await this.run([N, R].concat(P ? [1] : []), { N, R });
+    return { N, R, P, ...out };
   }
 
   /** Grow to n workers, or shrink to n: idle extra workers stop now, busy ones after their job. */

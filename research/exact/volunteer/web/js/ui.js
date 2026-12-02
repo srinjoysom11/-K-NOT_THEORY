@@ -13,7 +13,7 @@ import { KnotView } from './knot.js';
 import { KnotGL } from './knot_gl.js';
 
 const $ = id => document.getElementById(id);
-const EVENT_TYPES = ['campaign', 'status', 'nothing', 'progress', 'plan', 'lane', 'part-start', 'part-done',
+const EVENT_TYPES = ['campaign', 'status', 'nothing', 'progress', 'plan', 'lane', 'part-start', 'part-done', 'task-start', 'task-done', 'part-progress',
   'retry', 'threads', 'forwarding', 'forwarded', 'sealed', 'submitted', 'stopped', 'error'];
 const LOG_MAX = 200;
 const CHECK_MAX_AGE_MS = 7 * 24 * 3600 * 1000;   // the device check is redone after a week
@@ -390,25 +390,32 @@ function renderLanes() {
   const pulses = [];
   for (const [lane, L] of lanes) {
     if (L.R === null) continue;
-    const el = now - L.t0;
-    // the thread's light goes once around the knot per part
-    pulses.push({ id: `lane${lane}`, color: laneColor(lane),
-      pos: Math.min(0.985, el / (Number.isFinite(typ) ? typ : FIRST_GUESS_MS)) });
-    let text = `part ${L.R}: working ${ms(el)}`;
-    if (Number.isFinite(typ)) {
-      text += ` (typical part ${ms(typ)})`;
-      L.fill.style.width = `${Math.min(95, (100 * el) / (typ * 1.5))}%`;
+    const p = partProg.get(L.R);
+    // The thread's light goes once around the knot per part; all threads on one part move together.
+    let frac;
+    let text;
+    if (p && p.total) {
+      frac = p.done / p.total;
+      text = `part ${L.R}: ${p.done} of ${p.total} pieces done` + (L.kind === 'chunk' ? `, on piece ${L.chunk + 1}` : '');
+    } else if (L.kind === 'enum') {
+      frac = 0;
+      text = `part ${L.R}: dividing it into pieces for the threads`;
     } else {
-      text += ' (estimate after the first part)';
+      const el = now - L.t0;
+      frac = el / (Number.isFinite(typ) ? typ : FIRST_GUESS_MS);
+      text = `part ${L.R}: working ${ms(el)}` + (Number.isFinite(typ) ? ` (typical part ${ms(typ)})` : '');
     }
+    if (p && Number.isFinite(typ)) text += ` · typical part ${ms(typ)}`;
+    pulses.push({ id: `lane${lane}`, color: laneColor(lane), pos: Math.min(0.985, frac) });
+    L.fill.style.width = `${Math.min(100, 100 * frac)}%`;
     L.label.textContent = text;
   }
   knot.setPulses(pulses);
 }
-
 // squares of the open batches: one group per batch (several are open when there are more threads
 // than parts left in one batch)
 const squares = new Map();   // R -> square (R is unique across batches)
+const partProg = new Map();  // R -> {done, total, t0}: pieces of a running part
 const groups = new Map();    // wu -> {el, Rs}
 function batchLabel() {
   const wus = [...groups.keys()];
@@ -437,6 +444,7 @@ function renderPlan({ wu, Rs, have }) {
   for (const R of Rs) {
     const d = document.createElement('div');
     d.className = 'sq' + (haveSet.has(R) ? ' saved' : '');
+    d.appendChild(document.createElement('i'));
     d.title = `part ${R}`;
     d.dataset.r = String(R);
     grid.appendChild(d);
@@ -641,26 +649,41 @@ function onEvent(type, d) {
       break;
     }
     case 'part-start': {
+      partProg.set(d.R, { done: 0, total: 0, t0: d.t });
+      const sq = squares.get(d.R);
+      if (sq) { sq.classList.add('run'); sq.style.setProperty('--p', '0'); }
+      break;
+    }
+    case 'task-start': {
       const L = laneEl(d.lane);
-      L.R = d.R; L.t0 = d.t;
+      L.R = d.R; L.t0 = d.t; L.kind = d.kind; L.chunk = d.chunk;
       L.el.classList.add('busy');
-      L.fill.style.width = '0';
       meter.start(d.lane, d.R, d.t);
-      squares.get(d.R)?.classList.add('run');
       squares.get(d.R)?.style.setProperty('--lane', laneColor(d.lane));
       setState('run', `Working: ${pl(meter.busy.size, 'thread')} busy on ${openWus.size === 1 ? 'batch' : 'batches'} ${[...openWus].join(', ')}.`);
       break;
     }
+    case 'task-done':
+      meter.end(d.lane);
+      break;
+    case 'part-progress': {
+      const p = partProg.get(d.R) || { t0: Date.now() };
+      p.done = d.done; p.total = d.total;
+      partProg.set(d.R, p);
+      squares.get(d.R)?.style.setProperty('--p', String(d.total ? d.done / d.total : 0));
+      break;
+    }
     case 'part-done': {
-      meter.done(d.lane, d.R, d.ms);
+      meter.partDone(d.R, d.ms);
+      partProg.delete(d.R);
       stats.parts++;
-      const L = lanes.get(d.lane);
-      if (L) {
+      for (const [lane, L] of lanes) {
+        if (L.R !== d.R) continue;
         L.el.classList.add('flash');
         setTimeout(() => L.el.classList.remove('flash'), 800);
+        knot.burst(`lane${lane}`, '#00c08b');
       }
-      knot.burst(`lane${d.lane}`, '#00c08b');
-      log(`part ${d.R} finished in ${ms(d.ms)}` + (d.memBytes ? `, memory ${Math.round(d.memBytes / 2 ** 20)} MB` : ''));
+      log(`part ${d.R} finished in ${ms(d.ms)}`);
       bump($('t-parts'));
       break;
     }
@@ -671,7 +694,7 @@ function onEvent(type, d) {
       $('parts-text').textContent = `${done} of ${total} parts`;
       if (R !== null && R !== undefined) {
         const sq = squares.get(R);
-        if (sq) { sq.classList.remove('run'); sq.classList.add('saved', 'new'); sq.style.removeProperty('--lane'); }
+        if (sq) { sq.classList.remove('run'); sq.classList.add('saved', 'new'); sq.style.removeProperty('--lane'); sq.style.removeProperty('--p'); }
         batchState(wu);
         setFavicon();
         log(`part ${R} saved (checkpoint): batch ${wu} has ${done} of ${total}`);

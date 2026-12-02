@@ -267,7 +267,10 @@ details[open] summary::after { transform: rotate(225deg); }
 .sq { aspect-ratio: 1; background: var(--track); position: relative; overflow: hidden; display: grid; place-items: center;
   font: 500 .7rem/1 var(--num); color: var(--ink-2); transition: background .4s var(--ease), color .4s var(--ease); }
 .sq::before { content: attr(data-r); position: relative; z-index: 1; }
-.sq.run { background: var(--lane, var(--busy)); color: #14171b; }
+.sq.run { background: color-mix(in srgb, var(--lane, var(--busy)) 35%, var(--track)); color: #14171b; }
+/* the part's pieces done so far, filling the square from the bottom (--p from 0 to 1) */
+.sq.run > i { position: absolute; inset: auto 0 0 0; height: calc(var(--p, 1) * 100%); background: var(--lane, var(--busy));
+  transition: height .5s var(--ease); }
 .sq.run::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
   transform: translateX(-100%); animation: sweep 1.6s var(--ease) infinite; }
 .sq.saved { background: var(--good); color: #fff; }

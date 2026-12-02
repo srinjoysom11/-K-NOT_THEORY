@@ -21,6 +21,7 @@ import { chooseWu } from './chooser.js';
 import { Pool } from './pool.js';
 import { seal } from './seal.js';
 import { AuthLost } from './forward.js';
+import { cutDepth, parseEnum, dealChunks, mergePart } from './split.js';
 
 const ACCOUNT_RE = /^[A-Za-z0-9-]{1,39}$/;
 /** A part that fails is run again up to this many times (on a fresh worker) before the run stops. */
@@ -236,6 +237,7 @@ export class App extends EventTarget {
           if (!live()) return;
           const b = working.get(wu);
           await this.store.putPart(c.id, wu, part);
+          await this.store.setMeta(splitKey(part.R), null);
           if (this.forwarder) this.forwarder.send(c, wu, account, b.started, part).catch(() => {});
           b.done++;
           b.left--;
@@ -245,16 +247,18 @@ export class App extends EventTarget {
         return chain;
       };
 
-      // A failed part runs again on a fresh worker.  A crash that looks like running out of
-      // memory also lowers the number of workers by one (each worker needs its own memory).
-      const attempt = async R => {
+      // A failed job runs again on a fresh worker.  A crash that looks like running out of memory
+      // also lowers the number of workers by one (each worker needs its own memory).
+      const attempt = async (args, info) => {
         for (let k = 1; ; k++) {
           try {
-            return await pool.run(c.N, R, c.P);
+            const out = await pool.run(args, info);
+            if (out.exit !== 0) throw new Error(`the engine stopped with exit ${out.exit}: ${out.stderr.trim().split('\n').pop()}`);
+            return out;
           } catch (e) {
             const msg = String(e.message || e);
             if (!live() || msg === 'stopped' || k >= MAX_ATTEMPTS) throw e;
-            this.emit('retry', { R, attempt: k + 1, message: msg });
+            this.emit('retry', { R: info.R, attempt: k + 1, message: msg });
             if (OUT_OF_MEMORY.test(msg) && pool.size() > 1) {
               this.threads = pool.size() - 1;
               pool.setSize(this.threads);
@@ -273,11 +277,102 @@ export class App extends EventTarget {
         }, (type, d) => {
           if (type === 'lane') { this.emit('lane', d); return; }   // also after stop(): lanes go away
           if (!live()) return;
-          if (type === 'start') this.emit('part-start', { ...d, wu: Math.floor(d.R / c.wu_size) });
-          else if (type === 'done') this.emit('part-done', { ...d, wu: Math.floor(d.R / c.wu_size) });
+          if (type === 'start') this.emit('task-start', d);
+          else if (type === 'done') this.emit('task-done', d);
         });
         this.pool = pool;
         pool.ready().catch(e => { if (live()) failed = failed || e; pump(); });
+      };
+
+      // ---- several threads on one part (split.js) ----
+      // A started part is a job {wu, R, t0, en, chunks, outs, next, done}: en is the parsed enum
+      // output (null until the enum has run), chunks the lists of subtree keys, outs[i] the output
+      // of chunk i once it has run, next the first chunk not yet given to a thread.  Parts are
+      // started in queue order, and free threads take the next chunk of the oldest started part, so
+      // that the parts finish one after the other (each one about `threads` times faster than on one
+      // thread).  The next part's enum is started while the current part still has chunks to give
+      // out, so that no thread waits for it.  Every finished chunk is saved (a checkpoint), so a
+      // closed tab loses only the chunks that were running.
+      const D = cutDepth(c.N);
+      const P1 = c.P ? 1 : 0;
+      const active = [];
+      const splitKey = R => `split:${c.id}:${R}`;
+      const saveJob = job => this.store.setMeta(splitKey(job.R), {
+        D, enum: job.enOut, n: job.chunks.length,
+        outs: Object.fromEntries(job.outs.map((o, i) => [i, o]).filter(e => e[1])),
+      });
+      const chunkCount = n => Math.min(n, Math.max(8, 16 * this.threads));
+
+      const startJob = async ({ wu, R }) => {
+        const job = { wu, R, t0: Date.now(), en: null, enOut: null, chunks: [], outs: [], next: 0, done: 0, enumRunning: false };
+        const saved = D === null ? null : await this.store.getMeta(splitKey(R));
+        if (saved && saved.D === D && saved.enum) {
+          useEnum(job, saved.enum, saved.n);
+          for (const [i, o] of Object.entries(saved.outs || {})) if (job.chunks[i]) { job.outs[i] = o; job.done++; }
+          while (job.next < job.chunks.length && job.outs[job.next]) job.next++;
+        }
+        active.push(job);
+        this.emit('part-start', { wu, R, t: Date.now() });
+        if (job.en) {
+          this.emit('part-progress', { wu, R, done: job.done, total: job.chunks.length });
+          if (job.done === job.chunks.length) completeJob(job);
+        }
+      };
+      const useEnum = (job, out, n) => {
+        job.enOut = { stdout: out.stdout, stderr: out.stderr };
+        job.en = parseEnum(out.stdout, out.stderr);
+        job.chunks = dealChunks(job.en.keys, n ?? chunkCount(job.en.keys.length));
+        job.outs = job.chunks.map(() => null);
+      };
+      const completeJob = job => {
+        const subs = job.outs.map(o => ({ exit: 0, ...o }));
+        const part = mergePart(c.N, job.R, c.P, job.en, subs);
+        active.splice(active.indexOf(job), 1);
+        this.emit('part-done', { wu: job.wu, R: job.R, ms: Date.now() - job.t0 });
+        return finish(job.wu, part);
+      };
+      // The next thing for a free thread to do: {job, kind: 'enum' | 'chunk'}, {start: true} (start
+      // the next part of the queue), {claim: true} (open another batch), or null (wait for a running
+      // job).  At most two parts are "waiting" (an enum running, or chunks not yet given out): the
+      // oldest one being worked on, and the next one being prepared.
+      const nextTask = () => {
+        const waiting = active.filter(j => j.enumRunning || (j.en && j.next < j.chunks.length)).length;
+        const unenum = D !== null && active.find(j => !j.en && !j.enumRunning);
+        if (unenum) return { job: unenum, kind: 'enum' };
+        const withChunk = active.find(j => j.en && j.next < j.chunks.length);
+        if (withChunk && waiting >= 2) return { job: withChunk, kind: 'chunk' };
+        if (waiting < 2 && queue.length) return { start: true };
+        if (withChunk) return { job: withChunk, kind: 'chunk' };
+        if (waiting < 2) return { claim: true };
+        return null;
+      };
+      const runTask = async t => {
+        const { job } = t;
+        const info = { N: c.N, R: job.R, wu: job.wu };
+        if (D === null) {                                   // a short length: the whole part on one thread
+          const out = await attempt([c.N, job.R].concat(c.P ? [1] : []), { ...info, kind: 'whole' });
+          active.splice(active.indexOf(job), 1);
+          this.emit('part-done', { wu: job.wu, R: job.R, ms: Date.now() - job.t0 });
+          return finish(job.wu, { N: c.N, R: job.R, P: c.P, ...out });
+        }
+        if (t.kind === 'enum') {
+          const out = await attempt(['enum', c.N, job.R, P1, D], { ...info, kind: 'enum' });
+          if (!live()) return;
+          job.enumRunning = false;
+          useEnum(job, out);
+          await saveJob(job);
+          this.emit('part-progress', { wu: job.wu, R: job.R, done: 0, total: job.chunks.length });
+          if (!job.chunks.length) return completeJob(job);
+          return;
+        }
+        const out = await attempt(['sub', c.N, job.R, P1, D, ...job.chunks[t.i]],
+          { ...info, kind: 'chunk', chunk: t.i, of: job.chunks.length });
+        if (!live()) return;
+        job.outs[t.i] = { stdout: out.stdout, stderr: out.stderr };
+        job.done++;
+        await saveJob(job);
+        this.emit('part-progress', { wu: job.wu, R: job.R, done: job.done, total: job.chunks.length });
+        if (job.done === job.chunks.length) return completeJob(job);
       };
 
       // Give free threads work; open batches as needed.  waitIdle() resolves when nothing runs and
@@ -285,7 +380,7 @@ export class App extends EventTarget {
       let pumping = false;
       let waiters = [];
       const isIdle = () => !live() || !!failed
-        || (!pumping && inflight === 0 && queue.length === 0 && working.size === 0);
+        || (!pumping && inflight === 0 && queue.length === 0 && active.length === 0 && working.size === 0);
       const waitIdle = () => (isIdle() ? Promise.resolve() : new Promise(r => waiters.push(r)));
       let again = false;
       const pump = async () => {
@@ -295,14 +390,22 @@ export class App extends EventTarget {
           do {
             again = false;
             while (live() && !failed && inflight < this.threads) {
-              if (!queue.length) {
+              let t = nextTask();
+              if (!t) break;                                   // wait for a running job
+              if (t.claim) {
                 if (!(await claim())) break;
                 continue;
               }
+              if (t.start) {
+                await startJob(queue.shift());
+                if (D !== null) continue;
+                t = { job: active[active.length - 1], kind: 'whole' };
+              }
               if (!pool) makePool();
-              const job = queue.shift();
+              if (t.kind === 'enum') t.job.enumRunning = true;
+              if (t.kind === 'chunk') t.i = t.job.next++;
               inflight++;
-              attempt(job.R).then(part => finish(job.wu, part)).then(
+              runTask(t).then(
                 () => { inflight--; pump(); },
                 e => {
                   inflight--;
