@@ -46,3 +46,24 @@ a large inclusive share to it.
 The per-state cost (about 1 microsecond, roughly 4 000 instructions) is spread over the neighbour loop,
 the memo, and the list set-up of `gwOk`. The next candidate is the set-up of `gwOk`, which runs once
 per call (about 1.66 M calls for `30 0`).
+
+## GW3 window sweep (PARTIAL, paused)
+
+Parameters of the search: `lo` (GW3 window start), `hi` (window end), `lim` (state budget). `shortest_found`
+(L42/SP/Main.lean) is stated for every `lo`, `hi` and `lim`, so every setting is complete for the shortest
+word. The theorem gives existence only; the byte comparison of the words is the empirical check.
+
+Runs: `search42` (ci), four parts in parallel on 4 cores, wall seconds per part, `n = 30`, split 8, M 4,
+plane off, aotp off. Base is `lo = 8`, `hi = n/2 + 2 = 17`, `lim = 100000`.
+
+| n | lo | hi | lim | part 0 s / nodes | part 1 s / nodes | part 2 s / nodes | part 3 s / nodes | sum nodes | words vs base |
+|---|---|---|---|---|---|---|---|---|---|
+| 30 | 8 | 17 (base) | 100000 | 48.7 / 1 843 940 | 23.2 / 781 166 | 47.5 / 1 763 644 | 27.5 / 853 107 | 5 241 857 | reference |
+| 30 | 8 | 13 | 100000 | 352.4 / 21 938 429 | 200.6 / 11 117 167 | 338.0 / 21 042 261 | 209.9 / 11 557 076 | 65 654 933 | identical, 4 parts |
+
+The base row reproduces `check42 30 0` byte for byte (stdout) and the node total of the earlier notes.
+`hi = 13` is about 7 times slower in nodes and wall time than the base, so a smaller window is not useful.
+
+Not measured yet (the sweep was paused): `hi` in {15, 19, 21}; `lo` in {6, 10, 12} at the best `hi`;
+`lim` in {10000, 30000}; `n = 32` (parts 0-3); `n = 36` part 5; `n = 34`. No rule for `hi` in terms of `n`
+has been fitted. `rcMain` in L42/Targets.lean is not changed.
