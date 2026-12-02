@@ -33,3 +33,23 @@ End: C-last on `(z, b*, b)`, then merge `(c,z),(z,b)`.  Start: bisection of `(a,
 One lemma per case kind with natural hypotheses (every edge of `post` is inert or a free edge of
 `E`; the critical point in the triangle, if any), deriving the `Cfg` of the case by the
 classification CL (SideCount.lean).
+
+## Progress (2 Dec 2026)
+Proved, no sorry:
+| Lean name | File | Content |
+|---|---|---|
+| `GStep.stepA0` | FanA0 | step with no critical point between the rays |
+| `GStep.stepA1` | FanA1 | one crossing of `E` with `L` |
+| `GStep.stepV` | FanV | one vertex of `E` inside |
+| `GStep.stepX` | FanX | one crossing of two edges of `E` inside (over-edge first) |
+| `GFirst.stepFirst` | FanFirst | first triangle `(a, b*, z1)`, corner `a` |
+| `GLast.stepLast` | FanLast | last triangle `(z, b*, b)`, corner `b`: C-last or A0 |
+| `merge_bis` | FanMerge | merging collinear fan edges is an inverse bisection |
+| `crit_finite`, `exists_fan` | FanChoice | finitely many critical points; a pivot `s` exists |
+
+Remaining:
+1. Dispatcher `GStep.step`: classify the unique critical point between the rays (c never is; OpenT meeting gives V
+   or X; boundary point gives A1).  Needs the height condition at crossings of `E` for the X swap.
+2. Recursion over the critical slopes: fan points, `GStep` data (`fanCd_ac`, `fanCd_cb`), `RayOK`, the lists `T`
+   with `Pairwise NX`, `FK`, `hTo`; rotation (`gevs_rotate`, `colEq_rotate`) and merge after each step.
+3. `delta_to_R`: `ColEq (gevs (edges (a :: b :: R))) (gevs (edges (a :: c :: b :: R)))`.
