@@ -10,8 +10,10 @@
   evaluated at the chart `Y` of the point.  So the open fan triangle is cut out by `fL, fB, fR > 0`.
 -/
 import Lean42.FanTri
+import Lean42.Local
 
 set_option autoImplicit false
+set_option linter.unusedSimpArgs false
 
 namespace Lean42
 
@@ -97,5 +99,43 @@ theorem fanCd_last (hO : Odet α β a b c ≠ 0) (z bs : Pt) (s θ : ℚ) (hs1 :
   · rw [f3]; simp only [fB]; ring
 
 end fangeo
+
+section fancons
+variable {α β : ℚ} {a b c z bs z' : Pt} {s : ℚ} {onAC : Bool} {θ θ' : Option ℚ}
+
+theorem fanCd_inside (h : FanCd α β a b c z bs z' s onAC θ θ') (Y : Pt) :
+    (∀ k : Fin 3, 0 < cd α β z bs z' k Y) ↔
+      0 < fL onAC (ch α β a b c Y) ∧ 0 < fB s θ (ch α β a b c Y) ∧ 0 < fR s θ' (ch α β a b c Y) := by
+  obtain ⟨-, pL, pB, pR, hL, hB, hR, hY⟩ := h
+  obtain ⟨e0, e1, e2⟩ := hY Y
+  constructor
+  · intro hk
+    have h0 := hk 0; have h1 := hk 1; have h2 := hk 2
+    simp only [cd] at h0 h1 h2
+    rw [e0] at h0; rw [e1] at h1; rw [e2] at h2
+    exact ⟨pos_of_mul_pos_right h1 hL.le, pos_of_mul_pos_right h2 hB.le, pos_of_mul_pos_right h0 hR.le⟩
+  · rintro ⟨q1, q2, q3⟩ k
+    fin_cases k
+    · show 0 < la α β z bs z' Y; rw [e0]; exact mul_pos hR q3
+    · show 0 < lb α β z bs z' Y; rw [e1]; exact mul_pos hL q1
+    · show 0 < lc α β z bs z' Y; rw [e2]; exact mul_pos hB q2
+
+theorem fanCd_outside (h : FanCd α β a b c z bs z' s onAC θ θ') (Y : Pt) :
+    (∃ k : Fin 3, cd α β z bs z' k Y < 0) ↔
+      fL onAC (ch α β a b c Y) < 0 ∨ fB s θ (ch α β a b c Y) < 0 ∨ fR s θ' (ch α β a b c Y) < 0 := by
+  obtain ⟨-, pL, pB, pR, hL, hB, hR, hY⟩ := h
+  obtain ⟨e0, e1, e2⟩ := hY Y
+  constructor
+  · rintro ⟨k, hk⟩
+    fin_cases k
+    · simp only [cd] at hk; rw [e0] at hk; exact Or.inr (Or.inr (neg_of_mul_neg_right hk hR.le))
+    · simp only [cd] at hk; rw [e1] at hk; exact Or.inl (neg_of_mul_neg_right hk hL.le)
+    · simp only [cd] at hk; rw [e2] at hk; exact Or.inr (Or.inl (neg_of_mul_neg_right hk hB.le))
+  · rintro (q | q | q)
+    · exact ⟨1, show lb α β z bs z' Y < 0 by rw [e1]; exact mul_neg_of_pos_of_neg hL q⟩
+    · exact ⟨2, show lc α β z bs z' Y < 0 by rw [e2]; exact mul_neg_of_pos_of_neg hB q⟩
+    · exact ⟨0, show la α β z bs z' Y < 0 by rw [e0]; exact mul_neg_of_pos_of_neg hR q⟩
+
+end fancons
 
 end Lean42
