@@ -81,3 +81,19 @@ theorem prj_of_ch (hO : Odet α β a b c ≠ 0) (x y : Pt) (h : ch α β a b c x
 end chart
 
 end Lean42
+
+namespace Lean42
+section chartpts
+variable {α β : ℚ} {a b c : Pt}
+
+theorem ch_ac (hO : Odet α β a b c ≠ 0) (v : ℚ) : ch α β a b c (lerp3 a c v) = (0, v) := by
+  rw [ch_lerp, ch_a, ch_c hO]; simp
+
+theorem ch_cb (hO : Odet α β a b c ≠ 0) (u : ℚ) : ch α β a b c (lerp3 c b u) = (u, 1 - u) := by
+  rw [ch_lerp, ch_c hO, ch_b hO]; ext <;> simp; ring
+
+theorem ch_ab (hO : Odet α β a b c ≠ 0) (t : ℚ) : ch α β a b c (lerp3 a b t) = (t, 0) := by
+  rw [ch_lerp, ch_a, ch_b hO]; simp
+
+end chartpts
+end Lean42
