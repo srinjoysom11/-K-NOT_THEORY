@@ -138,4 +138,109 @@ theorem fanCd_outside (h : FanCd α β a b c z bs z' s onAC θ θ') (Y : Pt) :
 
 end fancons
 
+/-! ### The drawn triangle `T` and slopes in the chart -/
+
+def OpenT (Y : ℚ × ℚ) : Prop := 0 < Y.1 ∧ 0 < Y.2 ∧ Y.1 + Y.2 < 1
+def ClosedT (Y : ℚ × ℚ) : Prop := 0 ≤ Y.1 ∧ 0 ≤ Y.2 ∧ Y.1 + Y.2 ≤ 1
+
+/-- the slope of a chart point seen from the pivot `(s, 0)` -/
+def tau (s : ℚ) (Y : ℚ × ℚ) : ℚ := (s - Y.1) / Y.2
+
+/-- the slope `τ` lies strictly between the two rays (`none` = no bound) -/
+def Btw (θ θ' : Option ℚ) (τ : ℚ) : Prop := (∀ t, θ = some t → τ < t) ∧ (∀ t, θ' = some t → t < τ)
+
+/-- the admissible shapes of fan triangles -/
+def FanShape (s : ℚ) : Bool → Option ℚ → Option ℚ → Prop
+  | true, none, some θ' => 0 < s ∧ s < 1 ∧ s ≤ θ'
+  | true, some θ, some θ' => 0 < s ∧ s < 1 ∧ s ≤ θ' ∧ θ' < θ
+  | false, some θ, some θ' => 0 < s ∧ s < 1 ∧ θ ≤ s ∧ θ' < θ
+  | false, some θ, none => 0 < s ∧ s < 1 ∧ θ ≤ s
+  | _, _, _ => False
+
+theorem gs_neg_iff (s θ : ℚ) (Y : ℚ × ℚ) (hY : 0 < Y.2) : gs s θ Y < 0 ↔ tau s Y < θ := by
+  unfold gs tau; rw [div_lt_iff₀ hY]; constructor <;> intro h <;> linarith
+
+theorem gs_pos_iff (s θ : ℚ) (Y : ℚ × ℚ) (hY : 0 < Y.2) : 0 < gs s θ Y ↔ θ < tau s Y := by
+  unfold gs tau; rw [lt_div_iff₀ hY]; constructor <;> intro h <;> linarith
+
+/-- a point of the open triangle `T` is in the open fan triangle iff its slope is between the two rays -/
+theorem inside_iff_btw (s : ℚ) (onAC : Bool) (θ θ' : Option ℚ) (Y : ℚ × ℚ) (hY : OpenT Y) :
+    (0 < fL onAC Y ∧ 0 < fB s θ Y ∧ 0 < fR s θ' Y) ↔ Btw θ θ' (tau s Y) := by
+  obtain ⟨h1, h2, h3⟩ := hY
+  have hL : 0 < fL onAC Y := by cases onAC <;> simp [fL] <;> linarith
+  have hB : 0 < fB s θ Y ↔ ∀ t, θ = some t → tau s Y < t := by
+    cases θ with
+    | none => simp [fB, h2]
+    | some t => simp only [fB, neg_pos, Option.some.injEq, forall_eq']; exact gs_neg_iff s t Y h2
+  have hR : 0 < fR s θ' Y ↔ ∀ t, θ' = some t → t < tau s Y := by
+    cases θ' with
+    | none => simp [fR, h2]
+    | some t => simp only [fR, Option.some.injEq, forall_eq']; exact gs_pos_iff s t Y h2
+  unfold Btw; rw [← hB, ← hR]; tauto
+
+/-- a point of the open triangle `T` whose slope is not between the rays and on neither ray is strictly outside -/
+theorem outside_of_not_btw (s : ℚ) (onAC : Bool) (θ θ' : Option ℚ) (Y : ℚ × ℚ) (hY : OpenT Y)
+    (hn : ¬ Btw θ θ' (tau s Y)) (h1 : ∀ t, θ = some t → tau s Y ≠ t) (h2 : ∀ t, θ' = some t → tau s Y ≠ t) :
+    fL onAC Y < 0 ∨ fB s θ Y < 0 ∨ fR s θ' Y < 0 := by
+  obtain ⟨y1, y2, y3⟩ := hY
+  unfold Btw at hn
+  rw [not_and_or] at hn
+  rcases hn with hn | hn
+  · push_neg at hn
+    obtain ⟨t, ht, hle⟩ := hn
+    subst ht
+    right; left
+    simp only [fB, neg_neg_iff_pos]
+    exact (gs_pos_iff s t Y y2).2 (lt_of_le_of_ne hle (Ne.symm (h1 t rfl)))
+  · push_neg at hn
+    obtain ⟨t, ht, hle⟩ := hn
+    subst ht
+    right; right
+    simp only [fR]
+    exact (gs_neg_iff s t Y y2).2 (lt_of_le_of_ne hle (h2 t rfl))
+
+theorem closed_cb (s t y1 y2 : ℚ) (hs0 : 0 < s) (hs1 : s < 1) (hts : t ≤ s) (c1 : 0 ≤ 1 - y1 - y2) (c2 : s ≤ y1 + t * y2)
+    (hy2 : 0 ≤ y2) : ClosedT (y1, y2) := by
+  refine ⟨?_, hy2, by simp only; linarith⟩
+  simp only
+  rcases le_or_gt 0 t with ht | ht
+  · have : t * y2 ≤ t * (1 - y1) := mul_le_mul_of_nonneg_left (by linarith) ht
+    nlinarith
+  · have : t * y2 ≤ 0 := mul_nonpos_of_nonpos_of_nonneg ht.le hy2
+    linarith
+
+theorem closed_ac (s t' y1 y2 : ℚ) (hs0 : 0 < s) (hs1 : s < 1) (hts : s ≤ t') (c1 : 0 ≤ y1) (hy2 : 0 ≤ y2)
+    (c3 : 0 ≤ s - y1 - t' * y2) : ClosedT (y1, y2) := by
+  refine ⟨c1, hy2, ?_⟩
+  simp only
+  have h1 : s * y2 ≤ t' * y2 := mul_le_mul_of_nonneg_right hts hy2
+  by_contra h
+  push_neg at h
+  have : s * 1 < s * (y1 + y2) := mul_lt_mul_of_pos_left h hs0
+  nlinarith [mul_nonneg (by linarith : (0:ℚ) ≤ 1 - s) c1]
+
+/-- a point drawn outside the closed triangle `T` is strictly outside every fan triangle -/
+theorem outside_of_not_closed (s : ℚ) (onAC : Bool) (θ θ' : Option ℚ) (hsh : FanShape s onAC θ θ')
+    (Y : ℚ × ℚ) (hY : ¬ ClosedT Y) : fL onAC Y < 0 ∨ fB s θ Y < 0 ∨ fR s θ' Y < 0 := by
+  by_contra hc
+  push_neg at hc
+  obtain ⟨c1, c2, c3⟩ := hc
+  apply hY
+  obtain ⟨y1, y2⟩ := Y
+  match onAC, θ, θ', hsh, c1, c2, c3 with
+  | true, none, some t', ⟨hs0, hs1, hts⟩, c1, c2, c3 =>
+    simp only [fL, fB, fR, gs, if_true] at c1 c2 c3
+    exact closed_ac s t' y1 y2 hs0 hs1 hts c1 c2 (by linarith)
+  | true, some t, some t', ⟨hs0, hs1, hts, htt⟩, c1, c2, c3 =>
+    simp only [fL, fB, fR, gs, if_true] at c1 c2 c3
+    have hy2 : 0 ≤ y2 := by nlinarith
+    exact closed_ac s t' y1 y2 hs0 hs1 hts c1 hy2 (by linarith)
+  | false, some t, some t', ⟨hs0, hs1, hts, htt⟩, c1, c2, c3 =>
+    simp only [fL, fB, fR, gs, Bool.false_eq_true, if_false] at c1 c2 c3
+    have hy2 : 0 ≤ y2 := by nlinarith
+    exact closed_cb s t y1 y2 hs0 hs1 hts (by linarith) (by linarith) hy2
+  | false, some t, none, ⟨hs0, hs1, hts⟩, c1, c2, c3 =>
+    simp only [fL, fB, fR, gs, Bool.false_eq_true, if_false] at c1 c2 c3
+    exact closed_cb s t y1 y2 hs0 hs1 hts (by linarith) (by linarith) c3
+
 end Lean42
