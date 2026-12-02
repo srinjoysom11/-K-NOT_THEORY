@@ -15,6 +15,7 @@
 -/
 import L42.SP.Aotp
 import L42.SP.Tau
+import L42.SP.FaceTest
 
 namespace L42.SP
 open Lean42.Spec L42
@@ -324,8 +325,8 @@ theorem curtain_tail {nx : Nat} (hO : OccIs w s.H (s.T + 1) (occ' occ nx)) (m a 
 
 /-! ## The steps -/
 
-theorem headStep_okA (hτ : TauOK w) (pln ap : Bool) (hpo : pln = true → PlaneOK w) :
-    ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) pln ap = some s' ∧
+theorem headStep_okA (hτ : TauOK w) (pln ap fc : Bool) (hpo : pln = true → PlaneOK w) (hnf : fc = true → NoFace w) :
+    ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) pln ap fc = some s' ∧
     s'.H = s.H + 1 ∧ s'.T = s.T ∧ s'.hdE = Pv w (s.H + 1) ∧
     Good w (occ.set! (Pv w (s.H + 1)) true) s' := by
   have h6 := hS.1.2.1
@@ -394,8 +395,12 @@ theorem headStep_okA (hτ : TauOK w) (pln ap : Bool) (hpo : pln = true → Plane
     exact aotStepP_gap hS hN ap pln hpo (by omega) tq.2 hP3
   refine ⟨⟨s.H + 1, s.T, Pv w (s.H + 1) :: s.hp, dir w s.H :: s.hd, s.tp, s.td,
     s.c.inc (axis (dir w s.H)), tq.2, tq.1⟩, ?_, rfl, rfl, rfl, ?_⟩
-  · unfold headStep
-    simp only [headCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4]
+  · have hfc : (fc && faceFail (Pv w (s.H + 1)) s.hp) = false := by
+      cases fc
+      · rfl
+      · simp [face_head hS hN hG hR (hnf rfl)]
+    unfold headStep
+    simp only [headCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4, hfc]
     rw [hp1]
     simp only [hp2]
     rw [if_pos (by rw [hobl, Bool.true_and]; exact haot)]
@@ -413,8 +418,8 @@ theorem headStep_okA (hτ : TauOK w) (pln ap : Bool) (hpo : pln = true → Plane
       occ := fun q => by rw [occAt_set_Pv hS hN hG.size (by omega)]; exact hO q }
 
 
-theorem tailStep_okA (hτ : TauOK w) (pln ap : Bool) (hpo : pln = true → PlaneOK w) :
-    ∃ s', tailStep occ w.length s (dir w (w.length - s.T - 1)) (w.length - s.H - s.T) pln ap = some s' ∧
+theorem tailStep_okA (hτ : TauOK w) (pln ap fc : Bool) (hpo : pln = true → PlaneOK w) (hnf : fc = true → NoFace w) :
+    ∃ s', tailStep occ w.length s (dir w (w.length - s.T - 1)) (w.length - s.H - s.T) pln ap fc = some s' ∧
       s'.H = s.H ∧ s'.T = s.T + 1 ∧ s'.tlE = Pv w (w.length - s.T - 1) ∧
       Good w (occ.set! (Pv w (w.length - s.T - 1)) true) s' := by
   have h6 := hS.1.2.1
@@ -491,8 +496,12 @@ theorem tailStep_okA (hτ : TauOK w) (pln ap : Bool) (hpo : pln = true → Plane
   refine ⟨⟨s.H, s.T + 1, s.hp, s.hd, Pv w (w.length - s.T - 1) :: s.tp,
     dir w (w.length - s.T - 1) :: s.td, s.c.inc (axis (dir w (w.length - s.T - 1))), tq.2, tq.1⟩,
     ?_, rfl, rfl, rfl, ?_⟩
-  · unfold tailStep
-    simp only [tailCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4]
+  · have hfc : (fc && faceFail (Pv w (w.length - s.T - 1)) s.tp) = false := by
+      cases fc
+      · rfl
+      · simp [face_tail hS hN hG hR (hnf rfl)]
+    unfold tailStep
+    simp only [tailCheap_ok hS hN hG hR, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hnx, hd4, hfc]
     rw [hp1]
     simp only [hp2]
     rw [if_pos (by rw [hobl, Bool.true_and]; exact haot)]
@@ -514,14 +523,14 @@ theorem headStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w
     ∃ s', headStep occ w.length s (dir w s.H) (w.length - s.H - s.T) pln = some s' ∧
     s'.H = s.H + 1 ∧ s'.T = s.T ∧ s'.hdE = Pv w (s.H + 1) ∧
     Good w (occ.set! (Pv w (s.H + 1)) true) s' :=
-  headStep_okA hS hN hG hR hτ pln false hpo
+  headStep_okA hS hN hG hR hτ pln false false hpo (fun h => absurd h (by simp))
 
 /-- `tailStep_okA` without the per-plane test (the statement of the first version) -/
 theorem tailStep_ok (hτ : TauOK w) (pln : Bool) (hpo : pln = true → PlaneOK w) :
     ∃ s', tailStep occ w.length s (dir w (w.length - s.T - 1)) (w.length - s.H - s.T) pln = some s' ∧
       s'.H = s.H ∧ s'.T = s.T + 1 ∧ s'.tlE = Pv w (w.length - s.T - 1) ∧
       Good w (occ.set! (Pv w (w.length - s.T - 1)) true) s' :=
-  tailStep_okA hS hN hG hR hτ pln false hpo
+  tailStep_okA hS hN hG hR hτ pln false false hpo (fun h => absurd h (by simp))
 
 end
 

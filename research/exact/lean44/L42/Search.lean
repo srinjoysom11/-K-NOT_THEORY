@@ -460,6 +460,24 @@ structure Cfg where
   plane : Bool := false
   /-- use the per-plane travel test (U2 `-aotp`); valid for every knot type when `plane` is off -/
   aotp : Bool := false
+  /-- use the face test (DMON2 F1, `L42.Face.faceHyp_of`); valid for every knot type -/
+  face : Bool := false
+
+/-! ## The face test (U2 `-face`, lemma F1 of research/exact/dmon2/DMON2.md)
+
+A shortest polygon has no run of vertices in its lowest level z = 0 whose arc is at least 4 longer than the
+Manhattan distance of its end points (`L42.Face.faceHyp_of`).  The new vertex nx of a step is the end of such
+a run if the vertices placed before it, scanned from the newest one, stay at level 0 and one of them is
+at distance d from nx with 4 + d <= the number of steps between them.  `faceBad nx L k` scans the list L of
+placed vertices (the newest first); k is the number of steps from nx to the first vertex of L. -/
+
+/-- some vertex of the run at level 0 that starts L is so far from nx along the walk that the run is a face -/
+def faceBad (nx : Nat) : List Nat → Nat → Bool
+  | [], _ => false
+  | q :: L, k => if cz q == 0 then (decide (4 + mdist nx q ≤ k) || faceBad nx L (k + 1)) else false
+
+/-- the face test of a new vertex nx against the placed vertices L (newest first) -/
+def faceFail (nx : Nat) (L : List Nat) : Bool := cz nx == 0 && faceBad nx L 1
 
 /-- cheap filters of a head step with letter d (R = letters missing before the step, R >= 2) -/
 @[inline] def headCheap (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) : Bool :=
@@ -478,8 +496,9 @@ structure Cfg where
   cntOk N (R - 1) (s.c.inc (axis e))
 
 /-- a head step with letter d: `none` if a test fails, else the new state (new vertex = its hdE) -/
-def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) (pln : Bool := false) (ap : Bool := false) : Option St :=
+def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) (pln : Bool := false) (ap : Bool := false) (fc : Bool := false) : Option St :=
   if !headCheap occ N s d R then none
+  else if fc && faceFail (mv s.hdE d) s.hp then none
   else
     let nx := mv s.hdE d
     -- DMON4 when this is w_0 and the tail has w_{n-1}
@@ -500,8 +519,9 @@ def headStep (occ : Array Bool) (N : Nat) (s : St) (d R : Nat) (pln : Bool := fa
           else none
 
 /-- a tail step with letter e = w_{n-T-1}: the new tail vertex is v_{n-T-1} = Tl - e -/
-def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) (pln : Bool := false) (ap : Bool := false) : Option St :=
+def tailStep (occ : Array Bool) (N : Nat) (s : St) (e R : Nat) (pln : Bool := false) (ap : Bool := false) (fc : Bool := false) : Option St :=
   if !tailCheap occ N s e R then none
+  else if fc && faceFail (back s.tlE e) s.tp then none
   else
     let nx := back s.tlE e
     -- DMON4 when this is w_{n-1} and the head has w_0
@@ -810,7 +830,7 @@ def dfs (cfg : Cfg) : (fuel : Nat) → (occ : Array Bool) → (s : St) → (acc 
         [0, 1, 2, 3, 4, 5].foldl (fun (sa : Array Bool × Acc) (d : Nat) =>
           let occ := sa.1
           let acc := sa.2
-          match (if side == 0 then headStep occ cfg.N s d R cfg.plane cfg.aotp else tailStep occ cfg.N s d R cfg.plane cfg.aotp) with
+          match (if side == 0 then headStep occ cfg.N s d R cfg.plane cfg.aotp cfg.face else tailStep occ cfg.N s d R cfg.plane cfg.aotp cfg.face) with
           | none => (occ, acc)
           | some s' =>
             let nx := if side == 0 then s'.hdE else s'.tlE

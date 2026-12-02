@@ -3,8 +3,8 @@ import L42.SP.Step
 namespace L42.SP
 open Lean42.Spec L42
 
-theorem headStep_some {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln ap : Bool}
-    (h : headStep occ N s d R pln ap = some s') : occAt occ (mv s.hdE d) = false ∧ s'.hdE = mv s.hdE d := by
+theorem headStep_some {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln ap fc : Bool}
+    (h : headStep occ N s d R pln ap fc = some s') : occAt occ (mv s.hdE d) = false ∧ s'.hdE = mv s.hdE d := by
   unfold headStep at h
   by_cases hc : headCheap occ N s d R = true
   · have hf : occAt occ (mv s.hdE d) = false := by
@@ -13,6 +13,9 @@ theorem headStep_some {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln 
       exact hc.1.1.1.2
     refine ⟨hf, ?_⟩
     simp only [hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+    by_cases hfc : (fc && faceFail (mv s.hdE d) s.hp) = true
+    · rw [if_pos hfc] at h; exact absurd h (by simp)
+    rw [if_neg hfc] at h
     split at h
     · exact absurd h (by simp)
     · split at h
@@ -24,8 +27,8 @@ theorem headStep_some {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln 
           · exact absurd h (by simp)
   · simp [hc] at h
 
-theorem tailStep_some {occ : Array Bool} {N : Nat} {s s' : St} {e R : Nat} {pln ap : Bool}
-    (h : tailStep occ N s e R pln ap = some s') : occAt occ (back s.tlE e) = false ∧ s'.tlE = back s.tlE e := by
+theorem tailStep_some {occ : Array Bool} {N : Nat} {s s' : St} {e R : Nat} {pln ap fc : Bool}
+    (h : tailStep occ N s e R pln ap fc = some s') : occAt occ (back s.tlE e) = false ∧ s'.tlE = back s.tlE e := by
   unfold tailStep at h
   by_cases hc : tailCheap occ N s e R = true
   · have hf : occAt occ (back s.tlE e) = false := by
@@ -34,6 +37,9 @@ theorem tailStep_some {occ : Array Bool} {N : Nat} {s s' : St} {e R : Nat} {pln 
       exact hc.1.1.1.2
     refine ⟨hf, ?_⟩
     simp only [hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+    by_cases hfc : (fc && faceFail (back s.tlE e) s.tp) = true
+    · rw [if_pos hfc] at h; exact absurd h (by simp)
+    rw [if_neg hfc] at h
     split at h
     · exact absurd h (by simp)
     · split at h
@@ -286,7 +292,7 @@ theorem chooseSide_ok {occ : Array Bool} {s : St} (hG : Good w occ s) (hR : s.H 
 /-- at a node of w with at least two letters missing the search takes w's letter at the chosen end;
     if the child is not cut off by the part test and the search below the child outputs w, so does the
     search below the node -/
-theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w)
+theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w) (hnf : cfg.face = true → NoFace w)
     {f : Nat} {occ : Array Bool} {s : St} (hG : Good w occ s) (hf : f + 1 = w.length - s.H - s.T)
     (hf1 : 1 ≤ f)
     (hchild : ∀ occ' s', Good w occ' s' →
@@ -325,7 +331,7 @@ theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwS
   · -- w's letter
     intro sa hsa
     rcases hside with rfl | rfl
-    · obtain ⟨s', hst, hH, hT, hE, hG'⟩ := headStep_okA hS hN hG hR hτ cfg.plane cfg.aotp hpo
+    · obtain ⟨s', hst, hH, hT, hE, hG'⟩ := headStep_okA hS hN hG hR hτ cfg.plane cfg.aotp cfg.face hpo hnf
       rw [← hf, ← hNc] at hst
       obtain ⟨hskip, hdfs⟩ := hchild _ s' hG' (by simp [hH]) (by simp [hT])
       have hg : (gwOk (occ.set! (Pv w (s.H + 1)) true) s' f cfg.gwLim).1 = true := by
@@ -333,8 +339,8 @@ theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwS
       simp only [hsa, beq_self_eq_true, ↓reduceIte, hst, hE, hskip, Bool.false_eq_true, hg,
         Bool.not_true]
       split <;> exact hdfs _
-    · obtain ⟨s', hst0, hH, hT, hE, hG'⟩ := tailStep_okA hS hN hG hR hτ cfg.plane cfg.aotp hpo
-      have hst : tailStep occ cfg.N s (dir w (w.length - s.T - 1)) (f + 1) cfg.plane cfg.aotp = some s' := by
+    · obtain ⟨s', hst0, hH, hT, hE, hG'⟩ := tailStep_okA hS hN hG hR hτ cfg.plane cfg.aotp cfg.face hpo hnf
+      have hst : tailStep occ cfg.N s (dir w (w.length - s.T - 1)) (f + 1) cfg.plane cfg.aotp cfg.face = some s' := by
         rw [hNc, hf]; exact hst0
       obtain ⟨hskip, hdfs⟩ := hchild _ s' hG' (by simp [hH]) (by simp [hT])
       have hg : (gwOk (occ.set! (Pv w (w.length - s.T - 1)) true) s' f cfg.gwLim).1 = true := by
@@ -353,7 +359,7 @@ theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwS
 /-! ## Completeness along w's path -/
 
 /-- below the depth of the part test every part outputs w -/
-theorem dfs_deep (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w) :
+theorem dfs_deep (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w) (hnf : cfg.face = true → NoFace w) :
     ∀ (f : Nat) (occ : Array Bool) (s : St), Good w occ s → f = w.length - s.H - s.T → 1 ≤ f →
       cfg.split ≤ s.H + s.T → ∀ acc, w ∈ (dfs cfg f occ s acc).2.out
   | 0, _, _, _, _, h1, _, _ => absurd h1 (by omega)
@@ -362,16 +368,16 @@ theorem dfs_deep (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwS
     · subst hf0
       rw [dfs]; simp only [beq_self_eq_true, ↓reduceIte]
       exact closeLeaf_hit hS hN hG (by have := hG.gap; omega) acc
-    · apply dfs_step hS hN hτ cfg hNc hgw hpo hG hf (by omega)
+    · apply dfs_step hS hN hτ cfg hNc hgw hpo hnf hG hf (by omega)
       intro occ' s' hG' hH hT
       have hsum : s'.H + s'.T = s.H + s.T + 1 := by
         by_cases hc : chooseSide occ cfg.N s (f + 1) = 0 <;> simp only [hc, ↓reduceIte] at hH hT <;> omega
-      refine ⟨?_, fun acc => dfs_deep hτ cfg hNc hgw hpo f occ' s' hG' (by omega) (by omega) (by omega) acc⟩
+      refine ⟨?_, fun acc => dfs_deep hτ cfg hNc hgw hpo hnf f occ' s' hG' (by omega) (by omega) (by omega) acc⟩
       have : (s'.H + s'.T == cfg.split) = false := by simp only [beq_eq_false_iff_ne]; omega
       rw [this, Bool.false_and]
 
 /-- above the depth of the part test some part r0 < M outputs w; it depends only on H and T -/
-theorem dfs_shallow (hτ : TauOK w) (cfg : Cfg) (hM : 0 < cfg.M) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w) :
+theorem dfs_shallow (hτ : TauOK w) (cfg : Cfg) (hM : 0 < cfg.M) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w) (hnf : cfg.face = true → NoFace w) :
     ∀ (f H T : Nat), f = w.length - H - T → 1 ≤ f → H + T < cfg.split →
       ∃ r0, r0 < cfg.M ∧ ∀ occ s, Good w occ s → s.H = H → s.T = T →
         ∀ acc, w ∈ (dfs { cfg with r := r0 } f occ s acc).2.out
@@ -406,17 +412,17 @@ theorem dfs_shallow (hτ : TauOK w) (cfg : Cfg) (hM : 0 < cfg.M) (hNc : cfg.N = 
       exact ⟨h1, h2⟩
     by_cases hd : H + T + 1 = cfg.split
     · refine ⟨keyW w cH cT % cfg.M, Nat.mod_lt _ hM, fun occ s hG hH hT acc => ?_⟩
-      apply dfs_step hS hN hτ { cfg with r := keyW w cH cT % cfg.M } hNc hgw hpo hG (by omega) (by omega)
+      apply dfs_step hS hN hτ { cfg with r := keyW w cH cT % cfg.M } hNc hgw hpo hnf hG (by omega) (by omega)
       intro occ' s' hG' h1 h2
       obtain ⟨e1, e2⟩ := hc _ occ s hG hH hT s' h1 h2
-      refine ⟨?_, fun acc => dfs_deep hS hN hτ { cfg with r := keyW w cH cT % cfg.M } hNc hgw hpo f occ' s' hG'
+      refine ⟨?_, fun acc => dfs_deep hS hN hτ { cfg with r := keyW w cH cT % cfg.M } hNc hgw hpo hnf f occ' s' hG'
         (by omega) (by omega)
         (by show cfg.split ≤ _; omega) acc⟩
       show (s'.H + s'.T == cfg.split && key s' % cfg.M != keyW w cH cT % cfg.M) = false
       rw [key_good hG', e1, e2]; simp
-    · obtain ⟨r0, hr0, hall⟩ := dfs_shallow hτ cfg hM hNc hgw hpo f cH cT (by omega) (by omega) (by omega)
+    · obtain ⟨r0, hr0, hall⟩ := dfs_shallow hτ cfg hM hNc hgw hpo hnf f cH cT (by omega) (by omega) (by omega)
       refine ⟨r0, hr0, fun occ s hG hH hT acc => ?_⟩
-      apply dfs_step hS hN hτ { cfg with r := r0 } hNc hgw hpo hG (by omega) (by omega)
+      apply dfs_step hS hN hτ { cfg with r := r0 } hNc hgw hpo hnf hG (by omega) (by omega)
       intro occ' s' hG' h1 h2
       obtain ⟨e1, e2⟩ := hc _ occ s hG hH hT s' h1 h2
       refine ⟨?_, hall occ' s' hG' e1 e2⟩
@@ -458,15 +464,15 @@ theorem good_root : Good w ((Array.replicate NS false).set! ORG true) ⟨0, 0, [
 
 /-- **Completeness of the search.** If w has `Survive`, at most 46 letters and length N, and GW3 accepts
     every node of w, then w is in the output of one of the M parts of the search for length N. -/
-theorem search_complete (hτ : TauOK w) (cfg : Cfg) (hM : 0 < cfg.M) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w) :
+theorem search_complete (hτ : TauOK w) (cfg : Cfg) (hM : 0 < cfg.M) (hNc : cfg.N = w.length) (hgw : GwSound cfg.gwLim w) (hpo : cfg.plane = true → PlaneOK w) (hnf : cfg.face = true → NoFace w) :
     ∃ r0, r0 < cfg.M ∧ w ∈ (searchPart { cfg with r := r0 }).out := by
   have h4 := len4 hS hN
   unfold searchPart
   by_cases hsp : cfg.split = 0
   · refine ⟨0, hM, ?_⟩
-    exact dfs_deep hS hN hτ { cfg with r := 0 } hNc hgw hpo _ _ _ (good_root hS hN)
+    exact dfs_deep hS hN hτ { cfg with r := 0 } hNc hgw hpo hnf _ _ _ (good_root hS hN)
       (by show cfg.N = w.length - 0 - 0; omega) (by show 1 ≤ cfg.N; omega) (by show cfg.split ≤ 0 + 0; omega) _
-  · obtain ⟨r0, hr0, hall⟩ := dfs_shallow hS hN hτ cfg hM hNc hgw hpo cfg.N 0 0 (by omega) (by omega) (by omega)
+  · obtain ⟨r0, hr0, hall⟩ := dfs_shallow hS hN hτ cfg hM hNc hgw hpo hnf cfg.N 0 0 (by omega) (by omega) (by omega)
     exact ⟨r0, hr0, hall _ _ (good_root hS hN) rfl rfl _⟩
 
 end
