@@ -1,3 +1,4 @@
+import dataclasses
 """Tests of checks.py: words, parts (each stderr rule broken once) and submissions."""
 import unittest
 from dataclasses import replace
@@ -140,6 +141,11 @@ class TestCheckSubmission(unittest.TestCase):
     def test_author_differs(self):
         errs, _ = check_submission(make_submission(self.c, 0), self.c, "bob")
         self.assertTrue(errs)
+
+    def test_earlier_engine_hash(self):
+        c = dataclasses.replace(self.c, engine={**self.c.engine, "earlier_sha256_wasm": ["3" * 64]})
+        errs, _ = check_submission(make_submission(c, 0, engine_sha256="3" * 64), c, "alice")
+        self.assertFalse(any("engine" in e for e in errs))
 
     def test_wrong_engine_hash(self):
         errs, _ = check_submission(make_submission(self.c, 0, engine_sha256="2" * 64), self.c, "alice")

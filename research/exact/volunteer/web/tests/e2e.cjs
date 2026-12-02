@@ -59,6 +59,10 @@ function writeFixtures() {
   const resume = C.makeCampaign({ id: 'TEST-N24', N: 24, M: 2, wu_size: 2 });
   fs.writeFileSync(path.join(FIX, 'campaign_test.json'), JSON.stringify(single, null, 1));
   fs.writeFileSync(path.join(FIX, 'campaign_resume.json'), JSON.stringify(resume, null, 1));
+  const overlap = C.makeCampaign({ id: 'TEST-N24', N: 24, M: 6, wu_size: 2 });
+  fs.writeFileSync(path.join(FIX, 'campaign_overlap.json'), JSON.stringify(overlap, null, 1));
+  fs.writeFileSync(path.join(FIX, 'status_overlap.json'), JSON.stringify({ campaign: 'TEST-N24',
+    generated: '2026-12-02T00:00:00Z', n_wus: 3, accepted: 0, need0: [0, 1, 2], need1: [], disputed: [], credit: {} }));
 }
 
 function pageUrl(base, params) {
@@ -279,6 +283,56 @@ async function run4(browser, base, errors) {
   }
 }
 
+// Three batches of 2 parts and 4 threads: a batch alone would leave 2 threads idle, so the page must
+// run parts of several batches at once, keep all 4 threads busy, and still seal each batch on its own.
+async function run6(browser, base, errors) {
+  const { context, page } = await openPage(browser, {
+    campaign: 'tests/fixtures/campaign_overlap.json', status: 'tests/fixtures/status_overlap.json',
+    mock: '1', threads: '4',
+  }, base, errors);
+  try {
+    await page.evaluate(() => { localStorage.clear(); });
+    await page.fill('#account', 'test-user');
+    // the effort preset decides the threads: choose 4 with the custom slider
+    await page.evaluate(() => {
+      const r = document.querySelector('input[name="effort"][value="custom"]');
+      r.checked = true; r.dispatchEvent(new Event('change'));
+      const t = document.getElementById('threads');
+      t.max = '4'; t.value = '4'; t.dispatchEvent(new Event('input'));
+    });
+    await page.click('#start');
+    await page.waitForFunction(() => window.__events.filter(e => e.type === 'sealed').length === 3, null, { timeout: STEP_TIMEOUT });
+    const ev = await page.evaluate(() => window.__events.map(e => ({ type: e.type, d: e.detail })));
+    // threads busy = engine calls running (a part is now shared by several threads: enum, chunks)
+    let maxBusy = 0;
+    let overlapped = false;
+    const running = new Map();   // lane -> wu of its running call
+    for (const e of ev) {
+      if (e.type === 'task-start') running.set(e.d.lane, e.d.wu);
+      if (e.type === 'task-done') running.delete(e.d.lane);
+      if (new Set(running.values()).size > 1) overlapped = true;
+      maxBusy = Math.max(maxBusy, running.size);
+    }
+    const threads = ev.filter(e => e.type === 'lane').map(e => e.d.lane);
+    const nLanes = new Set(threads).size;
+    assert.ok(nLanes >= 4, `expected 4 threads, saw ${nLanes}`);
+    assert.equal(maxBusy, 4, `all 4 threads must be busy at once (max busy ${maxBusy})`);
+    assert.ok(overlapped, 'parts of two batches must run at the same time');
+    const sealed = ev.filter(e => e.type === 'sealed').map(e => e.d);
+    assert.deepEqual(sealed.map(s => s.wu).sort(), [0, 1, 2], 'each batch sealed once');
+    for (const s of sealed) {
+      const { submission } = decryptOrThrow(s.text);
+      assert.equal(submission.wu, s.wu);
+      assert.deepEqual(submission.parts.map(p => p.R), [2 * s.wu, 2 * s.wu + 1], `batch ${s.wu} holds its own parts`);
+    }
+    assert.equal(await page.locator('#sealed-files li').count(), 3, 'one download row per batch');
+    log(`  4 threads busy at once across batches; 3 batches sealed separately`);
+    assert.deepEqual(errors, [], 'page errors');
+  } finally {
+    await context.close();
+  }
+}
+
 // ----------------------------------------------------------------------------------------------
 async function main() {
   C = await import(pathToFileURL(path.join(FIX, 'campaign.mjs')).href);
@@ -307,6 +361,7 @@ async function main() {
       ['run 3 (tamper)', () => run3(state)],
       ['run 4 (resume)', () => run4(browser, base, errors)],
       ['run 5 (signed in, forwarding)', () => run5(browser, base, errors)],
+      ['run 6 (overlapping batches)', () => run6(browser, base, errors)],
     ];
     for (const [name, fn, skip] of runs) {
       step = name;

@@ -45,6 +45,19 @@ export class Meter {
     this.marks.push({ t, R, ms });
   }
 
+  /** A job of a thread ended (a piece of a part): its time counts, the part is not finished yet. */
+  end(lane, t = Date.now()) {
+    const b = this.busy.get(lane);
+    if (b) this.threadMs += t - b.t0;
+    this.busy.delete(lane);
+  }
+
+  /** A part was finished (all its pieces merged); ms is its wall time from start to finish. */
+  partDone(R, ms, t = Date.now()) {
+    this.parts++;
+    this.marks.push({ t, R, ms });
+  }
+
   /** A worker went away (stop, crash, fewer threads): its running time still counts. */
   gone(lane, t = Date.now()) {
     const b = this.busy.get(lane);

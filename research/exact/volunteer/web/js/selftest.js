@@ -53,7 +53,7 @@ async function runBatch(initMsg, ref, k) {
   const pool = new Pool(k, initMsg, (type, d) => { if (type === 'start') starts.push(d.t); });
   try {
     await pool.ready();
-    const parts = await Promise.all(Array.from({ length: k }, () => pool.run(ref.N, ref.R, ref.P)));
+    const parts = await Promise.all(Array.from({ length: k }, () => pool.runPart(ref.N, ref.R, ref.P)));
     const end = Date.now();
     const t0 = starts.length ? Math.min(...starts) : end;
     const hashes = await Promise.all(parts.map(p => canonPart(p)));

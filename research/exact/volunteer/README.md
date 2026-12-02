@@ -73,9 +73,35 @@ The ledger lives on the branch `vol/ledger`, under `volunteer/ledger/<campaign>/
    thread has a lane with its part and elapsed time; each part of the batch is a square that
    turns green when its checkpoint is saved. A failed part runs again (up to 3 attempts); a crash
    that looks like running out of memory also removes one thread.
-4. **Checkpoints.** Every finished part is saved in IndexedDB at once, so a closed tab, a crash or a
-   sleeping computer loses at most the parts that were running. A pilot part (N = 36) takes about
-   2 to 3 minutes in WebAssembly, so a batch of 8 parts is about 20 thread-minutes.
+4. **All threads on one part.** The threads work on one part together, so parts finish one after
+   the other, each about `threads` times sooner than on one thread. One call of the engine
+   (`check42 enum N R P D`, see `lean44/L42/Split.lean`) walks the top of the part's search tree
+   down to depth D (13 for N = 36, about 1 to 2 percent of the part's work) and lists the subtrees
+   there (2,400 to 4,800 per part for N = 36). The subtrees are dealt round-robin into chunks
+   (16 per thread), and each chunk is one call `check42 sub N R P D K1 K2 ...` on whichever thread is
+   free. A chunk names its subtrees by their keys; the engine rebuilds each subtree's root by
+   replaying its letters with the same tests as the search, and refuses a key the part does not
+   reach. Round-robin dealing matters: neighbouring subtrees have similar sizes, so consecutive
+   pieces would leave one chunk with a run of large subtrees and the part would wait for it.
+   While the last chunks of a part run, the next part is already divided, and free threads start
+   on it, so no thread waits. `web/js/split.js` joins the outputs into exactly the bytes that
+   `check42 N R` prints: the words of the subtrees in search order, the counters summed, each
+   RESULT the conjunction over the subtrees. So the result files, the quorum and the audits do not
+   change. `engine/split_check.mjs` checks this against native check42 part by part (parts 0 to 7
+   of N = 36 are identical so far; the run over all 256 is in progress). Lengths below 20 are not split. When a batch's parts have all started,
+   the next batch is opened, so the end of a batch leaves no thread idle; each batch is still
+   forwarded or sealed on its own, and the page remembers which batches it has finished (IndexedDB
+   `done-wus`). Each thread has a colour, used for its light in the hero knot
+   (`web/js/knot_gl.js`, WebGL; `web/js/knot.js` without WebGL) and its lane; a running part's
+   square fills as its chunks finish, and the lights of its threads go round the knot together,
+   once per part.
+5. **Checkpoints.** Every finished chunk is saved in IndexedDB at once (with the part's list of
+   subtrees), and every finished part too, so a closed tab, a crash or a sleeping computer loses at
+   most the chunks that were running, a few seconds of work per thread. A pilot part (N = 36) takes
+   about 2 to 3 thread-minutes in WebAssembly.
+6. **Engine updates.** A campaign may list earlier engine builds in `engine.earlier_sha256_wasm`;
+   intake accepts their results too, since each build was checked to print the same bytes as
+   native check42.
 
 ## How results reach GitHub
 

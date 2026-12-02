@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The same install as lean-enum.yml, with the version changed to v4.25.2 and the digest check kept.
       - name: install Lean 4.25.2 (official release from GitHub)

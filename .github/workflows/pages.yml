@@ -24,7 +24,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: assemble the site
         run: |
           set -e
@@ -36,7 +36,7 @@ jobs:
           cp $S/out/lean/COMPCERT.txt _site/out/lean/ || true
           mkdir -p _site/compute/engine
           cp $S/volunteer/web/index.html $S/volunteer/web/style.css $S/volunteer/web/auth.json _site/compute/
-          cp -r $S/volunteer/web/js _site/compute/
+          cp -r $S/volunteer/web/js $S/volunteer/web/fonts _site/compute/
           cp $S/volunteer/engine/release/* _site/compute/engine/
           (cd _site/compute/engine && sha256sum -c SHA256SUMS)
           cat > _site/index.html <<'HTML'
@@ -46,8 +46,8 @@ jobs:
           HTML
           touch _site/.nojekyll
           find _site -type f | sort
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
   deploy:
@@ -58,4 +58,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

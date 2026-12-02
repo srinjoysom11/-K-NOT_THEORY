@@ -1,6 +1,6 @@
 // The engine, used inside the worker only (spec 4.4).
 import { sha256Hex, linesText } from './formats.js';
-import { mockRun } from './mock_engine.js';
+import { mockRunArgs } from './mock_engine.js';
 
 /**
  * base: absolute URL of the engine directory (it ends with "/").
@@ -10,11 +10,12 @@ import { mockRun } from './mock_engine.js';
 export async function loadEngine({ base, sha256Wasm, mock, targets = [], M = 1 }) {
   if (mock) {
     return {
-      async runPart(N, R, P) {
+      async run(args) {
         const t0 = performance.now();
         // The mock waits a little, so that the live display has something to show in tests.
-        await new Promise(r => setTimeout(r, 150 + 50 * (R % 4)));
-        return { part: mockRun(N, R, P, targets, M), ms: performance.now() - t0, memBytes: 0 };
+        const R = Number(args[0] === 'enum' || args[0] === 'sub' ? args[2] : args[1]);
+        await new Promise(r => setTimeout(r, (args[0] === 'enum' ? 40 : 150) + 50 * (R % 4)));
+        return { out: mockRunArgs(args, targets, M), ms: performance.now() - t0, memBytes: 0 };
       },
     };
   }
@@ -27,9 +28,10 @@ export async function loadEngine({ base, sha256Wasm, mock, targets = [], M = 1 }
   const createCheck42 = (await import(base + 'check42.mjs')).default;
 
   return {
-    /** Runs one part on a fresh instance.  Returns {part, ms, memBytes}: part is what check42
-     *  prints; ms (wall time) and memBytes (final WebAssembly memory size) are for the display only. */
-    async runPart(N, R, P) {
+    /** Runs `check42 args...` on a fresh instance.  Returns {out: {exit, stdout, stderr}, ms,
+     *  memBytes}: out is what check42 prints; ms (wall time) and memBytes (final WebAssembly memory
+     *  size) are for the display only. */
+    async run(args) {
       const out = [];
       const err = [];
       let instance = null;
@@ -42,11 +44,11 @@ export async function loadEngine({ base, sha256Wasm, mock, targets = [], M = 1 }
           return {};
         },
       });
-      const exit = m.callMain([String(N), String(R)].concat(P ? ['1'] : []));
+      const exit = m.callMain(args.map(String));
       // The memory export has a minified name: take the export that is a Memory.
       const mem = Object.values(instance?.exports || {}).find(x => x instanceof WebAssembly.Memory);
       const memBytes = mem ? mem.buffer.byteLength : 0;
-      return { part: { N, R, P, exit, stdout: linesText(out), stderr: linesText(err) },
+      return { out: { exit, stdout: linesText(out), stderr: linesText(err) },
         ms: performance.now() - t0, memBytes };
     },
   };
