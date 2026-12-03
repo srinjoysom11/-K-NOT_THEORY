@@ -167,6 +167,10 @@ def check_result(result: object, c: Campaign, fork: str, assignment: str, run_id
         errors.append(f"source_commit {result.get('source_commit')!r} is not the pinned {want_commit!r}")
     if not (isinstance(result.get("check42_sha256"), str) and SHA256_RE.match(result["check42_sha256"])):
         errors.append("check42_sha256 is not 64 hex digits")
+    else:
+        pin = ((c.runner or {}).get("check42") or {}).get("sha256")
+        if pin is not None and result["check42_sha256"] != pin:
+            errors.append(f"check42_sha256 {result['check42_sha256']} is not the pinned binary {pin}")
     wus = result.get("wus")
     if not (isinstance(wus, list) and wus and all(_is_int(w) and 0 <= w < n_wus(c) for w in wus)
             and len(set(wus)) == len(wus)):

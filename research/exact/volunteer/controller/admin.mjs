@@ -156,6 +156,14 @@ export async function selfCheck(env, H, origin) {
     const ok = /^[0-9a-f]{40}$/.test(r.source_commit || '') && /^[0-9a-f]{40}$/.test(r.min_commit || '') && r.assignment_wus >= 1 && r.deadline_hours > 0;
     add(4, `Campaign ${c.id}`, ok, `N=${c.N}, P=${c.P}, M=${c.M}, runner: ${c.runner ? JSON.stringify(r).slice(0, 160) : 'none'}`,
       'Add the runner block to the campaign on vol/ledger (SETUP step 4).');
+    // The binary built once by vol-build (FORKS.md 4.1). Without it the forks still work, only slower,
+    // so a missing pin is shown as unknown (?), not as a failure.
+    if (c.runner) {
+      const pin = r.check42 && /^[0-9a-f]{64}$/.test(r.check42.sha256 || '') ? r.check42 : null;
+      add(4, 'check42 built once', pin ? true : null,
+        pin ? `pinned ${pin.sha256.slice(0, 12)}…, ${r.parts_per_job || 4} parts per job` : `not pinned: each fork builds check42 itself (3-10 minutes per run)`,
+        'Run the vol-build workflow with the source_commit, and paste the check42 block it prints into the runner block (SETUP step 5).');
+    }
     const st = await H.getJson(statusUrl);
     add(4, 'Campaign status', Array.isArray(st.need0), Array.isArray(st.need0) ? `${st.need0.length} of ${st.n_wus} work units open, ${st.accepted} accepted` : 'status.json has no need0',
       'Run the transition (vol-intake) once so that status.json is written.');

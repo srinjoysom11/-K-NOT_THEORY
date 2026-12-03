@@ -753,6 +753,20 @@ test('admin: the self-check passes on a complete setup and names what is missing
   assert.match(checks.find(c => c.name === 'Database tables').detail, /jobs/);
 });
 
+test('admin: the self-check says whether check42 is built once (pinned) or built in each fork', async () => {
+  withAdmin();
+  let { checks } = await (await adminReq('/admin/api/check')).json();
+  let line = checks.find(c => c.name === 'check42 built once');
+  assert.equal(line.ok, null);
+  assert.match(line.fix, /vol-build/);
+  gh.campaign.runner.check42 = { url: 'https://github.com/o/r/releases/download/t/f', sha256: 'a'.repeat(64) };
+  ({ checks } = await (await adminReq('/admin/api/check')).json());
+  line = checks.find(c => c.name === 'check42 built once');
+  assert.equal(line.ok, true);
+  assert.match(line.detail, /pinned aaaaaaaaaaaa/);
+  assert.match(line.detail, /4 parts per job/);
+});
+
 test('admin: settings pause the cron, set its interval, and override the assignment size', async () => {
   withAdmin();
   await addFork(7, 'alice/-K-NOT_THEORY');

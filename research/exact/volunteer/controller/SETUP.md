@@ -124,10 +124,21 @@ add:
   "source_commit": "<the 40-digit hash of the current main>",
   "min_commit": "<the 40-digit hash of the commit that holds the final vol-run.yml>",
   "max_jobs": 20,
-  "assignment_wus": 3,
-  "deadline_hours": 6
+  "assignment_wus": 8,
+  "deadline_hours": 6,
+  "check42": { "url": "<from vol-build>", "sha256": "<from vol-build>" }
 }
 ```
+
+**First build `check42` once.** Run the workflow **vol-build** in our repository (Actions, vol-build,
+Run workflow) with the same `source_commit`. It takes 5 to 10 minutes. Its summary page prints the
+`check42` block; paste it into the runner block. Then the forks download this binary instead of
+building it, and results made with any other binary are refused. If you leave the block out, each fork
+builds `check42` itself, which is slower but works. After a new `source_commit`, run vol-build again
+and replace the block.
+
+`"parts_per_job"` (optional, default 4) is how many parts run side by side in one job. Leave it at 4:
+a hosted runner has 4 cores.
 
 `source_commit` is the commit of `main` that `check42` is built from. A result built from any other
 commit is refused. The commit must contain the `check42` that was audited. If you later change it,

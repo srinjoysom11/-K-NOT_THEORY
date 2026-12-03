@@ -1,7 +1,10 @@
 """Tests of the shell parts of the workflows: the input checks (a newline must not slip through),
 the hash check of vol-run, and push_ledger.sh (the push of vol-collect).  Real bash and real git."""
+import hashlib
+import json
 import os
 import subprocess
+import time
 import unittest
 from pathlib import Path
 
@@ -64,16 +67,132 @@ class TestInputChecks(TempDirCase):
             self.assertNotEqual(self.run_check("vol-collect.yml", {**self.GOOD_COLLECT, key: value})[0], 0, key)
 
 
-class TestRunHashCheck(TempDirCase):
+def fake_tools(tmp: Path, campaign: dict | None = None, asset: bytes | None = None) -> str:
+    """A PATH with a fake curl (it serves campaign.json, the pinned asset, and swallows progress
+    posts), so that the workflow steps run offline."""
+    tools = tmp / "tools"
+    tools.mkdir(exist_ok=True)
+    if campaign is not None:
+        (tmp / "served-campaign.json").write_text(json.dumps(campaign))
+    if asset is not None:
+        (tmp / "served-asset").write_bytes(asset)
+    (tools / "curl").write_text(f"""#!/bin/bash
+out=""; url=""
+while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; -*) shift;; *) url="$1"; shift;; esac; done
+case "$url" in
+  *campaign.json) cp {tmp}/served-campaign.json "$out";;
+  *releases/download/*) cp {tmp}/served-asset "$out";;
+  *) echo '{{"value":"tok"}}';;
+esac
+""")
+    (tools / "curl").chmod(0o755)
+    return f"{tools}:{os.environ['PATH']}"
+
+
+FAKE_CHECK42 = "#!/bin/bash\nsleep 1\necho \"N=$1 part=$2 nodes=$((7 * $2))\" >&2\necho ok $2\n[ \"$2\" != 13 ]\n"
+
+
+def put_binary(tmp: Path, body: str = FAKE_CHECK42) -> None:
+    (tmp / "bin").mkdir()
+    (tmp / "bin" / "check42").write_text(body)
+    digest = subprocess.run(["sha256sum", str(tmp / "bin" / "check42")], capture_output=True, text=True).stdout[:64]
+    (tmp / "bin" / "check42.sha256").write_text(digest + "\n")
+
+
+RUN_ENV = {"ASSIGNMENT": "ab" * 16, "CONTROLLER": "https://c.example", "N": "24", "P": "0",
+           "ACTIONS_ID_TOKEN_REQUEST_URL": "https://t.example/?x=1", "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "t"}
+
+
+class TestRunParts(TempDirCase):
+    def run_step(self, parts):
+        return bash(step_script("vol-run.yml", "verify and run the parts"),
+                    {**RUN_ENV, "PARTS": parts, "PATH": fake_tools(self.tmp)}, cwd=self.tmp)
+
     def test_wrong_binary_hash_fails_the_step(self):
-        (self.tmp / "bin").mkdir()
-        (self.tmp / "bin" / "check42").write_text("#!/bin/sh\necho hi\n")
+        put_binary(self.tmp)
         (self.tmp / "bin" / "check42.sha256").write_text("0" * 64 + "\n")
-        r = bash(step_script("vol-run.yml", "verify and run the part"),
-                 {"ASSIGNMENT": "ab" * 16, "CONTROLLER": "https://c.example", "N": "24", "P": "0", "R": "0"}, cwd=self.tmp)
+        r = self.run_step("0")
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn("does not match its hash", r.stderr)
-        self.assertFalse((self.tmp / "part" / "part.json").exists())
+        self.assertFalse((self.tmp / "out").exists())
+
+    def test_a_bin_runs_its_parts_side_by_side(self):
+        put_binary(self.tmp)
+        t0 = time.time()
+        r = self.run_step("3 7 11 13")
+        took = time.time() - t0
+        self.assertEqual(r.returncode, 0, r.stderr)
+        recs = {int(p.stem.split("-")[1]): json.loads(p.read_text()) for p in (self.tmp / "out").glob("part-*.json")}
+        self.assertEqual(sorted(recs), [3, 7, 11, 13])
+        self.assertEqual(recs[7]["stdout"], "ok 7\n")
+        self.assertIn("nodes=49", recs[7]["stderr"])
+        self.assertEqual((recs[3]["exit"], recs[13]["exit"]), (0, 1))
+        self.assertEqual((recs[3]["N"], recs[3]["P"]), (24, 0))
+        # four parts of one second each, on at least two cores, take well under four seconds
+        if os.cpu_count() and os.cpu_count() >= 2:
+            self.assertLess(took, 3.5)
+
+    def test_a_bad_parts_list_is_refused(self):
+        put_binary(self.tmp)
+        for bad in ("1;x", "1\n2", "", "a"):
+            self.assertNotEqual(self.run_step(bad).returncode, 0, bad)
+
+
+class TestCampaignStep(TempDirCase):
+    def campaign(self, **runner):
+        r = {"source_commit": "d" * 40, "min_commit": "b" * 40, "max_jobs": 20, "assignment_wus": 8, "deadline_hours": 6}
+        r.update(runner)
+        return {"M": 64, "wu_size": 8, "N": 36, "P": 0, "runner": r}
+
+    def run_step(self, campaign, wus):
+        out = self.tmp / "out.txt"
+        out.write_text("")
+        r = bash(step_script("vol-run.yml", "read the campaign and list the parts"),
+                 {"CAMPAIGN": "C", "WUS": wus, "OURS": "srinjoysom11/-K-NOT_THEORY", "GITHUB_OUTPUT": str(out),
+                  "PATH": fake_tools(self.tmp, campaign)}, cwd=self.tmp)
+        return r, dict(line.split("=", 1) for line in out.read_text().splitlines() if "=" in line)
+
+    def test_parts_are_dealt_into_bins_of_four(self):
+        r, o = self.run_step(self.campaign(), "0,1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        bins = json.loads(o["bins"])
+        self.assertEqual(len(bins), 4)
+        self.assertEqual(sorted(R for b in bins for R in b), list(range(16)))
+        self.assertEqual(bins[0], [0, 4, 8, 12])
+        self.assertEqual(o["pinned"], "0")
+
+    def test_parts_per_job_and_a_short_last_bin(self):
+        r, o = self.run_step(self.campaign(parts_per_job=3), "2")
+        bins = json.loads(o["bins"])
+        self.assertEqual([len(b) for b in bins], [3, 3, 2])
+
+    def test_pinned_binary(self):
+        url = "https://github.com/srinjoysom11/-K-NOT_THEORY/releases/download/check42-dddddddddddd/check42-dddddddddddd"
+        r, o = self.run_step(self.campaign(check42={"url": url, "sha256": "a" * 64}), "0")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((o["pinned"], o["pin_url"], o["pin_sha256"]), ("1", url, "a" * 64))
+        for bad in ("https://github.com/someone/else/releases/download/t/f", url + "/../x", url.replace("https", "http")):
+            r, _ = self.run_step(self.campaign(check42={"url": bad, "sha256": "a" * 64}), "0")
+            self.assertNotEqual(r.returncode, 0, bad)
+
+
+class TestPinnedDownload(TempDirCase):
+    URL = "https://github.com/srinjoysom11/-K-NOT_THEORY/releases/download/t/f"
+
+    def run_step(self, asset, sha):
+        return bash(step_script("vol-run.yml", "download the pinned check42"),
+                    {"URL": self.URL, "SHA": sha, "PATH": fake_tools(self.tmp, asset=asset)}, cwd=self.tmp)
+
+    def test_matching_asset_is_kept(self):
+        data = b"binary bytes"
+        r = self.run_step(data, hashlib.sha256(data).hexdigest())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.tmp / "out" / "check42.sha256").read_text().strip(), hashlib.sha256(data).hexdigest())
+
+    def test_other_bytes_are_refused(self):
+        r = self.run_step(b"tampered", hashlib.sha256(b"binary bytes").hexdigest())
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("not the pinned", r.stderr)
 
 
 def git(cwd, *args, check=True):
