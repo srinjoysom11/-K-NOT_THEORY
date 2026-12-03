@@ -21,7 +21,7 @@ trap 'rm -rf "$TMP"' EXIT
 rust_flags() {
   local plane=$1 aotp=$2 face=$3 lo=$4 hi=$5 lim=$6 split=$7
   if [ "$aotp" = 1 ] && [ "$plane" != 1 ]; then echo "SKIP aotp=1 needs prime (plane=1) in Rust"; return; fi
-  local f="-mstonly -noreduce -notour -tau 0 -threads 1 -aot -aotm -split $split"
+  local f="-mstonly -noreduce -notour -tau 0 -threads 1 -aot -aotm -alt 4 -adapt 1 -split $split"
   [ "$plane" = 1 ] && f="$f -prime"   # NOT -plane4/-aotc: Rust-only prunes (4 extra words missing at n=26)
   [ "$aotp" = 1 ] && f="$f -aotp"
   [ "$face" = 1 ] && f="$f -face"

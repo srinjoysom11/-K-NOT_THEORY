@@ -17,7 +17,7 @@ A Rust run whose every output word passes `sepW` gives the lower bound of `check
 
 ## The in-scope Rust option set (decided in M2)
 
-    u2rs N -mstonly -noreduce -notour -tau 0 -threads 1 -aot -aotm -split S [-prime [-aotp]]
+    u2rs N -mstonly -noreduce -notour -tau 0 -threads 1 -aot -aotm -alt 4 -adapt 1 -split S [-prime [-aotp]]
            [-walk LO HI -gwv 1 -walkc 2 -w3ent 2 -w3nb 4 -w3inc 2 -gwlim L] -part R M
 
 | L42 field | Rust option | remark |
@@ -205,3 +205,13 @@ Then `step_nf_ok`, `step_geom_ok`, `step_start_ok`, `child_ok` against `headChea
 against `st.tau`. `Inv s` is the part that does not mention L42: array lengths (`occ`, `cinf`, `allowed` have
 131072 entries), `0 <= nh, nt`, `nh + nt <= N <= 48`, `cnt[j] in [0, 1000]`, all placed positions in `[0, 131072)`,
 `nobs <= PW`, `npend[t] <= PW`, and the epoch counters of the walk do not wrap.
+
+### Side rule `-alt 4 -adapt 1` (decided 2026-12-03, added to the in-scope options)
+
+`-alt 4 -adapt 1` is also the production rule (`difftest.sh` prod()). `scaffold/l42diff.sh` now passes it.
+Gate rerun, union over parts, walk off and on, (plane, aotp) in (0,0) (1,0) (1,1): n = 24 (L42 37, Rust 56),
+n = 26 (108, 168): Rust is a superset in all six cases. n = 28 (467, 712): superset for plane 0, walk off and on
+(the plane 1 cases at n = 28 were not rerun: slow, and plane/aotp did not change counts before). n = 30
+(split 8, M = 4, walk 8..17, lim 100000, in-scope options): L42 1715 words, Rust 2782, none missing.
+Timing n = 30, all four parts, one thread, in-scope options with `-alt 4 -adapt 1`: Rust 18.0 s (was 17.5 s with the
+default side rule).
