@@ -6,8 +6,10 @@
  "audit_rate": 0.02,
  "engine": {
   "base_url": "engine/",
+  "earlier_sha256_wasm": [
+   "eb12ab6f9c8eb0b8e3ae6df7c8dae765e8470eb9135db6d13f3203dbeeb4a8cf"
+  ],
   "sha256_mjs": "622a5c3db9499764f8dced8d748cc4ca8c43f259c32f0c4670b1cff8d80ee169",
-  "earlier_sha256_wasm": ["eb12ab6f9c8eb0b8e3ae6df7c8dae765e8470eb9135db6d13f3203dbeeb4a8cf"],
   "sha256_wasm": "89fdc876f98f4a138edf3c911db26cb962f40cd9c8b2cc560dbcc615fe429043"
  },
  "id": "N36-pilot",
@@ -23,6 +25,13 @@
  "quorum": 2,
  "repo": "srinjoysom11/-K-NOT_THEORY",
  "ringer_rate": 0.01,
+ "runner": {
+  "assignment_wus": 8,
+  "deadline_hours": 6,
+  "max_jobs": 20,
+  "min_commit": "14e099e8ae8ba220b2d8596e15a888cfa100d886",
+  "source_commit": "14e099e8ae8ba220b2d8596e15a888cfa100d886"
+ },
  "targets": [
   {
    "L": 24,
