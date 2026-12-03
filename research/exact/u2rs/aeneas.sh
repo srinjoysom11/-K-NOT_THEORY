@@ -8,5 +8,5 @@ export PATH=$HOME/.elan/bin:$HOME/.cargo/bin:/opt/aeneas/charon/charon/target/re
 export RUSTFLAGS="--cfg charon -Zcrate-attr=feature(register_tool) -Zcrate-attr=register_tool(charon)"
 SF=${1:-crate}; OUT=${2:-lean/U2rs}
 charon cargo --preset=aeneas --start-from "$SF" -- --lib || exit 1
-rm -rf "$OUT"
+mkdir -p "$OUT"; rm -f "$OUT/Types.lean" "$OUT/Funs.lean" "$OUT/FunsExternal_Template.lean"  # FunsExternal.lean is kept (hand-written)
 /opt/aeneas/ws/_build/install/default/bin/aeneas -backend lean u2rs.llbc -dest "$OUT" -split-files
