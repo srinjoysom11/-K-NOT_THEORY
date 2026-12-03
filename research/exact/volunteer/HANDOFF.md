@@ -1,12 +1,12 @@
 # Hand-off: PanDMONium (volunteer compute on GitHub Actions) and the paused side work
 
-Written 2026-12-02 so that the work can be resumed in a new session. Read this file first, then
+Written 2026-12-02, updated 2026-12-03 after the audit fixes were merged, so that the work can be resumed in a new session. Read this file first, then
 `spec/FORKS.md` (the design, with its deviations in section 12) and `controller/SETUP.md` (the owner's
 setup steps).
 
 ## 1. Where things stand
 
-Everything below is on `main` and on the working branch `ccr-753264fb-ah5g5m` (last commit 40266ce0),
+Everything below is on `main` and on the working branch `ccr-753264fb-ah5g5m` (the audit fixes are merged; see section 2),
 unless it is marked otherwise.
 
 **The design in one paragraph.** A volunteer forks the repository, enables Actions in the fork, and
@@ -18,7 +18,7 @@ repository verifies the signature and the source commit (between `runner.min_com
 records the parts in the ledger on the `vol/ledger` branch. `/compute/` is a live board of all this.
 The browser (WebAssembly) compute is retired, and its code is kept in `web/archive`.
 
-**Built and tested** (53 controller tests, run both on the source and on the one-file bundle; 139
+**Built and tested** (76 controller tests, run both on the source and on the one-file bundle; 151
 Python tests; the page test in Chromium):
 
 - **The controller** (`controller/worker.mjs`):
@@ -52,15 +52,28 @@ Python tests; the page test in Chromium):
 
 ## 2. Work in flight when this was written
 
-**A fixing agent** was working on the audit findings (section 3), in a local git worktree, branch
-`worktree-agent-aa2e37f61c5fe36d5`. That branch is **not pushed**. If the session that ran it is gone,
-the branch is gone too, and the fixes must be redone from section 3. When resuming:
+**The audit fixes are done and merged** (2026-12-03, merge e41058a6). The fixing agent fixed every
+finding in section 3 and O1–O4, in four commits:
+- b8dc204b, workflows and Python;
+- 879c0bf9, the controller;
+- d7779685, the page;
+- 7539cde1, the docs.
 
-1. Look for the branch with `git branch --list 'worktree-agent-aa2e*'`.
-2. If it exists, review each commit and run all four test commands (section 6). Then merge it,
-   regenerate the bundle, push the branch and `main`, and merge `origin/main` into `vol/ledger`.
-3. If it does not exist, do section 3 yourself or hand it to a new agent with that section as the
-   task.
+All four test commands pass. The agent's own deviations and open points are listed in `spec/FORKS.md`
+section 12. The ones that matter for whoever resumes:
+
+- **Database migration.** A database created before this merge must run `schema.sql` again. It adds
+  the tables `accepted` and `collecting`. Nothing is deployed yet, so this matters only later.
+- **`vol-audit` can race with collects.** It still uses the `vol-ledger` concurrency group and a
+  plain push. It should use `py/push_ledger.sh` as `vol-collect` does. Not fixed yet.
+- **A fork with its own commits.** The `needs_sync` recheck compares only against `min_commit`. Such
+  a fork goes active again, fails again, and is limited only by its daily budget.
+- **Untested here.** The artifact name filter (item 7) and the sparse checkouts and curl retry (O4)
+  need a real GitHub run.
+- **The 30-minute `dispatched` limit.** It goes by age only, so a run that has queued for longer
+  than 30 minutes is cancelled too.
+- **New entry point.** The workflows call `py/vol_cli.py`. The new workflow tests need PyYAML, and
+  are skipped without it.
 
 **Paused agents.** They were paused on purpose, until the controller works:
 
@@ -79,7 +92,9 @@ the branch is gone too, and the fixes must be redone from section 3. When resumi
 - **Stretch goal.** A Lean proof of PlaneHyp (Lemma 3). It is proved in the text only, which is
   accepted for now.
 
-## 3. The audit (2026-12-02): findings to fix
+## 3. The audit (2026-12-02): findings, all fixed
+
+Every item below is fixed (section 2). The list is kept as the record of what was wrong and why.
 
 An independent read-only audit, with throwaway scripts. Line numbers are approximate.
 
