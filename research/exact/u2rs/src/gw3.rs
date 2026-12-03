@@ -903,46 +903,62 @@ impl Search {
         (status, m, k, raypend)
     }
 
-    fn gwalk3_body(&mut self, r1: i32, li: usize, nn: usize) -> bool {
-        if self.gw.ghh.is_empty() {
-            self.gw.ghh = vec![0u64; GHC >> 1];
-            self.gw.gct = vec![XE { ep: 0, key: 0, dm: 0 }; GHC];
+    /// Sets lanes z..32 of the vectors w_fx, w_fy, w_fz to (x0, y0, z0). A tail recursion (Aeneas).
+    fn pad_lanes(&mut self, z: usize, x0: i16, y0: i16, z0: i16) {
+        if z < 32 {
+            self.gw.w_fx[z >> 4][z & 15] = x0;
+            self.gw.w_fy[z >> 4][z & 15] = y0;
+            self.gw.w_fz[z >> 4][z & 15] = z0;
+            self.pad_lanes(z + 1, x0, y0, z0);
         }
-        self.st.w3calls += 1;
-        let tt = (self.nh + self.nt) as usize;
-        if self.c.w3inc >= 2 && self.c.aot && self.gw.cand_t == tt as i32 {
-            let (row, off, len) = (self.gw.cand_row, self.gw.cand_off, self.gw.cand_len);
-            if self.wit_genuine(row, off, len, r1, li, nn) {
-                self.st.w3wit2 += 1;
-                self.copy_walk_from_cand(tt);
-                self.gw.cand_t = -1;
-                return false;
+    }
+
+    /// Insertion sort step: moves keep[a] (with its size ksz[a]) down to its place among keep[0..a], by size
+    /// (stable). Split out of gwalk3_body because Aeneas rejects a loop nested in another loop here.
+    fn gw_insert_keep(&mut self, a: usize) {
+        let x = self.gw.keep[a];
+        let y = self.gw.ksz[a];
+        self.keep_shift(a as i32 - 1, x, y);
+    }
+
+    /// Shifts the entries b, b-1, ... of keep/ksz up by one while their size exceeds y, then stores (x, y).
+    /// A tail recursion, because Aeneas rejects the equivalent loop.
+    fn keep_shift(&mut self, b: i32, x: u64, y: i32) {
+        if b >= 0 && self.gw.ksz[b as usize] > y {
+            self.gw.keep[b as usize + 1] = self.gw.keep[b as usize];
+            self.gw.ksz[b as usize + 1] = self.gw.ksz[b as usize];
+            self.keep_shift(b - 1, x, y);
+        } else {
+            self.gw.keep[(b + 1) as usize] = x;
+            self.gw.ksz[(b + 1) as usize] = y;
+        }
+    }
+
+    /// Is mask j dominated by another mask i (a subset of j's sites; ties go to the lower index)?
+    fn gw_dominated(&self, j: usize, k: usize) -> bool {
+        let b = self.gw.msk[j];
+        let mut dom = false;
+        let mut i = 0;
+        while i < k && !dom {
+            if i != j {
+                let a = self.gw.msk[i];
+                if (a & !b) == 0 && (a != b || i < j) {
+                    dom = true;
+                }
             }
+            i += 1;
         }
-        let (status, m, k, raypend) = self.gw_collect(r1, li, nn);
-        if status == 1 {
-            return false;
-        }
-        if status == 2 {
-            return true;
-        }
-        // drop dominated obligations (a superset of another one's sites is weaker)
+        dom
+    }
+
+    /// Drops the dominated obligations (a superset of another one's sites is weaker), keeps at most GWKU
+    /// of them, the smallest first. Returns their number. Part of gwalk3_body, split out for Aeneas.
+    fn gw_dominate(&mut self, k: usize) -> usize {
         let mut kk = 0usize;
         let mut j = 0;
         while j < k {
-            let mut dom = false;
             let b = self.gw.msk[j];
-            let mut i = 0;
-            while i < k && !dom {
-                if i != j {
-                    let a = self.gw.msk[i];
-                    if (a & !b) == 0 && (a != b || i < j) {
-                        dom = true;
-                    }
-                }
-                i += 1;
-            }
-            if !dom {
+            if !self.gw_dominated(j, k) {
                 self.gw.keep[kk] = b;
                 self.gw.ksz[kk] = b.count_ones() as i32;
                 kk += 1;
@@ -952,116 +968,113 @@ impl Search {
         if kk > GWKU {
             let mut a = 1;
             while a < kk {
-                let x = self.gw.keep[a];
-                let y = self.gw.ksz[a];
-                let mut b = a as i32 - 1;
-                while b >= 0 && self.gw.ksz[b as usize] > y {
-                    self.gw.keep[b as usize + 1] = self.gw.keep[b as usize];
-                    self.gw.ksz[b as usize + 1] = self.gw.ksz[b as usize];
-                    b -= 1;
-                }
-                self.gw.keep[(b + 1) as usize] = x;
-                self.gw.ksz[(b + 1) as usize] = y;
+                self.gw_insert_keep(a);
                 a += 1;
             }
             kk = GWKU;
         }
-        self.gw.w_ncl = 0;
-        self.gw.gh_ep += 1;
-        if (self.gw.gh_ep & 0xffffff) == 0 {
-            self.gw.ghh.fill(0);
-            self.gw.gh_ep += 1;
+        kk
+    }
+
+    /// -w3ent 2: usable entry cells of Tl and the cells two steps before Tl. Returns true if there is no
+    /// entry cell at all (the relaxation is dead). Part of gwalk3_body, split out for Aeneas.
+    fn gw_entries(&mut self) -> bool {
+        let t1 = if self.nt >= 2 { self.lt(-self.nt + 1) } else { -1 };
+        self.gw_entry1(t1);
+        if self.gw.w_ne == 0 {
+            self.st.w3dead += 1;
+            return true;
         }
-        self.gw.w_k = kk;
-        self.gw.w_full = (1u32 << kk) - 1;
-        self.gw.w_r = r1;
-        self.gw.w_tx = cx(self.tl);
-        self.gw.w_ty = cy(self.tl);
-        self.gw.w_tz = cz(self.tl);
-        let mut used = 0u64;
-        let mut j = 0;
-        while j < kk {
-            used |= self.gw.keep[j];
-            j += 1;
+        let t0 = if self.nt >= 1 { self.lt(-self.nt) } else { -1 };
+        self.gw.w_ne2 = 0;
+        self.gw_entry2(t0, t1);
+        // pad the lanes with copies of entry 0 (as the C++ vector copies)
+        if self.gw.w_ne2 > 0 {
+            let (x0, y0, z0) = (self.gw.w_fx[0][0], self.gw.w_fy[0][0], self.gw.w_fz[0][0]);
+            self.pad_lanes(self.gw.w_ne2, x0, y0, z0);
         }
-        // -w3ent 2: usable entry cells of Tl and the cells two steps before Tl
-        {
-            let t1 = if self.nt >= 2 { self.lt(-self.nt + 1) } else { -1 };
-            self.gw.w_ne = 0;
-            let mut kq = 0i32;
-            while kq < 6 {
-                if !(t1 >= 0 && kq == (t1 ^ 1)) {
-                    let c = self.tl - DELTA[kq as usize];
-                    if c == self.hd || (self.cinf[c as usize] & 0x80) == 0 {
-                        let n = self.gw.w_ne;
-                        self.gw.w_ex[n] = cx(c) as i16;
-                        self.gw.w_ey[n] = cy(c) as i16;
-                        self.gw.w_ez[n] = cz(c) as i16;
-                        self.gw.w_ne += 1;
-                    }
-                }
-                kq += 1;
-            }
-            let mut z = self.gw.w_ne;
-            while z < 16 {
-                self.gw.w_ex[z] = 1000;
-                self.gw.w_ey[z] = 1000;
-                self.gw.w_ez[z] = 1000;
-                z += 1;
-            }
-            if self.gw.w_ne == 0 {
-                self.st.w3dead += 1;
-                return true;
-            }
-            let t0 = if self.nt >= 1 { self.lt(-self.nt) } else { -1 };
-            self.gw.w_ne2 = 0;
-            let mut i = 0i32;
-            while i < 6 {
-                if !(t1 >= 0 && i == (t1 ^ 1)) {
-                    let c = self.tl - DELTA[i as usize];
-                    if (c == self.hd || (self.cinf[c as usize] & 0x80) == 0) && c != self.hd {
-                        let mut k2 = 0i32;
-                        while k2 < 6 {
-                            if k2 != (i ^ 1) && !(t0 >= 0 && k2 == (t0 ^ 1)) {
-                                let c2 = c - DELTA[k2 as usize];
-                                if !(c2 == self.tl || (c2 != self.hd && (self.cinf[c2 as usize] & 0x80) != 0)) {
-                                    let mut dup = false;
-                                    let mut z = 0;
-                                    while z < self.gw.w_ne2 && !dup {
-                                        if self.gw.w_f2[z] == c2 {
-                                            dup = true;
-                                        }
-                                        z += 1;
-                                    }
-                                    if !dup {
-                                        let n = self.gw.w_ne2;
-                                        self.gw.w_f2[n] = c2;
-                                        self.gw.w_fx[n >> 4][n & 15] = cx(c2) as i16;
-                                        self.gw.w_fy[n >> 4][n & 15] = cy(c2) as i16;
-                                        self.gw.w_fz[n >> 4][n & 15] = cz(c2) as i16;
-                                        self.gw.w_ne2 += 1;
-                                    }
-                                }
-                            }
-                            k2 += 1;
-                        }
-                    }
-                }
-                i += 1;
-            }
-            // pad the lanes with copies of entry 0 (as the C++ vector copies)
-            if self.gw.w_ne2 > 0 {
-                let (x0, y0, z0) = (self.gw.w_fx[0][0], self.gw.w_fy[0][0], self.gw.w_fz[0][0]);
-                let mut z = self.gw.w_ne2;
-                while z < 32 {
-                    self.gw.w_fx[z >> 4][z & 15] = x0;
-                    self.gw.w_fy[z >> 4][z & 15] = y0;
-                    self.gw.w_fz[z >> 4][z & 15] = z0;
-                    z += 1;
+        false
+    }
+
+    /// The usable entry cells of Tl (w_ex, w_ey, w_ez; 1000 pads the unused lanes).
+    fn gw_entry1(&mut self, t1: i32) {
+        self.gw.w_ne = 0;
+        let mut kq = 0i32;
+        while kq < 6 {
+            if !(t1 >= 0 && kq == (t1 ^ 1)) {
+                let c = self.tl - DELTA[kq as usize];
+                if c == self.hd || (self.cinf[c as usize] & 0x80) == 0 {
+                    let n = self.gw.w_ne;
+                    self.gw.w_ex[n] = cx(c) as i16;
+                    self.gw.w_ey[n] = cy(c) as i16;
+                    self.gw.w_ez[n] = cz(c) as i16;
+                    self.gw.w_ne += 1;
                 }
             }
+            kq += 1;
         }
-        // site table
+        let mut z = self.gw.w_ne;
+        while z < 16 {
+            self.gw.w_ex[z] = 1000;
+            self.gw.w_ey[z] = 1000;
+            self.gw.w_ez[z] = 1000;
+            z += 1;
+        }
+    }
+
+    /// The cells two steps before Tl (w_f2, w_fx, w_fy, w_fz), without duplicates.
+    fn gw_entry2(&mut self, t0: i32, t1: i32) {
+        let mut i = 0i32;
+        while i < 6 {
+            if !(t1 >= 0 && i == (t1 ^ 1)) {
+                let c = self.tl - DELTA[i as usize];
+                if (c == self.hd || (self.cinf[c as usize] & 0x80) == 0) && c != self.hd {
+                    self.gw_entry2_from(i, c, t0);
+                }
+            }
+            i += 1;
+        }
+    }
+
+    /// The cells c2 next to the entry cell c (reached by direction i) that gw_entry2 adds.
+    fn gw_entry2_from(&mut self, i: i32, c: i32, t0: i32) {
+        let mut k2 = 0i32;
+        while k2 < 6 {
+            if k2 != (i ^ 1) && !(t0 >= 0 && k2 == (t0 ^ 1)) {
+                let c2 = c - DELTA[k2 as usize];
+                if !(c2 == self.tl || (c2 != self.hd && (self.cinf[c2 as usize] & 0x80) != 0)) && !self.gw_f2_has(c2) {
+                    self.gw_f2_push(c2);
+                }
+            }
+            k2 += 1;
+        }
+    }
+
+    fn gw_f2_has(&self, c2: i32) -> bool {
+        let mut dup = false;
+        let mut z = 0;
+        while z < self.gw.w_ne2 && !dup {
+            if self.gw.w_f2[z] == c2 {
+                dup = true;
+            }
+            z += 1;
+        }
+        dup
+    }
+
+    fn gw_f2_push(&mut self, c2: i32) {
+        let n = self.gw.w_ne2;
+        self.gw.w_f2[n] = c2;
+        self.gw.w_fx[n >> 4][n & 15] = cx(c2) as i16;
+        self.gw.w_fy[n >> 4][n & 15] = cy(c2) as i16;
+        self.gw.w_fz[n >> 4][n & 15] = cz(c2) as i16;
+        self.gw.w_ne2 += 1;
+    }
+
+    /// Builds the site table (w_x.. w_cov, w_cl) and the obligation masks w_ob over the sites that some
+    /// kept obligation uses. m = number of collected sites, used = the union of the kept masks.
+    /// Part of gwalk3_body, split out for Aeneas.
+    fn gw_sites(&mut self, m: usize, kk: usize, used: u64) {
         let mut map = [0usize; 64];
         self.gw.w_m = 0;
         let mut i = 0;
@@ -1104,6 +1117,11 @@ impl Search {
             self.gw.w_ob[j] = b;
             j += 1;
         }
+    }
+
+    /// The last part of gwalk3_body: the distance bound, the search itself and the counters.
+    /// Returns what gwalk3_body returns (true: the relaxation has no walk).
+    fn gw_finish(&mut self, r1: i32, tt: usize, kk: usize, raypend: bool) -> bool {
         self.gw.w_states = 0;
         self.gw.w_hins = 0;
         self.gw.w_hdp = kk >= 2;
@@ -1166,4 +1184,54 @@ impl Search {
         }
         v == 0
     }
+
+    fn gwalk3_body(&mut self, r1: i32, li: usize, nn: usize) -> bool {
+        if self.gw.ghh.is_empty() {
+            self.gw.ghh = vec![0u64; GHC >> 1];
+            self.gw.gct = vec![XE { ep: 0, key: 0, dm: 0 }; GHC];
+        }
+        self.st.w3calls += 1;
+        let tt = (self.nh + self.nt) as usize;
+        if self.c.w3inc >= 2 && self.c.aot && self.gw.cand_t == tt as i32 {
+            let (row, off, len) = (self.gw.cand_row, self.gw.cand_off, self.gw.cand_len);
+            if self.wit_genuine(row, off, len, r1, li, nn) {
+                self.st.w3wit2 += 1;
+                self.copy_walk_from_cand(tt);
+                self.gw.cand_t = -1;
+                return false;
+            }
+        }
+        let (status, m, k, raypend) = self.gw_collect(r1, li, nn);
+        if status == 1 {
+            return false;
+        }
+        if status == 2 {
+            return true;
+        }
+        let kk = self.gw_dominate(k);
+        self.gw.w_ncl = 0;
+        self.gw.gh_ep += 1;
+        if (self.gw.gh_ep & 0xffffff) == 0 {
+            self.gw.ghh.fill(0);
+            self.gw.gh_ep += 1;
+        }
+        self.gw.w_k = kk;
+        self.gw.w_full = (1u32 << kk) - 1;
+        self.gw.w_r = r1;
+        self.gw.w_tx = cx(self.tl);
+        self.gw.w_ty = cy(self.tl);
+        self.gw.w_tz = cz(self.tl);
+        let mut used = 0u64;
+        let mut j = 0;
+        while j < kk {
+            used |= self.gw.keep[j];
+            j += 1;
+        }
+        if self.gw_entries() {
+            return true;
+        }
+        self.gw_sites(m, kk, used);
+        self.gw_finish(r1, tt, kk, raypend)
+    }
+
 }

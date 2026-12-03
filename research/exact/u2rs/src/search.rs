@@ -5,6 +5,11 @@
 use crate::cfg::*;
 use crate::reducer::Reducer;
 
+/// Extends the interval [lo, hi] to contain c.
+fn widen1(lo: i32, hi: i32, c: i32) -> (i32, i32) {
+    (if c < lo { c } else { lo }, if c > hi { c } else { hi })
+}
+
 /// C++: struct Ob (one obligation: a set of sites, one of which must be visited).
 #[derive(Clone)]
 pub struct Ob {
@@ -762,30 +767,30 @@ impl Search {
         let ct = [cx(self.tl), cy(self.tl), cz(self.tl)];
         let mut lo = ct;
         let mut hi = ct;
+        let tauax = self.c.tauax;
+        let rayidx = self.rayidx;
         let mut a = 0;
         while a < np {
             let oi = self.pend[li][a];
-            // copies instead of a reference into self.obs: Aeneas cannot match the borrow across the loop
-            let cnt = self.obs[oi as usize].cnt;
-            let c1 = self.obs[oi as usize].c1;
             // single-site obligation: all three axes; the ray obligation (-tauax): axes 1 and 2 only
+            let cnt = self.ob_cnt(oi as usize);
+            let ray = tauax && oi == rayidx;
             let q0 = if cnt == 1 {
                 0
-            } else if self.c.tauax && oi == self.rayidx {
+            } else if ray {
                 1
             } else {
                 3
             };
-            let mut q = q0;
-            while q < 3 {
-                let cq = c1[q];
-                if cq < lo[q] {
-                    lo[q] = cq;
-                }
-                if cq > hi[q] {
-                    hi[q] = cq;
-                }
-                q += 1;
+            let c1 = [self.ob_c1(oi as usize, 0), self.ob_c1(oi as usize, 1), self.ob_c1(oi as usize, 2)];
+            if q0 <= 0 {
+                (lo[0], hi[0]) = widen1(lo[0], hi[0], c1[0]);
+            }
+            if q0 <= 1 {
+                (lo[1], hi[1]) = widen1(lo[1], hi[1], c1[1]);
+            }
+            if q0 <= 2 {
+                (lo[2], hi[2]) = widen1(lo[2], hi[2], c1[2]);
             }
             a += 1;
         }
@@ -867,7 +872,99 @@ impl Search {
         best
     }
 
+    /// The site of the a-th pending obligation of list li if it has exactly one site, else -1
+    /// (sites are lattice indices, never negative).
+    fn single_site(&self, li: usize, a: usize) -> i32 {
+        let o = self.pend[li][a] as usize;
+        if self.obs[o].cnt == 1 {
+            self.obs[o].site[0]
+        } else {
+            -1
+        }
+    }
+
+    /// hkw: extra length of the path nx, row[0..m2], tl when s2 is inserted at position qq.
+    fn ins_cost(row: &[i32; PW], tl: i32, nx: i32, s2: i32, m2: usize, qq: usize) -> i32 {
+        let prev = if qq == 0 { nx } else { row[qq - 1] };
+        let nxt = if qq == m2 { tl } else { row[qq] };
+        mdist(prev, s2) + mdist(s2, nxt) - mdist(prev, nxt)
+    }
+
+    /// Sets entry q of the witness row i1.
+    fn ws_set(&mut self, i1: usize, q: usize, v: i32) {
+        self.ws[i1][q] = v;
+    }
+
+    /// Entry q of the witness row i1 (a plain read, kept in a function of its own for Aeneas).
+    fn ws_get(&self, i1: usize, q: usize) -> i32 {
+        self.ws[i1][q]
+    }
+
+    /// hkw: the first unused point among scr.pts[2..2+k] equal to sp is marked used and appended to
+    /// the witness ws[i1] at position m2. Returns whether there was one. (C++: the inner loop with break.)
+    fn hkw_take(&mut self, i1: usize, k: usize, sp: i32, m2: usize) -> bool {
+        let mut i = 0;
+        let mut found = false;
+        while i < k && !found {
+            if !self.scr.used[i] && self.scr.pts[2 + i] == sp {
+                self.scr.used[i] = true;
+                self.ws[i1][m2] = sp;
+                found = true;
+            }
+            i += 1;
+        }
+        found
+    }
+
+    /// hkw: the cheapest position for s2 in the path nx, ws[i1][0..m2], Tl (the first one on ties).
+    fn hkw_best_pos(&self, i1: usize, nx: i32, s2: i32, m2: usize) -> usize {
+        Self::best_pos_from(&self.ws[i1], self.tl, nx, s2, m2, 0, 1048576, 0)
+    }
+
+    /// The scan of hkw_best_pos from position qq on, with the best cost bc found so far at position bp.
+    /// Written as a tail recursion (a loop with a call and two carried values fails in Aeneas).
+    fn best_pos_from(row: &[i32; PW], tl: i32, nx: i32, s2: i32, m2: usize, qq: usize, bc: i32, bp: usize) -> usize {
+        if qq > m2 {
+            bp
+        } else {
+            let c = Self::ins_cost(row, tl, nx, s2, m2, qq);
+            if c < bc {
+                Self::best_pos_from(row, tl, nx, s2, m2, qq + 1, c, qq)
+            } else {
+                Self::best_pos_from(row, tl, nx, s2, m2, qq + 1, bc, bp)
+            }
+        }
+    }
+
+    /// hkw: inserts the point s2 into the witness ws[i1][0..m2] (a path from nx to Tl) at the cheapest
+    /// position, the first one on ties.
+    fn hkw_insert(&mut self, i1: usize, nx: i32, s2: i32, m2: usize) {
+        let bp = self.hkw_best_pos(i1, nx, s2, m2);
+        let mut qq = m2;
+        while qq > bp {
+            let v = self.ws_get(i1, qq - 1);
+            self.ws_set(i1, qq, v);
+            qq -= 1;
+        }
+        self.ws_set(i1, bp, s2);
+    }
+
+    /// hkw: length of the path nx, ws[i1][0..m2], Tl.
+    fn hkw_cost(&self, i1: usize, nx: i32, m2: usize) -> i32 {
+        let mut cost = 0;
+        let mut at = nx;
+        let mut qq = 0;
+        while qq < m2 {
+            cost += mdist(at, self.ws[i1][qq]);
+            at = self.ws[i1][qq];
+            qq += 1;
+        }
+        cost + mdist(at, self.tl)
+    }
+
     /// C++: tour_ok, the -mstonly branch (spanning tree / Held-Karp over head end, tail end and single sites).
+    /// The loops that touch self.scr and self.ws are in the helpers hkw_take, hkw_insert, hkw_cost,
+    /// mst_ok, prim_pick, prim_relax: Aeneas rejects such a loop nested in another loop.
     fn tour_ok(&mut self, i1: usize, nx: i32, li: usize, nn: usize, r1: i32) -> bool {
         self.nwit[i1] = 0;
         let mut np2 = 0usize;
@@ -877,9 +974,9 @@ impl Search {
         np2 += 1;
         let mut a = 0;
         while a < nn {
-            let ob = &self.obs[self.pend[li][a] as usize];
-            if ob.cnt == 1 {
-                self.scr.pts[np2] = ob.site[0];
+            let s0 = self.single_site(li, a);
+            if s0 >= 0 {
+                self.scr.pts[np2] = s0;
                 np2 += 1;
             }
             a += 1;
@@ -899,56 +996,21 @@ impl Search {
             let mut a = 0;
             while a < self.nwit[i1 - 1] {
                 let sp = self.ws[i1 - 1][a];
-                let mut i = 0;
-                while i < k {
-                    if !self.scr.used[i] && self.scr.pts[2 + i] == sp {
-                        self.scr.used[i] = true;
-                        self.ws[i1][m2] = sp;
-                        m2 += 1;
-                        break;
-                    }
-                    i += 1;
+                if self.hkw_take(i1, k, sp, m2) {
+                    m2 += 1;
                 }
                 a += 1;
             }
             let mut i = 0;
             while i < k {
-                if self.scr.used[i] {
-                    i += 1;
-                    continue;
+                if !self.scr.used[i] {
+                    let s2 = self.scr.pts[2 + i];
+                    self.hkw_insert(i1, nx, s2, m2);
+                    m2 += 1;
                 }
-                let s2 = self.scr.pts[2 + i];
-                let mut bc = 1 << 20;
-                let mut bp = 0usize;
-                let mut qq = 0usize;
-                while qq <= m2 {
-                    let prev = if qq == 0 { nx } else { self.ws[i1][qq - 1] };
-                    let nxt = if qq == m2 { self.tl } else { self.ws[i1][qq] };
-                    let c = mdist(prev, s2) + mdist(s2, nxt) - mdist(prev, nxt);
-                    if c < bc {
-                        bc = c;
-                        bp = qq;
-                    }
-                    qq += 1;
-                }
-                let mut qq = m2;
-                while qq > bp {
-                    self.ws[i1][qq] = self.ws[i1][qq - 1];
-                    qq -= 1;
-                }
-                self.ws[i1][bp] = s2;
-                m2 += 1;
                 i += 1;
             }
-            let mut cost = 0;
-            let mut at = nx;
-            let mut qq = 0;
-            while qq < m2 {
-                cost += mdist(at, self.ws[i1][qq]);
-                at = self.ws[i1][qq];
-                qq += 1;
-            }
-            cost += mdist(at, self.tl);
+            let cost = self.hkw_cost(i1, nx, m2);
             self.nwit[i1] = m2;
             if cost <= r1 {
                 self.tour_giveup += 1;
@@ -985,33 +1047,47 @@ impl Search {
         self.scr.inn[0] = true;
         let mut total = 0;
         let mut r = 1;
-        while r < np2 {
-            let mut b = np2; // none
-            let mut a = 0;
-            while a < np2 {
-                if !self.scr.inn[a] && (b == np2 || self.scr.key[a] < self.scr.key[b]) {
-                    b = a;
-                }
-                a += 1;
-            }
+        let mut over = false;
+        while r < np2 && !over {
+            let b = self.prim_pick(np2);
             self.scr.inn[b] = true;
             total += self.scr.key[b];
             if total > r1 {
-                return false;
-            }
-            let mut a = 0;
-            while a < np2 {
-                if !self.scr.inn[a] {
-                    let dd = mdist(self.scr.pts[b], self.scr.pts[a]);
-                    if dd < self.scr.key[a] {
-                        self.scr.key[a] = dd;
-                    }
-                }
-                a += 1;
+                over = true;
+            } else {
+                self.prim_relax(np2, b);
             }
             r += 1;
         }
-        true
+        !over
+    }
+
+    /// Prim step: the point outside the tree with the smallest key (the first one on ties), or np2 if none.
+    /// Split out of mst_ok because Aeneas rejects a loop on `self` state nested in another loop.
+    fn prim_pick(&self, np2: usize) -> usize {
+        let mut b = np2; // none
+        let mut a = 0;
+        while a < np2 {
+            if !self.scr.inn[a] && (b == np2 || self.scr.key[a] < self.scr.key[b]) {
+                b = a;
+            }
+            a += 1;
+        }
+        b
+    }
+
+    /// Prim step: lowers the keys of the points outside the tree by their distance to b.
+    fn prim_relax(&mut self, np2: usize, b: usize) {
+        let mut a = 0;
+        while a < np2 {
+            if !self.scr.inn[a] {
+                let dd = mdist(self.scr.pts[b], self.scr.pts[a]);
+                if dd < self.scr.key[a] {
+                    self.scr.key[a] = dd;
+                }
+            }
+            a += 1;
+        }
     }
 
     // ---------------- tau rule ----------------
@@ -1147,43 +1223,92 @@ impl Search {
 
     // ---------------- node update ----------------
 
-    /// C++: update2 (obligations and tests after the step that created letter li; side 0 head, 1 tail).
-    fn update2(&mut self, side: i32, li: i32, nx: i32, ofa: i32, ola: i32, r1: i32) -> bool {
-        let t = (self.nh + self.nt) as usize;
-        self.gw.wi_ok[t] = false;
-        let no = self.npend[t - 1];
-        let mut nn = 0usize;
-        let nxb = 1u64 << (cx(nx) + 32);
-        let nyb = 1u64 << (cy(nx) + 32);
-        let nzb = 1u64 << (cz(nx) + 32);
-        let mut a = 0;
-        while a < no {
-            let oi = self.pend[t - 1][a];
-            let mut sat = false;
-            let o = oi as usize;
-            if (self.obs[o].cm[0] & nxb) != 0 && (self.obs[o].cm[1] & nyb) != 0 && (self.obs[o].cm[2] & nzb) != 0 {
-                let mut u = 0;
-                while u < self.obs[o].cnt && !sat {
-                    if self.obs[o].site[u] == nx {
-                        sat = true;
-                    }
-                    u += 1;
-                }
-            }
-            if !sat {
-                self.pend[t][nn] = oi;
-                nn += 1;
-            }
-            a += 1;
+    /// Number of sites of obligation o (a plain read: Aeneas needs the reads through self.obs in functions of their own).
+    fn ob_cnt(&self, o: usize) -> usize {
+        self.obs[o].cnt
+    }
+
+    /// Site u of obligation o.
+    fn ob_site(&self, o: usize, u: usize) -> i32 {
+        self.obs[o].site[u]
+    }
+
+    /// Coordinate q of the first site of obligation o (C++: Ob::c1).
+    fn ob_c1(&self, o: usize, q: usize) -> i32 {
+        self.obs[o].c1[q]
+    }
+
+    /// Do the pending obligations a..nn of list t all satisfy ob_fine? A recursion in place of a loop (Aeneas).
+    fn obs_fine_from(&self, t: usize, a: usize, nn: usize, r1: i32) -> bool {
+        if a >= nn {
+            true
+        } else {
+            let oi = self.pend[t][a] as usize;
+            self.ob_fine(oi, r1) && self.obs_fine_from(t, a + 1, nn, r1)
         }
-        let e = self.lt(li);
+    }
+
+    /// Does obligation o contain the site nx? (nxb, nyb, nzb: the coordinate bits of nx, a quick filter.)
+    fn ob_has_site(&self, o: usize, nx: i32, nxb: u64, nyb: u64, nzb: u64) -> bool {
+        (self.obs[o].cm[0] & nxb) != 0
+            && (self.obs[o].cm[1] & nyb) != 0
+            && (self.obs[o].cm[2] & nzb) != 0
+            && self.find_site(o, 0, self.ob_cnt(o), nx)
+    }
+
+    /// Is nx one of the sites u..cnt of obligation o? A tail recursion (Aeneas rejects the loop with the
+    /// early exit here).
+    fn find_site(&self, o: usize, u: usize, cnt: usize, nx: i32) -> bool {
+        if u >= cnt {
+            false
+        } else if self.ob_site(o, u) == nx {
+            true
+        } else {
+            self.find_site(o, u + 1, cnt, nx)
+        }
+    }
+
+    /// Number of free neighbours of the site s, counted up to 2 (Hd and Tl count as free).
+    fn free_nbrs(&self, s: i32) -> i32 {
+        let mut av = 0;
+        let mut q = 0;
+        while q < 6 && av < 2 {
+            let w = s + DELTA[q];
+            if w == self.hd || w == self.tl || (!self.occupied(w) && self.is_allowed(w)) {
+                av += 1;
+            }
+            q += 1;
+        }
+        av
+    }
+
+    /// Reach and two free neighbours: does obligation oi have a site within reach r1 with two free neighbours?
+    fn ob_fine(&self, oi: usize, r1: i32) -> bool {
+        let cnt = self.ob_cnt(oi);
+        let mut fine = false;
+        let mut u = 0;
+        while u < cnt && !fine {
+            let s = self.ob_site(oi, u);
+            if mdist(self.hd, s) + mdist(s, self.tl) <= r1 {
+                fine = self.free_nbrs(s) >= 2;
+            }
+            u += 1;
+        }
+        fine
+    }
+
+    /// C++: update2 (obligations and tests after the step that created letter li; side 0 head, 1 tail).
+    /// The curtain obligations of the new step.
+    /// Returns (false, _) if the node is cut, else (true, the new number of pending obligations).
+    /// Part of update2, split out for Aeneas.
+    fn upd_curtain(&mut self, side: i32, li: i32, ofa: i32, ola: i32, t: usize, mut nn: usize, e: i32) -> (bool, usize) {
         if side == 0 {
             let j = ola;
             if j != NONE && self.lt(j) == (e ^ 1) {
                 let back = DELTA[(self.lt(j) ^ 1) as usize];
                 let r = self.curtain2(j, li, back, self.nobs);
                 if r == -1 {
-                    return false;
+                    return (false, nn);
                 }
                 if r == 0 {
                     self.pend[t][nn] = self.nobs as i32;
@@ -1197,7 +1322,7 @@ impl Search {
                 let back = DELTA[(e ^ 1) as usize];
                 let r = self.curtain2(li, i, back, self.nobs);
                 if r == -1 {
-                    return false;
+                    return (false, nn);
                 }
                 if r == 0 {
                     self.pend[t][nn] = self.nobs as i32;
@@ -1206,6 +1331,13 @@ impl Search {
                 }
             }
         }
+        (true, nn)
+    }
+
+    /// The PSI obligation (DMON7).
+    /// Returns (false, _) if the node is cut, else (true, the new number of pending obligations).
+    /// Part of update2, split out for Aeneas.
+    fn upd_psi(&mut self, side: i32, li: i32, nx: i32, t: usize, mut nn: usize, e: i32) -> (bool, usize) {
         // PSI (DMON7)
         {
             let mut s = -1;
@@ -1219,7 +1351,7 @@ impl Search {
             if s >= 0 {
                 let r = self.single(s, self.nobs);
                 if r == -1 {
-                    return false;
+                    return (false, nn);
                 }
                 if r == 0 {
                     self.pend[t][nn] = self.nobs as i32;
@@ -1228,6 +1360,13 @@ impl Search {
                 }
             }
         }
+        (true, nn)
+    }
+
+    /// The crank obligations.
+    /// Returns (false, _) if the node is cut, else (true, the new number of pending obligations).
+    /// Part of update2, split out for Aeneas.
+    fn upd_crank(&mut self, side: i32, li: i32, t: usize, mut nn: usize, e: i32) -> (bool, usize) {
         if self.c.crank {
             let mut st0 = 0;
             let mut k = 0;
@@ -1263,13 +1402,13 @@ impl Search {
             if hat {
                 let base = self.pp(st0);
                 let mut c = 0;
-                while c < 4 {
+                let mut dead = false;
+                while c < 4 && !dead {
                     if (c >> 1) != (b >> 1) {
                         let r = self.crank_row(base, b, k, c, self.nobs);
                         if r == -1 {
-                            return false;
-                        }
-                        if r == 0 {
+                            dead = true;
+                        } else if r == 0 {
                             self.pend[t][nn] = self.nobs as i32;
                             nn += 1;
                             self.nobs += 1;
@@ -1277,8 +1416,18 @@ impl Search {
                     }
                     c += 1;
                 }
+                if dead {
+                    return (false, nn);
+                }
             }
         }
+        (true, nn)
+    }
+
+    /// The tau rule: its decision and the ray obligation.
+    /// Returns (false, _) if the node is cut, else (true, the new number of pending obligations).
+    /// Part of update2, split out for Aeneas.
+    fn upd_tau(&mut self, t: usize, r1: i32, mut nn: usize) -> (bool, usize) {
         if self.c.tau != 0 {
             self.tst[t] = self.tst[t - 1];
             if self.tst[t] == -1 {
@@ -1309,7 +1458,7 @@ impl Search {
                                 x += 1;
                             }
                             if self.obs[oi].cnt == 0 {
-                                return false;
+                                return (false, nn);
                             }
                             self.st.tauob += 1;
                             ob_masks(&mut self.obs[oi]);
@@ -1324,7 +1473,7 @@ impl Search {
                                 }
                                 self.cdef[2] = self.owed(2);
                                 if self.cdef[0] + self.cdef[1] + self.cdef[2] > r1 {
-                                    return false;
+                                    return (false, nn);
                                 }
                             }
                         }
@@ -1332,36 +1481,47 @@ impl Search {
                 }
             }
         }
-        self.npend[t] = nn;
-        // reach and two free neighbours for every pending obligation
+        (true, nn)
+    }
+
+    fn update2(&mut self, side: i32, li: i32, nx: i32, ofa: i32, ola: i32, r1: i32) -> bool {
+        let t = (self.nh + self.nt) as usize;
+        self.gw.wi_ok[t] = false;
+        let no = self.npend[t - 1];
+        let mut nn = 0usize;
+        let nxb = 1u64 << (cx(nx) + 32);
+        let nyb = 1u64 << (cy(nx) + 32);
+        let nzb = 1u64 << (cz(nx) + 32);
         let mut a = 0;
-        let mut all_fine = true;
-        while a < nn && all_fine {
-            let oi = self.pend[t][a] as usize;
-            let mut fine = false;
-            let mut u = 0;
-            while u < self.obs[oi].cnt && !fine {
-                let s = self.obs[oi].site[u];
-                if mdist(self.hd, s) + mdist(s, self.tl) <= r1 {
-                    let mut av = 0;
-                    let mut q = 0;
-                    while q < 6 && av < 2 {
-                        let w = s + DELTA[q];
-                        if w == self.hd || w == self.tl || (!self.occupied(w) && self.is_allowed(w)) {
-                            av += 1;
-                        }
-                        q += 1;
-                    }
-                    fine = av >= 2;
-                }
-                u += 1;
-            }
-            if !fine {
-                all_fine = false;
+        while a < no {
+            let oi = self.pend[t - 1][a];
+            let sat = self.ob_has_site(oi as usize, nx, nxb, nyb, nzb);
+            if !sat {
+                self.pend[t][nn] = oi;
+                nn += 1;
             }
             a += 1;
         }
-        if !all_fine {
+        let e = self.lt(li);
+        let (ok, nn1) = self.upd_curtain(side, li, ofa, ola, t, nn, e);
+        if !ok {
+            return false;
+        }
+        let (ok, nn2) = self.upd_psi(side, li, nx, t, nn1, e);
+        if !ok {
+            return false;
+        }
+        let (ok, nn3) = self.upd_crank(side, li, t, nn2, e);
+        if !ok {
+            return false;
+        }
+        let (ok, nn) = self.upd_tau(t, r1, nn3);
+        if !ok {
+            return false;
+        }
+        self.npend[t] = nn;
+        // reach and two free neighbours for every pending obligation
+        if !self.obs_fine_from(t, 0, nn, r1) {
             return false;
         }
         if self.c.aot && !self.aot_ok(t, nn) {

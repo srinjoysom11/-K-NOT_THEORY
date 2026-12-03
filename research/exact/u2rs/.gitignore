@@ -2,3 +2,6 @@ target/
 ref/enum_u
 ref/out/
 *.tmp
+*.llbc
+lean/generated/
+lean/.lake/
