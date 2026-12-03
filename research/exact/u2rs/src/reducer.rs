@@ -58,6 +58,22 @@ fn hash(v: &[i32], n: usize) -> u64 {
     h
 }
 
+/// True if some chord a-b with b three steps after a, among the windows containing corner i, is a
+/// lattice edge (the polygon can then be shortened).
+fn shortcut(cur: &[i32; MAXN], i: usize, ni: i32) -> bool {
+    let mut red = false;
+    let mut s = i as i32 - 3;
+    while s <= i as i32 && !red {
+        let a = cur[(((s % ni) + ni) % ni) as usize];
+        let b = cur[((((s + 3) % ni) + ni) % ni) as usize];
+        if adjacent(a, b) {
+            red = true;
+        }
+        s += 1;
+    }
+    red
+}
+
 impl Reducer {
     pub fn new(limit: i32) -> Reducer {
         let mut cap = 1024usize;
@@ -97,6 +113,54 @@ impl Reducer {
         }
     }
 
+    /// Sets g to 0 on the first n points of cur.
+    fn clear_g(&mut self, cur: &[i32; MAXN], n: usize) {
+        let mut k = 0;
+        while k < n {
+            self.g[cur[k] as usize] = 0;
+            k += 1;
+        }
+    }
+
+    /// One neutral move at corner i of cur (the first n points; g marks them). Returns 0 = go on,
+    /// 1 = a shorter polygon exists, -1 = limit hit. In the cases 1 and -1, g is cleared already.
+    /// Split out of `reducible` because Aeneas rejects the return from the nested loops.
+    fn step(&mut self, cur: &mut [i32; MAXN], n: usize, i: usize, limit: i32) -> i32 {
+        let ni = n as i32;
+        let p = cur[(i + n - 1) % n];
+        let c = cur[i];
+        let nx = cur[(i + 1) % n];
+        if nx - c == c - p {
+            return 0;
+        }
+        let w = p + nx - c;
+        if self.g[w as usize] != 0 || !interior(w) {
+            return 0;
+        }
+        cur[i] = w;
+        let red = shortcut(cur, i, ni);
+        if red {
+            self.clear_g(cur, n);
+            self.g[c as usize] = 0;
+            return 1;
+        }
+        let h = hash(cur, n);
+        if self.insert(h) {
+            if self.size as i32 > limit {
+                cur[i] = c;
+                self.clear_g(cur, n);
+                return -1;
+            }
+            let mut k = 0;
+            while k < n {
+                self.q.push(cur[k]);
+                k += 1;
+            }
+        }
+        cur[i] = c;
+        0
+    }
+
     /// 1 = a shorter polygon of the same type exists, 0 = none found, -1 = limit hit.
     /// C++: Reducer::reducible.
     pub fn reducible(&mut self, v0: &[i32], n: usize, limit: i32) -> i32 {
@@ -111,8 +175,8 @@ impl Reducer {
         self.insert(h0);
         let mut head: usize = 0;
         let mut cur = [0i32; MAXN];
-        let ni = n as i32;
-        while head * n < self.q.len() {
+        let mut res = 0;
+        while res == 0 && head * n < self.q.len() {
             let mut k = 0;
             while k < n {
                 cur[k] = self.q[head * n + k];
@@ -125,65 +189,14 @@ impl Reducer {
                 i += 1;
             }
             let mut i = 0;
-            while i < n {
-                let p = cur[(i + n - 1) % n];
-                let c = cur[i];
-                let nx = cur[(i + 1) % n];
-                if nx - c == c - p {
-                    i += 1;
-                    continue;
-                }
-                let w = p + nx - c;
-                if self.g[w as usize] != 0 || !interior(w) {
-                    i += 1;
-                    continue;
-                }
-                cur[i] = w;
-                let mut red = false;
-                let mut s = i as i32 - 3;
-                while s <= i as i32 && !red {
-                    let a = cur[(((s % ni) + ni) % ni) as usize];
-                    let b = cur[((((s + 3) % ni) + ni) % ni) as usize];
-                    if adjacent(a, b) {
-                        red = true;
-                    }
-                    s += 1;
-                }
-                if red {
-                    let mut k = 0;
-                    while k < n {
-                        self.g[cur[k] as usize] = 0;
-                        k += 1;
-                    }
-                    self.g[c as usize] = 0;
-                    return 1;
-                }
-                let h = hash(&cur, n);
-                if self.insert(h) {
-                    if self.size as i32 > limit {
-                        cur[i] = c;
-                        let mut k = 0;
-                        while k < n {
-                            self.g[cur[k] as usize] = 0;
-                            k += 1;
-                        }
-                        return -1;
-                    }
-                    let mut k = 0;
-                    while k < n {
-                        self.q.push(cur[k]);
-                        k += 1;
-                    }
-                }
-                cur[i] = c;
+            while i < n && res == 0 {
+                res = self.step(&mut cur, n, i, limit);
                 i += 1;
             }
-            let mut i = 0;
-            while i < n {
-                self.g[cur[i] as usize] = 0;
-                i += 1;
+            if res == 0 {
+                self.clear_g(&cur, n);
             }
         }
-        0
+        res
     }
 }

@@ -61,6 +61,8 @@ pub struct Gw {
     pub w_fl: i32,
     pub w_dead1: u32,
     pub w_cl: [i32; 64],
+    /// Distinct obligation sites collected by gw_collect (C++: the local `cell`).
+    pub cell_c: [i32; 64],
     pub w_ncl: usize,
     pub w3_t0: i32,
     pub w3_t1: i32,
@@ -124,6 +126,7 @@ impl Gw {
             w_fl: 0,
             w_dead1: 0,
             w_cl: [0; 64],
+            cell_c: [0; 64],
             w_ncl: 0,
             w3_t0: -1,
             w3_t1: -1,
@@ -514,6 +517,8 @@ impl Search {
     }
 
     /// C++: w3_dfsc (depth-first walk search; 1 = walk found, 0 = none, -1 = state limit).
+    /// Control flow: no `continue`, `break` or `return` inside a loop (Aeneas cannot translate them);
+    /// the loop over the six directions stops through the flag `found`.
     fn w3_dfsc(&mut self, q: i32, mask: u32, d: usize, l1: i32, l2: i32, a: u32) -> i32 {
         self.gw.w_states += 1;
         if self.gw.w_states > self.c.gwlim || self.gw.w_cins > ((GHC * 3) >> 2) as i32 - 8 {
@@ -530,73 +535,62 @@ impl Search {
         let mut na = [0u32; 6];
         let mut c = 0usize;
         let mut k = 0i32;
-        while k < 6 {
-            if k == (l1 ^ 1) || k == (l2 ^ 1) {
-                k += 1;
-                continue;
-            }
-            let r = q + DELTA[k as usize];
-            if r == self.tl {
-                if mask != self.gw.w_full {
-                    k += 1;
-                    continue;
+        let mut found = false;
+        while k < 6 && !found {
+            if k != (l1 ^ 1) && k != (l2 ^ 1) {
+                let r = q + DELTA[k as usize];
+                if r == self.tl {
+                    if mask == self.gw.w_full {
+                        let t0 = self.gw.w3_t0;
+                        let t1 = self.gw.w3_t1;
+                        let blocked = (t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1))) || (t1 >= 0 && k == (t1 ^ 1));
+                        if !blocked {
+                            self.gw.w_fl = d as i32 + 1;
+                            self.gw.wpc[d + 1] = self.tl;
+                            found = true;
+                        }
+                    }
+                } else {
+                    let ci = self.cinf[r as usize];
+                    if ci & 0x80 == 0 {
+                        let m2 = mask | ci as u32;
+                        let h = self.w_hc(r, m2);
+                        if d as i32 + 1 + h <= self.gw.w_r {
+                            let a2 = a + (1u32 << (5 * (k >> 1)));
+                            if self.wc_pass(r, m2, a2, d as i32 + 1) {
+                                let lk = (if l1 < 6 { l1 } else { 0 }) * 6 + k;
+                                let key = (((r as u32) * 37 + lk as u32 + 1) << 6) | m2;
+                                if self.w3c_memo(key, a2) {
+                                    // insertion sort by h (stable)
+                                    let mut b = c as i32 - 1;
+                                    while b >= 0 && hv[b as usize] > h {
+                                        let bu = b as usize;
+                                        nb[bu + 1] = nb[bu];
+                                        hv[bu + 1] = hv[bu];
+                                        nm[bu + 1] = nm[bu];
+                                        kd[bu + 1] = kd[bu];
+                                        na[bu + 1] = na[bu];
+                                        b -= 1;
+                                    }
+                                    let bu = (b + 1) as usize;
+                                    nb[bu] = r;
+                                    hv[bu] = h;
+                                    nm[bu] = m2;
+                                    kd[bu] = k;
+                                    na[bu] = a2;
+                                    c += 1;
+                                }
+                            }
+                        }
+                    }
                 }
-                let t0 = self.gw.w3_t0;
-                let t1 = self.gw.w3_t1;
-                if t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1)) {
-                    k += 1;
-                    continue;
-                }
-                if t1 >= 0 && k == (t1 ^ 1) {
-                    k += 1;
-                    continue;
-                }
-                self.gw.w_fl = d as i32 + 1;
-                self.gw.wpc[d + 1] = self.tl;
-                return 1;
             }
-            let ci = self.cinf[r as usize];
-            if ci & 0x80 != 0 {
-                k += 1;
-                continue;
-            }
-            let m2 = mask | ci as u32;
-            let h = self.w_hc(r, m2);
-            if d as i32 + 1 + h > self.gw.w_r {
-                k += 1;
-                continue;
-            }
-            let a2 = a + (1u32 << (5 * (k >> 1)));
-            if !self.wc_pass(r, m2, a2, d as i32 + 1) {
-                k += 1;
-                continue;
-            }
-            let lk = (if l1 < 6 { l1 } else { 0 }) * 6 + k;
-            let key = (((r as u32) * 37 + lk as u32 + 1) << 6) | m2;
-            if !self.w3c_memo(key, a2) {
-                k += 1;
-                continue;
-            }
-            // insertion sort by h (stable)
-            let mut b = c as i32 - 1;
-            while b >= 0 && hv[b as usize] > h {
-                let bu = b as usize;
-                nb[bu + 1] = nb[bu];
-                hv[bu + 1] = hv[bu];
-                nm[bu + 1] = nm[bu];
-                kd[bu + 1] = kd[bu];
-                na[bu + 1] = na[bu];
-                b -= 1;
-            }
-            let bu = (b + 1) as usize;
-            nb[bu] = r;
-            hv[bu] = h;
-            nm[bu] = m2;
-            kd[bu] = k;
-            na[bu] = a2;
-            c += 1;
             k += 1;
         }
+        if found {
+            return 1;
+        }
+        let mut res = 0;
         if d == 0 {
             let mut live = 0u32;
             let mut i = 0;
@@ -606,28 +600,40 @@ impl Search {
             }
             self.gw.w_dead1 = 63u32 & !live;
             let mut i = 0;
-            while i < c {
+            while i < c && res == 0 {
                 let v = self.w3_dfsc(nb[i], nm[i], 1, kd[i], l1, na[i]);
                 if v != 0 {
-                    return v;
+                    res = v;
+                } else {
+                    self.gw.w_dead1 |= 1u32 << kd[i];
                 }
-                self.gw.w_dead1 |= 1u32 << kd[i];
                 i += 1;
             }
-            return 0;
-        }
-        let mut i = 0;
-        while i < c {
-            let v = self.w3_dfsc(nb[i], nm[i], d + 1, kd[i], l1, na[i]);
-            if v != 0 {
-                return v;
+        } else {
+            let mut i = 0;
+            while i < c && res == 0 {
+                res = self.w3_dfsc(nb[i], nm[i], d + 1, kd[i], l1, na[i]);
+                i += 1;
             }
-            i += 1;
         }
-        0
+        res
+    }
+
+    /// Index u of the first direction with DELTA[u] == df, or -1. (C++: the inline loop with break.)
+    fn dir_of(df: i32) -> i32 {
+        let mut k = -1;
+        let mut u = 0;
+        while u < 6 && k < 0 {
+            if DELTA[u] == df {
+                k = u as i32;
+            }
+            u += 1;
+        }
+        k
     }
 
     /// C++: wit_genuine (-w3inc 2: is the parent's walk, cut by the step, a genuine walk of the relaxation?).
+    /// Control flow: the failure flag `ok` and the flag `done` replace the returns and the break.
     fn wit_genuine(&mut self, row: usize, off: usize, len: i32, r1: i32, li: usize, nn: usize) -> bool {
         if len > r1 || len < 1 || self.gw.wi_c[row][off] != self.hd || self.gw.wi_c[row][off + len as usize] != self.tl {
             return false;
@@ -648,41 +654,41 @@ impl Search {
         let t1 = if nt >= 2 { self.lt(-nt + 1) } else { -1 };
         let mut sc = [0i32; 3];
         let mut i = 1i32;
-        while i <= len {
+        let mut ok = true;
+        let mut done = false;
+        while i <= len && ok && !done {
             let df = self.gw.wi_c[row][off + i as usize] - self.gw.wi_c[row][off + i as usize - 1];
-            let mut k = -1;
-            let mut u = 0;
-            while u < 6 {
-                if DELTA[u] == df {
-                    k = u as i32;
-                    break;
-                }
-                u += 1;
-            }
+            let k = Self::dir_of(df);
             if k < 0 || k == (l1 ^ 1) || k == (l2 ^ 1) {
-                return false;
-            }
-            sc[(k >> 1) as usize] += 1;
-            if i == len {
-                if t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1)) {
-                    return false;
+                ok = false;
+            } else {
+                sc[(k >> 1) as usize] += 1;
+                if i == len {
+                    if t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1)) {
+                        ok = false;
+                    }
+                    if t1 >= 0 && k == (t1 ^ 1) {
+                        ok = false;
+                    }
+                    done = true;
+                } else {
+                    let ci = self.gw.wi_c[row][off + i as usize];
+                    if ci == self.tl || (self.cinf[ci as usize] & 0x80) != 0 {
+                        ok = false;
+                    } else {
+                        self.gw.wg_ep[ci as usize] = self.gw.wg_epc;
+                        l2 = l1;
+                        l1 = k;
+                        i += 1;
+                    }
                 }
-                if t1 >= 0 && k == (t1 ^ 1) {
-                    return false;
-                }
-                break;
             }
-            let ci = self.gw.wi_c[row][off + i as usize];
-            if ci == self.tl || (self.cinf[ci as usize] & 0x80) != 0 {
-                return false;
-            }
-            self.gw.wg_ep[ci as usize] = self.gw.wg_epc;
-            l2 = l1;
-            l1 = k;
-            i += 1;
+        }
+        if !ok {
+            return false;
         }
         let mut a = 0;
-        while a < nn {
+        while a < nn && ok {
             let oi = self.pend[li][a] as usize;
             let mut hit = false;
             let mut u = 0;
@@ -691,9 +697,12 @@ impl Search {
                 u += 1;
             }
             if !hit {
-                return false;
+                ok = false;
             }
             a += 1;
+        }
+        if !ok {
+            return false;
         }
         let mut g = [0i32; 3];
         let mut q = 0;
@@ -713,6 +722,7 @@ impl Search {
     }
 
     /// C++: wit_pass (-w3inc: does the candidate walk pass every test of w3_dfsc?).
+    /// Control flow: `res` is -1 while undecided, then 0 (false) or 1 (true); no return inside the loop.
     fn wit_pass(&mut self, len: i32, l1i: i32, l2i: i32) -> bool {
         let row = self.gw.cand_row;
         let off = self.gw.cand_off;
@@ -724,53 +734,41 @@ impl Search {
         let mut mask = 0u32;
         let mut a = 0u32;
         let mut i = 1i32;
-        while i <= len {
+        let mut res = -1;
+        while i <= len && res < 0 {
             let df = self.gw.wi_c[row][off + i as usize] - self.gw.wi_c[row][off + i as usize - 1];
-            let mut k = -1;
-            let mut u = 0;
-            while u < 6 {
-                if DELTA[u] == df {
-                    k = u as i32;
-                    break;
-                }
-                u += 1;
-            }
+            let k = Self::dir_of(df);
             if k < 0 || k == (l1 ^ 1) || k == (l2 ^ 1) {
-                return false;
-            }
-            let r = self.gw.wi_c[row][off + i as usize];
-            if i == len {
-                if mask != self.gw.w_full {
-                    return false;
+                res = 0;
+            } else {
+                let r = self.gw.wi_c[row][off + i as usize];
+                if i == len {
+                    let t0 = self.gw.w3_t0;
+                    let t1 = self.gw.w3_t1;
+                    let blocked = (t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1))) || (t1 >= 0 && k == (t1 ^ 1));
+                    res = if mask != self.gw.w_full || blocked { 0 } else { 1 };
+                } else if r == self.tl || (self.cinf[r as usize] & 0x80) != 0 {
+                    res = 0;
+                } else {
+                    let m2 = mask | self.cinf[r as usize] as u32;
+                    if i + self.w_hc(r, m2) > self.gw.w_r {
+                        res = 0;
+                    } else {
+                        let a2 = a + (1u32 << (5 * (k >> 1)));
+                        if !self.wc_pass(r, m2, a2, i) {
+                            res = 0;
+                        } else {
+                            mask = m2;
+                            a = a2;
+                            l2 = l1;
+                            l1 = k;
+                            i += 1;
+                        }
+                    }
                 }
-                let t0 = self.gw.w3_t0;
-                let t1 = self.gw.w3_t1;
-                if t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1)) {
-                    return false;
-                }
-                if t1 >= 0 && k == (t1 ^ 1) {
-                    return false;
-                }
-                return true;
             }
-            if r == self.tl || (self.cinf[r as usize] & 0x80) != 0 {
-                return false;
-            }
-            let m2 = mask | self.cinf[r as usize] as u32;
-            if i + self.w_hc(r, m2) > self.gw.w_r {
-                return false;
-            }
-            let a2 = a + (1u32 << (5 * (k >> 1)));
-            if !self.wc_pass(r, m2, a2, i) {
-                return false;
-            }
-            mask = m2;
-            a = a2;
-            l2 = l1;
-            l1 = k;
-            i += 1;
         }
-        false
+        res == 1
     }
 
     /// C++: gwalk3 (true = the node is dead). Obligation list = pend[li][0..nn]. Wrapper: CinfClear.
@@ -800,6 +798,111 @@ impl Search {
         self.gw.wi_ok[tt] = true;
     }
 
+    /// Index of s among the first m entries of cell, or -1.
+    fn find_cell(cell: &[i32; 64], m: usize, s: i32) -> i32 {
+        let mut f: i32 = -1;
+        let mut i = 0;
+        while i < m && f < 0 {
+            if cell[i] == s {
+                f = i as i32;
+            }
+            i += 1;
+        }
+        f
+    }
+
+    /// Only for the counters: with a ray obligation pending and the site table full, would the table
+    /// still be full without the ray obligation? (C++: the block inside the `m >= 64` test.)
+    fn ray_full_check(&mut self, li: usize, nn: usize, r1: i32) {
+        let mut c2 = [0i32; 64];
+        let mut m2 = 0usize;
+        let mut full2 = false;
+        let mut a2 = 0;
+        while a2 < nn && !full2 {
+            let o2 = self.pend[li][a2];
+            a2 += 1;
+            if o2 != self.rayidx {
+                let mut u2 = 0;
+                while u2 < self.obs[o2 as usize].cnt && !full2 {
+                    let s2 = self.obs[o2 as usize].site[u2];
+                    u2 += 1;
+                    if mdist(self.hd, s2) + mdist(s2, self.tl) <= r1 && Self::find_cell(&c2, m2, s2) < 0 {
+                        if m2 >= 64 {
+                            full2 = true;
+                        } else {
+                            c2[m2] = s2;
+                            m2 += 1;
+                        }
+                    }
+                }
+            }
+        }
+        if !full2 {
+            self.st.w3fullray += 1;
+        }
+    }
+
+    /// First phase of gwalk3_body: collects the distinct sites (into self.gw.cell_c) and, for each
+    /// pending obligation, the bit mask of its sites within reach (into self.gw.msk).
+    /// Returns (status, m, k, raypend): status 0 = go on, 1 = the site table overflowed (the caller
+    /// returns false), 2 = an obligation has no site within reach (the caller returns true);
+    /// m = number of sites, k = number of masks, raypend = a ray obligation is pending.
+    /// Split out of gwalk3_body because Aeneas rejects `continue`, `break` and `return` in nested loops.
+    fn gw_collect(&mut self, r1: i32, li: usize, nn: usize) -> (i32, usize, usize, bool) {
+        let mut m = 0usize;
+        let mut k = 0usize;
+        let mut raypend = false;
+        let mut status = 0;
+        let mut a = 0;
+        while a < nn && !raypend {
+            if self.pend[li][a] == self.rayidx {
+                raypend = true;
+                self.st.w3ray += 1;
+            }
+            a += 1;
+        }
+        let mut a = 0;
+        while a < nn && status == 0 {
+            let oi = self.pend[li][a] as usize;
+            let mut b = 0u64;
+            let mut u = 0;
+            while u < self.obs[oi].cnt && status == 0 {
+                let s = self.obs[oi].site[u];
+                u += 1;
+                if mdist(self.hd, s) + mdist(s, self.tl) <= r1 {
+                    let mut f = Self::find_cell(&self.gw.cell_c, m, s);
+                    if f < 0 {
+                        if m >= 64 {
+                            self.st.w3full += 1;
+                            if raypend {
+                                self.ray_full_check(li, nn, r1);
+                            }
+                            status = 1;
+                        } else {
+                            self.gw.cell_c[m] = s;
+                            f = m as i32;
+                            m += 1;
+                        }
+                    }
+                    if status == 0 {
+                        b |= 1u64 << f;
+                    }
+                }
+            }
+            if status == 0 {
+                if b == 0 {
+                    self.st.w3dead += 1;
+                    status = 2;
+                } else {
+                    self.gw.msk[k] = b;
+                    k += 1;
+                }
+            }
+            a += 1;
+        }
+        (status, m, k, raypend)
+    }
+
     fn gwalk3_body(&mut self, r1: i32, li: usize, nn: usize) -> bool {
         if self.gw.ghh.is_empty() {
             self.gw.ghh = vec![0u64; GHC >> 1];
@@ -816,98 +919,12 @@ impl Search {
                 return false;
             }
         }
-        let mut cell = [0i32; 64];
-        let mut m = 0usize;
-        let mut k = 0usize;
-        let mut raypend = false;
-        let mut a = 0;
-        while a < nn {
-            if self.pend[li][a] == self.rayidx {
-                raypend = true;
-                self.st.w3ray += 1;
-                break;
-            }
-            a += 1;
+        let (status, m, k, raypend) = self.gw_collect(r1, li, nn);
+        if status == 1 {
+            return false;
         }
-        let mut a = 0;
-        while a < nn {
-            let oi = self.pend[li][a] as usize;
-            let mut b = 0u64;
-            let mut u = 0;
-            while u < self.obs[oi].cnt {
-                let s = self.obs[oi].site[u];
-                u += 1;
-                if mdist(self.hd, s) + mdist(s, self.tl) > r1 {
-                    continue;
-                }
-                let mut f: i32 = -1;
-                let mut i = 0;
-                while i < m {
-                    if cell[i] == s {
-                        f = i as i32;
-                        break;
-                    }
-                    i += 1;
-                }
-                if f < 0 {
-                    if m >= 64 {
-                        self.st.w3full += 1;
-                        if raypend {
-                            let mut c2 = [0i32; 64];
-                            let mut m2 = 0usize;
-                            let mut full2 = false;
-                            let mut a2 = 0;
-                            while a2 < nn && !full2 {
-                                let o2 = self.pend[li][a2];
-                                a2 += 1;
-                                if o2 == self.rayidx {
-                                    continue;
-                                }
-                                let mut u2 = 0;
-                                while u2 < self.obs[o2 as usize].cnt && !full2 {
-                                    let s2 = self.obs[o2 as usize].site[u2];
-                                    u2 += 1;
-                                    if mdist(self.hd, s2) + mdist(s2, self.tl) > r1 {
-                                        continue;
-                                    }
-                                    let mut seen = false;
-                                    let mut i = 0;
-                                    while i < m2 {
-                                        if c2[i] == s2 {
-                                            seen = true;
-                                            break;
-                                        }
-                                        i += 1;
-                                    }
-                                    if !seen {
-                                        if m2 >= 64 {
-                                            full2 = true;
-                                        } else {
-                                            c2[m2] = s2;
-                                            m2 += 1;
-                                        }
-                                    }
-                                }
-                            }
-                            if !full2 {
-                                self.st.w3fullray += 1;
-                            }
-                        }
-                        return false;
-                    }
-                    cell[m] = s;
-                    f = m as i32;
-                    m += 1;
-                }
-                b |= 1u64 << f;
-            }
-            if b == 0 {
-                self.st.w3dead += 1;
-                return true;
-            }
-            self.gw.msk[k] = b;
-            k += 1;
-            a += 1;
+        if status == 2 {
+            return true;
         }
         // drop dominated obligations (a superset of another one's sites is weaker)
         let mut kk = 0usize;
@@ -1010,10 +1027,9 @@ impl Search {
                                 if !(c2 == self.tl || (c2 != self.hd && (self.cinf[c2 as usize] & 0x80) != 0)) {
                                     let mut dup = false;
                                     let mut z = 0;
-                                    while z < self.gw.w_ne2 {
+                                    while z < self.gw.w_ne2 && !dup {
                                         if self.gw.w_f2[z] == c2 {
                                             dup = true;
-                                            break;
                                         }
                                         z += 1;
                                     }
@@ -1059,7 +1075,7 @@ impl Search {
                     }
                     j += 1;
                 }
-                let s = cell[i];
+                let s = self.gw.cell_c[i];
                 let wm = self.gw.w_m;
                 map[i] = wm;
                 self.gw.w_x[wm >> 4][wm & 15] = cx(s) as i16;

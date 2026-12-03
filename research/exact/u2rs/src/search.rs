@@ -765,27 +765,20 @@ impl Search {
         let mut a = 0;
         while a < np {
             let oi = self.pend[li][a];
-            let ob = &self.obs[oi as usize];
-            if ob.cnt != 1 {
-                if self.c.tauax && oi == self.rayidx {
-                    let mut q = 1;
-                    while q < 3 {
-                        let cq = ob.c1[q];
-                        if cq < lo[q] {
-                            lo[q] = cq;
-                        }
-                        if cq > hi[q] {
-                            hi[q] = cq;
-                        }
-                        q += 1;
-                    }
-                }
-                a += 1;
-                continue;
-            }
-            let mut q = 0;
+            // copies instead of a reference into self.obs: Aeneas cannot match the borrow across the loop
+            let cnt = self.obs[oi as usize].cnt;
+            let c1 = self.obs[oi as usize].c1;
+            // single-site obligation: all three axes; the ray obligation (-tauax): axes 1 and 2 only
+            let q0 = if cnt == 1 {
+                0
+            } else if self.c.tauax && oi == self.rayidx {
+                1
+            } else {
+                3
+            };
+            let mut q = q0;
             while q < 3 {
-                let cq = ob.c1[q];
+                let cq = c1[q];
                 if cq < lo[q] {
                     lo[q] = cq;
                 }
@@ -1032,6 +1025,8 @@ impl Search {
     }
 
     /// C++: tau_dec. -1 undecided, 1 P > tau P, 0 P < tau P.
+    /// Control flow: `res` is -2 while a scan is running; a scan stops as soon as it is set
+    /// (no return inside a loop, which Aeneas cannot translate).
     fn tau_dec(&mut self) -> i32 {
         let n = self.c.n;
         if self.nh < 1 || self.nt < 1 {
@@ -1045,50 +1040,59 @@ impl Search {
             return -1;
         }
         self.tk = k;
+        let mut res = -2;
         if k == 0 {
             let mut j = 0;
-            while j < 2 {
+            while j < 2 && res == -2 {
                 if j >= self.nt {
-                    return -1;
-                }
-                let c = self.lt(-1 - j) ^ 1;
-                if c < 2 {
-                    return (c == 1) as i32;
+                    res = -1;
+                } else {
+                    let c = self.lt(-1 - j) ^ 1;
+                    if c < 2 {
+                        res = (c == 1) as i32;
+                    }
                 }
                 j += 1;
             }
             let mut i = 0;
-            while i < n - 2 {
+            while i < n - 2 && res == -2 {
                 if i >= self.nh {
-                    return -1;
-                }
-                let c = self.lt(i);
-                if c < 2 {
-                    return (c == 1) as i32;
+                    res = -1;
+                } else {
+                    let c = self.lt(i);
+                    if c < 2 {
+                        res = (c == 1) as i32;
+                    }
                 }
                 i += 1;
             }
-            return 0;
-        }
-        let mut j = 0;
-        while j < n - k {
-            let p1 = k + j;
-            let p2 = n - 1 - j;
-            if !(p1 < self.nh || p1 >= n - self.nt) || !(p2 < self.nh || p2 >= n - self.nt) {
-                return -1;
+        } else {
+            let mut j = 0;
+            while j < n - k && res == -2 {
+                let p1 = k + j;
+                let p2 = n - 1 - j;
+                if !(p1 < self.nh || p1 >= n - self.nt) || !(p2 < self.nh || p2 >= n - self.nt) {
+                    res = -1;
+                } else {
+                    let h = if p1 < self.nh { self.lt(p1) } else { self.lt(p1 - n) };
+                    let t2 = if p2 < self.nh { self.lt(p2) } else { self.lt(p2 - n) };
+                    let tt = Self::taul(t2 ^ 1);
+                    if h != tt {
+                        res = (h > tt) as i32;
+                    }
+                }
+                j += 1;
             }
-            let h = if p1 < self.nh { self.lt(p1) } else { self.lt(p1 - n) };
-            let t2 = if p2 < self.nh { self.lt(p2) } else { self.lt(p2 - n) };
-            let tt = Self::taul(t2 ^ 1);
-            if h != tt {
-                return (h > tt) as i32;
-            }
-            j += 1;
         }
-        0
+        if res == -2 {
+            0
+        } else {
+            res
+        }
     }
 
-    /// C++: tau_leaf_cut (exact rule on the finished word).
+    /// C++: tau_leaf_cut (exact rule on the finished word). Same control flow as tau_dec:
+    /// `res` is -1 while a scan runs, then 0 (false) or 1 (true).
     fn tau_leaf_cut(&self) -> bool {
         let n = self.c.n;
         let mut k = 0;
@@ -1097,43 +1101,48 @@ impl Search {
         }
         if self.c.tau == 1 {
             let mut i = 0;
-            while i < n {
+            let mut over = false;
+            while i < n && !over {
                 let p = self.pos[i as usize];
                 if cz(p) == cz(ORG) && cy(p) == cy(ORG) && cx(p) - cx(ORG) > k {
-                    return false;
+                    over = true;
                 }
                 i += 1;
             }
+            if over {
+                return false;
+            }
         }
+        let mut res = -1;
         if k == 0 {
             let mut j = 0;
-            while j < 2 {
+            while j < 2 && res < 0 {
                 let c = self.dirs[(n - 1 - j) as usize] ^ 1;
                 if c < 2 {
-                    return c == 1;
+                    res = (c == 1) as i32;
                 }
                 j += 1;
             }
             let mut i = 0;
-            while i < n - 2 {
+            while i < n - 2 && res < 0 {
                 let c = self.dirs[i as usize];
                 if c < 2 {
-                    return c == 1;
+                    res = (c == 1) as i32;
                 }
                 i += 1;
             }
-            return false;
-        }
-        let mut j = 0;
-        while j < n - k {
-            let h = self.dirs[(k + j) as usize];
-            let tt = Self::taul(self.dirs[(n - 1 - j) as usize] ^ 1);
-            if h != tt {
-                return h > tt;
+        } else {
+            let mut j = 0;
+            while j < n - k && res < 0 {
+                let h = self.dirs[(k + j) as usize];
+                let tt = Self::taul(self.dirs[(n - 1 - j) as usize] ^ 1);
+                if h != tt {
+                    res = (h > tt) as i32;
+                }
+                j += 1;
             }
-            j += 1;
         }
-        false
+        res == 1
     }
 
     // ---------------- node update ----------------
@@ -1151,17 +1160,14 @@ impl Search {
         while a < no {
             let oi = self.pend[t - 1][a];
             let mut sat = false;
-            {
-                let ob = &self.obs[oi as usize];
-                if (ob.cm[0] & nxb) != 0 && (ob.cm[1] & nyb) != 0 && (ob.cm[2] & nzb) != 0 {
-                    let mut u = 0;
-                    while u < ob.cnt {
-                        if ob.site[u] == nx {
-                            sat = true;
-                            break;
-                        }
-                        u += 1;
+            let o = oi as usize;
+            if (self.obs[o].cm[0] & nxb) != 0 && (self.obs[o].cm[1] & nyb) != 0 && (self.obs[o].cm[2] & nzb) != 0 {
+                let mut u = 0;
+                while u < self.obs[o].cnt && !sat {
+                    if self.obs[o].site[u] == nx {
+                        sat = true;
                     }
+                    u += 1;
                 }
             }
             if !sat {
@@ -1283,10 +1289,9 @@ impl Search {
                         self.st.taudec += 1;
                         let mut hit = false;
                         let mut x = self.tk + 1;
-                        while x <= 27 {
+                        while x <= 27 && !hit {
                             if self.occupied(ORG + x) {
                                 hit = true;
-                                break;
                             }
                             x += 1;
                         }
@@ -1330,7 +1335,8 @@ impl Search {
         self.npend[t] = nn;
         // reach and two free neighbours for every pending obligation
         let mut a = 0;
-        while a < nn {
+        let mut all_fine = true;
+        while a < nn && all_fine {
             let oi = self.pend[t][a] as usize;
             let mut fine = false;
             let mut u = 0;
@@ -1351,9 +1357,12 @@ impl Search {
                 u += 1;
             }
             if !fine {
-                return false;
+                all_fine = false;
             }
             a += 1;
+        }
+        if !all_fine {
+            return false;
         }
         if self.c.aot && !self.aot_ok(t, nn) {
             return false;
@@ -1371,21 +1380,24 @@ impl Search {
     // ---------------- finished polygon ----------------
 
     /// C++: full_ok (complete cyclic tests of a finished word).
+    /// Control flow: the flag `ok` replaces the returns inside the loops (Aeneas cannot translate
+    /// them). Each test runs only while `ok` holds, so the tests are applied in the original order.
     fn full_ok(&self) -> bool {
         let n = self.c.n;
         let nu = n as usize;
+        let mut ok = true;
         let mut i = 0;
-        while i < nu {
+        while i < nu && ok {
             if self.dirs[i] == (self.dirs[(i + 2) % nu] ^ 1) {
-                return false;
+                ok = false;
             }
             i += 1;
         }
-        if (self.dirs[nu - 1] ^ 1) <= self.dirs[0] {
-            return false;
+        if ok && (self.dirs[nu - 1] ^ 1) <= self.dirs[0] {
+            ok = false;
         }
         let mut a = 0;
-        while a < 3 {
+        while a < 3 && ok {
             let mut ia = [0usize; MAXN];
             let mut m = 0usize;
             let mut i = 0;
@@ -1397,7 +1409,7 @@ impl Search {
                 i += 1;
             }
             let mut q = 0;
-            while q < m {
+            while q < m && ok {
                 let j = ia[q];
                 let j2 = ia[(q + 1) % m];
                 if self.dirs[j2] == (self.dirs[j] ^ 1) {
@@ -1412,7 +1424,7 @@ impl Search {
                         u += 1;
                     }
                     if !sat {
-                        return false;
+                        ok = false;
                     }
                 }
                 q += 1;
@@ -1420,29 +1432,34 @@ impl Search {
             a += 1;
         }
         let mut i = 1;
-        while i < nu {
+        while i < nu && ok {
             let s = psi_site(self.pos[i - 1], self.dirs[i - 1], self.dirs[i], self.pos[i + 1]);
             if s >= 0 && !self.occupied(s) {
-                return false;
+                ok = false;
             }
             i += 1;
         }
-        let mut c = [0i32; 3];
-        let mut i = 0;
-        while i < nu {
-            c[(self.dirs[i] >> 1) as usize] += 1;
-            i += 1;
+        if ok {
+            let mut c = [0i32; 3];
+            let mut i = 0;
+            while i < nu {
+                c[(self.dirs[i] >> 1) as usize] += 1;
+                i += 1;
+            }
+            if !(c[2] <= c[1] && c[1] <= c[0]) {
+                ok = false;
+            }
         }
-        if !(c[2] <= c[1] && c[1] <= c[0]) {
-            return false;
-        }
-        true
+        ok
     }
 
     /// C++: cyc_ok (-cycleaf: face/plane4/crank applied cyclically to the finished polygon).
+    /// Control flow: the flag `ok` replaces `return false`; the flag `stop` replaces `break`;
+    /// the `continue`s of the crank loop became nested ifs.
     fn cyc_ok(&self) -> bool {
         let n = self.c.n;
         let nu = n as usize;
+        let mut ok = true;
         if self.c.face || self.c.plane4 {
             let mut lo = [0i32; 3];
             let mut hi = [0i32; 3];
@@ -1464,73 +1481,68 @@ impl Search {
                 a += 1;
             }
             let mut a = 0;
-            while a < 3 {
+            while a < 3 && ok {
                 let mut i = 0;
-                while i < nu {
+                while i < nu && ok {
                     let c = coord(a as i32, self.pos[i]);
                     let mut l = 1usize;
-                    while l < nu {
+                    let mut stop = false;
+                    while l < nu && !stop {
                         let q = self.pos[(i + l) % nu];
                         if coord(a as i32, q) != c {
-                            break;
-                        }
-                        if l as i32 - mdist(self.pos[i], q) >= 4 {
+                            stop = true;
+                        } else if l as i32 - mdist(self.pos[i], q) >= 4 {
                             if a == 2 && c == cz(ORG) {
-                                return false;
+                                ok = false;
                             }
                             if self.c.plane4 && !(lo[a] <= c - 1 && hi[a] >= c + 1) {
-                                return false;
+                                ok = false;
                             }
-                            break;
+                            stop = true;
+                        } else {
+                            l += 1;
                         }
-                        l += 1;
                     }
                     i += 1;
                 }
                 a += 1;
             }
         }
-        if self.c.crank {
+        if ok && self.c.crank {
             let mut i = 0;
-            while i < nu {
-                if self.dirs[i] != 4 {
-                    i += 1;
-                    continue;
-                }
-                let b = self.dirs[(i + 1) % nu];
-                if b >= 4 {
-                    i += 1;
-                    continue;
-                }
-                let mut k = 0usize;
-                while self.dirs[(i + 1 + k) % nu] == b {
-                    k += 1;
-                }
-                if self.dirs[(i + 1 + k) % nu] != 5 {
-                    i += 1;
-                    continue;
-                }
-                let mut c = 0;
-                while c < 4 {
-                    if (c >> 1) != (b >> 1) {
-                        let mut hit = false;
-                        let mut t = 0;
-                        while t <= k && !hit {
-                            if self.occupied(self.pos[i] + t as i32 * DELTA[b as usize] + DELTA[c as usize]) {
-                                hit = true;
-                            }
-                            t += 1;
+            while i < nu && ok {
+                if self.dirs[i] == 4 {
+                    let b = self.dirs[(i + 1) % nu];
+                    if b < 4 {
+                        let mut k = 0usize;
+                        while self.dirs[(i + 1 + k) % nu] == b {
+                            k += 1;
                         }
-                        if !hit {
-                            return false;
+                        if self.dirs[(i + 1 + k) % nu] == 5 {
+                            let mut c = 0;
+                            while c < 4 && ok {
+                                if (c >> 1) != (b >> 1) {
+                                    let mut hit = false;
+                                    let mut t = 0;
+                                    while t <= k && !hit {
+                                        if self.occupied(self.pos[i] + t as i32 * DELTA[b as usize] + DELTA[c as usize]) {
+                                            hit = true;
+                                        }
+                                        t += 1;
+                                    }
+                                    if !hit {
+                                        ok = false;
+                                    }
+                                }
+                                c += 1;
+                            }
                         }
                     }
-                    c += 1;
                 }
                 i += 1;
             }
         }
-        true
+        ok
     }
 
     /// C++: leaf (a closed polygon with closing letter c).
@@ -1715,6 +1727,7 @@ impl Search {
     }
 
     /// C++: step_body (one extension of the head (side 0) or the tail (side 1) by letter d, then recursion).
+    #[cfg_attr(charon, charon::opaque)]
     fn step_body(&mut self, side: i32, d: i32, t: i32, r: i32) {
         let from = if side == 1 { self.pp(-self.nt) } else { self.pp(self.nh) };
         let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };
