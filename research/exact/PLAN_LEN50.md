@@ -203,8 +203,9 @@ If the gate fails after these steps, there are two choices, both decided with th
 * The proposal: run only a random sample of about 64 parts as an independent cross-check, and spend the rest
   of the Actions time on Lean.
 
-**Volunteer computing.** `PLAN_VOLUNTEER.md` is the subplan for adding volunteers' CPU time through a
-WebAssembly page, with GitHub as the server. It adds to the Actions capacity above; it does not replace it.
+**Volunteer computing.** `volunteer/spec/FORKS.md` describes how volunteers add GitHub Actions time: each
+volunteer's fork runs parts of the search and signs the results. It adds to the Actions capacity above; it
+does not replace it.
 
 ## 9. Phase 5: the paper (paper 3) and the archive
 

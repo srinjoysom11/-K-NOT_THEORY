@@ -1,8 +1,7 @@
 # FORKS: volunteer compute on GitHub Actions in forks, run by a central controller
 
-Status: specification, to be implemented. It replaces the browser (WebAssembly) compute. The browser
-engine, the sealed-file flow and the sign-in App stay in the repository as an archive but are no
-longer offered on the page.
+Status: implemented and tested; not yet deployed (see `HANDOFF.md`). This is the only volunteer flow.
+An earlier browser (WebAssembly) flow was removed from the repository on 2026-12-03; git history keeps it.
 
 ## 0. The idea in one paragraph
 
@@ -47,10 +46,10 @@ pinned in the campaign. A volunteer who changes anything in the fork produces a 
 | `research/exact/volunteer/py/tests/test_attest.py` | Its tests. |
 | `research/exact/volunteer/py/volunteer/ledger.py` (changed) | `append_trusted` gains provenance fields. |
 | `research/exact/volunteer/web/` (changed) | The page becomes the live board (section 7). |
-| `research/exact/volunteer/README.md` (changed) | Describes the new flow; the browser flow moves to an "Archive" section. |
+| `research/exact/volunteer/README.md` (changed) | Describes the flow. |
 
-Do not change `research/exact/lean44` (other work is in progress there), `L42/Split.lean`,
-`L42Check.lean`, or the pinned engine under `engine/release/`.
+Do not change `research/exact/lean44` (other work is in progress there), `L42/Split.lean` or
+`L42Check.lean`.
 
 ## 3. Campaign file additions
 
@@ -95,7 +94,7 @@ Jobs:
 
 1. **build** (ubuntu-latest). When the campaign pins a binary (4.1), download it and check its sha256;
    otherwise install Lean 4.25.2 with the digest check already used in
-   `vol-engine.yml`; check out *our* repository `srinjoysom11/-K-NOT_THEORY` at
+   `vol-audit.yml`; check out *our* repository `srinjoysom11/-K-NOT_THEORY` at
    `campaign.runner.source_commit` (read the campaign from the `vol/ledger` branch of our repository,
    raw URL, and check the commit is 40 hex) into `src/`; `lake build check42` in `src/research/exact/lean44/ci`;
    upload the binary as artifact `check42` with its sha256 in `check42.sha256`; output the list of
@@ -285,26 +284,42 @@ repository's installation id is looked up once (`GET /repos/{REPO}/installation`
 
 ## 7. The page `/compute/`
 
-Keep the visual design (tokens, fonts, hero knot, footer). Replace the browser compute with:
+**What it is for.** A volunteer should see, live, what their fork is doing for the search: which run, at
+which stage, which parts, how long each has run, and what that part is. It must stay cheap: the page is
+static (GitHub Pages) and reads only `/status` of the controller and the campaign's `status.json`.
 
-1. **Hero**: the knot's lights are the live jobs of all forks (one light per running part,
-   coloured per fork), driven by `/status`.
-2. **Contribute** (three numbered steps with buttons): Fork (link to the fork page); Enable Actions
-   (link `https://github.com/<you>/-K-NOT_THEORY/actions`, the page asks for the username to build
-   it); Install the App (link to the App's install page). A short honest note: what the App can do
-   (start our workflow and read its results, on that one fork), how to pause (uninstall, or disable
-   Actions), and that the runs use the volunteer's free Actions minutes on a public repository.
-3. **Live board**: each live assignment as a row (owner, WUs, a square per part coloured by state,
-   seconds), polling `/status` every 10 s, with the last events.
-4. **Campaign progress**: the existing grid from `status.json` (done, half, open).
-5. **Leaderboard**: `status.credit`.
-6. **About and archive**: a short paragraph that the browser engine was retired, with a link to
-   the README archive section.
+**Cost.** `/status` every 15 s and `status.json` every 3 minutes, only while the tab is visible (and
+at once when it becomes visible). The controller keeps its `/status` answer 15 s, so any number of
+visitors cost about one database read every 15 s. Everything that moves between two polls (clocks,
+estimated progress, the knot's lights, relative times) is computed in the browser from the times in
+the last answer. Avatars come from `github.com/<owner>.png`, not from us.
 
-Remove from the page: device check, threads, the run loop, sign-in, sealed files, dock. Keep their
-JS files in `web/js/` only if a test still uses them; otherwise move them to `web/archive/`.
-`web/tests/e2e.cjs` is replaced by a test that serves fixture `status.json` and a fixture controller
-`/status` and checks the board, the steps and the hero (no WebAssembly).
+**Sections.**
+
+1. **Masthead.** A live line ("2 forks computing now"), four numbers (forks working, parts running,
+   search nodes of the runs shown, work units done), and the knot. Each running part is a light in the
+   colour of its fork; it goes once round the knot as the part runs. Its place is an estimate: the part's
+   time so far over the median time of the finished parts shown (GitHub does not report how far a part
+   is). A part that finishes sends a wave of the fork's colour round the knot.
+2. **Your fork.** A username field (remembered in the browser). It shows the fork's state with what to
+   do (`need`: `actions`, `sync`, `own`, `resume`, or suspended), the fork's live run as a large card
+   whose parts are labelled tiles with their clocks, the last run, the work units recorded, the fork's
+   badge (`/badge/<owner>.svg`) with a button that copies its Markdown, and a "Pause my fork" link to the
+   fork's vol-run workflow page.
+3. **Live now.** One card per live assignment, the visitor's own first: avatar, owner, time since
+   dispatch, the five stages (sent, setup, compute, check, saved), what it is tackling (work units, parts
+   of M, the length N, the campaign), a square per part (running squares fill up with the estimate),
+   facts (parts done, search nodes, typical time of a part) and a link to the run on GitHub. The last
+   finished runs fold away below.
+4. **What just happened.** The controller's latest events, with relative times that keep moving.
+5. **What one part is.** Built from `/status.info`: N, M, the work-unit size, and the knots a part is
+   tested against (the targets with N < L).
+6. **The whole search.** The progress strip, the pace and estimate, and one square per work unit:
+   done, running (in the colour of its fork), disputed, open.
+7. **Join in three steps**, the **leaderboard**, and **why a result can be trusted**.
+
+`web/tests/e2e.cjs` serves a fixture `/status` and `status.json` and checks all of this, the moving
+clock and the estimate, every fork state, a controller that does not answer, and a phone-sized window.
 
 ## 8. Tests that must pass before handing over
 
@@ -385,9 +400,7 @@ attribution lines. Do not push; the integrating session reviews and pushes.
   the Worker wraps PKCS#1 itself.
 - **Added columns.** `forks.default_branch` and `forks.updated`, `assignments.finished` and `assignments.requests`,
   and the table `jobs`. A paused fork is made active again after 6 hours.
-- **Page.** The controller URL and the App slug are constants in `web/js/config.js`. The browser-flow modules that
-  tests still use stay in `web/js/`; the rest moved to `web/archive/`. The browser engine is no longer published
-  by `pages.yml`.
+- **Page.** The controller URL and the App slug are constants in `web/js/config.js`.
 - **Names.** The App is called PanDMONium (fallback PanDMONium Runner), the Worker `pandmonium-controller`, the
   database `pandmonium`.
 - **Prime and composite targets.** `P = 1` is refused when a target name contains `#` (section 3).
@@ -395,7 +408,7 @@ attribution lines. Do not push; the integrating session reviews and pushes.
 **Audit fixes (added after review).**
 
 - **Transition in `vol-collect`.** `attest-collect` writes the ledger rows only. A separate step runs `transition`
-  (`transition.decide_ledger`, with credit and conflicts; `run_intake.py` and the CLI use the same helper), and one
+  (`transition.decide_ledger`, with credit and conflicts; the CLI uses the same helper), and one
   commit holds the rows, `state.json` and `status.json`. Without it the scheduler would see stale open work units.
 - **Concurrency and push.** The shared group `vol-ledger` keeps one pending run and cancels the others, so
   `vol-collect` uses a group per assignment. `py/push_ledger.sh` pushes; if the push is refused it fetches, puts
@@ -452,3 +465,48 @@ estimated hours left, and the scheduler interval. The page shows "Your fork" for
 step 02 (remembered in the browser), and thanks the volunteer after install (`?installed=1`, the App's
 Setup URL). Alerts go to `ALERT_WEBHOOK` (Discord or Slack), at most one per kind every 15 minutes.
 The panel adds campaign pace, 7-day fork records, a test alert, and webhook redelivery.
+
+**Removal of the browser flow (2026-12-03).** The WebAssembly engine (`engine/`, `vol-engine.yml`), the sign-in
+Worker (`auth-worker/`), the browser page code (`web/archive/` and the browser modules of `web/js/`), the sealed-file
+intake (`intake.py`, `crypto.py`, `run_intake.py`, `vol-intake.yml`, `spec/vectors/`) and the plans
+`PLAN_VOLUNTEER.md` and `PLAN_WASM_CODING.md` were deleted. `campaign-new` now reads the targets from
+`L42/Targets.lean` and makes no key pair; `engine` and `public_key` are optional in campaign files, so the existing
+campaigns still load. The ledger files that the browser flow wrote (`results.ndjson`, `blobs/`) are still read by
+the transition, so nothing already recorded is lost.
+
+**After the removal: the rest of the open list.**
+
+- **Own commits.** Before work is given, the scheduler also asks our repository to compare `main` with the fork's
+  branch (`GET /repos/{REPO}/compare/main...{owner}:{branch}`). Unless the answer is `behind` or `identical`, the
+  fork has commits of its own; it is held as `needs_sync` with `need = own`, and the page tells its owner to press
+  "Sync fork", then "Discard commits". When GitHub cannot answer, the fork gets work and vol-collect still checks.
+- **Pause by the volunteer.** A volunteer pauses by disabling the vol-run workflow in the fork. Before work is
+  given, the scheduler reads the workflow's state; `disabled_manually` makes the fork `owner_paused` (`need =
+  resume`), checked again at every pass; enabling the workflow resumes it. Nothing new is installed or stored.
+- **Costliest parts first.** The controller sends vol-run an optional input `order`: the parts, costliest first. A
+  part's cost is estimated by the time of the finished part of the same campaign nearest to it in R (no part is run
+  twice, so its own time is never known in advance); with fewer than 4 known times no order is sent. vol-run deals
+  the ordered parts into its bins in a snake (0..b-1, then b-1..0), and refuses an order that is not exactly the
+  parts of the work units. Whether nearby parts really cost alike is not measured yet; the first campaign's
+  progress rows will tell.
+- **vol-audit** uses `push_ledger.sh` and its own concurrency group, like vol-collect, so the two never lose each
+  other's lines.
+
+### 6.6 Campaign files from the panel, the dry run, the badge
+
+- **`vol-campaign.yml`** (in our repository, `workflow_dispatch`, one JSON input `spec`) makes a campaign
+  (`{"action": "new", "id", "N", "P", "wu_size", "source_commit", ...}`) or changes its runner block
+  (`{"action": "update", "id", "min_commit" | "source_commit" | "check42_url" + "check42_sha256" |
+  "assignment_wus" | ... | "open"}`). Every field is checked by name, type and range before it reaches the CLI
+  (`campaign-new`, `campaign-update`), the CLI validates the file again, the transition writes `status.json`, and
+  `push_ledger.sh` pushes. A new `source_commit` drops a pinned check42 of another commit.
+- **The panel** starts it (command `campaign`; the value `"main"` for a commit is replaced by the commit of main):
+  "Move min_commit to main", "Pin check42", "Open", "Close", "New campaign", and "Make the dry-run campaign".
+- **Dry run.** Command `dryrun`: work unit 0 of the campaign `DRYRUN-N24` (N = 24, one part, about a minute of
+  compute) goes to one chosen fork, even if that work unit is done already, through the normal path: dispatch,
+  check42, run, attestation, vol-collect, ledger. It tests the whole chain for a new fork or after a change.
+- **Badge.** `GET /badge/<owner>.svg` answers a small SVG with the work units recorded for that account in the
+  current campaign's `status.json` (read at most every 10 minutes; cached an hour by browsers and GitHub).
+- **`/status`** also gives `info` (the campaign's id, N, P, M, work-unit size and tested targets, read at most every
+  10 minutes) and, per assignment, `repo`, `campaign`, `run_id`, `finished`, and per part `since` (when it last
+  changed state).

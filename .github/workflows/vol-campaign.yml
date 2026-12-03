@@ -1,0 +1,111 @@
+name: vol-campaign
+
+# Makes a campaign, or changes the runner block of one, on the vol/ledger branch (FORKS.md, section 6.6).
+# The control panel starts it through the PanDMONium App (the buttons "New campaign", "Move min_commit to
+# main" and "Pin check42"); it can also be run by hand from the Actions tab. The whole request is one JSON
+# input, `spec`, so that the panel does not depend on the number of inputs a workflow may have:
+#
+#   {"action": "new", "id": "N38", "N": 38, "P": 1, "wu_size": 16, "source_commit": "<40 hex>",
+#    "min_commit": "<40 hex>", "assignment_wus": 8, "check42_url": "...", "check42_sha256": "..."}
+#   {"action": "update", "id": "N36-pilot", "min_commit": "<40 hex>"}           (any runner field, and "open")
+#
+# Every field is checked before anything reaches a command line. A new campaign gets its status.json from
+# the transition at once, so the scheduler can give out its work units at the next pass.
+on:
+  workflow_dispatch:
+    inputs:
+      spec: { description: "the request, as JSON (see the comment at the top of the file)", required: true, type: string }
+
+permissions: { contents: write }
+concurrency: { group: vol-campaign, cancel-in-progress: false }
+
+env:
+  VOLUNTEER: research/exact/volunteer
+
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: code
+          sparse-checkout: |
+            research/exact/volunteer/py
+            research/exact/lean44/L42/Targets.lean
+
+      - uses: actions/checkout@v7
+        with:
+          ref: vol/ledger
+          path: ledger
+          sparse-checkout: |
+            research/exact/volunteer/campaigns
+            research/exact/volunteer/ledger
+
+      # The spec is text from the caller: it is parsed by Python and turned into an argument list here, and
+      # the arguments reach the CLI as a list (no shell). The CLI validates the campaign again when it saves it.
+      - name: make or change the campaign
+        id: do
+        env:
+          SPEC: ${{ inputs.spec }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          W=$GITHUB_WORKSPACE
+          python3 -I - <<'PY'
+          import json, os, re, subprocess, sys
+          W = os.environ["GITHUB_WORKSPACE"]; V = os.environ["VOLUNTEER"]
+          spec = json.loads(os.environ["SPEC"])
+          assert isinstance(spec, dict) and len(os.environ["SPEC"]) < 4000, "spec must be a small JSON object"
+          action, cid = spec.get("action"), spec.get("id")
+          assert action in ("new", "update"), "action must be new or update"
+          assert isinstance(cid, str) and re.fullmatch(r"[A-Za-z0-9-]{1,40}", cid), "bad campaign id"
+          hexes = {"source_commit": 40, "min_commit": 40, "check42_sha256": 64}
+          ints = {"N": (4, 60), "P": (0, 1), "wu_size": (1, 4096), "assignment_wus": (1, 64), "max_jobs": (1, 20), "deadline_hours": (1, 24)}
+          allowed = set(hexes) | set(ints) | {"action", "id", "check42_url", "open"}
+          extra = set(spec) - allowed
+          assert not extra, f"unknown fields {sorted(extra)}"
+          for k, n in hexes.items():
+              if k in spec: assert isinstance(spec[k], str) and re.fullmatch(f"[0-9a-f]{{{n}}}", spec[k]), f"bad {k}"
+          for k, (lo, hi) in ints.items():
+              if k in spec: assert type(spec[k]) is int and lo <= spec[k] <= hi, f"bad {k}"
+          if "check42_url" in spec: assert isinstance(spec["check42_url"], str) and re.fullmatch(r"https://github\.com/[A-Za-z0-9._/-]{1,200}", spec["check42_url"]), "bad check42_url"
+          if "open" in spec: assert spec["open"] in ("yes", "no"), "open must be yes or no"
+          camp_dir = f"{W}/ledger/{V}/campaigns"
+          flag = lambda k: "--" + k.replace("_", "-")
+          if action == "new":
+              for k in ("N", "wu_size", "source_commit"): assert k in spec, f"a new campaign needs {k}"
+              assert not os.path.exists(f"{camp_dir}/{cid}/campaign.json"), f"campaign {cid} exists already"
+              args = ["campaign-new", "--id", cid, "--repo", os.environ["REPO"], "--out", camp_dir,
+                      "--targets", f"{W}/code/research/exact/lean44/L42/Targets.lean"]
+              keys = ("N", "P", "wu_size", "source_commit", "min_commit", "assignment_wus", "max_jobs", "deadline_hours", "check42_url", "check42_sha256")
+          else:
+              assert os.path.exists(f"{camp_dir}/{cid}/campaign.json"), f"no campaign {cid}"
+              args = ["campaign-update", "--campaign", f"{camp_dir}/{cid}/campaign.json"]
+              keys = ("source_commit", "min_commit", "assignment_wus", "max_jobs", "deadline_hours", "check42_url", "check42_sha256", "open")
+          for k in keys:
+              if k in spec: args += [flag(k), str(spec[k])]
+          subprocess.run([sys.executable, "-I", f"{W}/code/{V}/py/vol_cli.py", *args], check=True)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"id={cid}\naction={action}\n")
+          PY
+
+      - name: write status.json, commit and push
+        env:
+          ID: ${{ steps.do.outputs.id }}
+          ACTION: ${{ steps.do.outputs.action }}
+        run: |
+          set -euo pipefail
+          W=$GITHUB_WORKSPACE
+          cd ledger
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          regen() { python3 -I "$W/code/$VOLUNTEER/py/vol_cli.py" transition \
+            --campaign "$W/ledger/$VOLUNTEER/campaigns/$ID/campaign.json" --ledger "$W/ledger/$VOLUNTEER/ledger" > /dev/null; }
+          regen
+          git add -A "$VOLUNTEER/campaigns/$ID"
+          bash "$W/code/$VOLUNTEER/py/push_ledger.sh" . vol/ledger "vol: campaign $ACTION $ID (run $GITHUB_RUN_ID)" "$VOLUNTEER" -- \
+            python3 -I "$W/code/$VOLUNTEER/py/vol_cli.py" transition \
+              --campaign "$W/ledger/$VOLUNTEER/campaigns/$ID/campaign.json" --ledger "$W/ledger/$VOLUNTEER/ledger"
+          echo "campaign $ACTION $ID: done" >> "$GITHUB_STEP_SUMMARY"

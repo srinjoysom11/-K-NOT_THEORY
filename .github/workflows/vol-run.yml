@@ -13,6 +13,7 @@ on:
       campaign: { description: "campaign id", required: true, type: string }
       wus: { description: "work units, comma separated", required: true, type: string }
       controller: { description: "controller URL (https)", required: true, type: string }
+      order: { description: "optional: the parts, costliest first (only reorders the packing)", required: false, type: string, default: "" }
 
 # The controller finds the run by this name.
 run-name: knot ${{ inputs.assignment }}
@@ -51,6 +52,7 @@ jobs:
           IN_CAMPAIGN: ${{ inputs.campaign }}
           IN_WUS: ${{ inputs.wus }}
           IN_CONTROLLER: ${{ inputs.controller }}
+          IN_ORDER: ${{ inputs.order }}
         run: |
           set -euo pipefail
           # grep checks line by line, so "good\nbad" would pass. Here a newline is refused first, and
@@ -60,6 +62,7 @@ jobs:
           ok "$IN_CAMPAIGN" '^[A-Za-z0-9-]{1,40}$' || { echo "bad campaign"; exit 1; }
           ok "$IN_WUS" '^[0-9]+(,[0-9]+){0,63}$' || { echo "bad work units"; exit 1; }
           ok "$IN_CONTROLLER" '^https://[a-z0-9.-]+(/[a-z0-9/_-]*)?$' || { echo "bad controller url"; exit 1; }
+          [ -z "$IN_ORDER" ] || ok "$IN_ORDER" '^[0-9]+(,[0-9]+){0,255}$' || { echo "bad order"; exit 1; }
           {
             echo "assignment=$IN_ASSIGNMENT"
             echo "campaign=$IN_CAMPAIGN"
@@ -72,6 +75,7 @@ jobs:
         env:
           CAMPAIGN: ${{ steps.check.outputs.campaign }}
           WUS: ${{ inputs.wus }}
+          ORDER: ${{ inputs.order }}
         run: |
           set -euo pipefail
           url="https://raw.githubusercontent.com/$OURS/vol/ledger/research/exact/volunteer/campaigns/$CAMPAIGN/campaign.json"
@@ -89,13 +93,23 @@ jobs:
           assert len(set(wus)) == len(wus) and all(0 <= w < n_wus for w in wus), "work unit out of range"
           parts = [R for w in sorted(wus) for R in range(w * wu_size, min(M, (w + 1) * wu_size))]
           assert 1 <= len(parts) <= 256, "a run has at most 256 parts"
-          # One job runs parts_per_job parts side by side, one per core (FORKS.md, section 4.2). The
-          # parts are dealt round-robin, so that neighbouring parts, which tend to cost alike, go to
-          # different jobs.
+          # One job runs parts_per_job parts side by side, one per core (FORKS.md, section 4.2).
+          # With the controller's order (costliest first, checked here to be exactly these parts), the
+          # parts are dealt in a snake: bins 0..b-1, then b-1..0, and so on, so that each bin gets one
+          # costly part and one cheap one in turn. Without it they are dealt round-robin by R, so that
+          # neighbouring parts, which tend to cost alike, go to different jobs.
           k = int(r.get("parts_per_job", 4))
           assert 1 <= k <= 8, "parts_per_job must be in 1..8"
           n_bins = (len(parts) + k - 1) // k
-          bins = [parts[i::n_bins] for i in range(n_bins)]
+          seq = parts
+          if os.environ.get("ORDER"):
+              order = [int(x) for x in os.environ["ORDER"].split(",")]
+              assert sorted(order) == sorted(parts), "order must list exactly the parts of the work units"
+              seq = order
+          bins = [[] for _ in range(n_bins)]
+          for i, R in enumerate(seq):
+              lap, pos = divmod(i, n_bins)
+              bins[pos if lap % 2 == 0 or not os.environ.get("ORDER") else n_bins - 1 - pos].append(R)
           # The binary built once by vol-build.yml, if the campaign pins one.
           pin = r.get("check42")
           if pin is not None:
@@ -138,7 +152,7 @@ jobs:
           ref: ${{ steps.camp.outputs.source_commit }}
           path: src
 
-      # The same install as vol-engine.yml: Lean 4.25.2 from the official release, digest checked.
+      # Lean 4.25.2 from the official release, digest checked.
       - name: install Lean 4.25.2 (official release from GitHub)
         if: ${{ steps.camp.outputs.pinned != '1' }}
         env:

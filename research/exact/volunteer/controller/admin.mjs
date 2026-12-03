@@ -228,6 +228,16 @@ async function campaigns(env, H) {
 
 // --- commands ------------------------------------------------------------------------------------------------
 
+/** The campaign the dry run uses: N = 24, one part (FORKS.md 6.6). The panel's "Make the dry-run campaign" makes it. */
+export const DRYRUN_CAMPAIGN = 'DRYRUN-N24';
+
+async function mainSha(env, H) {
+  try {
+    const r = await H.gh('GET', `/repos/${env.REPO}/commits/main`, await H.ownToken(env));
+    return r.status === 200 && /^[0-9a-f]{40}$/.test(r.data?.sha || '') ? r.data.sha : null;
+  } catch { return null; }
+}
+
 const intOr = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : NaN; };
 
 async function command(env, H, who, body) {
@@ -296,7 +306,7 @@ async function command(env, H, who, body) {
         const full = await H.one(env, 'SELECT installation_id, repo, default_branch FROM forks WHERE installation_id = ?', f.installation_id);
         const cur = await H.forkCurrent(env, full, minCommit);
         const detail = (w.status === 200 ? `public fork of ${env.REPO}; vol-run.yml is ${w.data.state}` : `public fork, but vol-run.yml cannot be read (status ${w.status}): Actions may be off in the fork`)
-          + (cur === false ? '; the fork is OLDER than min_commit: its owner must press "Sync fork"' : cur === null ? '; could not compare with min_commit' : '; up to date with min_commit');
+          + (cur === false ? '; the fork is OLDER than min_commit: its owner must press "Sync fork"' : cur === 'own' ? '; the fork has COMMITS OF ITS OWN: its owner must discard them ("Sync fork", "Discard commits")' : cur === null ? '; could not compare with min_commit' : '; up to date with min_commit');
         return { ok: w.status === 200 && w.data.state === 'active' && cur !== false, detail };
       } else return { error: 'unknown action' };
       await say(`${f.repo}: ${body.action}${body.action === 'budget' ? ' ' + body.budget : ''}`);
@@ -333,6 +343,36 @@ async function command(env, H, who, body) {
       const r = await H.gh('POST', `/app/hook/deliveries/${body.id}/attempts`, await H.appJwt(env));
       await say(`redelivered webhook ${body.id}: status ${r.status}`);
       return r.status === 202 ? { ok: true, detail: 'GitHub is sending it again' } : { error: `GitHub answered ${r.status}` };
+    }
+    // Campaign files on vol/ledger, through the vol-campaign workflow (FORKS.md 6.6). The workflow checks the
+    // spec again, field by field; here only its shape is checked, so that a typo is answered at once.
+    case 'campaign': {
+      const spec = body.spec;
+      if (!spec || typeof spec !== 'object' || !['new', 'update'].includes(spec.action) || !H.CAMPAIGN_ID_RE.test(spec.id || '')) {
+        return { error: 'spec: {action: "new" or "update", id, ...}' };
+      }
+      if (spec.min_commit === 'main' || spec.source_commit === 'main') {
+        const sha = await mainSha(env, H);
+        if (!sha) return { error: 'could not read the commit of main' };
+        if (spec.min_commit === 'main') spec.min_commit = sha;
+        if (spec.source_commit === 'main') spec.source_commit = sha;
+      }
+      const text = JSON.stringify(spec);
+      if (text.length > 3000) return { error: 'spec too long' };
+      const r = await H.gh('POST', `/repos/${env.REPO}/actions/workflows/vol-campaign.yml/dispatches`, await H.ownToken(env), { ref: 'main', inputs: { spec: text } });
+      await say(`campaign ${spec.action} ${spec.id}: ${text.slice(0, 200)} (status ${r.status})`);
+      return r.status === 204
+        ? { ok: true, detail: `vol-campaign started; the campaign file changes in about a minute. ${spec.min_commit ? 'min_commit = ' + spec.min_commit.slice(0, 12) : ''}` }
+        : { error: `GitHub answered ${r.status}: ${String(r.data?.message || '').slice(0, 120)}` };
+    }
+    // One work unit of the test campaign to one fork: the whole chain, end to end, in a few minutes.
+    case 'dryrun': {
+      if (!REPO_RE.test(body.repo || '')) return { error: 'bad repository' };
+      const campaign = H.CAMPAIGN_ID_RE.test(body.campaign || '') ? body.campaign : DRYRUN_CAMPAIGN;
+      const r = await H.schedule(env, { only: body.repo, dry: true, campaign, wus: [0] });
+      await say(`dry run to ${body.repo} (campaign ${campaign}): ${r.assigned ? 'sent' : 'nothing sent'}${r.error ? ', ' + r.error : ''}`);
+      if (!r.assigned && !r.error) r.error = 'nothing sent: the fork is not active, already has a live assignment, or the dry run is still running';
+      return r;
     }
     default: return { error: 'unknown command' };
   }

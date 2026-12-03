@@ -64,10 +64,9 @@ section 12. The ones that matter for whoever resumes:
 
 - **Database migration.** A database created before this merge must run `schema.sql` again. It adds
   the tables `accepted` and `collecting`. Nothing is deployed yet, so this matters only later.
-- **`vol-audit` can race with collects.** It still uses the `vol-ledger` concurrency group and a
-  plain push. It should use `py/push_ledger.sh` as `vol-collect` does. Not fixed yet.
-- **A fork with its own commits.** The `needs_sync` recheck compares only against `min_commit`. Such
-  a fork goes active again, fails again, and is limited only by its daily budget.
+- **`vol-audit` race: fixed** (2026-12-03). It pushes with `py/push_ledger.sh`.
+- **A fork with its own commits: fixed** (2026-12-03). The scheduler also compares `main` with the
+  fork's branch, and holds a fork that is ahead as `needs_sync` (`need = own`).
 - **Untested here.** The artifact name filter (item 7) and the sparse checkouts and curl retry (O4)
   need a real GitHub run.
 - **The 30-minute `dispatched` limit.** It goes by age only, so a run that has queued for longer
@@ -229,9 +228,12 @@ Follow `controller/SETUP.md`. The panel's setup check then shows what is still m
    - set `APP_SLUG` to `pandmonium-runner` if the App had to take the fallback name.
 8. Test with a second account's fork (SETUP step 7).
 
-Left over from the retired browser flow, and probably moot now:
-- the sign-in App's callback URL;
-- `GITHUB_CLIENT_ID` in the `knot-volunteer-auth` worker.
+9. Because `vol-run.yml` changed on 2026-12-03 (input `order`), set `min_commit` to that commit or
+   later (panel: **Move min_commit to main**).
+10. Make the dry-run campaign from the panel, pin its check42, and press **Dry run** on a test fork.
+
+The browser flow, its sign-in Worker and its WebAssembly engine were deleted on 2026-12-03; nothing
+of it needs setting up.
 
 ## 5. Speed changes (done 2026-12-03)
 
@@ -245,21 +247,30 @@ The owner chose all three. They are described in `spec/FORKS.md` sections 4.1 to
    byte-identical to the native one's on 8 parts, at the same speed.
 2. **Four parts per job.** The parts are dealt round-robin into bins of `runner.parts_per_job`
    (default 4), and each job runs its bin side by side, one part per core. One part uses about
-   22 MB. Not done: largest first, which needs per-part cost estimates.
+   22 MB. Costliest first: done, see section 6.
 3. **8 work units per assignment** (was 3): 64 parts, 16 jobs. This is the documented value for the
    runner block. It is not a code default, so the owner sets it in the campaign.
 
 **Owner action.** Run `vol-build` once with the campaign's `source_commit`, then paste the printed
 `check42` block into the runner block (SETUP step 5). The panel's setup check shows "?" until then.
 
-## 6. Other features not built yet
+## 6. Features added 2026-12-03
 
-- A "New campaign" button: a workflow that runs `campaign-new` for a chosen N, adds the runner
-  block, and commits to `vol/ledger`.
-- Moving `min_commit` forward from the panel.
-- A dry-run dispatch: one tiny part, to test the whole chain.
-- A credit badge for volunteers.
-- A "pause my fork" control for volunteers.
+All described in `spec/FORKS.md` (end of section 12, and 6.6); tests in all four suites.
+
+- **New campaign, min_commit, pin, open/close from the panel**: workflow `vol-campaign.yml`, CLI
+  `campaign-update`, panel section "Campaign files".
+- **Dry run**: campaign `DRYRUN-N24`, panel button, command `dryrun`.
+- **Credit badge**: `GET /badge/<owner>.svg`.
+- **Volunteer pause**: disable vol-run in the fork; the controller sees it (`owner_paused`).
+- **Costliest parts first**: the controller sends `order`, from the times of finished parts nearest
+  in R; vol-run deals in a snake. Whether nearby parts cost alike is not measured yet.
+- **The page `/compute/` was rewritten** as a live view of what each fork is doing (FORKS section 7):
+  stages, parts with clocks and estimated progress, the knot's lights, the event feed, what a part
+  is, and the volunteer's own fork with its badge. It polls `/status` every 15 s only while visible.
+- **The browser flow was deleted**: `engine/`, `auth-worker/`, `web/archive/`, the browser modules,
+  the sealed-file intake (`intake.py`, `crypto.py`, `run_intake.py`, `vol-intake.yml`,
+  `vol-engine.yml`, `spec/vectors/`), `PLAN_VOLUNTEER.md` and `PLAN_WASM_CODING.md`.
 
 ## 7. Working rules for whoever resumes
 

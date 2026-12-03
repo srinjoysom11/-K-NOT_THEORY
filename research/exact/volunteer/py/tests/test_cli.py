@@ -6,7 +6,7 @@ import os
 import unittest
 from unittest import mock
 
-from tests.util import SECRET, TEST_PRIV, TEST_TARGETS, TempDirCase, make_campaign, make_part, make_result, make_submission, seal_text
+from tests.util import SECRET, TEST_TARGETS, TempDirCase, make_campaign, make_part, make_result
 from volunteer import campaign as camp
 from volunteer.cli import main
 from volunteer.ledger import Ledger
@@ -28,40 +28,38 @@ class TestCli(TempDirCase):
         camp.save(self.c, self.camp_file)
         self.ledger_root = self.tmp / "ledger"
 
-    def test_campaign_new_writes_file_and_prints_private_key(self):
-        dist = self.tmp / "dist"
-        dist.mkdir()
-        (dist / "SHA256SUMS").write_text("a" * 64 + "  check42.mjs\n" + "b" * 64 + "  check42.wasm\n")
-        (dist / "targets.json").write_text(json.dumps({"targets": TEST_TARGETS}))
+    def test_campaign_new_writes_file_with_runner_block(self):
+        lean = self.tmp / "Targets.lean"
+        lean.write_text('def targets : List Target := [\n  ⟨"4_1", 30, x⟩, ⟨"3_1", 24, y⟩,\n  ⟨"5_1", 34, z⟩, ⟨"8_20", 44, w⟩ ]\ndef rcMain := 0\n')
         out_dir = self.tmp / "out"
-        code, out, _ = run_cli("campaign-new", "--id", "NEW-1", "--N", "24", "--wu-size", "1",
-                               "--engine-dist", str(dist), "--repo", "o/r", "--out", str(out_dir))
+        args = ["campaign-new", "--id", "NEW-1", "--N", "24", "--wu-size", "1", "--targets", str(lean),
+                "--repo", "o/r", "--out", str(out_dir)]
+        code, out, _ = run_cli(*args, "--source-commit", "d" * 40)
         self.assertEqual(code, 0)
-        self.assertIn("d", json.loads(out))
-        self.assertTrue((out_dir / "NEW-1" / "campaign.json").exists())
-        code2, _, _ = run_cli("campaign-new", "--id", "NEW-1", "--N", "24", "--wu-size", "1",
-                              "--engine-dist", str(dist), "--repo", "o/r", "--out", str(out_dir))
-        self.assertEqual(code2, 1)
+        self.assertEqual(json.loads(out)["runner"], True)
+        c = camp.load(out_dir / "NEW-1" / "campaign.json")
+        self.assertEqual(c.targets, TEST_TARGETS)
+        self.assertEqual((c.runner["min_commit"], c.runner["assignment_wus"]), ("d" * 40, 8))
+        self.assertIsNone(c.engine)
+        self.assertNotIn("engine", json.loads((out_dir / "NEW-1" / "campaign.json").read_text()))
+        self.assertEqual(run_cli(*args)[0], 1)   # exists already
 
-    def test_intake_accepts_and_rejects_with_exit_codes(self):
-        env_path = self.tmp / "env.txt"
-        env_path.write_text(seal_text(self.c, make_submission(self.c, 0, "alice")))
-        args = ["intake", "--campaign", str(self.camp_file), "--ledger", str(self.ledger_root),
-                "--envelope", str(env_path), "--issue", "3", "--author", "alice",
-                "--author-created", "2020-01-01T00:00:00Z"]
-        key_env = {"VOL_PRIVATE_KEY": json.dumps(TEST_PRIV)}
-        code, out, _ = run_cli(*args, env=key_env)
-        self.assertEqual(code, 0)
-        self.assertTrue(json.loads(out)["accepted"])
-        code2, out2, _ = run_cli(*args, env=key_env)
-        self.assertEqual(code2, 3)
-        self.assertEqual(json.loads(out2)["reason"], "copied envelope")
-
-    def test_intake_needs_private_key(self):
-        code, _, err = run_cli("intake", "--campaign", str(self.camp_file), "--ledger", str(self.ledger_root),
-                               "--envelope", "x", "--issue", "1", "--author", "a",
-                               "--author-created", "2020-01-01T00:00:00Z", env={})
-        self.assertEqual(code, 2)
+    def test_campaign_update_moves_min_commit_and_drops_a_stale_pin(self):
+        url = "https://github.com/owner/repo/releases/download/t/f"
+        code, _, err = run_cli("campaign-update", "--campaign", str(self.camp_file), "--min-commit", "b" * 40)
+        self.assertEqual(code, 1, err)   # no runner block yet
+        code, _, err = run_cli("campaign-update", "--campaign", str(self.camp_file), "--source-commit", "d" * 40,
+                               "--check42-url", url, "--check42-sha256", "e" * 64)
+        self.assertEqual(code, 0, err)
+        r = camp.load(self.camp_file).runner
+        self.assertEqual((r["min_commit"], r["check42"]["url"], r["assignment_wus"]), ("d" * 40, url, 8))
+        self.assertEqual(run_cli("campaign-update", "--campaign", str(self.camp_file), "--min-commit", "b" * 40)[0], 0)
+        r = camp.load(self.camp_file).runner
+        self.assertEqual((r["min_commit"], r["source_commit"], "check42" in r), ("b" * 40, "d" * 40, True))
+        self.assertEqual(run_cli("campaign-update", "--campaign", str(self.camp_file), "--source-commit", "c" * 40, "--open", "no")[0], 0)
+        c = camp.load(self.camp_file)
+        self.assertEqual(("check42" in c.runner, c.open), (False, False))
+        self.assertEqual(run_cli("campaign-update", "--campaign", str(self.camp_file), "--min-commit", "XYZ")[0], 1)
 
     def test_transition_writes_state_and_status(self):
         Ledger(self.ledger_root, self.c.id).append_result(make_result(self.c, "alice", 0))

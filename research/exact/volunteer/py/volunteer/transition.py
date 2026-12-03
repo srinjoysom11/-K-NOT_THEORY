@@ -1,7 +1,7 @@
 """Transition: turn the ledger's results into a decision for every work unit.
 
 decide() is deterministic: the same inputs give the same state and status.  It never writes files.
-The caller (the CLI or run_intake.py) writes state.json and status.json.
+The caller (the CLI transition command, or vol-collect.yml through it) writes state.json and status.json.
 
 Per work unit the outcome is one of:
   accepted  (how "trusted": every part of the unit is already public; how "quorum": at least
@@ -40,7 +40,7 @@ def decide(c: Campaign, results: list[dict], trusted: dict[int, str], ringers: d
            differs from that ringers entry.
        Without a secret the ringer check is skipped.  The first reason found is kept.
     2. Per work unit, using only the results of accounts that are not struck (see above).
-    3. The status for the page (PLAN_WASM_CODING.md, section 2.4).
+    3. The status for the page (read by the page /compute/).
 
     credit_rows (credit.ndjson) are the work units delivered by attested fork runs.  An account in
     it gets credit for a work unit that is accepted, once per work unit, and is added to the
@@ -155,7 +155,7 @@ def audit_queue(c: Campaign, state: dict, trusted: dict[int, str], ringers: dict
 def decide_ledger(c: Campaign, ledger, secret: str | None, now: datetime) -> tuple[dict, dict]:
     """decide() on everything a ledger holds: results, trusted parts, ringers, credit and conflicts.
 
-    Every caller that writes state.json and status.json (cli transition, vol-collect, vol-intake) must
+    Every caller that writes state.json and status.json (cli transition, vol-collect) must
     use this one function, so that none of them forgets the credit or the conflicts.
     """
     return decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, now,

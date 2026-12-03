@@ -5,8 +5,11 @@ on:
   schedule:
     - cron: "41 3 * * *"
 
-permissions: { contents: write, issues: write, pull-requests: write }
-concurrency: { group: vol-ledger, cancel-in-progress: false }
+permissions: { contents: write }
+# Only one audit at a time. vol-collect runs push to the same branch at the same time; push_ledger.sh
+# (the same script vol-collect uses) puts the commit on the new tip and runs the transition again, so
+# neither side loses lines. Only the audit writes ringers.json and trusted.ndjson.
+concurrency: { group: vol-audit, cancel-in-progress: false }
 
 jobs:
   audit:
@@ -48,6 +51,7 @@ jobs:
         run: |
           set -uo pipefail
           VOL=research/exact/volunteer
+          failed=0
           for camp in "$VOL"/campaigns/*/campaign.json; do
             [ -f "$camp" ] || continue
             open=$(python3 -I -c 'import json,sys; print("yes" if json.load(open(sys.argv[1]))["open"] else "no")' "$camp")
@@ -65,10 +69,10 @@ jobs:
                 --R "$R" --stdout "$tmp/$R.out" --stderr "$tmp/$R.err" --exit "$(cat "$tmp/$R.exit")" --run-id "$GITHUB_RUN_ID")
             done
             (cd "$VOL/py" && python3 -m volunteer transition --campaign "../campaigns/$id/campaign.json" --ledger ../ledger > /dev/null)
-            git add "$VOL/ledger/$id"
-            if ! git diff --cached --quiet; then
-              git commit -m "vol: audit $id run $GITHUB_RUN_ID"
-              git push origin HEAD
-            fi
+            # A push that never lands fails the job (push_ledger.sh exits 1), so a lost audit is seen.
+            bash "$VOL/py/push_ledger.sh" . vol/ledger "vol: audit $id run $GITHUB_RUN_ID" "$VOL/ledger/$id" -- \
+              python3 -I "$PWD/$VOL/py/vol_cli.py" transition --campaign "$PWD/$VOL/campaigns/$id/campaign.json" --ledger "$PWD/$VOL/ledger" \
+              || { echo "the audit of $id could not be pushed" >&2; failed=1; }
             rm -rf "$tmp"
           done
+          exit $failed

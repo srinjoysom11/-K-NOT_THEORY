@@ -30,7 +30,7 @@ class TestCampaign(TempDirCase):
         path = self.tmp / "campaign.json"
         camp.save(c, path)
         self.assertEqual(asdict(camp.load(path)), asdict(c))
-        self.assertEqual(sorted(json.loads(path.read_text())), sorted(asdict(c)))
+        self.assertEqual(sorted(json.loads(path.read_text())), sorted(k for k, v in asdict(c).items() if v is not None))
 
     def test_load_rejects_bad_values(self):
         c = make_campaign()
@@ -42,25 +42,27 @@ class TestCampaign(TempDirCase):
             with self.assertRaises(ValueError, msg=str(bad)):
                 camp.load(path)
 
-    def test_new_reads_engine_dist(self):
-        dist = self.tmp / "dist"
-        dist.mkdir()
-        (dist / "SHA256SUMS").write_text(f"{'a' * 64}  check42.mjs\n{'b' * 64}  check42.wasm\n{'c' * 64}  targets.json\n")
-        (dist / "targets.json").write_text(json.dumps({"targets": TEST_TARGETS}))
-        c, priv = camp.new("TEST-X24", 24, 0, 1, dist, "owner/repo", quorum=3)
-        self.assertEqual(c.M, 1)
-        self.assertEqual(c.engine["sha256_wasm"], "b" * 64)
-        self.assertEqual(c.engine["sha256_mjs"], "a" * 64)
-        self.assertEqual(c.quorum, 3)
-        self.assertEqual(c.targets, TEST_TARGETS)
-        self.assertIn("d", priv)
-        self.assertNotIn("d", c.public_key)
+    def test_new_reads_targets_from_lean(self):
+        lean = self.tmp / "Targets.lean"
+        lean.write_text('def targets : List Target := [\n  ⟨"4_1", 30, x⟩, ⟨"3_1", 24, y⟩,\n  ⟨"5_1", 34, z⟩, ⟨"8_20", 44, w⟩ ]\ndef rcMain := 0\n')
+        c = camp.new("TEST-X24", 24, 0, 1, lean, "owner/repo", quorum=3)
+        self.assertEqual((c.M, c.quorum, c.targets, c.runner), (1, 3, TEST_TARGETS, None))
 
     def test_new_rejects_unknown_policy(self):
-        dist = self.tmp / "dist"
-        dist.mkdir()
+        lean = self.tmp / "Targets.lean"
+        lean.write_text('def targets : List Target := [\n  ⟨"4_1", 30, x⟩, ⟨"3_1", 24, y⟩,\n  ⟨"5_1", 34, z⟩, ⟨"8_20", 44, w⟩ ]\ndef rcMain := 0\n')
         with self.assertRaises(ValueError):
-            camp.new("X", 24, 0, 1, dist, "o/r", nonsense=1)
+            camp.new("X", 24, 0, 1, lean, "o/r", nonsense=1)
+
+    def test_real_targets_file_reads(self):
+        from volunteer.cli import TARGETS_LEAN
+        from volunteer.targets import read_targets
+        names = [t["name"] for t in read_targets(TARGETS_LEAN)]
+        self.assertEqual(names[:4], ["3_1", "4_1", "5_1", "5_2"])
+
+    def test_old_campaigns_with_engine_and_key_still_load(self):
+        for p in sorted((camp.Path(__file__).resolve().parents[2] / "campaigns").glob("*/campaign.json")):
+            camp.load(p)
 
 
 if __name__ == "__main__":

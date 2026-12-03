@@ -7,11 +7,10 @@ name: pages
 #   /paper/len52.pdf
 #   /out/lean/COMPCERT.txt
 #   /compute/    the live page of the fork-based volunteer computing (research/exact/volunteer/web).
-#                The browser engine was retired and is no longer published.
 on:
   push:
     branches: [main]
-    paths: ['research/exact/site/**', 'research/exact/paper/len52.pdf', 'research/exact/out/lean/COMPCERT.txt', 'research/exact/volunteer/web/**', 'research/exact/volunteer/engine/release/**', '.github/workflows/pages.yml']
+    paths: ['research/exact/site/**', 'research/exact/paper/len52.pdf', 'research/exact/out/lean/COMPCERT.txt', 'research/exact/volunteer/web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read

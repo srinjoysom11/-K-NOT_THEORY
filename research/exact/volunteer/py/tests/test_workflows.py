@@ -36,7 +36,7 @@ def bash(script: str, env: dict, cwd: Path | None = None) -> subprocess.Complete
 class TestInputChecks(TempDirCase):
     GOOD_COLLECT = {"IN_FORK": "alice/-K-NOT_THEORY", "IN_RUN": "123", "IN_ASSIGNMENT": "ab" * 16, "IN_WUS": "0,1,2"}
     GOOD_RUN = {"IN_ASSIGNMENT": "ab" * 16, "IN_CAMPAIGN": "N36-pilot", "IN_WUS": "0,1,2",
-                "IN_CONTROLLER": "https://c.example.workers.dev"}
+                "IN_CONTROLLER": "https://c.example.workers.dev", "IN_ORDER": "5,3,4"}
 
     def run_check(self, workflow, env):
         out = self.tmp / "out"
@@ -144,11 +144,11 @@ class TestCampaignStep(TempDirCase):
         r.update(runner)
         return {"M": 64, "wu_size": 8, "N": 36, "P": 0, "runner": r}
 
-    def run_step(self, campaign, wus):
+    def run_step(self, campaign, wus, order=""):
         out = self.tmp / "out.txt"
         out.write_text("")
         r = bash(step_script("vol-run.yml", "read the campaign and list the parts"),
-                 {"CAMPAIGN": "C", "WUS": wus, "OURS": "srinjoysom11/-K-NOT_THEORY", "GITHUB_OUTPUT": str(out),
+                 {"CAMPAIGN": "C", "WUS": wus, "ORDER": order, "OURS": "srinjoysom11/-K-NOT_THEORY", "GITHUB_OUTPUT": str(out),
                   "PATH": fake_tools(self.tmp, campaign)}, cwd=self.tmp)
         return r, dict(line.split("=", 1) for line in out.read_text().splitlines() if "=" in line)
 
@@ -160,6 +160,16 @@ class TestCampaignStep(TempDirCase):
         self.assertEqual(sorted(R for b in bins for R in b), list(range(16)))
         self.assertEqual(bins[0], [0, 4, 8, 12])
         self.assertEqual(o["pinned"], "0")
+
+    def test_order_hint_deals_a_snake(self):
+        r, o = self.run_step(self.campaign(), "0", order="7,6,5,4,3,2,1,0")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(o["bins"]), [[7, 4, 3, 0], [6, 5, 2, 1]])
+
+    def test_an_order_with_other_parts_is_refused(self):
+        for bad in ("7,6,5,4,3,2,1", "7,6,5,4,3,2,1,9", "7,6,5,4,3,2,1,1"):
+            r, _ = self.run_step(self.campaign(), "0", order=bad)
+            self.assertNotEqual(r.returncode, 0, bad)
 
     def test_parts_per_job_and_a_short_last_bin(self):
         r, o = self.run_step(self.campaign(parts_per_job=3), "2")
@@ -282,3 +292,44 @@ class TestPushLedger(TempDirCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCampaignWorkflow(TempDirCase):
+    """vol-campaign.yml: the request is one JSON input; only known fields of the right shape pass."""
+    def run_spec(self, spec: dict | str):
+        W = self.tmp
+        (W / "code" / "research" / "exact").mkdir(parents=True, exist_ok=True)
+        for name, target in (("volunteer", PY.parent), ("lean44", PY.parents[1] / "lean44")):
+            link = W / "code" / "research" / "exact" / name
+            if not link.exists():
+                link.symlink_to(target)
+        (W / "ledger" / "research" / "exact" / "volunteer" / "campaigns").mkdir(parents=True, exist_ok=True)
+        out = W / "out"
+        out.write_text("")
+        r = bash(step_script("vol-campaign.yml", "make or change the campaign"),
+                 {"GITHUB_WORKSPACE": str(W), "VOLUNTEER": "research/exact/volunteer", "REPO": "o/r",
+                  "GITHUB_OUTPUT": str(out), "SPEC": spec if isinstance(spec, str) else json.dumps(spec)})
+        return r, out.read_text()
+
+    def test_new_then_update(self):
+        r, out = self.run_spec({"action": "new", "id": "DRY-N24", "N": 24, "wu_size": 1, "source_commit": "d" * 40})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("id=DRY-N24", out)
+        path = self.tmp / "ledger/research/exact/volunteer/campaigns/DRY-N24/campaign.json"
+        self.assertEqual(json.loads(path.read_text())["runner"]["assignment_wus"], 8)
+        r, _ = self.run_spec({"action": "update", "id": "DRY-N24", "min_commit": "b" * 40, "open": "no"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads(path.read_text())
+        self.assertEqual((d["runner"]["min_commit"], d["open"]), ("b" * 40, False))
+        r, _ = self.run_spec({"action": "new", "id": "DRY-N24", "N": 24, "wu_size": 1, "source_commit": "d" * 40})
+        self.assertNotEqual(r.returncode, 0)   # exists already
+
+    def test_bad_requests_are_refused(self):
+        for spec in ({"action": "new", "id": "X", "N": 24, "wu_size": 1, "source_commit": "d" * 40, "evil": 1},
+                     {"action": "update", "id": "../x"}, {"action": "delete", "id": "X"},
+                     {"action": "new", "id": "X", "N": "24; rm -rf /", "wu_size": 1, "source_commit": "d" * 40},
+                     {"action": "new", "id": "X", "N": 24, "wu_size": 1, "source_commit": "d" * 40, "check42_url": "http://x"},
+                     "[1, 2]", "not json"):
+            r, out = self.run_spec(spec)
+            self.assertNotEqual(r.returncode, 0, spec)
+            self.assertEqual(out, "", spec)

@@ -1,9 +1,9 @@
 """Command line: python3 -m volunteer <command> (run from research/exact/volunteer/py).
 
 Secrets come from the environment, never from arguments:
-  VOL_PRIVATE_KEY  the campaign private JWK, as JSON text (intake)
   VOL_SECRET       the 32-byte secret in hex (transition: optional; audit-queue, audit-record: required)
-Exit codes: 0 success; 1 failure; 2 missing secret or bad usage; 3 intake rejected the submission.
+Exit codes: 0 success; 1 failure; 2 missing secret or bad usage; 3 attest-collect refused the result;
+4 attest-collect found the fork out of date.
 """
 from __future__ import annotations
 
@@ -15,12 +15,12 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from volunteer import attest, audit, campaign as camp, crypto, intake, transition
-from volunteer.formats import PartResult, Submission, canon_wu
+from volunteer import attest, audit, campaign as camp, transition
+from volunteer.formats import PartResult
 from volunteer.ledger import Ledger
 
 VOLUNTEER_DIR = Path(__file__).resolve().parents[2]   # .../research/exact/volunteer
-VECTORS_DIR = VOLUNTEER_DIR / "spec" / "vectors"
+TARGETS_LEAN = VOLUNTEER_DIR.parent / "lean44" / "L42" / "Targets.lean"
 
 
 def _now() -> datetime:
@@ -52,29 +52,49 @@ def cmd_campaign_new(a: argparse.Namespace) -> int:
     if out.exists():
         print(f"error: {out} already exists", file=sys.stderr)
         return 1
-    c, priv = camp.new(a.id, a.N, a.P, a.wu_size, a.engine_dist, a.repo)
+    runner = None
+    if a.source_commit:
+        runner = {"source_commit": a.source_commit, "min_commit": a.min_commit or a.source_commit,
+                  "max_jobs": a.max_jobs, "assignment_wus": a.assignment_wus, "deadline_hours": a.deadline_hours}
+        if a.check42_url or a.check42_sha256:
+            runner["check42"] = {"url": a.check42_url, "sha256": a.check42_sha256}
+    c = camp.new(a.id, a.N, a.P, a.wu_size, a.targets, a.repo, runner=runner)
     camp.save(c, out)
     print(f"wrote {out}", file=sys.stderr)
-    print("private key (store it as the VOL_PRIVATE_KEY secret; it is shown once):", file=sys.stderr)
-    print(json.dumps(priv, sort_keys=True))
+    print(json.dumps({"id": c.id, "N": c.N, "P": c.P, "M": c.M, "wu_size": c.wu_size, "runner": runner is not None}))
     return 0
-
-
-def cmd_intake(a: argparse.Namespace) -> int:
-    key_text = os.environ.get("VOL_PRIVATE_KEY", "")
-    if not key_text:
-        raise MissingSecret("VOL_PRIVATE_KEY is not set")
-    c = camp.load(a.campaign)
-    text = Path(a.envelope).read_bytes().decode("utf-8")
-    verdict = intake.process(text, campaign=c, ledger=Ledger(Path(a.ledger), c.id),
-                             private_jwk=json.loads(key_text), issue=a.issue, author=a.author,
-                             author_created=_parse_iso(a.author_created), now=_now())
-    print(json.dumps(asdict(verdict), sort_keys=True))
-    return 0 if verdict.accepted else 3
 
 
 def _decide(c: camp.Campaign, ledger: Ledger, secret: str | None) -> tuple[dict, dict]:
     return transition.decide_ledger(c, ledger, secret, _now())
+
+
+def cmd_campaign_update(a: argparse.Namespace) -> int:
+    """Change the runner block of a campaign (the panel's "Move min_commit" and "Pin check42")."""
+    path = Path(a.campaign)
+    c = camp.load(path)
+    runner = dict(c.runner or {})
+    if not runner and not a.source_commit:
+        print("error: the campaign has no runner block; give --source-commit", file=sys.stderr)
+        return 1
+    for key, val in (("source_commit", a.source_commit), ("min_commit", a.min_commit),
+                     ("assignment_wus", a.assignment_wus), ("max_jobs", a.max_jobs), ("deadline_hours", a.deadline_hours)):
+        if val not in (None, ""):
+            runner[key] = val
+    runner.setdefault("min_commit", runner["source_commit"])
+    runner.setdefault("max_jobs", 20)
+    runner.setdefault("assignment_wus", 8)
+    runner.setdefault("deadline_hours", 6)
+    if a.check42_url or a.check42_sha256:
+        runner["check42"] = {"url": a.check42_url, "sha256": a.check42_sha256}
+    elif a.source_commit and a.source_commit != (c.runner or {}).get("source_commit"):
+        runner.pop("check42", None)   # a binary pinned for another commit would be refused by vol-run
+    if a.open is not None:
+        c.open = a.open == "yes"
+    c.runner = runner
+    camp.save(c, path)      # validates
+    print(json.dumps({"id": c.id, "open": c.open, "runner": runner}, sort_keys=True))
+    return 0
 
 
 def cmd_transition(a: argparse.Namespace) -> int:
@@ -148,59 +168,38 @@ def cmd_attest_collect(a: argparse.Namespace) -> int:
     return 0 if outcome.accepted else (4 if outcome.error else 3)
 
 
-def cmd_verify_vectors(_a: argparse.Namespace) -> int:
-    """Check the contract vectors in spec/vectors against formats.py and crypto.py."""
-    part_doc = json.loads((VECTORS_DIR / "part_n24.json").read_text(encoding="utf-8"))
-    part = PartResult.from_json(part_doc["part"])
-    if part.canon() != part_doc["canon"]:
-        print(f"FAIL: canon of part_n24 is {part.canon()}, stored {part_doc['canon']}")
-        return 1
-    if canon_wu([part]) != part_doc["canon_wu"]:
-        print(f"FAIL: canon_wu of part_n24 is {canon_wu([part])}, stored {part_doc['canon_wu']}")
-        return 1
-    priv = json.loads((VECTORS_DIR / "TEST_ONLY_key.priv.jwk").read_text(encoding="utf-8"))
-    envelope = (VECTORS_DIR / "sealed_by_js.vres.txt").read_text(encoding="utf-8")
-    try:
-        campaign_id, sub_json = crypto.open_envelope(priv, envelope)
-    except crypto.SealError as e:
-        print(f"FAIL: sealed_by_js does not open: {e}")
-        return 1
-    expected = json.loads((VECTORS_DIR / "submission_n24.json").read_text(encoding="utf-8"))
-    if sub_json != expected:
-        print("FAIL: the decrypted submission differs from submission_n24.json")
-        return 1
-    sub = Submission.from_json(sub_json)
-    if canon_wu(sub.parts) != part_doc["canon_wu"]:
-        print("FAIL: canon_wu of the sealed submission differs from part_n24")
-        return 1
-    print(f"verify-vectors OK: part canon {part.canon()}")
-    print(f"  canon_wu {part_doc['canon_wu']}")
-    print(f"  sealed_by_js.vres.txt opens (campaign {campaign_id}) to submission_n24.json")
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="volunteer", description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
 
-    s = sub.add_parser("campaign-new", help="make a campaign and its key pair")
+    s = sub.add_parser("campaign-new", help="make a campaign (and its runner block, given --source-commit)")
     s.add_argument("--id", required=True)
     s.add_argument("--N", type=int, required=True)
     s.add_argument("--P", type=int, default=0, choices=[0, 1])
     s.add_argument("--wu-size", type=int, required=True)
-    s.add_argument("--engine-dist", required=True, help="directory with SHA256SUMS and targets.json")
+    s.add_argument("--targets", default=str(TARGETS_LEAN), help="L42/Targets.lean to read the targets from")
     s.add_argument("--repo", required=True)
+    s.add_argument("--source-commit", help="runner.source_commit (40 hex); without it there is no runner block")
+    s.add_argument("--min-commit", help="runner.min_commit (default: the source commit)")
+    s.add_argument("--max-jobs", type=int, default=20)
+    s.add_argument("--assignment-wus", type=int, default=8)
+    s.add_argument("--deadline-hours", type=int, default=6)
+    s.add_argument("--check42-url", help="the release asset printed by vol-build")
+    s.add_argument("--check42-sha256", help="its sha256")
     s.add_argument("--out", required=True, help="directory; the campaign goes to DIR/<id>/campaign.json")
     s.set_defaults(func=cmd_campaign_new)
 
-    s = sub.add_parser("intake", help="validate one envelope and record it if it passes")
+    s = sub.add_parser("campaign-update", help="change the runner block of a campaign")
     s.add_argument("--campaign", required=True)
-    s.add_argument("--ledger", required=True)
-    s.add_argument("--envelope", required=True)
-    s.add_argument("--issue", type=int, required=True)
-    s.add_argument("--author", required=True)
-    s.add_argument("--author-created", required=True, help="ISO 8601 with a time zone")
-    s.set_defaults(func=cmd_intake)
+    s.add_argument("--source-commit")
+    s.add_argument("--min-commit")
+    s.add_argument("--assignment-wus", type=int)
+    s.add_argument("--max-jobs", type=int)
+    s.add_argument("--deadline-hours", type=int)
+    s.add_argument("--check42-url")
+    s.add_argument("--check42-sha256")
+    s.add_argument("--open", choices=["yes", "no"])
+    s.set_defaults(func=cmd_campaign_update)
 
     s = sub.add_parser("transition", help="decide every work unit; write state.json and status.json")
     s.add_argument("--campaign", required=True)
@@ -241,8 +240,6 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", required=True, help="file for the outcome JSON")
     s.set_defaults(func=cmd_attest_collect)
 
-    s = sub.add_parser("verify-vectors", help="check the contract vectors in spec/vectors")
-    s.set_defaults(func=cmd_verify_vectors)
     return p
 
 
