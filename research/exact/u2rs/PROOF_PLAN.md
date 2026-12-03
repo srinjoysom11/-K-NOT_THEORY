@@ -170,19 +170,26 @@ sites; all Rust sites are `allowedR` cells; `r1 = R`); `ObAt s oi ob` (that rela
 induction on the L42 list `P`, with `Std.WP.dspec` because the function is a `partial_fixpoint`; gives
 `P.all (fine ..) = true -> result = true`, which is the `pend.all` half of `oblOk`).
 
-**Not done: rest of (c), then (d) to (g).** Still open in (c): `curtain2` against `curtainOb`
-(early exit on an occupied site, sites kept only if allowed; the Rust window is `pp k + back` for
-`k = j+2 .. i-1`, the L42 window is `(vs.drop 1).take (m-1)`), `single`, `upd_curtain` against `addCurtain`
-(with the pending list `pend[t][..nn]` as the L42 `pend`), `upd_psi` against `cornerSite`/`addCorner`, and the
-`spanNeed` half of `oblOk`. They need a relation `RelPend` between `s.pend[t][0..nn)` / `s.obs` and the L42
-`pend : List Ob` (use `ObAt` for each entry, plus: the Rust list is in the same order). Then `aot_ok`
-(and `plane_route_need`, `owed_plane`); then the head/tail step against `headStep`/`tailStep`; then the leaf
-tests; then `dfs` and the prefix split.
+**Done, piece (c3) obligation updates, files `Curtain`, `Masks`, `Pend`, `Curt2`, `Psi`.**
+`curtain2_spec` (the Rust curtain scan: early exit with 1 on an occupied window site, else the allowed sites, with
+masks); `ob_masks_spec2`, `MaskOk`, `ob_has_site_spec`; `ObWF`, `siteOf`, `PendRel`, `u2loop_spec` (the filter of
+row `t` by "nx is not a site"); `AddPost` (what `upd_curtain` and `upd_psi` change: at most one new obligation
+`obs[nobs]`, put at entry `nn` of row `t`, well formed and with the sites of some obligation of the L42 list);
+`add_block_spec`; `upd_curtain_head`, `upd_curtain_tail` (against `addCurtain`); `psi_site_spec` (the Rust corner
+site is `cornerSite`, by the 36 letter pairs), `cornerSite_rng`, `single_spec`, `psi_add_spec`, `upd_psi_head`,
+`upd_psi_tail` (against `cornerSite` and `addCorner`). Each is one-directional: L42 accepts => Rust returns
+`true`, and its additions are covered by the L42 list.
 
-**Resume at:** `curtain2` against `curtainOb`: first a pure lemma on the loop (`k = j+2 .. i-1`, exit with 1 on an
-occupied site, `cnt` counts the allowed sites in order), then the bridge from `pp k + back` to L42 `back q a`
-for the vertices `q` of the window (use `Rel.hp`, `Rel.tp`). The `dfs` proof needs one extra lemma: Rust
-`step_geom_ok` also rejects `t = 0, d = 4`; in L42 the u-first subtree dies one step later.
+**Not done: the `update2` assembly, then (d) to (g).** `upd_crank` and `upd_tau` are no-ops under the in-scope
+options (crank off, tau 0). Rust has no `spanNeed` test, so that half of `oblOk` needs nothing.
+
+**Resume at:** an invariant `LaOk`/`FaOk` for the Rust arrays `la`/`fa` (last and first index of a letter on each
+axis), kept by push and pop, and its bridge to the hypothesis `hla` of `upd_curtain_head/tail` via `foa_eq`. Then
+`update2` = filter loop + `upd_curtain` + `upd_psi` + `obs_fine_from` + `aot_ok` (d) + the walk (`gwalk3`, the
+`WalkRel` hypothesis). Then (d) `aot_ok`; frames for push/pop; the leaf tests against `closeLeaf`/`leafOk`; `dfs`
+against L42 `dfs` (children as a set, `chooseSide`, the `t = 0, d = 4` lemma below); the top theorem. The `dfs`
+proof needs one extra lemma: Rust `step_geom_ok` also rejects `t = 0, d = 4`; in L42 the u-first subtree dies one
+step later.
 
 ### Findings that change the plan (read before continuing)
 

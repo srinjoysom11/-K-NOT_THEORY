@@ -14,3 +14,4 @@ import U2rs.Proofs.Masks
 import U2rs.Proofs.Curtain
 import U2rs.Proofs.Pend
 import U2rs.Proofs.Curt2
+import U2rs.Proofs.Psi
