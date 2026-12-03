@@ -47,6 +47,25 @@ CREATE TABLE IF NOT EXISTS live_wus (
   PRIMARY KEY (campaign, wu)
 );
 
+-- Work units that a fork got accepted (filled by POST /collected). The scheduler does not give them out
+-- again while status.json, which can lag behind the ledger by minutes, still lists them as open.
+-- A row is deleted when status.json no longer lists its work unit as open. Only the work units that were
+-- really accepted are held, not the whole assignment.
+CREATE TABLE IF NOT EXISTS accepted (
+  campaign TEXT,
+  wu INTEGER,
+  PRIMARY KEY (campaign, wu)
+);
+
+-- One row per assignment that waits for vol-collect.yml: when the collect was started last and how many
+-- times it has been started. The scheduler starts it again after 20 minutes without an answer, at most
+-- twice; then the assignment fails with "collect did not finish". Deleted when the assignment ends.
+CREATE TABLE IF NOT EXISTS collecting (
+  assignment TEXT PRIMARY KEY,
+  since TEXT,
+  dispatches INTEGER
+);
+
 -- One row per part of an assignment. state: pending, running, done, failed.
 CREATE TABLE IF NOT EXISTS progress (
   assignment TEXT,
@@ -58,7 +77,7 @@ CREATE TABLE IF NOT EXISTS progress (
   PRIMARY KEY (assignment, R)
 );
 
--- The jobs of a run, from the workflow_job webhook. status: queued, in_progress, completed.
+-- The jobs of a run, from the workflow_job webhook (only for a run whose id is known from the workflow_run webhook). status: queued, in_progress, completed.
 CREATE TABLE IF NOT EXISTS jobs (
   assignment TEXT,
   job_id INTEGER,
@@ -74,7 +93,8 @@ CREATE TABLE IF NOT EXISTS events (
 );
 
 -- Operator settings, set on the /admin page: paused, interval_min, campaign, assignment_wus,
--- deadline_hours; and what the controller last saw: last_pass, last_webhook.
+-- deadline_hours; and what the controller last saw: last_pass, last_webhook (at most once a minute),
+-- last_prune (the daily deletion of old progress and jobs rows).
 CREATE TABLE IF NOT EXISTS settings (
   k TEXT PRIMARY KEY,
   v TEXT

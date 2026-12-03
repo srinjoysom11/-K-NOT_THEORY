@@ -29,7 +29,7 @@ button.main{background:var(--acc);color:#fff;border-color:var(--acc)}button:disa
 <label>Campaign<select id="campaign"></select></label>
 <label>Every (minutes)<input id="interval_min" type="number" min="5" max="1440" style="width:90px"></label>
 <label>Work units per assignment<input id="assignment_wus" type="number" min="1" max="64" placeholder="campaign" style="width:110px"></label>
-<label>Deadline (hours)<input id="deadline_hours" type="number" min="1" max="72" placeholder="campaign" style="width:100px"></label>
+<label>Deadline (hours)<input id="deadline_hours" type="number" min="1" max="24" placeholder="campaign" style="width:100px"></label>
 <label>Paused<select id="paused"><option value="">no</option><option value="1">yes</option></select></label>
 <button class="main" id="save">Save</button><button id="runnow">Run the scheduler now</button>
 </div><p class="fix" id="schedinfo"></p></section>
@@ -98,7 +98,7 @@ async function refresh() {
   const st = s.settings;
   if (!loadedSettings) {
     loadedSettings = true;
-    $('interval_min').value = st.interval_min || 30; $('assignment_wus').value = st.assignment_wus || '';
+    $('interval_min').value = st.interval_min || 5; $('assignment_wus').value = st.assignment_wus || '';
     $('deadline_hours').value = st.deadline_hours || ''; $('paused').value = st.paused || '';
     campaigns(st.campaign);
   }

@@ -81,7 +81,7 @@ function repoInfo(name, over = {}) {
 let env, gh;
 function makeGitHub() {
   const g = {
-    calls: [], repos: {}, dispatchStatus: 204, status: structuredClone(STATUS), campaign: structuredClone(CAMPAIGN), jwksCalls: 0,
+    calls: [], repos: {}, dispatchStatus: 204, dispatchSeq: [], collectStatus: 204, runs: {}, status: structuredClone(STATUS), campaign: structuredClone(CAMPAIGN), jwksCalls: 0,
   };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
@@ -95,8 +95,15 @@ function makeGitHub() {
     let m;
     if ((m = /\/app\/installations\/(\d+)\/access_tokens$/.exec(u))) return reply({ token: `ghs_token_${m[1]}`, expires_at: new Date(T0 + 3600e3).toISOString() }, 201);
     if (u === `https://api.github.com/repos/${REPO}/installation`) return reply({ id: 1 });
-    if (/\/dispatches$/.test(u) && /vol-collect/.test(u)) return reply(null, 204);
-    if (/\/dispatches$/.test(u)) return g.dispatchStatus === 204 ? reply(null, 204) : reply({ message: 'Actions are disabled' }, g.dispatchStatus);
+    if (/\/dispatches$/.test(u) && /vol-collect/.test(u)) return g.collectStatus === 204 ? reply(null, 204) : reply({ message: 'no' }, g.collectStatus);
+    if (/\/dispatches$/.test(u)) {
+      const st = g.dispatchSeq.length ? g.dispatchSeq.shift() : g.dispatchStatus;   // dispatchSeq: answers to use first, one per call
+      return st === 204 ? reply(null, 204) : reply({ message: 'Actions are disabled' }, st);
+    }
+    if ((m = /^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)\/actions\/runs\/(\d+)$/.exec(u))) {
+      const r = g.runs[`${m[1]}#${m[2]}`];
+      return r ? reply(r) : reply({ message: 'Not Found' }, 404);
+    }
     if (/\/cancel$/.test(u)) return reply({}, 202);
     if ((m = /^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)$/.exec(u))) {
       const r = g.repos[m[1]];
@@ -436,7 +443,7 @@ test('workflow_run: requested, in_progress and completed move the assignment and
   assert.equal(all('SELECT state FROM assignments')[0].state, 'collecting');
   const d = gh.calls.find(c => /vol-collect.yml\/dispatches$/.test(c.url));
   assert.ok(d.url.includes(`/repos/${REPO}/`));
-  assert.deepEqual(d.body, { ref: 'main', inputs: { fork: 'alice/-K-NOT_THEORY', run_id: '4242', assignment: id } });
+  assert.deepEqual(d.body, { ref: 'main', inputs: { fork: 'alice/-K-NOT_THEORY', run_id: '4242', assignment: id, wus: '0,1,2' } });
 });
 
 test('workflow_run: a run of another workflow, another repository or a bad name is ignored', async () => {
@@ -472,6 +479,18 @@ function progressReq(token, body) {
   }), env);
 }
 
+test('workflow_job: a job whose run is not the run of an assignment is not stored (no fallback to the latest assignment)', async () => {
+  const id = await oneAssignment();                      // dispatched, run_id still unknown
+  const job = (job_id, run_id) => ({ repository: { full_name: 'alice/-K-NOT_THEORY' }, workflow_job: { id: job_id, run_id, status: 'queued' } });
+  await hook('workflow_job', job(1, 4242));
+  assert.equal(all('SELECT * FROM jobs').length, 0);
+  await hook('workflow_run', runEvent('requested', id));
+  await hook('workflow_job', job(2, 9999));              // another run of the same fork
+  assert.equal(all('SELECT * FROM jobs').length, 0);
+  await hook('workflow_job', job(3, 4242));
+  assert.deepEqual(all('SELECT assignment, job_id FROM jobs'), [{ assignment: id, job_id: 3 }]);
+});
+
 test('progress: a good token updates the part', async () => {
   const id = await oneAssignment();
   assert.equal((await progressReq(await oidc(), { assignment: id, event: 'started', R: 1 })).status, 200);
@@ -489,6 +508,35 @@ test('progress: the JWKS is cached for an hour and refetched for an unknown key'
   await progressReq(await oidc(), { assignment: id, event: 'built' });
   await progressReq(await oidc(), { assignment: id, event: 'built' });
   assert.equal(gh.jwksCalls, 1);
+});
+
+async function oidcWithKid(kid) {   // a token that names a key id that is not in the JWKS (nobody needs to log in to send one)
+  const t = Math.floor(T0 / 1000);
+  const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid }));
+  const body = b64u(JSON.stringify({ iss: 'https://token.actions.githubusercontent.com', aud: 'knot-controller', exp: t + 600 }));
+  const sig = await subtle.sign('RSASSA-PKCS1-v1_5', otherKey.privateKey, Buffer.from(`${head}.${body}`));
+  return `${head}.${body}.${b64u(new Uint8Array(sig))}`;
+}
+
+test('progress: an unknown key id forces a JWKS refetch at most once a minute', async () => {
+  const id = await oneAssignment();
+  await progressReq(await oidc(), { assignment: id, event: 'built' });     // fetch 1
+  assert.equal(gh.jwksCalls, 1);
+  for (let i = 0; i < 5; i++) assert.equal((await progressReq(await oidcWithKid('nope-' + i), { assignment: id, event: 'built' })).status, 401);
+  assert.equal(gh.jwksCalls, 1, 'five unknown key ids in the first minute cost no fetch');
+  env.CLOCK = () => T0 + 61e3;
+  for (let i = 0; i < 5; i++) await progressReq(await oidcWithKid('nope-' + i), { assignment: id, event: 'built' });
+  assert.equal(gh.jwksCalls, 2, 'after a minute, one forced fetch');
+  // a real rotation is still found: the next key set holds a new key id
+  env.CLOCK = () => T0 + 130e3;
+  jwks.keys.push({ ...jwks.keys[0], kid: 'rotated' });
+  const t = Math.floor(T0 / 1000);
+  const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'rotated' }));
+  const body = b64u(JSON.stringify({ iss: 'https://token.actions.githubusercontent.com', aud: 'knot-controller', iat: t, exp: t + 3600,
+    repository: 'alice/-K-NOT_THEORY', workflow_ref: 'alice/-K-NOT_THEORY/.github/workflows/vol-run.yml@refs/heads/main', runner_environment: 'github-hosted' }));
+  const sig = await subtle.sign('RSASSA-PKCS1-v1_5', oidcKey.privateKey, Buffer.from(`${head}.${body}`));
+  assert.equal((await progressReq(`${head}.${body}.${b64u(new Uint8Array(sig))}`, { assignment: id, event: 'built' })).status, 200);
+  jwks.keys.pop();
 });
 
 test('progress: wrong audience, wrong repository, wrong workflow, self-hosted runner, expired token, wrong signature, wrong issuer', async () => {
@@ -532,14 +580,51 @@ test('collected: needs the shared secret', async () => {
   assert.equal((await worker.fetch(new Request('https://c.example/collected', { method: 'POST', body: '{}' }), env)).status, 401);
 });
 
-test('collected: accepted finishes the assignment; its work units are not given out again for ten minutes', async () => {
+test('collected: accepted work units are held until status.json stops listing them; unfinished ones are free again', async () => {
   const id = await oneAssignment();
   assert.equal((await collectedReq({ assignment: id, status: 'accepted', wus_accepted: [0, 1], wus_unfinished: [2] })).status, 200);
   assert.equal(all('SELECT state FROM assignments')[0].state, 'done');
-  assert.equal(all('SELECT * FROM live_wus').length, 0);      // freed at once ...
+  assert.equal(all('SELECT * FROM live_wus').length, 0);
+  assert.deepEqual(all('SELECT campaign, wu FROM accepted ORDER BY wu'), [{ campaign: 'C', wu: 0 }, { campaign: 'C', wu: 1 }]);   // not 2
   await schedule(env);
-  // ... but the published status may lag behind the ledger, so work units 0-2 wait: the next ones are used
-  assert.deepEqual(JSON.parse(all(`SELECT wus FROM assignments WHERE state != 'done'`)[0].wus), [3, 4, 5]);
+  // status.json is stale and still lists 0 and 1 as open: they are held, however late the answer comes.
+  // Work unit 2 was not accepted, so it is given out again.
+  assert.deepEqual(JSON.parse(all(`SELECT wus FROM assignments WHERE state != 'done'`)[0].wus), [2, 3, 4]);
+  env.CLOCK = () => T0 + 3 * 3600e3;   // hours later: the old DONE_GRACE would be long over, the hold is not
+  env.DB.raw.exec(`UPDATE assignments SET state = 'done' WHERE state != 'done'`);
+  env.DB.raw.exec('DELETE FROM live_wus');
+  await schedule(env);
+  assert.ok(!JSON.parse(all(`SELECT wus FROM assignments WHERE state = 'dispatched'`)[0].wus).some(w => w < 2));
+  // status.json catches up (0 and 1 are no longer open): the hold is dropped
+  gh.status.need0 = gh.status.need0.filter(w => w > 1);
+  await schedule(env);
+  assert.equal(all('SELECT * FROM accepted').length, 0);
+});
+
+test('collected: only work units of the assignment are held', async () => {
+  const id = await oneAssignment();
+  await collectedReq({ assignment: id, status: 'accepted', wus_accepted: [0, 31] });
+  assert.deepEqual(all('SELECT wu FROM accepted'), [{ wu: 0 }]);
+});
+
+test('collected: a fork that is out of date (kind stale) is held as needs_sync, not suspended', async () => {
+  const id = await oneAssignment();
+  await collectedReq({ assignment: id, status: 'error', kind: 'stale', reason: 'commit x is not an ancestor of our main' });
+  assert.equal(forks()[0].state, 'needs_sync');
+  assert.match(forks()[0].suspended_reason, /Sync fork/);
+  assert.equal(all('SELECT state FROM assignments')[0].state, 'failed');
+  assert.equal(all('SELECT * FROM live_wus').length, 0);
+  assert.equal(all('SELECT * FROM accepted').length, 0);
+  assert.ok(events().some(e => e.kind === 'needs_sync'));
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.equal(st.forks[0].need, 'sync');
+  // an error without kind stale, and a refusal, keep their old meaning
+});
+
+test('collected: a refused result still suspends the fork', async () => {
+  const id = await oneAssignment();
+  await collectedReq({ assignment: id, status: 'refused', kind: '', reason: 'the attestation did not verify' });
+  assert.equal(forks()[0].state, 'suspended');
 });
 
 test('collected: refused suspends the fork and its work units return', async () => {
@@ -568,7 +653,7 @@ test('/status is public, cached, and holds no secrets or installation ids', asyn
   const r = await worker.fetch(new Request('https://c.example/status'), env);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('Access-Control-Allow-Origin'), '*');
-  assert.match(r.headers.get('Cache-Control'), /max-age=10/);
+  assert.match(r.headers.get('Cache-Control'), /max-age=15/);
   const text = await r.text();
   const s = JSON.parse(text);
   assert.equal(s.campaign, 'C');
@@ -808,4 +893,338 @@ test('admin: fork health, pace, test alert, webhook deliveries and redelivery', 
   const r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'redeliver', id: 11 } })).json();
   assert.equal(r.ok, true);
   assert.match((await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'redeliver', id: '1/../x' } })).json()).error, /bad delivery/);
+});
+
+// --- accepted work units, stuck states, and the cheaper /status ----------------------------------------------------
+
+const dispatchesTo = re => gh.calls.filter(c => c.method === 'POST' && re.test(c.url));
+const collectCalls = () => dispatchesTo(/vol-collect\.yml\/dispatches$/);
+
+test('collecting: after 20 minutes vol-collect is started again, at most twice, then the assignment fails and its work units are free', async () => {
+  const id = await oneAssignment();
+  await hook('workflow_run', runEvent('completed', id));
+  assert.equal(collectCalls().length, 1);
+  assert.equal(all('SELECT dispatches FROM collecting')[0].dispatches, 1);
+  env.CLOCK = () => T0 + 19 * 60e3;
+  await schedule(env, {});
+  assert.equal(collectCalls().length, 1, 'not before 20 minutes');
+  env.CLOCK = () => T0 + 21 * 60e3;
+  await schedule(env, {});
+  assert.equal(collectCalls().length, 2);
+  assert.deepEqual(collectCalls()[1].body.inputs, { fork: 'alice/-K-NOT_THEORY', run_id: '4242', assignment: id, wus: '0,1,2' });
+  env.CLOCK = () => T0 + 43 * 60e3;
+  await schedule(env, {});
+  assert.equal(collectCalls().length, 3);
+  assert.equal(all('SELECT state FROM assignments')[0].state, 'collecting');
+  env.CLOCK = () => T0 + 65 * 60e3;
+  await schedule(env, {});
+  assert.equal(collectCalls().length, 3, 'no fourth start');
+  const a = all('SELECT state, outcome FROM assignments ORDER BY created')[0];
+  assert.equal(a.state, 'failed');
+  assert.equal(JSON.parse(a.outcome).reason, 'collect did not finish');
+  assert.equal(all('SELECT * FROM collecting').length, 0);
+});
+
+test('collecting: an answer from the collector ends the retries', async () => {
+  const id = await oneAssignment();
+  await hook('workflow_run', runEvent('completed', id));
+  await collectedReq({ assignment: id, status: 'accepted', wus_accepted: [0, 1, 2] });
+  assert.equal(all('SELECT * FROM collecting').length, 0);
+  env.CLOCK = () => T0 + 25 * 60e3;
+  await schedule(env, {});
+  assert.equal(collectCalls().length, 1);
+});
+
+test('dispatched: a run that has not started after 30 minutes expires and the fork is paused', async () => {
+  await oneAssignment();
+  env.CLOCK = () => T0 + 29 * 60e3;
+  await schedule(env, {});
+  assert.equal(all('SELECT state FROM assignments')[0].state, 'dispatched');
+  env.CLOCK = () => T0 + 31 * 60e3;
+  await schedule(env, {});
+  const a = all('SELECT state, outcome FROM assignments')[0];
+  assert.equal(a.state, 'expired');
+  assert.equal(JSON.parse(a.outcome).reason, 'the run did not start');
+  assert.equal(forks()[0].state, 'paused');
+  assert.equal(forks()[0].suspended_reason, 'the run did not start');
+  assert.equal(all('SELECT * FROM live_wus').length, 0);
+  assert.equal(all('SELECT id FROM assignments').length, 1, 'a paused fork gets no new assignment');
+});
+
+test('running: after 30 minutes the run is asked about once per pass; a completed run goes on as the webhook would', async () => {
+  const id = await oneAssignment();
+  await hook('workflow_run', runEvent('in_progress', id));
+  gh.runs['alice/-K-NOT_THEORY#4242'] = { id: 4242, status: 'in_progress', conclusion: null };
+  const polls = () => gh.calls.filter(c => c.method === 'GET' && /actions\/runs\/4242$/.test(c.url)).length;
+  env.CLOCK = () => T0 + 29 * 60e3;
+  await schedule(env, {});
+  assert.equal(polls(), 0, 'young runs are not polled');
+  env.CLOCK = () => T0 + 31 * 60e3;
+  await schedule(env, {});
+  assert.equal(polls(), 1);
+  assert.equal(all('SELECT state FROM assignments')[0].state, 'running');
+  env.CLOCK = () => T0 + 36 * 60e3;
+  await schedule(env, {});
+  assert.equal(polls(), 2, 'once per pass');
+  gh.runs['alice/-K-NOT_THEORY#4242'] = { id: 4242, status: 'completed', conclusion: 'success' };
+  env.CLOCK = () => T0 + 41 * 60e3;
+  await schedule(env, {});
+  assert.equal(all('SELECT state FROM assignments')[0].state, 'collecting');
+  assert.equal(collectCalls().length, 1);
+  assert.equal(collectCalls()[0].body.inputs.wus, '0,1,2');
+});
+
+test('running: a cancelled run fails the assignment; a run that is gone fails it too', async () => {
+  const id = await oneAssignment();
+  await hook('workflow_run', runEvent('in_progress', id));
+  gh.runs['alice/-K-NOT_THEORY#4242'] = { id: 4242, status: 'completed', conclusion: 'cancelled' };
+  env.CLOCK = () => T0 + 31 * 60e3;
+  await schedule(env, {});
+  assert.equal(all(`SELECT state FROM assignments WHERE id = '${id}'`)[0].state, 'failed');
+  assert.equal(collectCalls().length, 0);
+  env.DB.raw.exec(`UPDATE assignments SET state = 'failed' WHERE id != '${id}'`);
+  env.DB.raw.exec('DELETE FROM live_wus');
+  env.DB.raw.exec(`UPDATE assignments SET state = 'running', run_id = 777 WHERE id = '${id}'`);
+  await schedule(env, {});
+  assert.ok(all(`SELECT outcome FROM assignments WHERE id = '${id}'`)[0].outcome.includes('the run is gone'));
+});
+
+test('dispatch: a 5xx answer is tried once more; two in a row pause the fork', async () => {
+  gh.dispatchSeq = [503, 204];
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  assert.equal((await schedule(env, {})).assigned, 1);
+  assert.equal(dispatchesTo(/vol-run\.yml\/dispatches$/).length, 2);
+  assert.equal(forks()[0].state, 'active');
+  env.DB.raw.exec(`UPDATE assignments SET state = 'failed'`);
+  env.DB.raw.exec('DELETE FROM live_wus');
+  gh.dispatchSeq = [502, 500];
+  gh.calls.length = 0;
+  assert.equal((await schedule(env, { only: 'alice/-K-NOT_THEORY' })).assigned, 0);
+  assert.equal(dispatchesTo(/vol-run\.yml\/dispatches$/).length, 2);
+  assert.equal(forks()[0].state, 'paused');
+  env.DB.raw.exec(`UPDATE forks SET state = 'active'`);
+  gh.dispatchSeq = [422, 204];
+  gh.calls.length = 0;
+  await schedule(env, { only: 'alice/-K-NOT_THEORY' });
+  assert.equal(dispatchesTo(/vol-run\.yml\/dispatches$/).length, 1, 'a 4xx is not retried');
+});
+
+test('webhook: last_webhook is written at most once a minute', async () => {
+  const stored = () => env.DB.raw.prepare(`SELECT v FROM settings WHERE k = 'last_webhook'`).get()?.v;
+  let n = 0;
+  const orig = env.DB.prepare;
+  env.DB.prepare = sql => { if (/INSERT INTO settings/.test(sql)) n++; return orig(sql); };
+  await hook('ping', {});
+  assert.equal(n, 1);
+  assert.equal(stored(), '2026-12-02T12:00:00Z ping');
+  env.CLOCK = () => T0 + 30e3;
+  await hook('push', {});
+  await hook('push', {});
+  assert.equal(n, 1);
+  env.CLOCK = () => T0 + 61e3;
+  await hook('push', {});
+  assert.equal(n, 2);
+  assert.equal(stored(), '2026-12-02T12:01:01Z push');
+});
+
+test('a new fork is served at once, without waiting for the next tick; a paused scheduler is respected', async () => {
+  const waiting = [];
+  const reg = (id, name) => {
+    gh.repos[name] = repoInfo(name);
+    const body = JSON.stringify(installed(id, [name]));
+    return worker.fetch(new Request('https://c.example/webhook', { method: 'POST', body,
+      headers: { 'X-Hub-Signature-256': sign(body), 'X-GitHub-Event': 'installation' } }), env, { waitUntil: p => waiting.push(p) });
+  };
+  await reg(7, 'alice/-K-NOT_THEORY');
+  await Promise.all(waiting);
+  assert.equal(all('SELECT repo FROM assignments').length, 1);
+  assert.equal(dispatchesTo(/vol-run\.yml\/dispatches$/).length, 1);
+  await env.DB.prepare(`INSERT INTO settings (k, v) VALUES ('paused', '1')`).run();
+  waiting.length = 0;
+  await reg(8, 'bob/-K-NOT_THEORY');
+  await Promise.all(waiting);
+  assert.equal(all('SELECT repo FROM assignments').length, 1, 'paused: bob waits');
+});
+
+test('the default interval is 5 minutes', async () => {
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  assert.equal((await schedule(env, { cron: true })).assigned, 1);
+  env.CLOCK = () => T0 + 4 * 60e3;
+  assert.equal((await schedule(env, { cron: true })).skipped, 'interval');
+  env.CLOCK = () => T0 + 5 * 60e3;
+  assert.equal((await schedule(env, { cron: true })).skipped, undefined);
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.equal(st.totals.every_min, 5);
+});
+
+test('schedule: the taken and accepted work units are read once per pass, not once per fork', async () => {
+  for (let i = 1; i <= 6; i++) await addFork(i, `u${i}/-K-NOT_THEORY`);
+  let taken = 0, held = 0;
+  const orig = env.DB.prepare;
+  env.DB.prepare = sql => { if (/SELECT wu FROM live_wus/.test(sql)) taken++; if (/SELECT wu FROM accepted/.test(sql)) held++; return orig(sql); };
+  assert.equal((await schedule(env)).assigned, 6);
+  assert.equal(taken, 1);
+  assert.equal(held, 1);
+});
+
+test('/status: all live assignments and the 20 latest finished ones, in few database reads', async () => {
+  const pad = n => String(n).padStart(32, '0');
+  const ins = (id, repo, state, created) => env.DB.raw.exec(`INSERT INTO assignments (id, campaign, repo, wus, state, created, deadline, finished) VALUES
+    ('${id}', 'C', '${repo}', '[1]', '${state}', '${created}', 'x', '${created}')`);
+  for (let i = 0; i < 50; i++) ins(pad(i), `old${i}/x`, 'done', new Date(T0 - (100 + i) * 3600e3).toISOString());
+  // live ones, older than every finished one: the old LIMIT 40 by date would have hidden them
+  for (let i = 0; i < 3; i++) ins(pad(100 + i), `live${i}/x`, ['dispatched', 'running', 'collecting'][i], new Date(T0 - (1000 + i) * 3600e3).toISOString());
+  for (let i = 0; i < 40; i++) {
+    env.DB.raw.exec(`INSERT INTO progress (assignment, R, state) VALUES ('${pad(i)}', 1, 'done'), ('${pad(i)}', 2, 'pending')`);
+    env.DB.raw.exec(`INSERT INTO jobs (assignment, job_id, status) VALUES ('${pad(i)}', 1, 'completed')`);
+  }
+  env.DB.raw.exec(`INSERT INTO progress (assignment, R, state) VALUES ('${pad(101)}', 5, 'running')`);
+  let reads = 0;
+  const orig = env.DB.prepare;
+  env.DB.prepare = sql => { reads++; return orig(sql); };
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.ok(reads <= 8, `${reads} database calls`);
+  assert.equal(st.assignments.filter(a => ['dispatched', 'running', 'collecting'].includes(a.state)).length, 3);
+  assert.equal(st.assignments.length, 23);
+  assert.equal(st.assignments.filter(a => a.state === 'done').length, 20);
+  assert.deepEqual(st.assignments.find(a => a.id === pad(101)).parts, { 5: { state: 'running', seconds: null, nodes: null } });
+  const done0 = st.assignments.find(a => a.id === pad(0));
+  assert.deepEqual(done0.parts[1], { state: 'done', seconds: null, nodes: null });
+  assert.deepEqual(done0.jobs, { queued: 0, in_progress: 0, completed: 1 });
+  assert.equal(st.assignments.find(a => a.id === pad(30)), undefined, 'older finished ones are not shown');
+});
+
+test('/status: kept for 15 seconds in the isolate and in caches.default', async () => {
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  const store = new Map();
+  globalThis.caches = { default: {
+    match: async req => { const r = store.get(req.url); return r ? r.clone() : undefined; },
+    put: async (req, res) => { store.set(req.url, res); },
+  } };
+  let reads = 0;
+  const orig = env.DB.prepare;
+  env.DB.prepare = sql => { reads++; return orig(sql); };
+  const get = () => worker.fetch(new Request('https://c.example/status'), env, { waitUntil: () => {} });
+  try {
+    const first = await (await get()).json();
+    const n = reads;
+    assert.ok(n > 0);
+    assert.equal(store.size, 1);
+    await get();
+    assert.equal(reads, n, 'the second answer comes from the cache');
+    resetCaches();                       // another isolate: no memory, but the data centre cache answers
+    assert.deepEqual(await (await get()).json(), first);
+    assert.equal(reads, n);
+  } finally { delete globalThis.caches; }
+  // without caches (workers.dev) the isolate memory still holds it for 15 seconds
+  resetCaches();
+  reads = 0;
+  await get();
+  const n = reads;
+  await get();
+  assert.equal(reads, n);
+  env.CLOCK = () => T0 + 16e3;
+  await get();
+  assert.ok(reads > n);
+});
+
+test('prune: progress and jobs of assignments that ended more than 7 days ago are deleted, once a day', async () => {
+  const { prune } = mod;
+  const day = 24 * 3600e3;
+  const ins = (id, state, ago) => {
+    env.DB.raw.exec(`INSERT INTO assignments (id, campaign, repo, wus, state, created, finished) VALUES ('${id}', 'C', 'r/${id}', '[1]', '${state}', 'x', '${new Date(T0 - ago).toISOString()}')`);
+    env.DB.raw.exec(`INSERT INTO progress (assignment, R, state) VALUES ('${id}', 1, 'done')`);
+    env.DB.raw.exec(`INSERT INTO jobs (assignment, job_id, status) VALUES ('${id}', 1, 'completed')`);
+  };
+  ins('old', 'done', 8 * day);
+  ins('oldfail', 'failed', 30 * day);
+  ins('recent', 'done', 6 * day);
+  ins('live', 'running', 30 * day);          // live: never pruned
+  assert.deepEqual(await prune(env), { skipped: false });
+  assert.deepEqual(all('SELECT DISTINCT assignment FROM progress ORDER BY 1').map(r => r.assignment), ['live', 'recent']);
+  assert.deepEqual(all('SELECT DISTINCT assignment FROM jobs ORDER BY 1').map(r => r.assignment), ['live', 'recent']);
+  assert.equal(all('SELECT * FROM assignments').length, 4, 'the assignments themselves stay');
+  ins('x', 'done', 9 * day);
+  assert.deepEqual(await prune(env), { skipped: true });
+  assert.equal(all(`SELECT * FROM progress WHERE assignment = 'x'`).length, 1);
+  env.CLOCK = () => T0 + day + 1000;
+  assert.deepEqual(await prune(env), { skipped: false });
+  assert.equal(all(`SELECT * FROM progress WHERE assignment = 'x'`).length, 0);
+  assert.deepEqual(all('SELECT DISTINCT assignment FROM progress ORDER BY 1').map(r => r.assignment), ['live']);
+});
+
+test('the cron entry runs the prune and then the scheduler', async () => {
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  const waiting = [];
+  await worker.scheduled({}, env, { waitUntil: p => waiting.push(p) });
+  await Promise.all(waiting);
+  assert.equal(all(`SELECT v FROM settings WHERE k = 'last_prune'`).length, 1);
+  assert.equal(all('SELECT * FROM assignments').length, 1);
+});
+
+test('admin: work units per assignment are limited by the campaign (256 / wu_size, at most 64); the deadline is at most 24 hours', async () => {
+  withAdmin();
+  const set = async settings => (await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'settings', settings } })).json());
+  assert.equal((await set({ assignment_wus: 32 })).ok, true);            // wu_size 8: 256 / 8 = 32
+  assert.match((await set({ assignment_wus: 33 })).error, /1 to 32/);
+  gh.campaign.wu_size = 2;                                               // 128, but never more than 64
+  assert.equal((await set({ assignment_wus: 64 })).ok, true);
+  assert.match((await set({ assignment_wus: 65 })).error, /1 to 64/);
+  gh.campaign.wu_size = 64;                                              // 256 / 64 = 4
+  assert.match((await set({ assignment_wus: 5 })).error, /1 to 4/);
+  assert.equal((await set({ assignment_wus: 4 })).ok, true);
+  assert.equal((await set({ assignment_wus: '' })).ok, true);
+  assert.equal((await set({ deadline_hours: 24 })).ok, true);
+  assert.match((await set({ deadline_hours: 25 })).error, /1 to 24/);
+  assert.match((await set({ deadline_hours: 72 })).error, /1 to 24/);
+  // a stored value that is too large for the campaign is cut by the scheduler
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  gh.campaign.wu_size = 8;
+  env.DB.raw.exec(`DELETE FROM settings`);
+  env.DB.raw.exec(`INSERT INTO settings (k, v) VALUES ('assignment_wus', '60'), ('deadline_hours', '72')`);
+  gh.status.need0 = Array.from({ length: 100 }, (_, i) => i);
+  await schedule(env, {});
+  const a = all('SELECT wus, deadline FROM assignments')[0];
+  assert.equal(JSON.parse(a.wus).length, 32);
+  assert.equal(Date.parse(a.deadline), T0 + 24 * 3600e3);
+});
+
+test('admin: the campaign of the same call is used for the work unit limit', async () => {
+  withAdmin();
+  const other = structuredClone(CAMPAIGN);
+  other.wu_size = 64;
+  extraRoutes([[/campaigns\/OTHER\/campaign\.json$/, () => reply(other)]]);
+  env.CAMPAIGN_URL = 'https://raw.example/campaigns/C/campaign.json';
+  env.STATUS_URL = 'https://raw.example/ledger/C/status.json';
+  const r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'settings', settings: { campaign: 'OTHER', assignment_wus: 5 } } })).json();
+  assert.match(r.error, /1 to 4/);
+});
+
+test('admin: an unknown Access key id forces a refetch of the keys at most once a minute', async () => {
+  withAdmin();
+  let certs = 0;
+  extraRoutes([[/cloudflareaccess\.com\/cdn-cgi\/access\/certs$/, () => { certs++; return reply(accessJwks); }]]);
+  const badKid = () => {
+    const t = Math.floor(T0 / 1000);
+    const head = b64u(JSON.stringify({ alg: 'RS256', kid: 'unknown' }));
+    const body = b64u(JSON.stringify({ iss: 'https://team.cloudflareaccess.com', aud: ['aud-tag'], email: 'op@example.org', exp: t + 600 }));
+    return `${head}.${body}.${b64u(new Uint8Array(256))}`;
+  };
+  await adminReq('/admin');
+  const before = certs;
+  for (let i = 0; i < 5; i++) assert.equal((await adminReq('/admin', { token: badKid() })).status, 403);
+  assert.equal(certs, before, 'no fetch for unknown key ids in the first minute');
+  env.CLOCK = () => T0 + 61e3;
+  for (let i = 0; i < 5; i++) await adminReq('/admin', { token: badKid() });
+  assert.equal(certs, before + 1);
+});
+
+test('admin: recollect passes the work units of the assignment', async () => {
+  withAdmin();
+  const id = await oneAssignment();
+  env.DB.raw.exec(`UPDATE assignments SET run_id = 4242`);
+  gh.calls.length = 0;
+  const r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'assignment', id, action: 'recollect' } })).json();
+  assert.equal(r.ok, true);
+  assert.equal(collectCalls()[0].body.inputs.wus, '0,1,2');
 });
