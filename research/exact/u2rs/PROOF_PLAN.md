@@ -56,6 +56,11 @@ n = 30 (split 8, M = 4, walk 8..17, lim 100000, all parts, one thread, in-scope 
 missing. Time: `search42` 61 s (part 0) + 120 s (parts 1 to 3) = 181 s; Rust 17.5 s (all four parts). The in-scope Rust run is
 about 10 times faster than `search42` (single thread each), though it prunes less than the production Rust run.
 
+Walk OFF (same options, no `-walk`), n = 30, all 4 parts, one thread: 397 s, the same 2782 words. That is 2.2 times
+SLOWER than `search42` with its walk on (181 s). So the walk-off Rust run is not worth proving: the walk search
+(`gw3.rs`, extension "E4: walk off" does not pay) must be in the first target, and the walk proof is needed
+for the fast binary to replace `check42`.
+
 ## Parts
 
 L42 part `r` is `{ w : key(w) mod M = r }` (key of the node at depth `split`). Rust part `r` is the set of prefixes
