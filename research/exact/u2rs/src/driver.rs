@@ -3,8 +3,8 @@
 //! the atomic task counter, the lock and all I/O. The kernel (search.rs, gw3.rs, reducer.rs, cfg.rs)
 //! is sequential and knows nothing about threads.
 
-use crate::cfg::*;
-use crate::search::*;
+use u2rs::cfg::*;
+use u2rs::search::*;
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;

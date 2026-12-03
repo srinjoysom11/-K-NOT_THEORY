@@ -3,6 +3,10 @@ name = "u2rs"
 version = "0.1.0"
 edition = "2021"
 
+[lib]
+name = "u2rs"
+path = "src/lib.rs"
+
 [[bin]]
 name = "u2rs"
 path = "src/main.rs"

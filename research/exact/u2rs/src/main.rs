@@ -2,13 +2,9 @@
 //! main.rs: command line parsing (C++: the option loop of main()).
 #![forbid(unsafe_code)]
 
-mod cfg;
 mod driver;
-mod gw3;
-mod reducer;
-mod search;
 
-use cfg::Cfg;
+use u2rs::cfg::Cfg;
 
 fn arg_i(args: &Vec<String>, i: &mut usize) -> Result<i64, String> {
     *i += 1;
