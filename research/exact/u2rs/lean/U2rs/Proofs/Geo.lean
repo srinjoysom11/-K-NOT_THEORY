@@ -177,8 +177,6 @@ theorem geo_tail (s : Srch) (b : Bool) (nx other t d r : Std.I32)
       simp only [c1, c2, c3, ite_true, ite_false] <;> step* <;>
       simp only [Bool.not_false, Bool.true_and, Bool.not_true, Bool.false_and, Bool.and_false, Bool.and_true,
         Bool.not_and, decide_eq_true_eq, Bool.eq_iff_iff, Bool.and_eq_true, Bool.or_eq_true, decide_eq_false_iff_not, Bool.not_eq_true']
-    all_goals trace_state
-    all_goals sorry
 
 theorem step_geom_ok_spec {s : Srch} {occ : Array Bool} {st : L42.St} {N : Nat} (h : Rel s occ st N) (hI : Inv s)
     (side d t r : Std.I32) (hside : side.val = 0 ∨ side.val = 1) (hd : 0 ≤ d.val ∧ d.val < 6)
