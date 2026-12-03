@@ -401,7 +401,7 @@ theorem expand_restrict (hc : certOk p N R F ms ls = true) (x : List Nat) (hx : 
       rw [sumR_add]
       congr 1
       · rw [sumR_congr N _ (fun c => if c = j then getN x c else 0) (fun c _ => by
-        dsimp only
+        try dsimp only
         by_cases h : c = j
         · rw [if_pos h, if_pos h, Nat.one_mul]
         · rw [if_neg h, if_neg h, Nat.zero_mul])]
@@ -459,7 +459,7 @@ theorem expand_ok (hc : certOk p N R F ms ls = true) (hp : 0 < p) (y : List Nat)
       (fun j hj => by rw [getN_map_range _ _ _ hj])]
     rw [sumR_mod, sumR_congr N (fun j => getN r j * (sumR F.length (fun a => getN y a * mcol ms a j) % p) % p)
       (fun j => getN r j * sumR F.length (fun a => getN y a * mcol ms a j) % p)
-      (fun j _ => by dsimp only; rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]), ← sumR_mod]
+      (fun j _ => by (try dsimp only); rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]), ← sumR_mod]
     rw [sumR_congr N _ (fun j => sumR F.length (fun a => getN y a * (getN r j * mcol ms a j)))
       (fun j _ => by
         rw [← sumR_mul]; apply sumR_congr; intro a _

@@ -200,7 +200,7 @@ theorem go_le2 (a b : Nat) (hab : a ≤ b) (hb : b ≤ w.length) :
     rw [e] at sx sy sz
     unfold Pv
     rw [cx_pk hia, cy_pk hia, cz_pk hia, cx_pk hib, cy_pk hib, cz_pk hib]
-    simp only at sx sy sz
+    try simp only at sx sy sz
     omega
   | ob :: rest, lx, hx, ly, hy, lz, hz, h1, h2, h3, h4, h5, h6, hp => by
     have hp' : ∀ ob ∈ rest, ∀ s, ob = [s] → ∃ m, a ≤ m ∧ m ≤ b ∧ s = Pv w m :=

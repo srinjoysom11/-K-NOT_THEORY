@@ -69,7 +69,7 @@ theorem vtx_map_sgx (w : List Nat) (h6 : ∀ d ∈ w, d < 6) :
   · intro j hj
     simp only [List.length_map] at hj
     rw [dir_map _ _ _ hj, unit_sgx _ (dir_lt w h6 _ hj)]
-    dsimp only
+    try dsimp only
     rw [vtx_succ w j hj]
     unfold mx; apply V3.ext' <;> simp <;> omega
 

@@ -98,6 +98,7 @@ theorem step_in {T : List Nat → Prop} (hT : KnotClass T) (hU : UIns T) {pre re
     (h : T (pre ++ l :: rest)) : T (pre ++ 5 :: ([l] ++ 4 :: rest)) := by
   have hpoly := polygon_in hl (hT.polygon _ h) hpre hrest
   have := hU pre rest 5 l h hpoly (by show 5 / 2 ≠ l / 2; omega)
-  simpa using this
+  have e5 : rev 5 = 4 := rfl
+  simpa [e5] using this
 
 end L42.Face

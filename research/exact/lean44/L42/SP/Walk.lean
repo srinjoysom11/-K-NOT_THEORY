@@ -45,9 +45,11 @@ theorem vset_length (w : List Nat) : (vset w).length = w.length := by
 
 theorem vset_getElem (w : List Nat) (a : Nat) (h : a < (vset w).length) :
     (vset w)[a] = vtx w a := by
-  unfold vset vtx
-  rw [List.getElem_take, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem]
-  · rfl
+  have h' : a < (verts w).length := by
+    rw [vset_length] at h; rw [verts_length]; omega
+  unfold vtx
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h', Option.getD_some]
+  simp only [vset, List.getElem_take]
 
 theorem mem_vset {w : List Nat} {v : V3} : v ∈ vset w ↔ ∃ m, m < w.length ∧ vtx w m = v := by
   rw [List.mem_iff_getElem]

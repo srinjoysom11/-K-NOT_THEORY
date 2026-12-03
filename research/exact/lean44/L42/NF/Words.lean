@@ -197,7 +197,7 @@ theorem vtx_revWord (w : List Nat) (h6 : ∀ d ∈ w, d < 6) :
     have := vtx_succ w (w.length - 1 - j) (by omega)
     have e : w.length - 1 - j + 1 = w.length - j := by omega
     rw [e] at this
-    dsimp only
+    try dsimp only
     rw [this]
     have e2 : w.length - (j + 1) = w.length - 1 - j := by omega
     rw [e2]
@@ -307,9 +307,10 @@ theorem countAxis_rotate1 (A : Nat) (w : List Nat) : countAxis A (rotate1 w) = c
       (by simp)
     rw [length_rotate1] at this
     rw [sumI_congr _ _ (fun j => if j + 1 < (d :: ds).length
-        then (fun j => if axis (dir (d :: ds) j) = A then (1 : Int) else 0) (j + 1)
-        else (fun j => if axis (dir (d :: ds) j) = A then (1 : Int) else 0) 0) (fun j hj => by
+        then (if axis (dir (d :: ds) (j + 1)) = A then (1 : Int) else 0)
+        else (if axis (dir (d :: ds) 0) = A then (1 : Int) else 0)) (fun j hj => by
           rw [dir_rotate1 _ j hj]; by_cases h : j + 1 < (d :: ds).length <;> simp only [h, if_true, if_false])] at this
+    try simp only at this h3
     omega
 
 theorem countAxis_revWord (A : Nat) (w : List Nat) : countAxis A (revWord w) = countAxis A w := by
@@ -334,8 +335,8 @@ theorem countAxis_swapAt (A : Nat) (w : List Nat) (i : Nat) (hi1 : 1 ≤ i) (hi 
     rw [dir_swapAt w i hi1 hi i (by omega), if_neg (by omega), if_pos rfl]
   have h3 := sumI_swap w.length (fun j => if axis (dir w j) = A then (1 : Int) else 0)
     (fun j => if axis (dir (swapAt w i) j) = A then (1 : Int) else 0) i hi1 hi
-    (fun j hj a b => by dsimp only; rw [dir_swapAt w i hi1 hi j hj, if_neg a, if_neg b])
-    (by dsimp only; rw [d1]) (by dsimp only; rw [d2])
+    (fun j hj a b => by (try dsimp only); rw [dir_swapAt w i hi1 hi j hj, if_neg a, if_neg b])
+    (by (try dsimp only); rw [d1]) (by (try dsimp only); rw [d2])
   omega
 
 end Lean42.Spec

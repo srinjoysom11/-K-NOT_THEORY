@@ -49,8 +49,7 @@ theorem removeUturn_split (pre : List Nat) (a b c : Nat) (post : List Nat) :
   rw [h1]
   have e1 : (pre ++ a :: b :: c :: post).take pre.length = pre := List.take_left
   have e2 : (pre ++ a :: b :: c :: post).drop (pre.length + 3) = post := by
-    rw [List.drop_append_eq_append_drop]
-    simp
+    simp [List.drop_append]
   rw [e1, e2]
   simp
 

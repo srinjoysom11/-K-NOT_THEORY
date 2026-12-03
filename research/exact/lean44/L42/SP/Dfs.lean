@@ -108,7 +108,7 @@ theorem dfs_keep (cfg : Cfg) : ∀ (fuel : Nat) (occ : Array Bool) (s : St) (acc
     · exact ⟨rfl, OutSub.refl _⟩
     apply foldl_keep _ occ _ _ _ rfl
     intro sa d hsa
-    dsimp only
+    try dsimp only
     split
     · exact ⟨hsa, OutSub.refl _⟩
     rename_i s' hstep
@@ -311,7 +311,7 @@ theorem dfs_step (hτ : TauOK w) (cfg : Cfg) (hNc : cfg.N = w.length) (hgw : GwS
   refine foldl_hit _ occ ?_ w (if side = 0 then dir w s.H else dir w (w.length - s.T - 1)) ?_ _ _ ?_ rfl
   · -- every letter restores the occupancy array and keeps the output
     intro sa d hsa
-    dsimp only
+    try dsimp only
     split
     · exact ⟨hsa, OutSub.refl _⟩
     rename_i s' hstep

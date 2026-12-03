@@ -53,7 +53,7 @@ theorem uins_of {T : List Nat → Prop} (hT : KnotClass T) : UIns T := by
     unfold insertUturn
     rw [hd, List.take_left]
     have : (pre ++ b :: post).drop (pre.length + 1) = post := by
-      rw [List.drop_append_eq_append_drop]; simp
+      simp [List.drop_append]
     rw [this]
   have := hT.insertUturn (pre ++ b :: post) pre.length a h (by simp)
     (by rw [hd]; exact hax) (by rw [e]; exact hp)

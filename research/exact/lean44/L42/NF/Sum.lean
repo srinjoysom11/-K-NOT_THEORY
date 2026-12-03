@@ -78,7 +78,8 @@ theorem sumI_reflect (n : Nat) (h : Nat → Int) : sumI n (fun j => h (n - 1 - j
     have := ih h
     simp only [sumI]
     rw [sumI_congr n (fun j => h (n + 1 - 1 - (j + 1))) (fun j => h (n - 1 - j)) (fun j hj => by
-      dsimp only; congr 1; omega)]
+      try dsimp only
+      congr 1; omega)]
     simp only [Nat.add_sub_cancel, Nat.sub_zero]; omega
 
 /-- reflection fixing 0 -/

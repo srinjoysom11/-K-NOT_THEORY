@@ -84,13 +84,14 @@ theorem mdist_mv {p : Nat} (h : Box p) {d : Nat} (hd : d < 6) : mdist p (mv p d)
 
 theorem mv_back {c : Nat} (h : Box c) {k : Nat} (hk : k < 6) : back (mv c k) k = c := by
   unfold Box at h
-  rcases six_cases hk with rfl|rfl|rfl|rfl|rfl|rfl
-  · show c + 1 - 1 = c; omega
-  · show c - 1 + 1 = c; omega
-  · show c + 64 - 64 = c; omega
-  · show c - 64 + 64 = c; omega
-  · show c + 4096 - 4096 = c; omega
-  · show c - 4096 + 4096 = c; omega
+  have r0 : rv 0 = 1 := rfl
+  have r1 : rv 1 = 0 := rfl
+  have r2 : rv 2 = 3 := rfl
+  have r3 : rv 3 = 2 := rfl
+  have r4 : rv 4 = 5 := rfl
+  have r5 : rv 5 = 4 := rfl
+  rcases six_cases hk with rfl|rfl|rfl|rfl|rfl|rfl <;>
+    simp only [back, r0, r1, r2, r3, r4, r5, mv_0, mv_1, mv_2, mv_3, mv_4, mv_5] <;> omega
 
 /-! ## The UInt32 distance -/
 

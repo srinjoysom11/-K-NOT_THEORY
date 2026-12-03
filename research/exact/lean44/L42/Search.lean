@@ -51,10 +51,18 @@ def ORG : Nat := 32 + 64 * 32 + 4096 * 3
 /-- the opposite direction -/
 @[inline] def rv (d : Nat) : Nat := if d % 2 = 0 then d + 1 else d - 1
 
-/-- one unit step in direction d (0..5 = e w n s u d) -/
+/-- one unit step in direction d (0..5 = e w n s u d). Written as a chain of `if`s rather than a
+`match`: Lean 4.36 cannot generate the equation lemmas of the `match` form in reasonable time. -/
 @[inline] def mv (p d : Nat) : Nat :=
-  match d with
-  | 0 => p + 1 | 1 => p - 1 | 2 => p + 64 | 3 => p - 64 | 4 => p + 4096 | _ => p - 4096
+  if d = 0 then p + 1 else if d = 1 then p - 1 else if d = 2 then p + 64 else if d = 3 then p - 64
+  else if d = 4 then p + 4096 else p - 4096
+
+theorem mv_0 (p : Nat) : mv p 0 = p + 1 := by simp [mv]
+theorem mv_1 (p : Nat) : mv p 1 = p - 1 := by simp [mv]
+theorem mv_2 (p : Nat) : mv p 2 = p + 64 := by simp [mv]
+theorem mv_3 (p : Nat) : mv p 3 = p - 64 := by simp [mv]
+theorem mv_4 (p : Nat) : mv p 4 = p + 4096 := by simp [mv]
+theorem mv_5 (p : Nat) : mv p 5 = p - 4096 := by simp [mv]
 
 /-- one unit step against direction d -/
 @[inline] def back (p d : Nat) : Nat := mv p (rv d)
