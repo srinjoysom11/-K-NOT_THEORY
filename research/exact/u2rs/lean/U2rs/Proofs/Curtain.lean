@@ -1,4 +1,4 @@
-import U2rs.Proofs.Obl
+import U2rs.Proofs.Masks
 /-! # (c4) `curtain2` against `curtainOb`, and `ob_masks`
 
 `ob_masks` only fills the mask fields `c1`, `cm` of an obligation: `cnt` and `site` are kept.
@@ -120,6 +120,7 @@ exactly the allowed ones (among the Rust cells), counted in `cnt`. -/
 def CurtOk (s : Srch) (j i back : Std.I32) (v' : alloc.vec.Vec u2rs.search.Ob) (oi : Std.Usize) (r : Std.I32)
     (hoi : oi.val < v'.val.length) : Prop :=
   (r.val = 0 ∨ r.val = -1) ∧ (r.val = 0 ↔ 0 < (v'.val[oi.val]).cnt.val) ∧ (v'.val[oi.val]).cnt.val ≤ 56 ∧
+  (0 < (v'.val[oi.val]).cnt.val → MaskOk (v'.val[oi.val])) ∧
   (∀ u < (v'.val[oi.val]).cnt.val, 0 ≤ ((v'.val[oi.val]).site.val[u]!).val ∧
       allowedR ((v'.val[oi.val]).site.val[u]!).val.toNat = true) ∧
   (∀ k : Int, j.val + 2 ≤ k → k ≤ i.val - 1 →
@@ -290,13 +291,14 @@ theorem c2loop_spec {s : Srch} (hI : Inv s) (j i back : Std.I32) (oi : Std.Usize
       have fin : ∀ (V : alloc.vec.Vec u2rs.search.Ob) (hl : V.val.length = v9.val.length)
           (hfo : ∀ o (h1 : o < V.val.length) (h2 : o < v9.val.length), o ≠ oi.val → V.val[o] = v9.val[o])
           (hc : (V.val[oi.val]'(by omega)).cnt = (v9.val[oi.val]).cnt)
-          (hs : (V.val[oi.val]'(by omega)).site = (v9.val[oi.val]).site) (r : Std.I32),
+          (hs : (V.val[oi.val]'(by omega)).site = (v9.val[oi.val]).site)
+          (hmk : 0 < (V.val[oi.val]'(by omega)).cnt.val → MaskOk (V.val[oi.val]'(by omega))) (r : Std.I32),
           (r.val = 0 ∨ r.val = -1) → (r.val = 0 ↔ 0 < (v9.val[oi.val]).cnt.val) →
           (V.val.length = s.obs.val.length ∧
             (∀ o (h1 : o < V.val.length) (h2 : o < s.obs.val.length), o ≠ oi.val → V.val[o] = s.obs.val[o]) ∧
             (r.val = 1 ∨ ∃ h : oi.val < V.val.length, CurtOk s j i back V oi r h)) := by
-        intro V hl hfo hc hs r hr hr2
-        refine ⟨by omega, fun o h1 h2 hne => ?_, Or.inr ⟨by omega, hr, ?_, ?_, ?_, ?_⟩⟩
+        intro V hl hfo hc hs hmk r hr hr2
+        refine ⟨by omega, fun o h1 h2 hne => ?_, Or.inr ⟨by omega, hr, ?_, ?_, hmk, ?_, ?_⟩⟩
         · rw [hfo o h1 (by omega) hne]; exact hfr9 o (by omega) h2 hne
         · rw [hc]; exact hr2
         · rw [hc]; exact hc56
@@ -323,7 +325,7 @@ theorem c2loop_spec {s : Srch} (hI : Inv s) (j i back : Std.I32) (oi : Std.Usize
           unfold allowedR L42.cx L42.cy L42.cz L42.NS at h2'
           simp only [Bool.and_eq_true, decide_eq_true_eq] at h2'
           omega
-        let* ⟨o2, ho2c, ho2s⟩ ← ob_masks_spec o1 (by rw [ho1]; omega) (by rw [ho1]; omega) hvalid
+        let* ⟨o2, ho2c, ho2s, ho2m, _, _, _⟩ ← ob_masks_spec2 o1 (by rw [ho1]; omega) (by rw [ho1]; omega) hvalid
         have hl3 : oi.val < (v9.set oi o2).val.length := by rw [alloc.vec.Vec.set_val_eq]; simp; omega
         step as ⟨o3, ho3⟩
         have hVget : (v9.set oi o2).val[oi.val]'hl3 = o2 := by simp [alloc.vec.Vec.set_val_eq]
@@ -334,7 +336,8 @@ theorem c2loop_spec {s : Srch} (hI : Inv s) (j i back : Std.I32) (oi : Std.Usize
         simp only [WP.spec_ok]
         have hF := fin (v9.set oi o2) (by rw [alloc.vec.Vec.set_val_eq]; simp)
           (by intro o h1 h2 hne; simp [alloc.vec.Vec.set_val_eq, List.getElem_set_ne (Ne.symm hne)])
-          (by simp only [hVget]; rw [ho2c, ho1]) (by simp only [hVget]; rw [ho2s, ho1]) 0#i32 (Or.inl rfl)
+          (by simp only [hVget]; rw [ho2c, ho1]) (by simp only [hVget]; rw [ho2s, ho1])
+          (fun _ => by simp only [hVget]; exact ho2m) 0#i32 (Or.inl rfl)
           (by simp; omega)
         exact hF
       · simp only [hcz, ite_false]
@@ -345,7 +348,7 @@ theorem c2loop_spec {s : Srch} (hI : Inv s) (j i back : Std.I32) (oi : Std.Usize
         have hngt : ¬ o3.cnt > 0#usize := by scalar_tac
         simp only [hngt, ite_false]
         simp only [WP.spec_ok]
-        exact fin v9 rfl (fun _ _ _ _ => rfl) rfl rfl (-1)#i32 (Or.inr rfl) (by simp; omega)
+        exact fin v9 rfl (fun _ _ _ _ => rfl) rfl rfl (fun h => by omega) (-1)#i32 (Or.inr rfl) (by simp; omega)
   · simp only
     refine ⟨by omega, hvl, hvo, by omega, by omega, fun h => by omega, by omega, fun u hu => by omega, fun k1 h1 h2 => by omega⟩
 

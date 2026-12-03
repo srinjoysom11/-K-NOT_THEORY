@@ -1,4 +1,4 @@
-import U2rs.Proofs.Masks
+import U2rs.Proofs.Curtain
 /-! # (c6) The pending obligations of a node, and the first loop of `update2`
 
 Rust keeps the obligations of the node at depth `t` as indices into the table `obs`: the entries

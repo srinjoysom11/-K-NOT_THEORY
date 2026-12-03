@@ -1,4 +1,4 @@
-import U2rs.Proofs.Curtain
+import U2rs.Proofs.Obl
 /-! # (c5) The coordinate masks of an obligation, and `ob_has_site`
 
 `ob_masks` sets, for every site `s` of an obligation, bit `cx s + 32` of `cm[0]`, bit `cy s + 32` of `cm[1]`
