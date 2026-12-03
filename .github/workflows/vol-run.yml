@@ -49,10 +49,13 @@ jobs:
           IN_CONTROLLER: ${{ inputs.controller }}
         run: |
           set -euo pipefail
-          echo "$IN_ASSIGNMENT" | grep -Eq '^[0-9a-f]{32}$'
-          echo "$IN_CAMPAIGN" | grep -Eq '^[A-Za-z0-9-]{1,40}$'
-          echo "$IN_WUS" | grep -Eq '^[0-9]+(,[0-9]+){0,63}$'
-          echo "$IN_CONTROLLER" | grep -Eq '^https://[a-z0-9.-]+(/[a-z0-9/_-]*)?$'
+          # grep checks line by line, so "good\nbad" would pass. Here a newline is refused first, and
+          # [[ =~ ]] matches the whole string.
+          ok() { [[ $1 != *$'\n'* && $1 =~ $2 ]]; }
+          ok "$IN_ASSIGNMENT" '^[0-9a-f]{32}$' || { echo "bad assignment"; exit 1; }
+          ok "$IN_CAMPAIGN" '^[A-Za-z0-9-]{1,40}$' || { echo "bad campaign"; exit 1; }
+          ok "$IN_WUS" '^[0-9]+(,[0-9]+){0,63}$' || { echo "bad work units"; exit 1; }
+          ok "$IN_CONTROLLER" '^https://[a-z0-9.-]+(/[a-z0-9/_-]*)?$' || { echo "bad controller url"; exit 1; }
           {
             echo "assignment=$IN_ASSIGNMENT"
             echo "campaign=$IN_CAMPAIGN"
@@ -68,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           url="https://raw.githubusercontent.com/$OURS/vol/ledger/research/exact/volunteer/campaigns/$CAMPAIGN/campaign.json"
-          curl -fsS --max-time 30 -o campaign.json "$url"
+          curl -fsS --retry 3 --max-time 30 -o campaign.json "$url"
           python3 -I - >> "$GITHUB_OUTPUT" <<'PY'
           import json, os, re, sys
           c = json.load(open("campaign.json", encoding="utf-8"))
@@ -175,7 +178,12 @@ jobs:
             curl -sS --max-time 10 -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/json" \
               --data @body.json "$CONTROLLER/progress" > /dev/null || true
           }
-          (cd bin && echo "$(cat check42.sha256)  check42" | sha256sum -c -)
+          # A binary that does not match its hash must stop the step (this script has no set -e).
+          if ! (cd bin && echo "$(cat check42.sha256)  check42" | sha256sum -c -); then
+            echo "the check42 binary does not match its hash" >&2
+            post failed || true
+            exit 1
+          fi
           chmod +x bin/check42
           mkdir -p part
           post started || true

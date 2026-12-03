@@ -60,7 +60,7 @@ class TestCollect(TempDirCase):
         data = data if data is not None else to_bytes(doc if doc is not None else result_doc(self.c))
         args = dict(result_bytes=data, attestation=att_for(data, **(cert or {})), fork=FORK, run_id=RUN,
                     assignment=ASSIGN, compare_status=status,
-                    min_status=min_status)
+                    min_status=min_status, assigned_wus=[0, 1, 2])
         args.update(kw)
         return attest.collect(self.c, self.L, **args)
 
@@ -104,16 +104,37 @@ class TestCollect(TempDirCase):
         uri = f"https://github.com/{FORK}/actions/runs/999/attempts/1"
         self.assertRefused(self.run_collect(cert={"runInvocationURI": uri}), "run is")
 
+    def assertStale(self, out, text=""):
+        """A fork that is out of date is an error of kind "stale", not a refusal: it is not suspended."""
+        self.assertFalse(out.accepted, out)
+        self.assertTrue(out.error)
+        self.assertEqual(out.kind, "stale")
+        self.assertIn(text, out.reason)
+        self.assertEqual(out.to_json()["kind"], "stale")
+        self.assertEqual(self.L.trusted(), {})
+
     def test_commit_diverged(self):
-        self.assertRefused(self.run_collect(status="diverged"), "not an ancestor")
+        self.assertStale(self.run_collect(status="diverged"), "not an ancestor")
 
     def test_commit_ahead(self):
-        self.assertRefused(self.run_collect(status="ahead"), "not an ancestor")
+        self.assertStale(self.run_collect(status="ahead"), "not an ancestor")
 
-    def test_commit_older_than_min_commit_is_refused(self):
+    def test_commit_older_than_min_commit_is_stale(self):
         # compare min_commit...S says "behind" when S is an ancestor of min_commit, "diverged" on a side branch
         for st in ("behind", "diverged", "not-found"):
-            self.assertRefused(self.run_collect(min_status=st), "min_commit")
+            self.assertStale(self.run_collect(min_status=st), "min_commit")
+
+    def test_stale_does_not_hide_a_bad_attestation(self):
+        out = self.run_collect(status="diverged", cert={"runnerEnvironment": "self-hosted"})
+        self.assertRefused(out, "runner environment")
+        self.assertEqual(out.kind, "")
+
+    def test_work_units_not_assigned_are_refused(self):
+        # the fork picks its own workflow inputs, so it can ask for work units it was never given
+        self.assertRefused(self.run_collect(assigned_wus=[0]), "not given to this assignment")
+        self.assertRefused(self.run_collect(assigned_wus=[]), "not given to this assignment")
+        out = self.run_collect(assigned_wus=[1, 0, 2])      # a superset, in any order, is fine
+        self.assertTrue(out.accepted, out.reason)
 
     def test_commit_equal_to_min_commit_is_accepted(self):
         self.assertTrue(self.run_collect(min_status="identical").accepted)
@@ -123,8 +144,8 @@ class TestCollect(TempDirCase):
         self.assertTrue(out.error)
         self.assertEqual(self.L.trusted(), {})
 
-    def test_compare_not_found_is_refused(self):
-        self.assertRefused(self.run_collect(status="not-found"), "not an ancestor")
+    def test_compare_not_found_is_stale(self):
+        self.assertStale(self.run_collect(status="not-found"), "not an ancestor")
 
     def test_compare_call_failed_is_our_error_not_a_refusal(self):
         for st in (None, "error"):
@@ -277,10 +298,13 @@ class TestCli(TempDirCase):
         argv = ["attest-collect", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L"),
                 "--compare", str(self.tmp / "cmp.json"), "--compare-min", str(self.tmp / "cmp_min.json"),
                 "--fork", FORK, "--run-id", RUN,
-                "--assignment", ASSIGN, "--out", str(self.tmp / "out.json")] + common
+                "--assignment", ASSIGN, "--wus", "0,1,2", "--out", str(self.tmp / "out.json")] + common
         self.assertEqual(cli.main(argv), 0)
         out = json.loads((self.tmp / "out.json").read_text())
         self.assertEqual(out["wus_accepted"], [0, 1])
+        # attest-collect writes the rows only; the transition step writes status.json
+        self.assertFalse((self.tmp / "L" / c.id / "status.json").exists())
+        self.assertEqual(cli.main(["transition", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L")]), 0)
         status = json.loads((self.tmp / "L" / c.id / "status.json").read_text())
         self.assertEqual(status["credit"], {"alice": 2})
         self.assertEqual(status["accepted"], 2)
@@ -296,10 +320,29 @@ class TestCli(TempDirCase):
         argv = ["attest-collect", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L"),
                 "--compare", str(self.tmp / "cmp.json"), "--compare-min", str(self.tmp / "cmp_min.json"),
                 "--fork", FORK, "--run-id", RUN,
-                "--assignment", ASSIGN, "--out", str(self.tmp / "out.json"),
+                "--assignment", ASSIGN, "--wus", "0,1", "--out", str(self.tmp / "out.json"),
+                "--result", str(self.tmp / "result.json"), "--attestation", str(self.tmp / "att.json")]
+        self.assertEqual(cli.main(argv), 4)       # a diverged fork is "stale": an error, not a refusal
+        out = json.loads((self.tmp / "out.json").read_text())
+        self.assertFalse(out["accepted"])
+        self.assertEqual(out["kind"], "stale")
+        self.assertFalse((self.tmp / "L" / c.id / "trusted.ndjson").exists())
+
+    def test_attest_collect_refuses_work_units_not_assigned_exit_3(self):
+        c = campaign()
+        camp.save(c, self.tmp / "campaign.json")
+        data = to_bytes(result_doc(c))
+        (self.tmp / "result.json").write_bytes(data)
+        (self.tmp / "att.json").write_text(json.dumps(att_for(data)))
+        (self.tmp / "cmp.json").write_text(json.dumps({"status": "behind"}))
+        (self.tmp / "cmp_min.json").write_text(json.dumps({"status": "ahead"}))
+        argv = ["attest-collect", "--campaign", str(self.tmp / "campaign.json"), "--ledger", str(self.tmp / "L"),
+                "--compare", str(self.tmp / "cmp.json"), "--compare-min", str(self.tmp / "cmp_min.json"),
+                "--fork", FORK, "--run-id", RUN,
+                "--assignment", ASSIGN, "--wus", "2", "--out", str(self.tmp / "out.json"),
                 "--result", str(self.tmp / "result.json"), "--attestation", str(self.tmp / "att.json")]
         self.assertEqual(cli.main(argv), 3)
-        self.assertFalse(json.loads((self.tmp / "out.json").read_text())["accepted"])
+        self.assertIn("not given", json.loads((self.tmp / "out.json").read_text())["reason"])
         self.assertFalse((self.tmp / "L" / c.id / "trusted.ndjson").exists())
 
 

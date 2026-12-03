@@ -30,7 +30,7 @@ const CONTROLLER = {
     { id: 'c'.repeat(32), owner: 'carol', wus: [5], state: 'done', created: NOW, deadline: NOW, parts: { 40: { state: 'done', seconds: 5 } }, jobs: {} },
   ],
   events: [{ t: NOW, kind: 'dispatch', detail: 'alice/-K-NOT_THEORY: work units 0,1' }],
-  totals: { forks: 2, active_forks: 2, live_assignments: 2, parts_running: 2, parts_done: 2, campaign: null, wus_per_day: 2, eta_hours: 84, every_min: 30 },
+  totals: { forks: 2, active_forks: 2, live_assignments: 2, parts_running: 2, parts_done: 2, campaign: null, wus_per_day: 2, eta_hours: 84, every_min: 5 },
 };
 const LEDGER = { campaign: 'TEST', generated: NOW, n_wus: 10, accepted: 3, need0: [0, 1, 2, 3, 6], need1: [[4, 'dave']], disputed: [5],
   credit: { alice: 2, bob: 1 } };

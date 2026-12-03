@@ -127,7 +127,7 @@ function drawMine() {
       const ps = Object.values(a.parts || {});
       say(el('b', {}, 'Your fork: computing. '), `${pl(a.wus.length, 'work unit')} (${a.wus.join(', ')}), ${ps.filter(p => p.state === 'done').length} of ${pl(ps.length, 'part')} done. Your row is on the live board below.`);
     } else {
-      const every = control.totals?.every_min || 30;
+      const every = control.totals?.every_min || 5;
       say(el('b', {}, 'Your fork: ready. '), control.totals?.paused ? 'The hand-out is paused by the maintainers for now.' : `It gets work at the next hand-out (every ${every} minutes) while work units are open.`);
     }
   }
@@ -147,7 +147,7 @@ function drawBoard() {
   const recent = control.assignments.filter(a => !LIVE.includes(a.state)).slice(0, 3);
   if (!live.length) {
     box.append(el('p', { class: 'note', id: 'board-msg' },
-      control.totals.active_forks ? `No fork is computing at this moment. Work is handed out every ${control.totals.every_min || 30} minutes.` : 'No fork has joined yet. Be the first: follow the three steps above.'));
+      control.totals.active_forks ? `No fork is computing at this moment. Work is handed out every ${control.totals.every_min || 5} minutes.` : 'No fork has joined yet. Be the first: follow the three steps above.'));
   }
   for (const a of [...live, ...recent]) {
     const color = forkColor(a.owner);
@@ -241,5 +241,9 @@ async function pollLedger() {
 }
 await pollLedger();
 await pollControl();
-setInterval(pollControl, POLL_MS);
-setInterval(pollLedger, LEDGER_POLL_MS);
+// Poll only while the tab is visible, and at once when it becomes visible again: a hidden tab costs the
+// controller nothing.
+const visible = () => document.visibilityState !== 'hidden';
+setInterval(() => { if (visible()) pollControl(); }, POLL_MS);
+setInterval(() => { if (visible()) pollLedger(); }, LEDGER_POLL_MS);
+document.addEventListener('visibilitychange', () => { if (visible()) { pollControl(); pollLedger(); } });

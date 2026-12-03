@@ -16,24 +16,30 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
 const ID_RE = /^[0-9a-f]{32}$/;
-const TABLES = ['forks', 'assignments', 'live_wus', 'progress', 'jobs', 'events', 'settings'];
+const TABLES = ['forks', 'assignments', 'live_wus', 'accepted', 'collecting', 'progress', 'jobs', 'events', 'settings'];
 const KEYS_TTL_MS = 3600 * 1000;
-let accessKeys = { team: '', t: 0, keys: null };
+const KEYS_FORCE_GAP_MS = 60 * 1000;   // an unknown key id forces a refetch of the keys at most this often
+let accessKeys = { team: '', t: 0, tried: 0, keys: null };
 
-export function resetAdminCaches() { accessKeys = { team: '', t: 0, keys: null }; }
+export function resetAdminCaches() { accessKeys = { team: '', t: 0, tried: 0, keys: null }; }
 
 function b64urlToBytes(s) {
   const b = atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(s).length + 3) % 4));
   return Uint8Array.from(b, ch => ch.charCodeAt(0));
 }
 
+/** The public keys of the Access team. A forced refetch (unknown key id) happens at most once every 60
+ *  seconds: a request with a made-up key id needs no login, so it must not cost a fetch each time. */
 async function teamKeys(env, force) {
   const team = String(env.ACCESS_TEAM);
   const t = env.CLOCK ? env.CLOCK() : Date.now();
-  if (!force && accessKeys.keys && accessKeys.team === team && t - accessKeys.t < KEYS_TTL_MS) return accessKeys.keys;
+  const same = accessKeys.keys && accessKeys.team === team;
+  if (!force && same && t - accessKeys.t < KEYS_TTL_MS) return accessKeys.keys;
+  if (force && same && t - accessKeys.tried < KEYS_FORCE_GAP_MS) return accessKeys.keys;
+  accessKeys = { ...accessKeys, tried: t };
   const r = await fetch(`https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`);
   if (!r.ok) throw new Error(`access certs: status ${r.status}`);
-  accessKeys = { team, t, keys: (await r.json()).keys || [] };
+  accessKeys = { team, t, tried: t, keys: (await r.json()).keys || [] };
   return accessKeys.keys;
 }
 
@@ -156,7 +162,7 @@ export async function selfCheck(env, H, origin) {
   } catch (e) { add(4, 'Campaign', false, String(e.message).slice(0, 160), 'The campaign files must be on the vol/ledger branch.'); }
   // Cron and forks.
   const lastPass = String(set.last_pass || '');
-  const every = Math.max(5, Number(set.interval_min) || 30);
+  const every = Math.max(5, Number(set.interval_min) || H.DEFAULT_INTERVAL_MIN);
   const age = (Date.parse(lastPass.split(' ')[0]) || 0);
   const tnow = env.CLOCK ? env.CLOCK() : Date.now();
   add(2, 'Scheduler', set.paused === '1' ? null : !!lastPass && tnow - age < (every + 10) * 60 * 1000,
@@ -224,8 +230,18 @@ async function command(env, H, who, body) {
       const out = {};
       if ('paused' in s) out.paused = s.paused ? '1' : '';
       if ('interval_min' in s) { const n = intOr(s.interval_min, 5, 1440); if (Number.isNaN(n)) return { error: 'interval: 5 to 1440 minutes' }; out.interval_min = n; }
-      if ('assignment_wus' in s) { const n = s.assignment_wus === '' ? '' : intOr(s.assignment_wus, 1, 64); if (Number.isNaN(n)) return { error: 'work units per assignment: 1 to 64, or empty' }; out.assignment_wus = n; }
-      if ('deadline_hours' in s) { const n = s.deadline_hours === '' ? '' : intOr(s.deadline_hours, 1, 72); if (Number.isNaN(n)) return { error: 'deadline: 1 to 72 hours, or empty' }; out.deadline_hours = n; }
+      if ('assignment_wus' in s && s.assignment_wus !== '') {
+        // A run has at most 256 jobs (one per part) and 64 work units, so the limit depends on the size of a
+        // work unit in the active campaign (the one being saved now, if the campaign is changed in the same call).
+        const cid = 'campaign' in s ? s.campaign : (await H.getSettings(env)).campaign;
+        let cap;
+        try { cap = H.maxAssignmentWus(await H.getJson(H.campaignUrls(env, { campaign: cid || '' }).campaignUrl)); }
+        catch { return { error: 'cannot read the campaign to check the number of work units per assignment' }; }
+        const n = intOr(s.assignment_wus, 1, cap);
+        if (Number.isNaN(n)) return { error: `work units per assignment: 1 to ${cap} for this campaign (256 divided by the size of a work unit, at most 64), or empty` };
+        out.assignment_wus = n;
+      } else if ('assignment_wus' in s) out.assignment_wus = '';
+      if ('deadline_hours' in s) { const n = s.deadline_hours === '' ? '' : intOr(s.deadline_hours, 1, H.MAX_DEADLINE_HOURS); if (Number.isNaN(n)) return { error: `deadline: 1 to ${H.MAX_DEADLINE_HOURS} hours, or empty` }; out.deadline_hours = n; }
       if ('campaign' in s) {
         if (s.campaign !== '' && !H.CAMPAIGN_ID_RE.test(s.campaign)) return { error: 'bad campaign id' };
         if (s.campaign) {   // refuse a campaign that the scheduler could not use
@@ -280,7 +296,7 @@ async function command(env, H, who, body) {
     }
     case 'assignment': {
       if (!ID_RE.test(body.id || '')) return { error: 'bad assignment id' };
-      const a = await H.one(env, 'SELECT id, repo, state, run_id FROM assignments WHERE id = ?', body.id);
+      const a = await H.one(env, 'SELECT id, repo, state, run_id, wus FROM assignments WHERE id = ?', body.id);
       if (!a) return { error: 'no such assignment' };
       const f = await H.one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
       if (body.action === 'cancel') {
@@ -293,7 +309,7 @@ async function command(env, H, who, body) {
       if (body.action === 'recollect') {
         if (!a.run_id) return { error: 'the assignment has no run yet' };
         const r = await H.gh('POST', `/repos/${env.REPO}/actions/workflows/vol-collect.yml/dispatches`, await H.ownToken(env),
-          { ref: 'main', inputs: { fork: a.repo, run_id: String(a.run_id), assignment: a.id } });
+          { ref: 'main', inputs: H.collectInputs(a, a.run_id) });
         await say(`collect again: assignment ${a.id.slice(0, 8)} of ${a.repo}: status ${r.status}`);
         return r.status === 204 ? { ok: true } : { error: `GitHub answered ${r.status}` };
       }

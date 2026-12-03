@@ -262,7 +262,7 @@ def _transition_and_commit(cid: str, campaigns_dir: Path, ledger_root: Path, sec
     ledger = Ledger(ledger_root, c.id)
     files = [ledger.dir / "state.json", ledger.dir / "status.json"]
     before = [f.read_bytes() if f.exists() else None for f in files]
-    state, status = transition.decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, now)
+    state, status = transition.decide_ledger(c, ledger, secret, now)
     ledger.write_state(state)
     ledger.write_status(status)
     changed = [str(f) for f, b in zip(files, before) if f.read_bytes() != b]

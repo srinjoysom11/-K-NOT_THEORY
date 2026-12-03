@@ -7,9 +7,13 @@ left, and what this module decides, is whether the signed statement means what w
   1. the certificate says that the file was made by .github/workflows/vol-run.yml of the fork, on a
      GitHub-hosted runner, in the run we were told about, at a commit that is part of our `main`;
   2. the file says that it holds the parts of this campaign, built from the pinned source commit,
-     and each part passes the format checks of checks.check_part.
+     and each part passes the format checks of checks.check_part;
+  3. the work units in the file are among those the controller gave this assignment (a fork
+     chooses its own workflow inputs, so it could otherwise attest any work unit).
 
-If any of this fails, the whole result is refused and nothing is written.  If it holds, every work
+If the signed commit is not between min_commit and main, the fork is out of date.  That is not the
+fork's fault: the outcome is an error of kind "stale" and the fork is asked to sync.  If anything
+else fails, the whole result is refused and nothing is written.  If it holds, every work
 unit whose parts are all present is recorded as trusted.  If a part differs from a trusted part
 that is already there, nothing is overwritten: the conflict is written down and the work unit is
 disputed (transition.decide reads conflicts.ndjson).
@@ -81,8 +85,11 @@ def source_commit_of(att: object, result_sha256: str) -> str | None:
 
 def check_certificate(att: object, result_sha256: str, fork: str, run_id: str,
                       compare_status: str | None, min_status: str | None = None
-                      ) -> tuple[list[str], str | None]:
-    """Check what the verified certificate says.  Returns (errors, S).
+                      ) -> tuple[list[str], str | None, list[str]]:
+    """Check what the verified certificate says.  Returns (errors, S, stale).
+
+    errors are bad attestations (the fork is blamed).  stale lists the reasons why S is not between
+    min_commit and main: the fork is out of date, which is not a bad attestation.
 
     S must lie between runner.min_commit and our main.  "S is part of main" alone would also accept
     an old commit with an early, buggy vol-run.yml.  min_status is the "status" of
@@ -94,12 +101,13 @@ def check_certificate(att: object, result_sha256: str, fork: str, run_id: str,
     commits of forks under the parent's URL as well.
     """
     errors: list[str] = []
+    stale: list[str] = []
     e = pick_entry(att, result_sha256)
     if e is None:
-        return ["no verified attestation has result.json as its subject"], None
+        return ["no verified attestation has result.json as its subject"], None, stale
     cert = _cert(e)
     if not cert:
-        return ["the attestation has no certificate"], None
+        return ["the attestation has no certificate"], None, stale
     base = f"https://github.com/{fork}".lower()
     repo_uri = str(cert.get("sourceRepositoryURI", "")).lower()
     if repo_uri != base:
@@ -120,14 +128,14 @@ def check_certificate(att: object, result_sha256: str, fork: str, run_id: str,
     S = cert.get("sourceRepositoryDigest")
     if not (isinstance(S, str) and COMMIT_RE.match(S)):
         errors.append("the certificate has no source commit")
-        return errors, None
+        return errors, None, stale
     if cert.get("githubWorkflowSHA") not in (None, S):
         errors.append("the workflow file was read at a different commit than the source commit")
     if compare_status not in ANCESTOR_STATUSES:
-        errors.append(f"commit {S} is not an ancestor of our main (compare status {compare_status!r})")
+        stale.append(f"commit {S} is not an ancestor of our main (compare status {compare_status!r})")
     if min_status not in NOT_OLDER_STATUSES:
-        errors.append(f"commit {S} is older than the campaign's min_commit (compare status {min_status!r})")
-    return errors, S
+        stale.append(f"commit {S} is older than the campaign's min_commit (compare status {min_status!r})")
+    return errors, S, stale
 
 
 def _is_int(x: object) -> bool:
@@ -196,13 +204,14 @@ class Outcome:
     """What vol-collect reports to the controller."""
     accepted: bool
     reason: str = ""
-    error: bool = False   # our own failure (e.g. the compare call failed): not the fork's fault
+    error: bool = False   # not a refusal: our own failure (e.g. the compare call failed) or an out-of-date fork
+    kind: str = ""        # "stale" when the fork is out of date (error is then True); else empty
     wus_accepted: list[int] = field(default_factory=list)    # recorded as trusted and credited
     wus_unfinished: list[int] = field(default_factory=list)  # some part missing; nothing recorded
     wus_disputed: list[int] = field(default_factory=list)    # a part differs from a trusted part
 
     def to_json(self) -> dict:
-        return {"accepted": self.accepted, "error": self.error, "reason": self.reason, "wus_accepted": self.wus_accepted,
+        return {"accepted": self.accepted, "error": self.error, "kind": self.kind, "reason": self.reason, "wus_accepted": self.wus_accepted,
                 "wus_unfinished": self.wus_unfinished, "wus_disputed": self.wus_disputed}
 
 
@@ -213,9 +222,10 @@ def refuse(errors: list[str]) -> Outcome:
 
 def collect(c: Campaign, ledger: Ledger, *, result_bytes: bytes, attestation: object, fork: str,
             run_id: str, assignment: str, compare_status: str | None,
-            min_status: str | None = None) -> Outcome:
+            min_status: str | None = None, assigned_wus: list[int]) -> Outcome:
     """Verify one run and write the ledger files (not state.json and status.json: the caller runs
     transition afterwards).  attestation is the parsed output of `gh attestation verify --format json`.
+    assigned_wus are the work units the controller gave this assignment; the result may not hold others.
     """
     if not FORK_RE.match(fork):
         return refuse(["bad fork name"])
@@ -232,14 +242,20 @@ def collect(c: Campaign, ledger: Ledger, *, result_bytes: bytes, attestation: ob
     if compare_status in (None, "error") or min_status in (None, "error"):
         # We could not ask GitHub.  That is our failure, so the fork must not be punished for it.
         return Outcome(False, "the compare call to GitHub failed", error=True)
-    errors, S = check_certificate(attestation, digest, fork, run_id, compare_status, min_status)
+    errors, S, stale = check_certificate(attestation, digest, fork, run_id, compare_status, min_status)
     if errors:
         return refuse(errors)
+    if stale:
+        # The fork is behind (or beside) our main.  Its owner can fix that by syncing, so it is not suspended.
+        return Outcome(False, "; ".join(stale), error=True, kind="stale")
     try:
         result = json.loads(result_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         return refuse(["result.json is not JSON"])
     errors, parts, wus = check_result(result, c, fork, assignment, run_id)
+    if not errors and not set(wus) <= set(assigned_wus):
+        extra = sorted(set(wus) - set(assigned_wus))
+        errors.append(f"work units {extra} were not given to this assignment")
     if errors:
         return refuse(errors)
     entry = pick_entry(attestation, digest)

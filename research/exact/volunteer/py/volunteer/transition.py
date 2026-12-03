@@ -150,3 +150,13 @@ def audit_queue(c: Campaign, state: dict, trusted: dict[int, str], ringers: dict
         if entry["status"] == "disputed":
             queue.update(R for R in Rs if R not in trusted)
     return sorted(queue)
+
+
+def decide_ledger(c: Campaign, ledger, secret: str | None, now: datetime) -> tuple[dict, dict]:
+    """decide() on everything a ledger holds: results, trusted parts, ringers, credit and conflicts.
+
+    Every caller that writes state.json and status.json (cli transition, vol-collect, vol-intake) must
+    use this one function, so that none of them forgets the credit or the conflicts.
+    """
+    return decide(c, ledger.results(), ledger.trusted(), ledger.ringers(), secret, now,
+                  ledger.credit(), ledger.conflicts())

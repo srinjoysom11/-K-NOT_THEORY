@@ -95,7 +95,7 @@ repositories**, and pick that one repository. The controller uses this installat
    | `COLLECTOR_TOKEN` | a new long random string. You use the same string in step 4. |
 
 5. Worker, Settings, Trigger Events, **Add Cron Trigger**: `*/5 * * * *` (every 5 minutes).
-   This is only a clock tick. The scheduler runs at the interval set on the panel (30 minutes until
+   This is only a clock tick. The scheduler runs at the interval set on the panel (5 minutes until
    you change it), so you change the pace on the panel and never here.
 
 If you use the command line instead, `wrangler.toml` holds the plain values, and
