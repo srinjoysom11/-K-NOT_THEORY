@@ -10,3 +10,4 @@ import U2rs.Proofs.Start
 import U2rs.Proofs.Geo
 import U2rs.Proofs.Child
 import U2rs.Proofs.Obl
+import U2rs.Proofs.Curtain
