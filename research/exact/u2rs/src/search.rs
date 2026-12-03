@@ -1,0 +1,2014 @@
+//! The search kernel: state, node tests, depth-first search.
+//! Sequential, safe Rust, no threads. Mirrors `struct Search` of enum_u.cpp (function by function; the GW3 walk
+//! bound is in gw3.rs).
+
+use crate::cfg::*;
+use crate::reducer::Reducer;
+
+/// C++: struct Ob (one obligation: a set of sites, one of which must be visited).
+#[derive(Clone)]
+pub struct Ob {
+    pub cnt: usize,
+    pub c1: [i32; 3],
+    pub cm: [u64; 3],
+    pub site: [i32; MAXN],
+}
+
+impl Ob {
+    pub fn new() -> Ob {
+        Ob { cnt: 0, c1: [0; 3], cm: [0; 3], site: [0; MAXN] }
+    }
+}
+
+/// C++: ob_masks.
+pub fn ob_masks(ob: &mut Ob) {
+    ob.cm = [0; 3];
+    let s0 = ob.site[0];
+    ob.c1 = [cx(s0), cy(s0), cz(s0)];
+    let mut u = 0;
+    while u < ob.cnt {
+        let s = ob.site[u];
+        ob.cm[0] |= 1u64 << (cx(s) + 32);
+        ob.cm[1] |= 1u64 << (cy(s) + 32);
+        ob.cm[2] |= 1u64 << (cz(s) + 32);
+        u += 1;
+    }
+}
+
+/// C++: struct Stats (only the counters that are printed without -rejstats).
+#[derive(Clone)]
+pub struct Stats {
+    pub ntest: u64,
+    pub nodes: u64,
+    pub closed: u64,
+    pub cand: u64,
+    pub surv: u64,
+    pub bfs_over: u64,
+    pub giveup: u64,
+    pub taudec: u64,
+    pub tauob: u64,
+    pub tauleaf: u64,
+    pub w3calls: u64,
+    pub w3wit: u64,
+    pub w3wit2: u64,
+    pub w3d1: u64,
+    pub w3dead: u64,
+    pub w3full: u64,
+    pub w3fullray: u64,
+    pub w3over: u64,
+    pub w3overray: u64,
+    pub w3states: u64,
+    pub w3ray: u64,
+    pub w3r: [[u64; 5]; MAXN + 1],
+}
+
+impl Stats {
+    pub fn new() -> Stats {
+        Stats {
+            ntest: 0, nodes: 0, closed: 0, cand: 0, surv: 0, bfs_over: 0, giveup: 0, taudec: 0, tauob: 0,
+            tauleaf: 0, w3calls: 0, w3wit: 0, w3wit2: 0, w3d1: 0, w3dead: 0, w3full: 0, w3fullray: 0,
+            w3over: 0, w3overray: 0, w3states: 0, w3ray: 0, w3r: [[0; 5]; MAXN + 1],
+        }
+    }
+    /// C++: Stats::add.
+    pub fn add(&mut self, o: &Stats) {
+        self.ntest += o.ntest;
+        self.nodes += o.nodes;
+        self.closed += o.closed;
+        self.cand += o.cand;
+        self.surv += o.surv;
+        self.bfs_over += o.bfs_over;
+        self.giveup += o.giveup;
+        self.taudec += o.taudec;
+        self.tauob += o.tauob;
+        self.tauleaf += o.tauleaf;
+        self.w3calls += o.w3calls;
+        self.w3wit += o.w3wit;
+        self.w3wit2 += o.w3wit2;
+        self.w3d1 += o.w3d1;
+        self.w3dead += o.w3dead;
+        self.w3full += o.w3full;
+        self.w3fullray += o.w3fullray;
+        self.w3over += o.w3over;
+        self.w3overray += o.w3overray;
+        self.w3states += o.w3states;
+        self.w3ray += o.w3ray;
+        let mut r = 0;
+        while r <= MAXN {
+            let mut q = 0;
+            while q < 5 {
+                self.w3r[r][q] += o.w3r[r][q];
+                q += 1;
+            }
+            r += 1;
+        }
+    }
+}
+
+pub const OFS: i32 = MAXN as i32 + 4;
+pub const XN: usize = MAXN + 2;
+
+/// C++: struct XE (memo entry).
+#[derive(Clone, Copy)]
+pub struct XE {
+    pub ep: u32,
+    pub key: u32,
+    pub dm: u32,
+}
+
+pub struct Search {
+    pub c: Cfg,
+    pub allowed: Vec<u8>,
+    pub occ: Vec<u8>,
+    pub cinf: Vec<u8>,
+    pub pb: [i32; 2 * MAXN + 10],
+    pub lb: [i32; 2 * MAXN + 10],
+    pub nh: i32, // H: head steps
+    pub nt: i32, // T: tail steps
+    pub cnt: [i32; 3],
+    pub fa: [i32; 3],
+    pub la: [i32; 3],
+    pub obs: Vec<Ob>,
+    pub nobs: usize,
+    pub pend: Vec<[i32; PW]>,
+    pub npend: [usize; XN],
+    pub ws: Vec<[i32; PW]>,
+    pub nwit: [usize; XN],
+    pub tour_giveup: u64,
+    pub st: Stats,
+    pub red: Reducer,
+    pub out: Vec<Vec<u8>>,
+    pub hd: i32,
+    pub tl: i32,
+    pub tst: [i32; XN],
+    pub zr4: i32,
+    pub rayidx: i32,
+    pub tk: i32,
+    pub crs: [[i32; 64]; 3],
+    pub cmn: [i32; 3],
+    pub cmx: [i32; 3],
+    pub cdef: [i32; 3],
+    pub nlo: [i32; 3],
+    pub nhi: [i32; 3],
+    pub badl: [[u8; 64]; 3],
+    pub runm: [[i32; 3]; 2],
+    pub aot_l: [i32; 3],
+    pub occ_clean: bool,
+    pub dirs: [i32; MAXN + 1],
+    pub pos: [i32; MAXN + 2],
+    pub code: [i32; MAXN + 1],
+    pub split_depth: i32,
+    pub replay_len: i32,
+    pub replay: Vec<i32>,
+    pub collect_on: bool,
+    pub collected: Vec<Vec<i32>>,
+    // GW3 state (gw3.rs)
+    pub gw: crate::gw3::Gw,
+    pub scr: Scr,
+}
+
+/// Scratch arrays reused by every node (C++: stack arrays; here fields, so nothing is zeroed per call).
+pub struct Scr {
+    pub bb: [i32; PW + 1],
+    pub aa: [i32; PW + 1],
+    pub suf: [i32; PW + 2],
+    pub dp: [[i32; 8]; 256],
+    pub pts: [i32; PW + 2],
+    pub key: [i32; PW + 2],
+    pub inn: [bool; PW + 2],
+    pub used: [bool; PW + 2],
+}
+
+/// C++: struct StairSave.
+pub struct StairSave {
+    pub rm: [i32; 3],
+    pub cd: [i32; 3],
+    pub lev: [i32; 3],
+}
+
+#[inline(always)]
+fn nonmono(m: i32) -> bool {
+    (m & (m >> 1) & 0x15) != 0
+}
+
+impl Search {
+    /// C++: Search::Search() plus the table setup of main().
+    pub fn new(c: &Cfg) -> Box<Search> {
+        let mut allowed = vec![0u8; NS];
+        let mut cinf = vec![0u8; NS];
+        let mut p = 0usize;
+        while p < NS {
+            let x = cx(p as i32);
+            let y = cy(p as i32);
+            let z = cz(p as i32);
+            let lexgt = z > 0 || (z == 0 && (y > 0 || (y == 0 && x > 0)));
+            let inbox = x.abs() <= 27 && y.abs() <= 27 && z <= 24;
+            allowed[p] = if lexgt && inbox { 1 } else { 0 };
+            cinf[p] = if allowed[p] != 0 { 0 } else { 0x80 };
+            p += 1;
+        }
+        Box::new(Search {
+            c: c.clone(),
+            allowed,
+            occ: vec![0u8; NS],
+            cinf,
+            pb: [0; 2 * MAXN + 10],
+            lb: [0; 2 * MAXN + 10],
+            nh: 0,
+            nt: 0,
+            cnt: [0; 3],
+            fa: [0; 3],
+            la: [0; 3],
+            obs: vec![Ob::new(); PW],
+            nobs: 0,
+            pend: vec![[0; PW]; XN],
+            npend: [0; XN],
+            ws: vec![[0; PW]; XN],
+            nwit: [0; XN],
+            tour_giveup: 0,
+            st: Stats::new(),
+            red: Reducer::new(c.bfs_limit),
+            out: Vec::new(),
+            hd: 0,
+            tl: 0,
+            tst: [0; XN],
+            zr4: 0,
+            rayidx: -1,
+            tk: 0,
+            crs: [[0; 64]; 3],
+            cmn: [0; 3],
+            cmx: [0; 3],
+            cdef: [0; 3],
+            nlo: [0; 3],
+            nhi: [0; 3],
+            badl: [[0; 64]; 3],
+            runm: [[0; 3]; 2],
+            aot_l: [0; 3],
+            occ_clean: false,
+            dirs: [0; MAXN + 1],
+            pos: [0; MAXN + 2],
+            code: [0; MAXN + 1],
+            split_depth: -1,
+            replay_len: 0,
+            replay: Vec::new(),
+            collect_on: false,
+            collected: Vec::new(),
+            gw: crate::gw3::Gw::new(),
+            scr: Scr {
+                bb: [0; PW + 1],
+                aa: [0; PW + 1],
+                suf: [0; PW + 2],
+                dp: [[0; 8]; 256],
+                pts: [0; PW + 2],
+                key: [0; PW + 2],
+                inn: [false; PW + 2],
+                used: [false; PW + 2],
+            },
+        })
+    }
+
+    #[inline(always)]
+    pub fn pp(&self, k: i32) -> i32 {
+        self.pb[(OFS + k) as usize]
+    }
+    #[inline(always)]
+    pub fn lt(&self, k: i32) -> i32 {
+        self.lb[(OFS + k) as usize]
+    }
+    #[inline(always)]
+    fn occupied(&self, p: i32) -> bool {
+        self.occ[p as usize] != 0
+    }
+    #[inline(always)]
+    fn is_allowed(&self, p: i32) -> bool {
+        self.allowed[p as usize] != 0
+    }
+
+    // ---------------- plane-crossing lemma and stair rule ----------------
+
+    /// C++: Search::owed.
+    pub fn owed(&self, a: usize) -> i32 {
+        let mut t = 0;
+        let mn = imin(self.cmn[a], self.nlo[a]);
+        let mx = imax(self.cmx[a], self.nhi[a]);
+        let mut p = mn;
+        while p < mx {
+            let c = self.crs[a][(p + 32) as usize];
+            let mut req = if p > mn && p < mx - 1 { 4 } else { 2 };
+            if self.c.stair && req == 2 {
+                if mx - mn == 1 {
+                    if self.badl[a][(mn + 32) as usize] != 0 && self.badl[a][(mx + 32) as usize] != 0 {
+                        req = 4;
+                    }
+                } else if p == mn {
+                    if self.badl[a][(mn + 32) as usize] != 0 {
+                        req = 4;
+                    }
+                } else if self.badl[a][(mx + 32) as usize] != 0 {
+                    req = 4;
+                }
+            }
+            if a == 2 && self.zr4 != 0 && p == 0 {
+                req = 4;
+            }
+            t += if c >= req { c & 1 } else { req - c };
+            p += 1;
+        }
+        t
+    }
+
+    /// C++: plane_step. Returns the saved (smn, smx, sdef, pl).
+    pub fn plane_step(&mut self, a: usize, d: i32, from: i32) -> (i32, i32, i32, usize) {
+        let c = coord(a as i32, from);
+        let c2 = c + if (d & 1) != 0 { -1 } else { 1 };
+        let pl = (imin(c, c2) + 32) as usize;
+        let smn = self.cmn[a];
+        let smx = self.cmx[a];
+        let sdef = self.cdef[a];
+        self.crs[a][pl] += 1;
+        if c2 < self.cmn[a] {
+            self.cmn[a] = c2;
+        }
+        if c2 > self.cmx[a] {
+            self.cmx[a] = c2;
+        }
+        self.cdef[a] = self.owed(a);
+        (smn, smx, sdef, pl)
+    }
+
+    /// C++: plane_undo.
+    pub fn plane_undo(&mut self, a: usize, smn: i32, smx: i32, sdef: i32, pl: usize) {
+        self.crs[a][pl] -= 1;
+        self.cmn[a] = smn;
+        self.cmx[a] = smx;
+        self.cdef[a] = sdef;
+    }
+
+    /// C++: stair_step.
+    pub fn stair_step(&mut self, sd: usize, a: usize, d: i32, from: i32) -> StairSave {
+        let mut sv = StairSave { rm: [0; 3], cd: [0; 3], lev: [-1; 3] };
+        let mut b = 0;
+        while b < 3 {
+            sv.rm[b] = self.runm[sd][b];
+            sv.cd[b] = self.cdef[b];
+            b += 1;
+        }
+        self.runm[sd][a] = 0;
+        let mut b = 0;
+        while b < 3 {
+            if b != a {
+                let old = self.runm[sd][b];
+                let nw = old | (1 << d);
+                self.runm[sd][b] = nw;
+                if !nonmono(old) && nonmono(nw) {
+                    let c = coord(b as i32, from) + 32;
+                    self.badl[b][c as usize] += 1;
+                    sv.lev[b] = c;
+                    self.cdef[b] = self.owed(b);
+                }
+            }
+            b += 1;
+        }
+        sv
+    }
+
+    /// C++: stair_undo.
+    pub fn stair_undo(&mut self, sd: usize, a: usize, sv: &StairSave) {
+        let mut b = 0;
+        while b < 3 {
+            self.runm[sd][b] = sv.rm[b];
+            if sv.lev[b] >= 0 {
+                self.badl[b][sv.lev[b] as usize] -= 1;
+            }
+            if b != a {
+                self.cdef[b] = sv.cd[b];
+            }
+            b += 1;
+        }
+    }
+
+    /// C++: face_check. Returns (ok, changed).
+    pub fn face_check(&mut self, kn: i32, dir: i32) -> (bool, bool) {
+        let nx = self.pp(kn);
+        let mut changed = false;
+        let mut a = 0;
+        while a < 3 {
+            let c = coord(a, nx);
+            let mut l = 0;
+            let mut ex = false;
+            let mut k = kn - dir;
+            while k >= -self.nt && k <= self.nh {
+                let q = self.pp(k);
+                if coord(a, q) != c {
+                    break;
+                }
+                l += 1;
+                if l - mdist(q, nx) >= 4 {
+                    ex = true;
+                    break;
+                }
+                k -= dir;
+            }
+            if ex {
+                if a == 2 && c == cz(ORG) {
+                    return (false, changed);
+                }
+                if self.c.plane4 {
+                    if c - 1 < self.nlo[a as usize] {
+                        self.nlo[a as usize] = c - 1;
+                        changed = true;
+                    }
+                    if c + 1 > self.nhi[a as usize] {
+                        self.nhi[a as usize] = c + 1;
+                        changed = true;
+                    }
+                }
+            }
+            a += 1;
+        }
+        (true, changed)
+    }
+
+    // ---------------- obligations ----------------
+
+    /// C++: curtain2. Fills obs[oi]; returns 1 satisfied, -1 impossible, 0 pending.
+    fn curtain2(&mut self, j: i32, i: i32, back: i32, oi: usize) -> i32 {
+        self.obs[oi].cnt = 0;
+        let mut k = j + 2;
+        while k <= i - 1 {
+            let s = self.pp(k) + back;
+            if self.occupied(s) {
+                return 1;
+            }
+            if self.is_allowed(s) {
+                let c = self.obs[oi].cnt;
+                self.obs[oi].site[c] = s;
+                self.obs[oi].cnt = c + 1;
+            }
+            k += 1;
+        }
+        if self.obs[oi].cnt > 0 {
+            ob_masks(&mut self.obs[oi]);
+        }
+        if self.obs[oi].cnt > 0 {
+            0
+        } else {
+            -1
+        }
+    }
+
+    /// C++: crank_row.
+    fn crank_row(&mut self, base: i32, b: i32, k: i32, c: i32, oi: usize) -> i32 {
+        self.obs[oi].cnt = 0;
+        let mut t = 0;
+        while t <= k {
+            let s = base + t * DELTA[b as usize] + DELTA[c as usize];
+            if self.occupied(s) {
+                return 1;
+            }
+            if self.is_allowed(s) {
+                let cn = self.obs[oi].cnt;
+                self.obs[oi].site[cn] = s;
+                self.obs[oi].cnt = cn + 1;
+            }
+            t += 1;
+        }
+        if self.obs[oi].cnt > 0 {
+            ob_masks(&mut self.obs[oi]);
+        }
+        if self.obs[oi].cnt > 0 {
+            0
+        } else {
+            -1
+        }
+    }
+
+    /// C++: single.
+    fn single(&mut self, s: i32, oi: usize) -> i32 {
+        if self.occupied(s) {
+            return 1;
+        }
+        if !self.is_allowed(s) {
+            return -1;
+        }
+        self.obs[oi].cnt = 1;
+        self.obs[oi].site[0] = s;
+        ob_masks(&mut self.obs[oi]);
+        0
+    }
+
+    // ---------------- travel bounds ----------------
+
+    /// C++: need3 (one pass over the obligations of list li; also returns lo/hi).
+    /// Returns (tq, lo, hi).
+    pub fn need3(&mut self, from: i32, li: usize, np: usize) -> ([i32; 3], [i32; 3], [i32; 3]) {
+        let c0 = [cx(from), cy(from), cz(from)];
+        let ct = [cx(self.tl), cy(self.tl), cz(self.tl)];
+        let mut lo = ct;
+        let mut hi = ct;
+        let mut multi = false;
+        let mut a = 0;
+        while a < np {
+            let oi = self.pend[li][a];
+            let ob = &self.obs[oi as usize];
+            if ob.cnt != 1 {
+                multi = true;
+                if self.c.tauax && oi == self.rayidx {
+                    let mut q = 1;
+                    while q < 3 {
+                        let cq = ob.c1[q];
+                        if cq < lo[q] {
+                            lo[q] = cq;
+                        }
+                        if cq > hi[q] {
+                            hi[q] = cq;
+                        }
+                        q += 1;
+                    }
+                }
+                a += 1;
+                continue;
+            }
+            let mut q = 0;
+            while q < 3 {
+                let cs = ob.c1[q];
+                if cs < lo[q] {
+                    lo[q] = cs;
+                }
+                if cs > hi[q] {
+                    hi[q] = cs;
+                }
+                q += 1;
+            }
+            a += 1;
+        }
+        let mut l = [0i32; 3];
+        let mut h = [0i32; 3];
+        let mut tq = [0i32; 3];
+        let mut q = 0;
+        while q < 3 {
+            l[q] = imin(lo[q], c0[q]);
+            h[q] = imax(hi[q], c0[q]);
+            tq[q] = trav(c0[q], ct[q], l[q], h[q]);
+            q += 1;
+        }
+        if self.c.aotm && multi && self.c.ax1d {
+            const BIG: i32 = 1 << 20;
+            let mut q = 0;
+            while q < 3 {
+                let mut k = 0usize;
+                let lb = l[q] + 32;
+                let hb = h[q] + 32;
+                let mut a = 0;
+                while a < np {
+                    let ob = &self.obs[self.pend[li][a] as usize];
+                    if ob.cnt <= 1 {
+                        a += 1;
+                        continue;
+                    }
+                    let m = ob.cm[q];
+                    let wmask: u64 = if hb - lb >= 63 { !0u64 } else { (1u64 << (hb - lb + 1)) - 1 };
+                    let inside = (m >> lb) & wmask;
+                    if inside != 0 {
+                        a += 1;
+                        continue;
+                    }
+                    let below = m & ((1u64 << lb) - 1);
+                    let above = if hb >= 63 { 0 } else { m >> (hb + 1) };
+                    let b = if below != 0 { 63 - below.leading_zeros() as i32 - 32 } else { -BIG };
+                    let c = if above != 0 { hb + 1 + above.trailing_zeros() as i32 - 32 } else { BIG };
+                    let mut j = k;
+                    k += 1;
+                    while j > 0 && self.scr.bb[j - 1] < b {
+                        self.scr.bb[j] = self.scr.bb[j - 1];
+                        self.scr.aa[j] = self.scr.aa[j - 1];
+                        j -= 1;
+                    }
+                    self.scr.bb[j] = b;
+                    self.scr.aa[j] = c;
+                    a += 1;
+                }
+                if k == 0 {
+                    q += 1;
+                    continue;
+                }
+                self.scr.suf[k] = -BIG;
+                let mut j = k;
+                while j > 0 {
+                    j -= 1;
+                    self.scr.suf[j] = if self.scr.aa[j] > self.scr.suf[j + 1] { self.scr.aa[j] } else { self.scr.suf[j + 1] };
+                }
+                let mut best = BIG;
+                let mut i = 0;
+                while i <= k {
+                    let l2 = if i == 0 { l[q] } else { self.scr.bb[i - 1] };
+                    if l2 <= -BIG {
+                        break;
+                    }
+                    if self.scr.suf[i] >= BIG {
+                        i += 1;
+                        continue;
+                    }
+                    let h2 = imax(self.scr.suf[i], h[q]);
+                    let b = trav(c0[q], ct[q], l2, h2);
+                    if b < best {
+                        best = b;
+                    }
+                    i += 1;
+                }
+                if best > tq[q] {
+                    tq[q] = best;
+                }
+                q += 1;
+            }
+        } else if self.c.aotm && multi {
+            let t0 = tq;
+            let mut a = 0;
+            while a < np {
+                let ob = &self.obs[self.pend[li][a] as usize];
+                if ob.cnt <= 1 {
+                    a += 1;
+                    continue;
+                }
+                let mut q = 0;
+                while q < 3 {
+                    let m = ob.cm[q];
+                    let lb = l[q] + 32;
+                    let hb = h[q] + 32;
+                    let below = m & ((1u64 << lb) - 1);
+                    let above = if hb >= 63 { 0 } else { m >> (hb + 1) };
+                    let wmask: u64 = if hb - lb >= 63 { !0u64 } else { (1u64 << (hb - lb + 1)) - 1 };
+                    let inside = (m >> lb) & wmask;
+                    let best;
+                    if inside != 0 {
+                        best = t0[q];
+                    } else {
+                        let mut bst = 1 << 20;
+                        if below != 0 {
+                            let sc = 63 - below.leading_zeros() as i32 - 32;
+                            let b = trav(c0[q], ct[q], sc, h[q]);
+                            if b < bst {
+                                bst = b;
+                            }
+                        }
+                        if above != 0 {
+                            let sc = hb + 1 + above.trailing_zeros() as i32 - 32;
+                            let b = trav(c0[q], ct[q], l[q], sc);
+                            if b < bst {
+                                bst = b;
+                            }
+                        }
+                        best = bst;
+                    }
+                    if best > tq[q] {
+                        tq[q] = best;
+                    }
+                    q += 1;
+                }
+                a += 1;
+            }
+        }
+        (tq, lo, hi)
+    }
+
+    /// C++: owed_plane.
+    #[inline(always)]
+    fn owed_plane(&self, a: usize, p: i32, mn: i32, mx: i32) -> i32 {
+        if p < mn || p >= mx {
+            return 0;
+        }
+        let c = self.crs[a][(p + 32) as usize];
+        let mut req = if p > mn && p < mx - 1 { 4 } else { 2 };
+        if self.c.stair && req == 2 {
+            if mx - mn == 1 {
+                if self.badl[a][(mn + 32) as usize] != 0 && self.badl[a][(mx + 32) as usize] != 0 {
+                    req = 4;
+                }
+            } else if p == mn {
+                if self.badl[a][(mn + 32) as usize] != 0 {
+                    req = 4;
+                }
+            } else if self.badl[a][(mx + 32) as usize] != 0 {
+                req = 4;
+            }
+        }
+        if a == 2 && self.zr4 != 0 && p == 0 {
+            req = 4;
+        }
+        if c >= req {
+            c & 1
+        } else {
+            req - c
+        }
+    }
+
+    /// C++: plane_route_need.
+    fn plane_route_need(&self, q: usize, c0: i32, ct: i32, lo: i32, hi: i32) -> i32 {
+        let l = imin(lo, c0);
+        let h = imax(hi, c0);
+        let mn = imin(self.cmn[q], self.nlo[q]);
+        let mx = imax(self.cmx[q], self.nhi[q]);
+        let a = imin(l, mn);
+        let b = imax(h, mx);
+        let mut tot0 = 0;
+        let mut tot1 = 0;
+        let mut p = a;
+        while p < b {
+            let ow = self.owed_plane(q, p, mn, mx);
+            let s0 = c0 <= p;
+            let sl = l <= p;
+            let sh = h <= p;
+            let st_ = ct <= p;
+            let r0 = (s0 != sl) as i32 + (sl != sh) as i32 + (sh != st_) as i32;
+            let r1 = (s0 != sh) as i32 + (sh != sl) as i32 + (sl != st_) as i32;
+            tot0 += imax(r0, ow);
+            tot1 += imax(r1, ow);
+            p += 1;
+        }
+        imin(tot0, tot1)
+    }
+
+    /// C++: aot_ok (axis-ordered travel test on the obligation list li). Stores aot_l.
+    pub fn aot_ok(&mut self, li: usize, nn: usize) -> bool {
+        let (tq, lo, hi) = self.need3(self.hd, li, nn);
+        let mut l = [0i32; 3];
+        let mut q = 0;
+        while q < 3 {
+            let c0 = coord(q as i32, self.hd);
+            let ct = coord(q as i32, self.tl);
+            let mut t = tq[q];
+            if self.c.aotc && self.cdef[q] > t {
+                t = self.cdef[q];
+            }
+            if self.c.aotp && self.c.prime {
+                let t2 = self.plane_route_need(q, c0, ct, lo[q], hi[q]);
+                if t2 > t {
+                    t = t2;
+                }
+            }
+            l[q] = (self.cnt[q] + t + 1) & !1;
+            q += 1;
+        }
+        self.aot_l = l;
+        let z = l[2];
+        let y = imax(l[1], z);
+        let x = imax(l[0], y);
+        x + y + z <= self.c.n
+    }
+
+    /// C++: pre1_ok (phase-1 aot bound on the parent obligation list).
+    fn pre1_ok(&self, li: usize, np: usize) -> bool {
+        let c0 = [cx(self.hd), cy(self.hd), cz(self.hd)];
+        let ct = [cx(self.tl), cy(self.tl), cz(self.tl)];
+        let mut lo = ct;
+        let mut hi = ct;
+        let mut a = 0;
+        while a < np {
+            let oi = self.pend[li][a];
+            let ob = &self.obs[oi as usize];
+            if ob.cnt != 1 {
+                if self.c.tauax && oi == self.rayidx {
+                    let mut q = 1;
+                    while q < 3 {
+                        let cq = ob.c1[q];
+                        if cq < lo[q] {
+                            lo[q] = cq;
+                        }
+                        if cq > hi[q] {
+                            hi[q] = cq;
+                        }
+                        q += 1;
+                    }
+                }
+                a += 1;
+                continue;
+            }
+            let mut q = 0;
+            while q < 3 {
+                let cq = ob.c1[q];
+                if cq < lo[q] {
+                    lo[q] = cq;
+                }
+                if cq > hi[q] {
+                    hi[q] = cq;
+                }
+                q += 1;
+            }
+            a += 1;
+        }
+        let mut l3 = [0i32; 3];
+        let mut q = 0;
+        while q < 3 {
+            let l = imin(lo[q], c0[q]);
+            let h = imax(hi[q], c0[q]);
+            let mut t = trav(c0[q], ct[q], l, h);
+            if self.c.aotc && self.cdef[q] > t {
+                t = self.cdef[q];
+            }
+            l3[q] = (self.cnt[q] + t + 1) & !1;
+            q += 1;
+        }
+        let z = l3[2];
+        let y = imax(l3[1], z);
+        let x = imax(l3[0], y);
+        x + y + z <= self.c.n
+    }
+
+    /// C++: hk_len (exact shortest path from -> all k points -> Tl, Held-Karp over subsets).
+    /// The k points are scr.pts[2..2+k]; the table is the scratch scr.dp (no zeroing per call).
+    fn hk_len(&mut self, from: i32, k: usize) -> i32 {
+        let full = (1usize << k) - 1;
+        let mut dq = [[0i32; 8]; 8];
+        let mut i = 0;
+        while i < k {
+            let mut j = 0;
+            while j < k {
+                dq[i][j] = mdist(self.scr.pts[2 + i], self.scr.pts[2 + j]);
+                j += 1;
+            }
+            i += 1;
+        }
+        let mut i = 0;
+        while i < k {
+            self.scr.dp[1 << i][i] = mdist(from, self.scr.pts[2 + i]);
+            i += 1;
+        }
+        let mut m = 1;
+        while m <= full {
+            if (m & (m - 1)) == 0 {
+                m += 1;
+                continue;
+            }
+            let mut i = 0;
+            while i < k {
+                if (m >> i) & 1 == 0 {
+                    i += 1;
+                    continue;
+                }
+                let m0 = m ^ (1 << i);
+                let mut b = 1 << 20;
+                let mut j = 0;
+                while j < k {
+                    if (m0 >> j) & 1 != 0 {
+                        let v = self.scr.dp[m0][j] + dq[j][i];
+                        if v < b {
+                            b = v;
+                        }
+                    }
+                    j += 1;
+                }
+                self.scr.dp[m][i] = b;
+                i += 1;
+            }
+            m += 1;
+        }
+        let mut best = 1 << 20;
+        let mut i = 0;
+        while i < k {
+            let v = self.scr.dp[full][i] + mdist(self.scr.pts[2 + i], self.tl);
+            if v < best {
+                best = v;
+            }
+            i += 1;
+        }
+        best
+    }
+
+    /// C++: tour_ok, the -mstonly branch (spanning tree / Held-Karp over head end, tail end and single sites).
+    fn tour_ok(&mut self, i1: usize, nx: i32, li: usize, nn: usize, r1: i32) -> bool {
+        self.nwit[i1] = 0;
+        let mut np2 = 0usize;
+        self.scr.pts[np2] = nx;
+        np2 += 1;
+        self.scr.pts[np2] = self.tl;
+        np2 += 1;
+        let mut a = 0;
+        while a < nn {
+            let ob = &self.obs[self.pend[li][a] as usize];
+            if ob.cnt == 1 {
+                self.scr.pts[np2] = ob.site[0];
+                np2 += 1;
+            }
+            a += 1;
+        }
+        if np2 <= 3 {
+            self.tour_giveup += 1;
+            return true;
+        }
+        let k = np2 - 2;
+        if self.c.hkw {
+            let mut i = 0;
+            while i < k {
+                self.scr.used[i] = false;
+                i += 1;
+            }
+            let mut m2 = 0usize;
+            let mut a = 0;
+            while a < self.nwit[i1 - 1] {
+                let sp = self.ws[i1 - 1][a];
+                let mut i = 0;
+                while i < k {
+                    if !self.scr.used[i] && self.scr.pts[2 + i] == sp {
+                        self.scr.used[i] = true;
+                        self.ws[i1][m2] = sp;
+                        m2 += 1;
+                        break;
+                    }
+                    i += 1;
+                }
+                a += 1;
+            }
+            let mut i = 0;
+            while i < k {
+                if self.scr.used[i] {
+                    i += 1;
+                    continue;
+                }
+                let s2 = self.scr.pts[2 + i];
+                let mut bc = 1 << 20;
+                let mut bp = 0usize;
+                let mut qq = 0usize;
+                while qq <= m2 {
+                    let prev = if qq == 0 { nx } else { self.ws[i1][qq - 1] };
+                    let nxt = if qq == m2 { self.tl } else { self.ws[i1][qq] };
+                    let c = mdist(prev, s2) + mdist(s2, nxt) - mdist(prev, nxt);
+                    if c < bc {
+                        bc = c;
+                        bp = qq;
+                    }
+                    qq += 1;
+                }
+                let mut qq = m2;
+                while qq > bp {
+                    self.ws[i1][qq] = self.ws[i1][qq - 1];
+                    qq -= 1;
+                }
+                self.ws[i1][bp] = s2;
+                m2 += 1;
+                i += 1;
+            }
+            let mut cost = 0;
+            let mut at = nx;
+            let mut qq = 0;
+            while qq < m2 {
+                cost += mdist(at, self.ws[i1][qq]);
+                at = self.ws[i1][qq];
+                qq += 1;
+            }
+            cost += mdist(at, self.tl);
+            self.nwit[i1] = m2;
+            if cost <= r1 {
+                self.tour_giveup += 1;
+                return true;
+            }
+        }
+        if self.c.hkw && (k as i32) <= self.c.hkk {
+            if !self.mst_ok(np2, r1) {
+                return false;
+            }
+        }
+        if (k as i32) <= self.c.hkk {
+            if self.hk_len(nx, k) > r1 {
+                return false;
+            }
+            self.tour_giveup += 1;
+            return true;
+        }
+        if !self.mst_ok(np2, r1) {
+            return false;
+        }
+        self.tour_giveup += 1;
+        true
+    }
+
+    /// The Prim spanning-tree loop of tour_ok over scr.pts[0..np2]: false iff the tree is longer than r1.
+    fn mst_ok(&mut self, np2: usize, r1: i32) -> bool {
+        let mut a = 0;
+        while a < np2 {
+            self.scr.key[a] = mdist(self.scr.pts[0], self.scr.pts[a]);
+            self.scr.inn[a] = false;
+            a += 1;
+        }
+        self.scr.inn[0] = true;
+        let mut total = 0;
+        let mut r = 1;
+        while r < np2 {
+            let mut b = np2; // none
+            let mut a = 0;
+            while a < np2 {
+                if !self.scr.inn[a] && (b == np2 || self.scr.key[a] < self.scr.key[b]) {
+                    b = a;
+                }
+                a += 1;
+            }
+            self.scr.inn[b] = true;
+            total += self.scr.key[b];
+            if total > r1 {
+                return false;
+            }
+            let mut a = 0;
+            while a < np2 {
+                if !self.scr.inn[a] {
+                    let dd = mdist(self.scr.pts[b], self.scr.pts[a]);
+                    if dd < self.scr.key[a] {
+                        self.scr.key[a] = dd;
+                    }
+                }
+                a += 1;
+            }
+            r += 1;
+        }
+        true
+    }
+
+    // ---------------- tau rule ----------------
+
+    fn taul(c: i32) -> i32 {
+        if c < 2 {
+            c ^ 1
+        } else {
+            c
+        }
+    }
+
+    /// C++: tau_dec. -1 undecided, 1 P > tau P, 0 P < tau P.
+    fn tau_dec(&mut self) -> i32 {
+        let n = self.c.n;
+        if self.nh < 1 || self.nt < 1 {
+            return -1;
+        }
+        let mut k = 0;
+        while k < self.nh && self.lt(k) == 0 {
+            k += 1;
+        }
+        if k == self.nh {
+            return -1;
+        }
+        self.tk = k;
+        if k == 0 {
+            let mut j = 0;
+            while j < 2 {
+                if j >= self.nt {
+                    return -1;
+                }
+                let c = self.lt(-1 - j) ^ 1;
+                if c < 2 {
+                    return (c == 1) as i32;
+                }
+                j += 1;
+            }
+            let mut i = 0;
+            while i < n - 2 {
+                if i >= self.nh {
+                    return -1;
+                }
+                let c = self.lt(i);
+                if c < 2 {
+                    return (c == 1) as i32;
+                }
+                i += 1;
+            }
+            return 0;
+        }
+        let mut j = 0;
+        while j < n - k {
+            let p1 = k + j;
+            let p2 = n - 1 - j;
+            if !(p1 < self.nh || p1 >= n - self.nt) || !(p2 < self.nh || p2 >= n - self.nt) {
+                return -1;
+            }
+            let h = if p1 < self.nh { self.lt(p1) } else { self.lt(p1 - n) };
+            let t2 = if p2 < self.nh { self.lt(p2) } else { self.lt(p2 - n) };
+            let tt = Self::taul(t2 ^ 1);
+            if h != tt {
+                return (h > tt) as i32;
+            }
+            j += 1;
+        }
+        0
+    }
+
+    /// C++: tau_leaf_cut (exact rule on the finished word).
+    fn tau_leaf_cut(&self) -> bool {
+        let n = self.c.n;
+        let mut k = 0;
+        while self.dirs[k as usize] == 0 {
+            k += 1;
+        }
+        if self.c.tau == 1 {
+            let mut i = 0;
+            while i < n {
+                let p = self.pos[i as usize];
+                if cz(p) == cz(ORG) && cy(p) == cy(ORG) && cx(p) - cx(ORG) > k {
+                    return false;
+                }
+                i += 1;
+            }
+        }
+        if k == 0 {
+            let mut j = 0;
+            while j < 2 {
+                let c = self.dirs[(n - 1 - j) as usize] ^ 1;
+                if c < 2 {
+                    return c == 1;
+                }
+                j += 1;
+            }
+            let mut i = 0;
+            while i < n - 2 {
+                let c = self.dirs[i as usize];
+                if c < 2 {
+                    return c == 1;
+                }
+                i += 1;
+            }
+            return false;
+        }
+        let mut j = 0;
+        while j < n - k {
+            let h = self.dirs[(k + j) as usize];
+            let tt = Self::taul(self.dirs[(n - 1 - j) as usize] ^ 1);
+            if h != tt {
+                return h > tt;
+            }
+            j += 1;
+        }
+        false
+    }
+
+    // ---------------- node update ----------------
+
+    /// C++: update2 (obligations and tests after the step that created letter li; side 0 head, 1 tail).
+    fn update2(&mut self, side: i32, li: i32, nx: i32, ofa: i32, ola: i32, r1: i32) -> bool {
+        let t = (self.nh + self.nt) as usize;
+        self.gw.wi_ok[t] = false;
+        let no = self.npend[t - 1];
+        let mut nn = 0usize;
+        let nxb = 1u64 << (cx(nx) + 32);
+        let nyb = 1u64 << (cy(nx) + 32);
+        let nzb = 1u64 << (cz(nx) + 32);
+        let mut a = 0;
+        while a < no {
+            let oi = self.pend[t - 1][a];
+            let mut sat = false;
+            {
+                let ob = &self.obs[oi as usize];
+                if (ob.cm[0] & nxb) != 0 && (ob.cm[1] & nyb) != 0 && (ob.cm[2] & nzb) != 0 {
+                    let mut u = 0;
+                    while u < ob.cnt {
+                        if ob.site[u] == nx {
+                            sat = true;
+                            break;
+                        }
+                        u += 1;
+                    }
+                }
+            }
+            if !sat {
+                self.pend[t][nn] = oi;
+                nn += 1;
+            }
+            a += 1;
+        }
+        let e = self.lt(li);
+        if side == 0 {
+            let j = ola;
+            if j != NONE && self.lt(j) == (e ^ 1) {
+                let back = DELTA[(self.lt(j) ^ 1) as usize];
+                let r = self.curtain2(j, li, back, self.nobs);
+                if r == -1 {
+                    return false;
+                }
+                if r == 0 {
+                    self.pend[t][nn] = self.nobs as i32;
+                    nn += 1;
+                    self.nobs += 1;
+                }
+            }
+        } else {
+            let i = ofa;
+            if i != NONE && self.lt(i) == (e ^ 1) {
+                let back = DELTA[(e ^ 1) as usize];
+                let r = self.curtain2(li, i, back, self.nobs);
+                if r == -1 {
+                    return false;
+                }
+                if r == 0 {
+                    self.pend[t][nn] = self.nobs as i32;
+                    nn += 1;
+                    self.nobs += 1;
+                }
+            }
+        }
+        // PSI (DMON7)
+        {
+            let mut s = -1;
+            if side == 0 {
+                if li >= 1 {
+                    s = psi_site(self.pp(li - 1), self.lt(li - 1), e, nx);
+                }
+            } else if self.nt >= 2 {
+                s = psi_site(nx, e, self.lt(li + 1), self.pp(li + 2));
+            }
+            if s >= 0 {
+                let r = self.single(s, self.nobs);
+                if r == -1 {
+                    return false;
+                }
+                if r == 0 {
+                    self.pend[t][nn] = self.nobs as i32;
+                    nn += 1;
+                    self.nobs += 1;
+                }
+            }
+        }
+        if self.c.crank {
+            let mut st0 = 0;
+            let mut k = 0;
+            let mut b = -1;
+            let mut hat = false;
+            if side == 0 && e == 5 {
+                let mut j = li - 1;
+                if j >= -self.nt && self.lt(j) < 4 {
+                    b = self.lt(j);
+                    while j >= -self.nt && self.lt(j) == b {
+                        j -= 1;
+                        k += 1;
+                    }
+                    if j >= -self.nt && self.lt(j) == 4 {
+                        hat = true;
+                        st0 = j;
+                    }
+                }
+            } else if side == 1 && e == 4 {
+                let mut j = li + 1;
+                if j <= self.nh - 1 && self.lt(j) < 4 {
+                    b = self.lt(j);
+                    while j <= self.nh - 1 && self.lt(j) == b {
+                        j += 1;
+                        k += 1;
+                    }
+                    if j <= self.nh - 1 && self.lt(j) == 5 {
+                        hat = true;
+                        st0 = li;
+                    }
+                }
+            }
+            if hat {
+                let base = self.pp(st0);
+                let mut c = 0;
+                while c < 4 {
+                    if (c >> 1) != (b >> 1) {
+                        let r = self.crank_row(base, b, k, c, self.nobs);
+                        if r == -1 {
+                            return false;
+                        }
+                        if r == 0 {
+                            self.pend[t][nn] = self.nobs as i32;
+                            nn += 1;
+                            self.nobs += 1;
+                        }
+                    }
+                    c += 1;
+                }
+            }
+        }
+        if self.c.tau != 0 {
+            self.tst[t] = self.tst[t - 1];
+            if self.tst[t] == -1 {
+                let d = self.tau_dec();
+                if d != -1 {
+                    self.tst[t] = 0;
+                    if d == 1 {
+                        self.st.taudec += 1;
+                        let mut hit = false;
+                        let mut x = self.tk + 1;
+                        while x <= 27 {
+                            if self.occupied(ORG + x) {
+                                hit = true;
+                                break;
+                            }
+                            x += 1;
+                        }
+                        if !hit {
+                            let oi = self.nobs;
+                            self.obs[oi].cnt = 0;
+                            let mut x = self.tk + 1;
+                            while x <= 27 {
+                                let s = ORG + x;
+                                if self.is_allowed(s) && mdist(self.hd, s) + mdist(s, self.tl) <= r1 {
+                                    let c = self.obs[oi].cnt;
+                                    self.obs[oi].site[c] = s;
+                                    self.obs[oi].cnt = c + 1;
+                                }
+                                x += 1;
+                            }
+                            if self.obs[oi].cnt == 0 {
+                                return false;
+                            }
+                            self.st.tauob += 1;
+                            ob_masks(&mut self.obs[oi]);
+                            self.rayidx = oi as i32;
+                            self.pend[t][nn] = oi as i32;
+                            nn += 1;
+                            self.nobs += 1;
+                            if self.c.tauz && self.c.stair {
+                                self.zr4 = 1;
+                                if self.nhi[2] < 1 {
+                                    self.nhi[2] = 1;
+                                }
+                                self.cdef[2] = self.owed(2);
+                                if self.cdef[0] + self.cdef[1] + self.cdef[2] > r1 {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.npend[t] = nn;
+        // reach and two free neighbours for every pending obligation
+        let mut a = 0;
+        while a < nn {
+            let oi = self.pend[t][a] as usize;
+            let mut fine = false;
+            let mut u = 0;
+            while u < self.obs[oi].cnt && !fine {
+                let s = self.obs[oi].site[u];
+                if mdist(self.hd, s) + mdist(s, self.tl) <= r1 {
+                    let mut av = 0;
+                    let mut q = 0;
+                    while q < 6 && av < 2 {
+                        let w = s + DELTA[q];
+                        if w == self.hd || w == self.tl || (!self.occupied(w) && self.is_allowed(w)) {
+                            av += 1;
+                        }
+                        q += 1;
+                    }
+                    fine = av >= 2;
+                }
+                u += 1;
+            }
+            if !fine {
+                return false;
+            }
+            a += 1;
+        }
+        if self.c.aot && !self.aot_ok(t, nn) {
+            return false;
+        }
+        self.nwit[t] = 0;
+        if nn >= 2 && !self.tour_ok(t, self.hd, t, nn, r1) {
+            return false;
+        }
+        if self.c.walk && r1 >= self.c.walk_lo && r1 <= self.c.walk_hi && self.gwalk3(r1, t, nn) {
+            return false;
+        }
+        true
+    }
+
+    // ---------------- finished polygon ----------------
+
+    /// C++: full_ok (complete cyclic tests of a finished word).
+    fn full_ok(&self) -> bool {
+        let n = self.c.n;
+        let nu = n as usize;
+        let mut i = 0;
+        while i < nu {
+            if self.dirs[i] == (self.dirs[(i + 2) % nu] ^ 1) {
+                return false;
+            }
+            i += 1;
+        }
+        if (self.dirs[nu - 1] ^ 1) <= self.dirs[0] {
+            return false;
+        }
+        let mut a = 0;
+        while a < 3 {
+            let mut ia = [0usize; MAXN];
+            let mut m = 0usize;
+            let mut i = 0;
+            while i < nu {
+                if (self.dirs[i] >> 1) == a {
+                    ia[m] = i;
+                    m += 1;
+                }
+                i += 1;
+            }
+            let mut q = 0;
+            while q < m {
+                let j = ia[q];
+                let j2 = ia[(q + 1) % m];
+                if self.dirs[j2] == (self.dirs[j] ^ 1) {
+                    let k = (((j2 as i32 - j as i32 - 1) % n) + n) % n;
+                    let back = DELTA[(self.dirs[j] ^ 1) as usize];
+                    let mut sat = false;
+                    let mut u = 2;
+                    while u <= k && !sat {
+                        if self.occupied(self.pos[(j + u as usize) % nu] + back) {
+                            sat = true;
+                        }
+                        u += 1;
+                    }
+                    if !sat {
+                        return false;
+                    }
+                }
+                q += 1;
+            }
+            a += 1;
+        }
+        let mut i = 1;
+        while i < nu {
+            let s = psi_site(self.pos[i - 1], self.dirs[i - 1], self.dirs[i], self.pos[i + 1]);
+            if s >= 0 && !self.occupied(s) {
+                return false;
+            }
+            i += 1;
+        }
+        let mut c = [0i32; 3];
+        let mut i = 0;
+        while i < nu {
+            c[(self.dirs[i] >> 1) as usize] += 1;
+            i += 1;
+        }
+        if !(c[2] <= c[1] && c[1] <= c[0]) {
+            return false;
+        }
+        true
+    }
+
+    /// C++: cyc_ok (-cycleaf: face/plane4/crank applied cyclically to the finished polygon).
+    fn cyc_ok(&self) -> bool {
+        let n = self.c.n;
+        let nu = n as usize;
+        if self.c.face || self.c.plane4 {
+            let mut lo = [0i32; 3];
+            let mut hi = [0i32; 3];
+            let mut a = 0;
+            while a < 3 {
+                lo[a] = 1000;
+                hi[a] = -1000;
+                let mut i = 0;
+                while i < nu {
+                    let c = coord(a as i32, self.pos[i]);
+                    if c < lo[a] {
+                        lo[a] = c;
+                    }
+                    if c > hi[a] {
+                        hi[a] = c;
+                    }
+                    i += 1;
+                }
+                a += 1;
+            }
+            let mut a = 0;
+            while a < 3 {
+                let mut i = 0;
+                while i < nu {
+                    let c = coord(a as i32, self.pos[i]);
+                    let mut l = 1usize;
+                    while l < nu {
+                        let q = self.pos[(i + l) % nu];
+                        if coord(a as i32, q) != c {
+                            break;
+                        }
+                        if l as i32 - mdist(self.pos[i], q) >= 4 {
+                            if a == 2 && c == cz(ORG) {
+                                return false;
+                            }
+                            if self.c.plane4 && !(lo[a] <= c - 1 && hi[a] >= c + 1) {
+                                return false;
+                            }
+                            break;
+                        }
+                        l += 1;
+                    }
+                    i += 1;
+                }
+                a += 1;
+            }
+        }
+        if self.c.crank {
+            let mut i = 0;
+            while i < nu {
+                if self.dirs[i] != 4 {
+                    i += 1;
+                    continue;
+                }
+                let b = self.dirs[(i + 1) % nu];
+                if b >= 4 {
+                    i += 1;
+                    continue;
+                }
+                let mut k = 0usize;
+                while self.dirs[(i + 1 + k) % nu] == b {
+                    k += 1;
+                }
+                if self.dirs[(i + 1 + k) % nu] != 5 {
+                    i += 1;
+                    continue;
+                }
+                let mut c = 0;
+                while c < 4 {
+                    if (c >> 1) != (b >> 1) {
+                        let mut hit = false;
+                        let mut t = 0;
+                        while t <= k && !hit {
+                            if self.occupied(self.pos[i] + t as i32 * DELTA[b as usize] + DELTA[c as usize]) {
+                                hit = true;
+                            }
+                            t += 1;
+                        }
+                        if !hit {
+                            return false;
+                        }
+                    }
+                    c += 1;
+                }
+                i += 1;
+            }
+        }
+        true
+    }
+
+    /// C++: leaf (a closed polygon with closing letter c).
+    fn leaf(&mut self, c: i32) {
+        self.st.closed += 1;
+        let h = self.nh;
+        let t = self.nt;
+        let mut i = 0;
+        while i < h {
+            self.dirs[i as usize] = self.lt(i);
+            i += 1;
+        }
+        self.dirs[h as usize] = c;
+        let mut k = 0;
+        while k < t {
+            self.dirs[(h + 1 + k) as usize] = self.lt(-t + k);
+            k += 1;
+        }
+        self.pos[0] = ORG;
+        let mut i = 1;
+        while i <= h {
+            self.pos[i as usize] = self.pp(i);
+            i += 1;
+        }
+        let mut k = 0;
+        while k < t {
+            self.pos[(h + 1 + k) as usize] = self.pp(-t + k);
+            k += 1;
+        }
+        self.pos[self.c.n as usize] = ORG;
+        if !self.full_ok() {
+            return;
+        }
+        if self.c.cycleaf && !self.cyc_ok() {
+            return;
+        }
+        if self.c.tau != 0 && self.tau_leaf_cut() {
+            self.st.tauleaf += 1;
+            return;
+        }
+        self.st.cand += 1;
+        if self.c.reduce {
+            let mut v = [0i32; MAXN];
+            let shift = (32 - 3) * 4096;
+            let mut i = 0;
+            while i < self.c.n as usize {
+                v[i] = self.pos[i] + shift;
+                i += 1;
+            }
+            let r = self.red.reducible(&v, self.c.n as usize, self.c.bfs_limit);
+            if r == 1 {
+                return;
+            }
+            if r == -1 {
+                self.st.bfs_over += 1;
+            }
+        }
+        self.st.surv += 1;
+        let mut w = Vec::with_capacity(self.c.n as usize);
+        let mut i = 0;
+        while i < self.c.n as usize {
+            w.push(DC[self.dirs[i] as usize]);
+            i += 1;
+        }
+        self.out.push(w);
+    }
+
+    /// C++: closing.
+    fn closing(&mut self) {
+        let hp = self.pp(self.nh);
+        let tp = self.pp(-self.nt);
+        if mdist(hp, tp) != 1 {
+            return;
+        }
+        let mut c = -1;
+        let mut d = 0;
+        while d < 6 {
+            if hp + DELTA[d as usize] == tp {
+                c = d;
+            }
+            d += 1;
+        }
+        if self.nh + self.nt >= 1 && c == (self.lt(self.nh - 1) ^ 1) {
+            return;
+        }
+        if self.nh + self.nt >= 2 && c == (self.lt(self.nh - 2) ^ 1) {
+            return;
+        }
+        if self.nt == 0 && (c ^ 1) <= self.lt(0) {
+            return;
+        }
+        self.st.nodes += 1;
+        let mut saved = (0, 0, 0, 0usize);
+        if self.c.prime {
+            saved = self.plane_step((c >> 1) as usize, c, hp);
+            if self.cdef[0] + self.cdef[1] + self.cdef[2] > 0 {
+                self.plane_undo((c >> 1) as usize, saved.0, saved.1, saved.2, saved.3);
+                return;
+            }
+        }
+        self.leaf(c);
+        if self.c.prime {
+            self.plane_undo((c >> 1) as usize, saved.0, saved.1, saved.2, saved.3);
+        }
+    }
+
+    // ---------------- search ----------------
+
+    /// C++: count_children (letters at the given end that pass the cheap filters).
+    fn count_children(&self, side: i32, r: i32) -> i32 {
+        let from = if side == 1 { self.pp(-self.nt) } else { self.pp(self.nh) };
+        let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };
+        let mut c = 0;
+        let mut d = 0;
+        while d < 6 {
+            let e = if side == 1 { d ^ 1 } else { d };
+            let mut skip = false;
+            if side == 0 {
+                if d == (self.lt(self.nh - 1) ^ 1) {
+                    skip = true;
+                }
+            } else if e == (self.lt(-self.nt) ^ 1) {
+                skip = true;
+            }
+            if side == 0 {
+                if d == (self.lt(self.nh - 2) ^ 1) {
+                    skip = true;
+                }
+            } else if e == (self.lt(-self.nt + 1) ^ 1) {
+                skip = true;
+            }
+            if skip {
+                d += 1;
+                continue;
+            }
+            let nx = from + DELTA[d as usize];
+            if r == 1 {
+                c += 1;
+                d += 1;
+                continue;
+            }
+            if self.occupied(nx) || !self.is_allowed(nx) {
+                d += 1;
+                continue;
+            }
+            if mdist(nx, other) > r - 1 {
+                d += 1;
+                continue;
+            }
+            if side == 0 && self.nh == 0 && self.nt >= 1 && !((self.lt(-1) ^ 1) > d) {
+                d += 1;
+                continue;
+            }
+            if side == 1 && self.nt == 0 && self.nh >= 1 && !(d > self.lt(0)) {
+                d += 1;
+                continue;
+            }
+            let a = d >> 1;
+            let mut cxx = self.cnt[0];
+            let mut cyy = self.cnt[1];
+            let mut czz = self.cnt[2];
+            if a == 0 {
+                cxx += 1;
+            } else if a == 1 {
+                cyy += 1;
+            } else {
+                czz += 1;
+            }
+            let m = imax(cyy, czz);
+            if 2 * m + czz > self.c.n {
+                d += 1;
+                continue;
+            }
+            if czz > cyy + (r - 1) || cyy > cxx + (r - 1) {
+                d += 1;
+                continue;
+            }
+            c += 1;
+            d += 1;
+        }
+        c
+    }
+
+    /// C++: step_body (one extension of the head (side 0) or the tail (side 1) by letter d, then recursion).
+    fn step_body(&mut self, side: i32, d: i32, t: i32, r: i32) {
+        let from = if side == 1 { self.pp(-self.nt) } else { self.pp(self.nh) };
+        let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };
+        let e = if side == 1 { d ^ 1 } else { d };
+        if t >= 1 {
+            if side == 0 {
+                if d == (self.lt(self.nh - 1) ^ 1) {
+                    return;
+                }
+            } else if e == (self.lt(-self.nt) ^ 1) {
+                return;
+            }
+        }
+        if t >= 2 {
+            if side == 0 {
+                if d == (self.lt(self.nh - 2) ^ 1) {
+                    return;
+                }
+            } else if e == (self.lt(-self.nt + 1) ^ 1) {
+                return;
+            }
+        }
+        let nx = from + DELTA[d as usize];
+        if self.occupied(nx) || !self.is_allowed(nx) {
+            return;
+        }
+        if mdist(nx, other) > r - 1 {
+            return;
+        }
+        if t == 0 && d == 4 {
+            return;
+        }
+        if side == 0 && self.nh == 0 && self.nt >= 1 && !((self.lt(-1) ^ 1) > d) {
+            return;
+        }
+        if side == 1 && self.nt == 0 && self.nh >= 1 && !(d > self.lt(0)) {
+            return;
+        }
+        let a = d >> 1;
+        let au = a as usize;
+        {
+            let mut cyy = self.cnt[1];
+            let mut czz = self.cnt[2];
+            let mut cxx = self.cnt[0];
+            if a == 0 {
+                cxx += 1;
+            } else if a == 1 {
+                cyy += 1;
+            } else {
+                czz += 1;
+            }
+            let m = imax(cyy, czz);
+            if 2 * m + czz > self.c.n {
+                return;
+            }
+            if czz > cyy + (r - 1) || cyy > cxx + (r - 1) {
+                return;
+            }
+        }
+        let mut smn = 0;
+        let mut smx = 0;
+        let mut sdef = 0;
+        let mut pl = 0usize;
+        let mut ss = StairSave { rm: [0; 3], cd: [0; 3], lev: [-1; 3] };
+        if self.c.prime {
+            let sv = self.plane_step(au, d, from);
+            smn = sv.0;
+            smx = sv.1;
+            sdef = sv.2;
+            pl = sv.3;
+            if self.c.stair {
+                ss = self.stair_step(side as usize, au, d, from);
+            }
+            if self.cdef[0] + self.cdef[1] + self.cdef[2] > r - 1 {
+                if self.c.stair {
+                    self.stair_undo(side as usize, au, &ss);
+                }
+                self.plane_undo(au, smn, smx, sdef, pl);
+                return;
+            }
+        }
+        if t >= self.replay_len {
+            self.st.nodes += 1;
+        }
+        let ofa = self.fa[au];
+        let ola = self.la[au];
+        let save = self.nobs;
+        let li;
+        if side == 0 {
+            li = self.nh;
+            self.lb[(OFS + li) as usize] = e;
+            self.pb[(OFS + self.nh + 1) as usize] = nx;
+            self.nh += 1;
+            self.la[au] = li;
+            if ofa == NONE {
+                self.fa[au] = li;
+            }
+        } else {
+            self.nt += 1;
+            li = -self.nt;
+            self.lb[(OFS + li) as usize] = e;
+            self.pb[(OFS - self.nt) as usize] = nx;
+            self.fa[au] = li;
+            if ola == NONE {
+                self.la[au] = li;
+            }
+        }
+        self.cnt[au] += 1;
+        self.occ[nx as usize] = 1;
+        self.cinf[nx as usize] |= 0x80;
+        self.code[t as usize] = d;
+        self.hd = self.pp(self.nh);
+        self.tl = self.pp(-self.nt);
+        let mut ok = true;
+        let svlo = self.nlo;
+        let svhi = self.nhi;
+        let svcd = self.cdef;
+        let mut fchg = false;
+        let szr4 = self.zr4;
+        let sray = self.rayidx;
+        if self.c.face || self.c.plane4 {
+            let kn = if side == 1 { -self.nt } else { self.nh };
+            let dir = if side == 1 { -1 } else { 1 };
+            let (o2, ch) = self.face_check(kn, dir);
+            ok = o2;
+            fchg = ch;
+            if ok && fchg && self.c.prime {
+                let mut b = 0;
+                while b < 3 {
+                    self.cdef[b] = self.owed(b);
+                    b += 1;
+                }
+                if self.cdef[0] + self.cdef[1] + self.cdef[2] > r - 1 {
+                    ok = false;
+                }
+            }
+        }
+        if ok && self.c.w3inc != 0 && self.gw.wi_ok[t as usize] {
+            let tu = t as usize;
+            if side == 0 {
+                if (self.gw.wi_dead[tu] >> d) & 1 != 0 {
+                    ok = false;
+                    self.st.w3d1 += 1;
+                } else if self.gw.wi_l[tu] >= 2 && self.gw.wi_c[tu][1] == nx {
+                    self.gw.cand_row = tu;
+                    self.gw.cand_off = 1;
+                    self.gw.cand_len = self.gw.wi_l[tu] - 1;
+                    self.gw.cand_t = t + 1;
+                }
+            } else if self.gw.wi_l[tu] >= 2 && self.gw.wi_c[tu][(self.gw.wi_l[tu] - 1) as usize] == nx {
+                self.gw.cand_row = tu;
+                self.gw.cand_off = 0;
+                self.gw.cand_len = self.gw.wi_l[tu] - 1;
+                self.gw.cand_t = t + 1;
+            }
+        }
+        if ok && self.c.pre1 && self.c.aot && t + 1 > self.c.split && !self.pre1_ok(t as usize, self.npend[t as usize]) {
+            ok = false;
+        }
+        if ok {
+            self.st.ntest += 1;
+            ok = self.update2(side, li, nx, ofa, ola, r - 1);
+        }
+        if ok {
+            if t + 1 == self.split_depth && self.collect_on {
+                let mut v = Vec::with_capacity((t + 1) as usize);
+                let mut i = 0;
+                while i <= t {
+                    v.push(self.code[i as usize]);
+                    i += 1;
+                }
+                self.collected.push(v);
+            } else {
+                self.dfs();
+            }
+        }
+        let mut b = 0;
+        while b < 3 {
+            self.nlo[b] = svlo[b];
+            self.nhi[b] = svhi[b];
+            b += 1;
+        }
+        if fchg || self.zr4 != szr4 {
+            self.cdef = svcd;
+        }
+        self.zr4 = szr4;
+        self.rayidx = sray;
+        self.occ[nx as usize] = 0;
+        self.cinf[nx as usize] &= 0x7f;
+        self.cnt[au] -= 1;
+        self.nobs = save;
+        self.fa[au] = ofa;
+        self.la[au] = ola;
+        if side == 0 {
+            self.nh -= 1;
+        } else {
+            self.nt -= 1;
+        }
+        if self.c.prime && self.c.stair {
+            self.stair_undo(side as usize, au, &ss);
+        }
+        if self.c.prime {
+            self.plane_undo(au, smn, smx, sdef, pl);
+        }
+    }
+
+    /// C++: dfs.
+    pub fn dfs(&mut self) {
+        let t = self.nh + self.nt;
+        let r = self.c.n - t;
+        if r == 1 {
+            self.closing();
+            return;
+        }
+        let mut side = if t < self.c.alt && (t & 1) != 0 { 1 } else { 0 };
+        if self.c.adapt == 1 && t >= self.c.alt && t >= 2 {
+            let c0 = self.count_children(0, r);
+            let c1 = self.count_children(1, r);
+            if c0 == 0 || c1 == 0 {
+                return;
+            }
+            side = if c1 < c0 { 1 } else { 0 };
+        }
+        let mut d = 0;
+        while d < 6 {
+            if t < self.replay_len && d != self.replay[t as usize] {
+                d += 1;
+                continue;
+            }
+            self.step_body(side, d, t, r);
+            d += 1;
+        }
+    }
+
+    /// C++: start.
+    fn start(&mut self) {
+        if !self.occ_clean {
+            self.occ.fill(0);
+            self.occ_clean = true;
+        } else {
+            self.occ[ORG as usize] = 0;
+        }
+        self.nh = 0;
+        self.nt = 0;
+        self.nobs = 0;
+        self.npend[0] = 0;
+        self.nwit[0] = 0;
+        self.tst[0] = -1;
+        self.zr4 = 0;
+        self.rayidx = -1;
+        let mut a = 0;
+        while a < 3 {
+            self.cnt[a] = 0;
+            self.fa[a] = NONE;
+            self.la[a] = NONE;
+            self.crs[a] = [0; 64];
+            self.badl[a] = [0; 64];
+            self.cmn[a] = 0;
+            self.cmx[a] = 0;
+            self.cdef[a] = 0;
+            self.nlo[a] = 1000;
+            self.nhi[a] = -1000;
+            a += 1;
+        }
+        self.runm = [[0; 3]; 2];
+        self.pb[OFS as usize] = ORG;
+        self.occ[ORG as usize] = 1;
+        self.replay_len = 0;
+        self.replay.clear();
+        self.collect_on = false;
+        self.split_depth = -1;
+    }
+
+    /// C++: run_prefix.
+    pub fn run_prefix(&mut self, pre: &[i32]) {
+        self.start();
+        self.replay.clear();
+        let mut i = 0;
+        while i < pre.len() {
+            self.replay.push(pre[i]);
+            i += 1;
+        }
+        self.replay_len = pre.len() as i32;
+        self.dfs();
+    }
+
+    /// C++: collect_prefixes. The prefixes are left in self.collected.
+    pub fn collect_prefixes(&mut self, depth: i32) {
+        self.start();
+        self.split_depth = depth;
+        self.collect_on = true;
+        self.collected.clear();
+        self.dfs();
+        self.collect_on = false;
+        self.split_depth = -1;
+    }
+}

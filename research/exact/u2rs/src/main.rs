@@ -1,0 +1,156 @@
+//! u2rs: safe-Rust port of the lattice-knot search U2 (dmon2/enum_u.cpp).
+//! main.rs: command line parsing (C++: the option loop of main()).
+#![forbid(unsafe_code)]
+
+mod cfg;
+mod driver;
+mod gw3;
+mod reducer;
+mod search;
+
+use cfg::Cfg;
+
+fn arg_i(args: &Vec<String>, i: &mut usize) -> Result<i64, String> {
+    *i += 1;
+    if *i >= args.len() {
+        return Err("missing option value".to_string());
+    }
+    // C++ atoi: leading integer, 0 if none
+    let s = args[*i].trim_start();
+    let mut end = 0;
+    let b = s.as_bytes();
+    if end < b.len() && (b[end] == b'-' || b[end] == b'+') {
+        end += 1;
+    }
+    while end < b.len() && b[end].is_ascii_digit() {
+        end += 1;
+    }
+    Ok(s[..end].parse::<i64>().unwrap_or(0))
+}
+
+fn parse(args: &Vec<String>) -> Result<(Cfg, Option<String>), String> {
+    if args.len() < 2 {
+        return Err("usage: u2rs N [options]".to_string());
+    }
+    let mut c = Cfg::new();
+    let mut out: Option<String> = None;
+    c.n = args[1].parse::<i32>().unwrap_or(0);
+    c.threads = match std::thread::available_parallelism() {
+        Ok(v) => v.get(),
+        Err(_) => 1,
+    };
+    let (mut gwv, mut walkc, mut w3ent, mut w3nb) = (0i64, 0i64, 0i64, 0i64);
+    let mut i = 2;
+    while i < args.len() {
+        let a = args[i].clone();
+        match a.as_str() {
+            "-alt" => c.alt = arg_i(args, &mut i)? as i32,
+            "-aot" => c.aot = true,
+            "-aotm" => {
+                c.aot = true;
+                c.aotm = true;
+            }
+            "-prime" => c.prime = true,
+            "-stair" => {
+                c.stair = true;
+                c.prime = true;
+            }
+            "-aotc" => {
+                c.aot = true;
+                c.aotc = true;
+            }
+            "-noreduce" => c.reduce = false,
+            "-face" => c.face = true,
+            "-adapt" => c.adapt = arg_i(args, &mut i)? as i32,
+            "-crank" => c.crank = true,
+            "-cycleaf" => c.cycleaf = true,
+            "-tau" => c.tau = arg_i(args, &mut i)? as i32,
+            "-tauz" => c.tauz = arg_i(args, &mut i)? != 0,
+            "-tauax" => c.tauax = arg_i(args, &mut i)? != 0,
+            "-aotp" => c.aotp = true,
+            "-plane4" => c.plane4 = true,
+            "-nomst" => {}
+            "-bfs" => c.bfs_limit = arg_i(args, &mut i)? as i32,
+            "-tourcap" => {
+                arg_i(args, &mut i)?;
+            }
+            "-split" => c.split = arg_i(args, &mut i)? as i32,
+            "-part" => {
+                c.part_r = arg_i(args, &mut i)? as usize;
+                c.part_m = arg_i(args, &mut i)? as usize;
+            }
+            "-threads" => c.threads = arg_i(args, &mut i)? as usize,
+            "-out" => {
+                i += 1;
+                if i >= args.len() {
+                    return Err("missing option value".to_string());
+                }
+                out = Some(args[i].clone());
+            }
+            "-ax1d" => c.ax1d = true,
+            "-mstonly" => c.mstonly = true,
+            "-hk" => c.hkk = arg_i(args, &mut i)? as i32,
+            "-hkw" => c.hkw = true,
+            "-walk" => {
+                c.walk = true;
+                c.walk_lo = arg_i(args, &mut i)? as i32;
+                c.walk_hi = arg_i(args, &mut i)? as i32;
+            }
+            "-w3nb" => w3nb = arg_i(args, &mut i)?,
+            "-w3ent" => w3ent = arg_i(args, &mut i)?,
+            "-w3inc" => c.w3inc = arg_i(args, &mut i)? as i32,
+            "-pre1" => c.pre1 = true,
+            "-walkc" => walkc = arg_i(args, &mut i)?,
+            "-gwv" => gwv = arg_i(args, &mut i)?,
+            "-gwlim" => c.gwlim = arg_i(args, &mut i)? as u64,
+            _ => return Err(format!("unknown option {} (u2rs: option not supported, see README)", a)),
+        }
+        i += 1;
+    }
+    if c.n < 4 || c.n > 48 || (c.n & 1) != 0 {
+        return Err("N must be even, 4..48".to_string());
+    }
+    if !c.mstonly {
+        return Err("u2rs requires -mstonly".to_string());
+    }
+    if c.adapt != 0 && c.adapt != 1 {
+        return Err("u2rs supports -adapt 0 and 1 only".to_string());
+    }
+    if c.tau != 0 && c.tau != 1 {
+        return Err("u2rs supports -tau 0 and 1 only".to_string());
+    }
+    if c.walk && !(gwv == 1 && walkc == 2 && w3ent == 2 && w3nb == 4 && c.w3inc == 2 && c.aot) {
+        return Err("u2rs with -walk requires -gwv 1 -walkc 2 -w3ent 2 -w3nb 4 -w3inc 2 and -aot/-aotm/-aotc".to_string());
+    }
+    if !c.walk && (c.w3inc != 0) {
+        // C++ prints the w3inc line whenever W3INC is set; keep that behaviour
+    }
+    if c.hkk > 8 {
+        return Err("-hk K needs K <= 8".to_string());
+    }
+    if c.split > c.n - 2 {
+        c.split = c.n - 2;
+    }
+    if c.split < 1 {
+        c.split = 1;
+    }
+    if c.part_m == 0 {
+        return Err("-part R M needs M >= 1".to_string());
+    }
+    if c.threads == 0 {
+        c.threads = 1;
+    }
+    Ok((c, out))
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let (c, out) = match parse(&args) {
+        Ok(c) => c,
+        Err(m) => {
+            eprintln!("{}", m);
+            std::process::exit(1);
+        }
+    };
+    driver::run(&c, &out);
+}
