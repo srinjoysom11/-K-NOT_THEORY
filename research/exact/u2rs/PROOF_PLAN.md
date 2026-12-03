@@ -1,6 +1,7 @@
 # Proof plan: the Rust search outputs every word of the Lean search L42
 
-Status on 2026-12-03. M0, M1 and M2 are done. M3 (refinement proof) and M4 are not started.
+Status on 2026-12-03. M0, M1 and M2 are done. M3 (refinement proof) is started: pieces (a) and (b) below are
+proved (see "M3 progress"). M4 is not started.
 
 ## Target
 
@@ -122,3 +123,85 @@ undoes `step_push`).
 Remaining work, honest estimate: M3 is several thousand lines of Lean (the generated `Funs.lean` has 25,000
 lines). Roughly 4 to 8 weeks of full-time work for one person who knows Aeneas; the walk search (`gw3.rs`, 1,300
 lines with the Held-Karp tables) is about half of it.
+
+## M3 progress (2026-12-03)
+
+Build: `cd lean && export PATH=$HOME/.elan/bin:$PATH && lake build` (about 3 s once the base is built).
+Files in `lean/U2rs/Proofs/`. No `sorry`, `axiom` or `native_decide`; the theorems below depend only on
+`propext`, `Classical.choice`, `Quot.sound`. Aeneas in `/opt/aeneas` uses `step` / `step*` / `@[step]`
+(the old name `progress` is deprecated).
+
+**Done, piece (a), geometry.** `Geometry.lean`:
+`cx_spec`, `cy_spec`, `cz_spec` (the Rust value equals L42 `cx cy cz` of the packed point, plus the range of
+the value), `abs_step` (i32 `abs`, no panic unless MIN), `mdist_spec` (Rust `mdist` returns the L42 `mdist`
+for two points in `[0, 131072)`, no panic), `delta`, `delta_spec` (`DELTA[d]` is the L42 step vector),
+`mv_int` (L42 `mv p d = p + delta d`), `allowed_eq` (the L42 table `allowed p` equals `allowedB p`),
+`box_arith` (see "Findings", item 3).
+
+**Done, piece (b), occupancy and undo.** `Basic.lean`: list helpers (`gb`, `gs_self`, `gs_ne`, `list_ext_bang`),
+specs of `OFS`, `NONE`, `ORG`, `NS`, `pp`, `lt`, and the `i32 -> usize` cast. `Push.lean`:
+`push_head_A`, `push_head_B`, `push_tail` (what `step_push` does to `occ`, `cinf`, `nh`, `nt`, `cnt`, `fa`, `la`,
+`pb`, and the saved `StepSave`; stated by `PushPostA`, `PushPostB`, `PushPostT`), `pop_loop_spec`, `pop_spec`
+(`PopPost`), and the undo theorems `push_pop_head`, `push_pop_tail`: if `occ[nx] = 0` and bit 7 of `cinf[nx]`
+is clear, then `step_pop` after `step_push` restores `occ`, `cinf`, `nh`, `nt`, `cnt`, `fa`, `la`, even when the
+tests in between changed other fields. (They restore `nlo`, `nhi`, `nobs`, `zr4`, `rayidx` to the saved
+values: that is the `PopPost` statement; `cdef` is restored only when `fchg` or `zr4` changed, see below.)
+
+**Not done: (c) to (g).** In the order of the task: obligations (`curtain2`, `upd_curtain`, `upd_psi`,
+`ob_fine`, `obs_fine_from`) against `curtainOb`, `addCurtain`, `cornerSite`, `fine`, `oblOk`; then `aot_ok`
+(and `plane_route_need`, `owed_plane`); then the head/tail step against `headStep`/`tailStep`; then the leaf
+tests; then `dfs` and the prefix split.
+
+**Resume at:** `child_count_ok` against `cntOk` (a draft was started and not committed; the shape is
+`step as <a>`, `step*`, split on `a = 0`, `a = 1`; `imax_spec` is `split; scalar_tac`; the missing piece
+is the bounds `cnt[j] <= 1000` in the hypotheses, stated as `hc : forall j < 3, 0 <= cnt[j]! <= 1000`).
+Then `step_nf_ok`, `step_geom_ok`, `step_start_ok`, `child_ok` against `headCheap` / `tailCheap`.
+
+### Findings that change the plan (read before continuing)
+
+1. **The in-scope options need `-alt 4 -adapt 1`.** L42 `dfs` picks the side by `chooseSide`: parity for
+   `t < 4`, then the one with fewer cheap letters (`c1 < c0` gives the tail), and the node is dead if either
+   side has no cheap letter. Rust's default is `alt = 12`, `adapt = 0`: parity up to `t < 12`, no counting. Then
+   Rust and L42 visit different nodes in the same word, and a node-by-node (lockstep) refinement is false. With
+   `-alt 4 -adapt 1`, `dfs` (search.rs:2329) does the same as `chooseSide`, provided `count_children` equals
+   `countP headCheap` / `countP tailCheap` exactly (an equality, not an implication: see item 3). A check at
+   n = 24 (`-alt 4 -adapt 1`, in-scope options) gives the same 56 words, a superset of the 37 L42 words.
+   The fast production run uses `adapt 0`, so the claim for the fast binary needs either this option or a
+   proof that the output set does not depend on the side rule (much harder). To be decided by main.
+2. **The tail letters are mirrored.** On side 1 Rust's loop variable `d` is the move direction; the stored
+   letter is `e = d ^ 1`, and L42 `tailStep` is called with `e`. So Rust tries the tail children in the order
+   `e = 1, 0, 3, 2, 5, 4`, not `0 .. 5`. The proof of `dfs` must therefore treat the six children as a set:
+   output of the node = union over the children (L42 `foldl` threads `acc.out` and restores `occ` by `set! nx false`,
+   so this union lemma is easy on the L42 side).
+3. **The Rust box is wider (|x|, |y| <= 27, z <= 24 against 24).** The cell tests (`child_geom_ok`,
+   `step_geom_ok`) are equal to L42's only together with the reach test `mdist nx other <= r - 1`:
+   `Geometry.box_arith` shows that a vertex that passes the reach test lies in the L42 box when N <= 48. It needs
+   the invariant `|coord(pp k)| <= |k|` (each end is within its step count of the origin); this follows from the
+   relation `Rel` below. Without it the side counts `c0`, `c1` could differ.
+4. **Partial correctness, not total.** Rust explores nodes that L42 prunes. For `w in L42 out -> w in Rust out`
+   the Rust call must return `ok` on the whole tree, or the theorem must be stated for runs that return `ok`
+   (`dfs s = ok s' -> ...`). The second form is enough for the corollary (a Rust run that finished gives the
+   bound). But then, after a Rust-only subtree, the state must be restored for the next sibling, so a frame
+   lemma is needed for every Rust call on an arbitrary state of the invariant: `step_body s = ok s'` implies
+   `s'` equals `s` on all fields that `Rel` reads (this is what `push_pop_head/tail` and `pop_spec` start;
+   `update2`, `plane_step/undo`, `stair_*` and the walk still need theirs).
+5. **`cdef` is restored only conditionally** (`step_pop`: `if fchg || zr4 != saved`). Restoration of `cdef`
+   needs the fact that `update2` leaves `cdef` alone when neither happens; this is part of the `update2` frame lemma.
+6. **Proof pattern that works** (used in `Push.lean`): unfold the generated function, `step*` (needs `@[step]`
+   specs for every callee; `Basic.lean` has the small ones), then close each goal with `simp only [..._post,
+   alloc.vec.Vec.set_val_eq, Std.Array.set_val_eq]`, list lemmas, and `omega` / `scalar_tac`. Do not run
+   `simp` or `scalar_tac` with a 40-field structure equation in context (max recursion): `clear` it first.
+   Describe a function by `PostA`, `PostB`, ... pieces proved by separate lemmas; one big conjunction times out.
+   Print goals with `grep -A3 '⊢'`: the contexts hold whole structure literals.
+
+### Proposed `Rel` / `Inv` (not yet written down in Lean)
+
+`Rel s occ st` (s the Rust `Search`, occ the L42 `Array Bool`, st the L42 `St`):
+`s.nh = st.H`, `s.nt = st.T`; `pb[60 + k] = st.hp[H - k]` for `k <= H`, `pb[60 - k] = st.tp[T - k]` for `k <= T`;
+`lb[60 + k] = st.hd[H - 1 - k]` for `k < H`, `lb[60 - k] = st.td[T - k]` for `1 <= k <= T`;
+`cnt = (c.x, c.y, c.z)`; `occ`: `occ[p] != 0 <-> occ.getD p false` for `p < NS`; `cinf[p] & 0x80 != 0 <->
+(occ[p] != 0 or allowed[p] = 0)` (this is the bit that `step_push` sets and `step_pop` clears; the proof of
+`push_pop_*` already needs bit 7 clear on a free cell); the obligation lists `pend[t]` against `st.pend`; `tst[t]`
+against `st.tau`. `Inv s` is the part that does not mention L42: array lengths (`occ`, `cinf`, `allowed` have
+131072 entries), `0 <= nh, nt`, `nh + nt <= N <= 48`, `cnt[j] in [0, 1000]`, all placed positions in `[0, 131072)`,
+`nobs <= PW`, `npend[t] <= PW`, and the epoch counters of the walk do not wrap.

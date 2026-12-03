@@ -93,4 +93,39 @@ theorem mdist_spec (a b : Std.I32) (ha : 0 ≤ a.val ∧ a.val < 131072) (hb : 0
   simp only [abs_eq_max_neg] at *
   omega
 
+/-- the step vector of direction `d` (0..5 = e w n s u d) -/
+def delta (d : Nat) : Int :=
+  if d = 0 then 1 else if d = 1 then -1 else if d = 2 then 64 else if d = 3 then -64
+  else if d = 4 then 4096 else -4096
+
+theorem mv_int (p d : Nat) (h : 0 ≤ (p : Int) + delta d) : (L42.mv p d : Int) = p + delta d := by
+  unfold delta at h ⊢
+  unfold L42.mv
+  split_ifs <;> omega
+
+@[step] theorem delta_spec (i : Std.Usize) (h : i.val < 6) :
+    Array.index_usize u2rs.cfg.DELTA i ⦃ r => r.val = delta i.val ⦄ := by
+  have h6 : i.val < u2rs.cfg.DELTA.val.length := by simp; omega
+  step*
+  subst r_post
+  unfold u2rs.cfg.DELTA delta
+  simp only [Array.make]
+  have hk : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 ∨ i.val = 3 ∨ i.val = 4 ∨ i.val = 5 := by omega
+  rcases hk with hk | hk | hk | hk | hk | hk <;> simp [hk]
+
+theorem allowed_eq (p : Nat) (h : p < L42.NS) : L42.allowed p = L42.allowedB p := by
+  unfold L42.allowed L42.allowedTab
+  simp [Array.getD, h]
+
+/-- The Rust cell table is wider than L42's (|x|, |y| <= 27 against 24), but a vertex that passes the
+reach test `mdist nx other <= r - 1` of `child_geom_ok` / `step_geom_ok` lies in the L42 box when
+`N <= 48`. This is the arithmetic on one coordinate: the end `from` of the head is at distance at most `H`
+from the origin in this coordinate, the other end at most `T`, the new vertex `x` is next to `from`
+(`|x - xf| <= 1`) and within `r - 1` of the other end, and `H + T + r = N`. -/
+theorem box_arith (x xf xo : Int) (H T r N : Nat) (hN : N ≤ 48) (hsum : H + T + r = N)
+    (hf : |xf| ≤ H) (ho : |xo| ≤ T) (hs : |x - xf| ≤ 1) (hd : |x - xo| ≤ (r : Int) - 1) :
+    |x| ≤ 24 := by
+  rw [abs_le] at *
+  omega
+
 end U2rs.Geometry
