@@ -64,6 +64,9 @@ pub struct Gw {
     pub w_ncl: usize,
     pub w3_t0: i32,
     pub w3_t1: i32,
+    pub msk: [u64; PW],
+    pub keep: [u64; PW],
+    pub ksz: [i32; PW],
 }
 
 impl Gw {
@@ -124,6 +127,9 @@ impl Gw {
             w_ncl: 0,
             w3_t0: -1,
             w3_t1: -1,
+            msk: [0; PW],
+            keep: [0; PW],
+            ksz: [0; PW],
         }
     }
 }
@@ -485,7 +491,7 @@ impl Search {
         let ay = ((a2 >> 5) & 31) as i32;
         let az = ((a2 >> 10) & 31) as i32;
         let g = &self.gw;
-        let rem = (g.w_full & !m2) as usize;
+        let rem = (g.w_full & !m2) as usize & 63;
         let mut fx = self.cnt[0] + ax + trav(cx(r), g.w_tx, imin(imin(cx(r), g.w_tx), g.wc_l[0][rem]), imax(imax(cx(r), g.w_tx), g.wc_h[0][rem]));
         let mut fy = self.cnt[1] + ay + trav(cy(r), g.w_ty, imin(imin(cy(r), g.w_ty), g.wc_l[1][rem]), imax(imax(cy(r), g.w_ty), g.wc_h[1][rem]));
         let mut fz = self.cnt[2] + az + trav(cz(r), g.w_tz, imin(imin(cz(r), g.w_tz), g.wc_l[2][rem]), imax(imax(cz(r), g.w_tz), g.wc_h[2][rem]));
@@ -811,7 +817,6 @@ impl Search {
             }
         }
         let mut cell = [0i32; 64];
-        let mut msk = [0u64; PW];
         let mut m = 0usize;
         let mut k = 0usize;
         let mut raypend = false;
@@ -900,22 +905,20 @@ impl Search {
                 self.st.w3dead += 1;
                 return true;
             }
-            msk[k] = b;
+            self.gw.msk[k] = b;
             k += 1;
             a += 1;
         }
         // drop dominated obligations (a superset of another one's sites is weaker)
-        let mut keep = [0u64; PW];
-        let mut ksz = [0i32; PW];
         let mut kk = 0usize;
         let mut j = 0;
         while j < k {
             let mut dom = false;
-            let b = msk[j];
+            let b = self.gw.msk[j];
             let mut i = 0;
             while i < k && !dom {
                 if i != j {
-                    let a = msk[i];
+                    let a = self.gw.msk[i];
                     if (a & !b) == 0 && (a != b || i < j) {
                         dom = true;
                     }
@@ -923,8 +926,8 @@ impl Search {
                 i += 1;
             }
             if !dom {
-                keep[kk] = b;
-                ksz[kk] = b.count_ones() as i32;
+                self.gw.keep[kk] = b;
+                self.gw.ksz[kk] = b.count_ones() as i32;
                 kk += 1;
             }
             j += 1;
@@ -932,16 +935,16 @@ impl Search {
         if kk > GWKU {
             let mut a = 1;
             while a < kk {
-                let x = keep[a];
-                let y = ksz[a];
+                let x = self.gw.keep[a];
+                let y = self.gw.ksz[a];
                 let mut b = a as i32 - 1;
-                while b >= 0 && ksz[b as usize] > y {
-                    keep[b as usize + 1] = keep[b as usize];
-                    ksz[b as usize + 1] = ksz[b as usize];
+                while b >= 0 && self.gw.ksz[b as usize] > y {
+                    self.gw.keep[b as usize + 1] = self.gw.keep[b as usize];
+                    self.gw.ksz[b as usize + 1] = self.gw.ksz[b as usize];
                     b -= 1;
                 }
-                keep[(b + 1) as usize] = x;
-                ksz[(b + 1) as usize] = y;
+                self.gw.keep[(b + 1) as usize] = x;
+                self.gw.ksz[(b + 1) as usize] = y;
                 a += 1;
             }
             kk = GWKU;
@@ -961,7 +964,7 @@ impl Search {
         let mut used = 0u64;
         let mut j = 0;
         while j < kk {
-            used |= keep[j];
+            used |= self.gw.keep[j];
             j += 1;
         }
         // -w3ent 2: usable entry cells of Tl and the cells two steps before Tl
@@ -1051,7 +1054,7 @@ impl Search {
                 let mut c = 0u32;
                 let mut j = 0;
                 while j < kk {
-                    if (keep[j] >> i) & 1 != 0 {
+                    if (self.gw.keep[j] >> i) & 1 != 0 {
                         c |= 1u32 << j;
                     }
                     j += 1;
@@ -1076,7 +1079,7 @@ impl Search {
         let mut j = 0;
         while j < kk {
             let mut b = 0u64;
-            let mut x = keep[j];
+            let mut x = self.gw.keep[j];
             while x != 0 {
                 let i = x.trailing_zeros() as usize;
                 x &= x - 1;

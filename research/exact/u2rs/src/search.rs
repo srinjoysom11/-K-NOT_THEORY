@@ -164,6 +164,19 @@ pub struct Search {
     pub collected: Vec<Vec<i32>>,
     // GW3 state (gw3.rs)
     pub gw: crate::gw3::Gw,
+    pub scr: Scr,
+}
+
+/// Scratch arrays reused by every node (C++: stack arrays; here fields, so nothing is zeroed per call).
+pub struct Scr {
+    pub bb: [i32; PW + 1],
+    pub aa: [i32; PW + 1],
+    pub suf: [i32; PW + 2],
+    pub dp: [[i32; 8]; 256],
+    pub pts: [i32; PW + 2],
+    pub key: [i32; PW + 2],
+    pub inn: [bool; PW + 2],
+    pub used: [bool; PW + 2],
 }
 
 /// C++: struct StairSave.
@@ -241,6 +254,16 @@ impl Search {
             collect_on: false,
             collected: Vec::new(),
             gw: crate::gw3::Gw::new(),
+            scr: Scr {
+                bb: [0; PW + 1],
+                aa: [0; PW + 1],
+                suf: [0; PW + 2],
+                dp: [[0; 8]; 256],
+                pts: [0; PW + 2],
+                key: [0; PW + 2],
+                inn: [false; PW + 2],
+                used: [false; PW + 2],
+            },
         })
     }
 
@@ -478,7 +501,7 @@ impl Search {
 
     /// C++: need3 (one pass over the obligations of list li; also returns lo/hi).
     /// Returns (tq, lo, hi).
-    pub fn need3(&self, from: i32, li: usize, np: usize) -> ([i32; 3], [i32; 3], [i32; 3]) {
+    pub fn need3(&mut self, from: i32, li: usize, np: usize) -> ([i32; 3], [i32; 3], [i32; 3]) {
         let c0 = [cx(from), cy(from), cz(from)];
         let ct = [cx(self.tl), cy(self.tl), cz(self.tl)];
         let mut lo = ct;
@@ -533,9 +556,6 @@ impl Search {
             const BIG: i32 = 1 << 20;
             let mut q = 0;
             while q < 3 {
-                let mut bb = [0i32; PW];
-                let mut aa = [0i32; PW];
-                let mut suf = [0i32; PW + 1];
                 let mut k = 0usize;
                 let lb = l[q] + 32;
                 let hb = h[q] + 32;
@@ -559,37 +579,37 @@ impl Search {
                     let c = if above != 0 { hb + 1 + above.trailing_zeros() as i32 - 32 } else { BIG };
                     let mut j = k;
                     k += 1;
-                    while j > 0 && bb[j - 1] < b {
-                        bb[j] = bb[j - 1];
-                        aa[j] = aa[j - 1];
+                    while j > 0 && self.scr.bb[j - 1] < b {
+                        self.scr.bb[j] = self.scr.bb[j - 1];
+                        self.scr.aa[j] = self.scr.aa[j - 1];
                         j -= 1;
                     }
-                    bb[j] = b;
-                    aa[j] = c;
+                    self.scr.bb[j] = b;
+                    self.scr.aa[j] = c;
                     a += 1;
                 }
                 if k == 0 {
                     q += 1;
                     continue;
                 }
-                suf[k] = -BIG;
+                self.scr.suf[k] = -BIG;
                 let mut j = k;
                 while j > 0 {
                     j -= 1;
-                    suf[j] = if aa[j] > suf[j + 1] { aa[j] } else { suf[j + 1] };
+                    self.scr.suf[j] = if self.scr.aa[j] > self.scr.suf[j + 1] { self.scr.aa[j] } else { self.scr.suf[j + 1] };
                 }
                 let mut best = BIG;
                 let mut i = 0;
                 while i <= k {
-                    let l2 = if i == 0 { l[q] } else { bb[i - 1] };
+                    let l2 = if i == 0 { l[q] } else { self.scr.bb[i - 1] };
                     if l2 <= -BIG {
                         break;
                     }
-                    if suf[i] >= BIG {
+                    if self.scr.suf[i] >= BIG {
                         i += 1;
                         continue;
                     }
-                    let h2 = imax(suf[i], h[q]);
+                    let h2 = imax(self.scr.suf[i], h[q]);
                     let b = trav(c0[q], ct[q], l2, h2);
                     if b < best {
                         best = b;
@@ -795,22 +815,22 @@ impl Search {
     }
 
     /// C++: hk_len (exact shortest path from -> all k points -> Tl, Held-Karp over subsets).
-    fn hk_len(&self, from: i32, q: &[i32], k: usize) -> i32 {
-        let mut dp = [[0i32; 8]; 256];
+    /// The k points are scr.pts[2..2+k]; the table is the scratch scr.dp (no zeroing per call).
+    fn hk_len(&mut self, from: i32, k: usize) -> i32 {
         let full = (1usize << k) - 1;
         let mut dq = [[0i32; 8]; 8];
         let mut i = 0;
         while i < k {
             let mut j = 0;
             while j < k {
-                dq[i][j] = mdist(q[i], q[j]);
+                dq[i][j] = mdist(self.scr.pts[2 + i], self.scr.pts[2 + j]);
                 j += 1;
             }
             i += 1;
         }
         let mut i = 0;
         while i < k {
-            dp[1 << i][i] = mdist(from, q[i]);
+            self.scr.dp[1 << i][i] = mdist(from, self.scr.pts[2 + i]);
             i += 1;
         }
         let mut m = 1;
@@ -830,14 +850,14 @@ impl Search {
                 let mut j = 0;
                 while j < k {
                     if (m0 >> j) & 1 != 0 {
-                        let v = dp[m0][j] + dq[j][i];
+                        let v = self.scr.dp[m0][j] + dq[j][i];
                         if v < b {
                             b = v;
                         }
                     }
                     j += 1;
                 }
-                dp[m][i] = b;
+                self.scr.dp[m][i] = b;
                 i += 1;
             }
             m += 1;
@@ -845,7 +865,7 @@ impl Search {
         let mut best = 1 << 20;
         let mut i = 0;
         while i < k {
-            let v = dp[full][i] + mdist(q[i], self.tl);
+            let v = self.scr.dp[full][i] + mdist(self.scr.pts[2 + i], self.tl);
             if v < best {
                 best = v;
             }
@@ -857,17 +877,16 @@ impl Search {
     /// C++: tour_ok, the -mstonly branch (spanning tree / Held-Karp over head end, tail end and single sites).
     fn tour_ok(&mut self, i1: usize, nx: i32, li: usize, nn: usize, r1: i32) -> bool {
         self.nwit[i1] = 0;
-        let mut pts = [0i32; PW + 2];
         let mut np2 = 0usize;
-        pts[np2] = nx;
+        self.scr.pts[np2] = nx;
         np2 += 1;
-        pts[np2] = self.tl;
+        self.scr.pts[np2] = self.tl;
         np2 += 1;
         let mut a = 0;
         while a < nn {
             let ob = &self.obs[self.pend[li][a] as usize];
             if ob.cnt == 1 {
-                pts[np2] = ob.site[0];
+                self.scr.pts[np2] = ob.site[0];
                 np2 += 1;
             }
             a += 1;
@@ -878,15 +897,19 @@ impl Search {
         }
         let k = np2 - 2;
         if self.c.hkw {
-            let mut used = [false; PW + 2];
+            let mut i = 0;
+            while i < k {
+                self.scr.used[i] = false;
+                i += 1;
+            }
             let mut m2 = 0usize;
             let mut a = 0;
             while a < self.nwit[i1 - 1] {
                 let sp = self.ws[i1 - 1][a];
                 let mut i = 0;
                 while i < k {
-                    if !used[i] && pts[2 + i] == sp {
-                        used[i] = true;
+                    if !self.scr.used[i] && self.scr.pts[2 + i] == sp {
+                        self.scr.used[i] = true;
                         self.ws[i1][m2] = sp;
                         m2 += 1;
                         break;
@@ -897,11 +920,11 @@ impl Search {
             }
             let mut i = 0;
             while i < k {
-                if used[i] {
+                if self.scr.used[i] {
                     i += 1;
                     continue;
                 }
-                let s2 = pts[2 + i];
+                let s2 = self.scr.pts[2 + i];
                 let mut bc = 1 << 20;
                 let mut bp = 0usize;
                 let mut qq = 0usize;
@@ -940,56 +963,55 @@ impl Search {
             }
         }
         if self.c.hkw && (k as i32) <= self.c.hkk {
-            if !self.mst_ok(&pts, np2, r1) {
+            if !self.mst_ok(np2, r1) {
                 return false;
             }
         }
         if (k as i32) <= self.c.hkk {
-            if self.hk_len(nx, &pts[2..], k) > r1 {
+            if self.hk_len(nx, k) > r1 {
                 return false;
             }
             self.tour_giveup += 1;
             return true;
         }
-        if !self.mst_ok(&pts, np2, r1) {
+        if !self.mst_ok(np2, r1) {
             return false;
         }
         self.tour_giveup += 1;
         true
     }
 
-    /// The Prim spanning-tree loop of tour_ok: false iff the tree is longer than r1.
-    fn mst_ok(&self, pts: &[i32], np2: usize, r1: i32) -> bool {
-        let mut key = [0i32; PW + 2];
-        let mut inn = [false; PW + 2];
+    /// The Prim spanning-tree loop of tour_ok over scr.pts[0..np2]: false iff the tree is longer than r1.
+    fn mst_ok(&mut self, np2: usize, r1: i32) -> bool {
         let mut a = 0;
         while a < np2 {
-            key[a] = mdist(pts[0], pts[a]);
+            self.scr.key[a] = mdist(self.scr.pts[0], self.scr.pts[a]);
+            self.scr.inn[a] = false;
             a += 1;
         }
-        inn[0] = true;
+        self.scr.inn[0] = true;
         let mut total = 0;
         let mut r = 1;
         while r < np2 {
             let mut b = np2; // none
             let mut a = 0;
             while a < np2 {
-                if !inn[a] && (b == np2 || key[a] < key[b]) {
+                if !self.scr.inn[a] && (b == np2 || self.scr.key[a] < self.scr.key[b]) {
                     b = a;
                 }
                 a += 1;
             }
-            inn[b] = true;
-            total += key[b];
+            self.scr.inn[b] = true;
+            total += self.scr.key[b];
             if total > r1 {
                 return false;
             }
             let mut a = 0;
             while a < np2 {
-                if !inn[a] {
-                    let dd = mdist(pts[b], pts[a]);
-                    if dd < key[a] {
-                        key[a] = dd;
+                if !self.scr.inn[a] {
+                    let dd = mdist(self.scr.pts[b], self.scr.pts[a]);
+                    if dd < self.scr.key[a] {
+                        self.scr.key[a] = dd;
                     }
                 }
                 a += 1;
