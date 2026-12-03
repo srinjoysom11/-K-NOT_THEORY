@@ -121,8 +121,9 @@ timeout). Progress is display only; it is never evidence.
 ## 5. `vol-collect.yml` and `attest.py` (our repository)
 
 Trigger: `workflow_dispatch` with inputs `fork` (`^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$`),
-`run_id` (digits), `assignment` (32 hex). Started by the controller (section 6.4). Concurrency group
-`vol-ledger` (the same as intake), so ledger writes are serialized; the job must take seconds.
+`run_id` (digits), `assignment` (32 hex), `wus` (the assigned work units, comma separated; the collector
+refuses a result with other work units). Started by the controller (section 6.4). Concurrency group
+`vol-collect-<assignment>` (see section 12).
 
 Steps:
 
@@ -202,7 +203,7 @@ repository secret `VOL_CONTROLLER_TOKEN`), `REPO` = `srinjoysom11/-K-NOT_THEORY`
   Rate limit: 600 requests per assignment.
 - `POST /collected` (bearer `COLLECTOR_TOKEN`): set the assignment to `done` or `failed` with the
   outcome; a refused result suspends the fork (`suspended_reason`) and its WUs return to the pool.
-- `GET /status` (public, CORS `*`, cached 10 s): `{campaign, forks: [{owner, repo, state}],
+- `GET /status` (public, CORS `*`, cached 15 s): `{campaign, forks: [{owner, repo, state}],
   assignments: [{id, owner, wus, state, created, parts: {R: {state, seconds, nodes}}}], events,
   totals}`. No tokens, no installation ids.
 
@@ -311,13 +312,14 @@ attribution lines. Do not push; the integrating session reviews and pushes.
   `main` would pass the ancestor test.
 - **`live_wus`.** The disjointness check is a table with a primary key (section 6.4), not a check before the
   insert, because a cron pass and a webhook pass can run at the same time. The database also has a unique
-  index that allows one live assignment per fork. A work unit of an assignment that finished less than 10
-  minutes ago is not given out again, because the published `status.json` can lag behind the ledger.
+  index that allows one live assignment per fork. The table `accepted(campaign, wu)` holds the work units that
+  `/collected` reported as accepted (only those, not the whole assignment). The scheduler does not give them out
+  while `status.json`, which can lag behind the ledger by minutes, still lists them as open; a row is dropped when
+  `status.json` stops listing it. This replaces the old 10-minute `DONE_GRACE`.
 - **Bundle.** The attestation bundle that is stored comes from the output of `gh attestation verify --format json`
   (`attestation.bundle`), so no second download is needed. It is named by the sha256 of its JSON with sorted keys.
 - **Python path.** `python3 -I` ignores the current directory and `PYTHONPATH`, so the workflows run the package
-  as `python3 -I -c 'import sys; sys.path.insert(0, "."); from volunteer.cli import main; sys.exit(main())' ...`
-  from `py/`. The code is taken from `main`; the ledger and the campaign from `vol/ledger`.
+  through `python3 -I py/vol_cli.py ...`, which adds its own directory to `sys.path`. The code is taken from `main`; the ledger and the campaign from `vol/ledger`.
 - **Compare calls.** The workflow makes the two compare calls and gives their `status` to `attest-collect`
   (`--compare`, `--compare-min`). A failed call (not a 404) is our error, not a refusal: the outcome has
   `status: error`, the fork is not suspended, and its work units return to the pool.
@@ -337,6 +339,48 @@ attribution lines. Do not push; the integrating session reviews and pushes.
 - **Names.** The App is called PanDMONium (fallback PanDMONium Runner), the Worker `pandmonium-controller`, the
   database `pandmonium`.
 - **Prime and composite targets.** `P = 1` is refused when a target name contains `#` (section 3).
+
+**Audit fixes (added after review).**
+
+- **Transition in `vol-collect`.** `attest-collect` writes the ledger rows only. A separate step runs `transition`
+  (`transition.decide_ledger`, with credit and conflicts; `run_intake.py` and the CLI use the same helper), and one
+  commit holds the rows, `state.json` and `status.json`. Without it the scheduler would see stale open work units.
+- **Concurrency and push.** The shared group `vol-ledger` keeps one pending run and cancels the others, so
+  `vol-collect` uses a group per assignment. `py/push_ledger.sh` pushes; if the push is refused it fetches, puts
+  the commit on the new tip (ndjson files merge by union, set in `.git/info/attributes`), runs the transition again
+  and retries. If the push never succeeds the job fails, and the controller gets `error`, not `accepted`.
+  `vol-audit` still uses the group `vol-ledger` and a plain push; it is not changed here.
+- **Collect that never answers.** The table `collecting(assignment, since, dispatches)`. After 20 minutes without
+  an answer the scheduler starts `vol-collect` again, at most twice; then the assignment fails with "collect did not
+  finish" and its work units are free.
+- **Assigned work units.** The controller passes `wus` to `vol-collect`; `attest.collect` refuses (bad content) a
+  result whose work units are not a subset.
+- **Stale forks.** If the signed commit is not between `min_commit` and `main` (diverged, behind, not found),
+  `attest.py` gives an error of kind `stale` (exit 4, `kind: stale` in the outcome), not a refusal. `/collected`
+  then sets the fork to `needs_sync`. Only a bad attestation or bad content suspends a fork. The scheduler's
+  recheck compares the fork with `min_commit` only, so a fork that has its own commits and is "ahead" of it
+  becomes active again at the next pass; its daily budget limits how often this repeats.
+- **Stuck states.** A `dispatched` assignment older than 30 minutes expires and its fork is paused ("the run did
+  not start"). A `running` one older than 30 minutes is polled once per pass (`GET /repos/{fork}/actions/runs/{id}`);
+  `completed` is handled as the webhook would. A dispatch that fails with a 5xx is tried once more before the fork
+  is paused.
+- **Abuse limits.** A forced refetch of the GitHub JWKS and of the Access keys happens at most once per 60 s.
+  `last_webhook` is written at most once a minute. A `workflow_job` is stored only when its `run_id` is the
+  assignment's run (no fallback to the latest assignment of the repository). The admin limit for
+  `assignment_wus` is `min(floor(256 / wu_size), 64)` for the active campaign, and `deadline_hours` is at most
+  24. The scheduler applies the same two caps to stored values.
+- **Inputs.** The input checks of `vol-run` and `vol-collect` use `[[ =~ ]]` and refuse a newline first (`grep -Eq`
+  passed when one line matched). `vol-run` stops when `sha256sum -c` fails. `vol-collect` asks for the artifact
+  with `?name=result&per_page=100` (the API name filter) and uses sparse checkouts.
+- **Event passes.** A pass started by a webhook (a new fork, a finished run) respects the operator's pause, like the
+  cron. Before, only the cron did.
+- **`/status`.** Every live assignment plus the 20 latest finished ones; progress and jobs are read with one query
+  each (7 database reads in all). The answer is kept 15 s in the isolate memory and in `caches.default` (the Cache
+  API does nothing on `workers.dev`, so the memory copy is the one that counts there). The page polls only while the
+  tab is visible and at once when it becomes visible. Progress and job rows of assignments that ended more than 7
+  days ago are deleted once a day by the cron.
+- **Interval.** The default scheduler interval is 5 minutes (was 30). The scheduler also runs when a fork registers.
+- **Existing databases.** Run `schema.sql` again: it adds the tables `accepted` and `collecting`.
 
 **Control panel (added after the build).** The Worker serves an operator panel at `/admin`
 (`controller/admin.mjs`, `controller/admin_page.mjs`). Cloudflare Access does the login; the Worker
