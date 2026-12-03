@@ -51,6 +51,11 @@ off and on, for `(plane, aotp)` in `(0,0) (1,0) (1,1)`. Result: Rust ⊇ L42 eve
 n = 20, 22: both sets are empty. n = 24: L42 37, Rust 56. n = 26: 108 and 168. n = 28: 467 and 712. Plane and aotp do not
 change the counts at these lengths, so the plane/aotp rows test little. `scaffold/l42diff_result.txt` has the lines.
 
+Re-run with `-notour` (n = 26 plane 1 aotp 1, n = 28 plane 0, walk on): same counts, still a superset.
+n = 30 (split 8, M = 4, walk 8..17, lim 100000, all parts, one thread, in-scope options): L42 1715 words, Rust 2782, none
+missing. Time: `search42` 61 s (part 0) + 120 s (parts 1 to 3) = 181 s; Rust 17.5 s (all four parts). The in-scope Rust run is
+about 10 times faster than `search42` (single thread each), though it prunes less than the production Rust run.
+
 ## Parts
 
 L42 part `r` is `{ w : key(w) mod M = r }` (key of the node at depth `split`). Rust part `r` is the set of prefixes
