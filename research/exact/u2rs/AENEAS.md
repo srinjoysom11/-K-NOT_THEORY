@@ -1,5 +1,10 @@
 # The Rust search through Charon and Aeneas
 
+> **Update, end of M1.** The ten opaque functions are split and translated; there are no search axioms left and
+> the std axioms are definitions. See `PROOF_PLAN.md` for the status, the option set and the next steps. The
+> sections below describe the earlier state (10 opaque functions, 16 axioms) and the rewrite patterns; the plan
+> of the proof is superseded by `PROOF_PLAN.md`.
+
 Status on 2026-12-03. This note says what was translated, what had to change in the Rust, what stays
 opaque, which axioms the Lean code uses, and how the equivalence proof would go. No proof has been started.
 

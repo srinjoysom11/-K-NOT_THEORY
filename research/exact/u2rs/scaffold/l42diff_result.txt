@@ -1,0 +1,74 @@
+# l42diff.sh all, 2026-12-03, in-scope option set (see OPTIONS.md): -mstonly -noreduce -notour -tau 0 -threads 1 -aot -aotm [-prime] [-aotp] [-face] [walk window with -gwv 1 -walkc 2 -w3ent 2 -w3nb 4 -w3inc 2]
+# Result: no MISSING word for n = 20..28. face=1 rows compare Rust with the L42 words that have no cyclic face (see PROOF_PLAN.md, E1).
+# NOTE: this run used the binary before -notour existed (tour_ok was on). n = 20, 22 have no words at all.
+n=20 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=0 l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=8-12 plane=0 aotp=0 face=0 l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=0 l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=8-12 plane=1 aotp=0 face=0 l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=8-12 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=8-12 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=0 l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=8-12 plane=1 aotp=1 face=0 l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=8-12 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=20 split=8 M=2 r=all walk=1000-0 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=20 split=8 M=2 r=all walk=8-12 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=22 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=0 l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=8-13 plane=0 aotp=0 face=0 l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=0 l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=8-13 plane=1 aotp=0 face=0 l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=8-13 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=8-13 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=0 l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=8-13 plane=1 aotp=1 face=0 l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=8-13 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=0 rust=0 SAME
+n=22 split=8 M=2 r=all walk=1000-0 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=22 split=8 M=2 r=all walk=8-13 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=24 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=0 l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=8-14 plane=0 aotp=0 face=0 l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=0 l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=8-14 plane=1 aotp=0 face=0 l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=8-14 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=8-14 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=0 l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=8-14 plane=1 aotp=1 face=0 l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=8-14 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=37 rust=56 RUST_SUPERSET 19
+n=24 split=8 M=2 r=all walk=1000-0 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=24 split=8 M=2 r=all walk=8-14 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=26 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=0 l42=108 rust=168 RUST_SUPERSET 60
+n=26 split=8 M=2 r=all walk=8-15 plane=0 aotp=0 face=0 l42=108 rust=168 RUST_SUPERSET 60
+n=26 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=0 l42=108 rust=168 RUST_SUPERSET 60
+n=26 split=8 M=2 r=all walk=8-15 plane=1 aotp=0 face=0 l42=108 rust=168 RUST_SUPERSET 60
+n=26 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=86 rust=139 RUST_SUPERSET 53
+n=26 split=8 M=2 r=all walk=8-15 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=86 rust=139 RUST_SUPERSET 53
+n=26 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=86 rust=139 RUST_SUPERSET 53
+n=26 split=8 M=2 r=all walk=8-15 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=86 rust=139 RUST_SUPERSET 53
+n=26 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=0 l42=108 rust=168 RUST_SUPERSET 60
+n=26 split=8 M=2 r=all walk=8-15 plane=1 aotp=1 face=0 l42=108 rust=168 RUST_SUPERSET 60
+n=26 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=86 rust=139 RUST_SUPERSET 53
+n=26 split=8 M=2 r=all walk=8-15 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=86 rust=139 RUST_SUPERSET 53
+n=26 split=8 M=2 r=all walk=1000-0 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=26 split=8 M=2 r=all walk=8-15 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=28 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=0 l42=467 rust=712 RUST_SUPERSET 245
+n=28 split=8 M=2 r=all walk=8-16 plane=0 aotp=0 face=0 l42=467 rust=712 RUST_SUPERSET 245
+n=28 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=0 l42=467 rust=712 RUST_SUPERSET 245
+n=28 split=8 M=2 r=all walk=8-16 plane=1 aotp=0 face=0 l42=467 rust=712 RUST_SUPERSET 245
+n=28 split=8 M=2 r=all walk=1000-0 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=378 rust=572 RUST_SUPERSET 194
+n=28 split=8 M=2 r=all walk=8-16 plane=0 aotp=0 face=1 (L42 words with a cyclic face removed) l42=378 rust=572 RUST_SUPERSET 194
+n=28 split=8 M=2 r=all walk=1000-0 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=378 rust=572 RUST_SUPERSET 194
+n=28 split=8 M=2 r=all walk=8-16 plane=1 aotp=0 face=1 (L42 words with a cyclic face removed) l42=378 rust=572 RUST_SUPERSET 194
+n=28 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=0 l42=467 rust=712 RUST_SUPERSET 245
+n=28 split=8 M=2 r=all walk=8-16 plane=1 aotp=1 face=0 l42=467 rust=712 RUST_SUPERSET 245
+n=28 split=8 M=2 r=all walk=1000-0 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=378 rust=572 RUST_SUPERSET 194
+n=28 split=8 M=2 r=all walk=8-16 plane=1 aotp=1 face=1 (L42 words with a cyclic face removed) l42=378 rust=572 RUST_SUPERSET 194
+n=28 split=8 M=2 r=all walk=1000-0 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+n=28 split=8 M=2 r=all walk=8-16 plane=0 aotp=1 face=0 SKIP aotp=1 needs prime (plane=1) in Rust
+finished

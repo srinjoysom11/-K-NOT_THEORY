@@ -56,6 +56,8 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, Option<String>), String> {
                 c.aotc = true;
             }
             "-noreduce" => c.reduce = false,
+            "-notauleaf" => c.tauleaf = false,
+            "-notour" => c.tour = false,
             "-face" => c.face = true,
             "-adapt" => c.adapt = arg_i(args, &mut i)? as i32,
             "-crank" => c.crank = true,

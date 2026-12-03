@@ -7,6 +7,26 @@ use crate::search::*;
 
 const WINF: i16 = 16000;
 
+/// Loop state of wit_genuine (see wg_step).
+pub struct WgState {
+    pub i: i32,
+    pub l1: i32,
+    pub l2: i32,
+    pub sc: [i32; 3],
+    pub ok: bool,
+    pub done: bool,
+}
+
+/// Loop state of wit_pass (see wp_step).
+pub struct WpState {
+    pub i: i32,
+    pub l1: i32,
+    pub l2: i32,
+    pub mask: u32,
+    pub a: u32,
+    pub res: i32,
+}
+
 /// GW3 scratch state (the C++ members w_*, wc_*, wi*, gh*, ... of struct Search).
 pub struct Gw {
     pub gh_ep: u32,
@@ -47,6 +67,9 @@ pub struct Gw {
     pub w_f2: [i32; 30],
     pub wc_l: [[i32; 64]; 3],
     pub wc_h: [[i32; 64]; 3],
+    /// per axis and obligation: least / greatest site coordinate (wc_prep)
+    pub wc_bmn: [[i32; 8]; 3],
+    pub wc_bmx: [[i32; 8]; 3],
     pub wg_ep: Vec<u32>,
     pub wg_epc: u32,
     pub wi_c: Vec<[i32; XN]>,
@@ -112,6 +135,8 @@ impl Gw {
             w_f2: [0; 30],
             wc_l: [[0; 64]; 3],
             wc_h: [[0; 64]; 3],
+            wc_bmn: [[0; 8]; 3],
+            wc_bmx: [[0; 8]; 3],
             wg_ep: Vec::new(),
             wg_epc: 0,
             wi_c: vec![[0; XN]; XN],
@@ -143,16 +168,8 @@ fn cle(o: u32, a: u32) -> bool {
 }
 
 impl Search {
-    /// C++: w_prepBv with -w3nb 4 (site-to-site table D, Held-Karp table B over obligation subsets).
-    /// Lanes are int16 in 4 chunks of 16, as the AVX2 vectors of the C++ (no value ever exceeds 16200).
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
-    fn w_prep_bv(&mut self) {
-        let w_m = self.gw.w_m;
-        let full = self.gw.w_full as usize;
-        let nv0 = (w_m + 15) >> 4;
-        let nv = if nv0 > 4 { 4 } else { nv0 };
-        self.gw.w_nv = nv;
-        let mp = nv << 4;
+    /// w_prep_bv, step 1: zero the unused lanes i .. mp of the site coordinates.
+    fn prep_pad(&mut self, w_m: usize, mp: usize) {
         let mut i = w_m;
         while i < mp {
             self.gw.w_x[i >> 4][i & 15] = 0;
@@ -160,64 +177,96 @@ impl Search {
             self.gw.w_z[i >> 4][i & 15] = 0;
             i += 1;
         }
-        let xs = self.gw.w_x;
-        let ys = self.gw.w_y;
-        let zs = self.gw.w_z;
-        // F[u][i] = 1 iff the neighbour of site i in direction u is free and allowed (and not Tl)
-        let mut fl = [[[0i16; 16]; 4]; 6];
-        let mut u = 0;
-        while u < 6 {
-            let mut i = 0;
-            while i < w_m {
-                let a = self.gw.w_cell[i] + DELTA[u];
-                fl[u][i >> 4][i & 15] = if a != self.tl && (self.cinf[a as usize] & 0x80) == 0 { 1 } else { 0 };
-                i += 1;
-            }
-            u += 1;
+    }
+
+    /// 1 iff the cell a is free (not occupied by the word) and not the tail end.
+    fn free_flag(&self, a: i32) -> i16 {
+        if a != self.tl && (self.cinf[a as usize] & 0x80) == 0 {
+            1
+        } else {
+            0
         }
-        self.gw.w_f = fl;
+    }
+
+    /// F[u][i] = 1 iff the neighbour of site i in direction u is free and allowed (and not Tl); one
+    /// direction u, all sites.
+    fn flag_row(&self, u: usize, w_m: usize) -> V16 {
+        let mut row: V16 = [[0i16; 16]; 4];
+        let mut i = 0;
+        while i < w_m {
+            let a = self.gw.w_cell[i] + DELTA[u];
+            row[i >> 4][i & 15] = self.free_flag(a);
+            i += 1;
+        }
+        row
+    }
+
+    /// w_prep_bv, step 2: the six flag rows into w_f.
+    fn prep_flags(&mut self, w_m: usize) {
+        self.gw.w_f = [self.flag_row(0, w_m), self.flag_row(1, w_m), self.flag_row(2, w_m), self.flag_row(3, w_m), self.flag_row(4, w_m), self.flag_row(5, w_m)];
+    }
+
+    /// The distance from site j to the 16 sites of chunk c, for D[j][c]: Manhattan distance plus 2 unless the
+    /// walk can leave j and enter the other site in a free direction.
+    fn d_chunk(&self, j: usize, c: usize) -> [i16; 16] {
+        let xj = self.gw.w_x[j >> 4][j & 15];
+        let yj = self.gw.w_y[j >> 4][j & 15];
+        let zj = self.gw.w_z[j >> 4][j & 15];
+        let fj = [
+            self.gw.w_f[0][j >> 4][j & 15],
+            self.gw.w_f[1][j >> 4][j & 15],
+            self.gw.w_f[2][j >> 4][j & 15],
+            self.gw.w_f[3][j >> 4][j & 15],
+            self.gw.w_f[4][j >> 4][j & 15],
+            self.gw.w_f[5][j >> 4][j & 15],
+        ];
+        let mut out = [0i16; 16];
+        let mut l = 0;
+        while l < 16 {
+            let dx = self.gw.w_x[c][l] - xj;
+            let dy = self.gw.w_y[c][l] - yj;
+            let dz = self.gw.w_z[c][l] - zj;
+            let ok_e = ((dx > 0) as i16 & fj[0])
+                | ((dx < 0) as i16 & fj[1])
+                | ((dy > 0) as i16 & fj[2])
+                | ((dy < 0) as i16 & fj[3])
+                | ((dz > 0) as i16 & fj[4])
+                | ((dz < 0) as i16 & fj[5]);
+            let ok_x = ((dx < 0) as i16 & self.gw.w_f[0][c][l])
+                | ((dx > 0) as i16 & self.gw.w_f[1][c][l])
+                | ((dy < 0) as i16 & self.gw.w_f[2][c][l])
+                | ((dy > 0) as i16 & self.gw.w_f[3][c][l])
+                | ((dz < 0) as i16 & self.gw.w_f[4][c][l])
+                | ((dz > 0) as i16 & self.gw.w_f[5][c][l]);
+            out[l] = dx.abs() + dy.abs() + dz.abs() + 2 * ((ok_e & ok_x) ^ 1);
+            l += 1;
+        }
+        out
+    }
+
+    /// Row j of the site-to-site table D (nv chunks), with D[j][j] = 0.
+    fn d_row(&self, j: usize, nv: usize) -> V16 {
+        let mut row: V16 = [[0; 16]; 4];
+        let mut c = 0;
+        while c < nv {
+            row[c] = self.d_chunk(j, c);
+            c += 1;
+        }
+        row[j >> 4][j & 15] = 0;
+        row
+    }
+
+    /// w_prep_bv, step 3: the table D.
+    fn prep_d(&mut self, w_m: usize, nv: usize) {
         let mut j = 0;
         while j < w_m {
-            let xj = xs[j >> 4][j & 15];
-            let yj = ys[j >> 4][j & 15];
-            let zj = zs[j >> 4][j & 15];
-            let fj = [
-                fl[0][j >> 4][j & 15],
-                fl[1][j >> 4][j & 15],
-                fl[2][j >> 4][j & 15],
-                fl[3][j >> 4][j & 15],
-                fl[4][j >> 4][j & 15],
-                fl[5][j >> 4][j & 15],
-            ];
-            let mut row: V16 = [[0; 16]; 4];
-            let mut c = 0;
-            while c < nv {
-                let mut l = 0;
-                while l < 16 {
-                    let dx = xs[c][l] - xj;
-                    let dy = ys[c][l] - yj;
-                    let dz = zs[c][l] - zj;
-                    let ok_e = ((dx > 0) as i16 & fj[0])
-                        | ((dx < 0) as i16 & fj[1])
-                        | ((dy > 0) as i16 & fj[2])
-                        | ((dy < 0) as i16 & fj[3])
-                        | ((dz > 0) as i16 & fj[4])
-                        | ((dz < 0) as i16 & fj[5]);
-                    let ok_x = ((dx < 0) as i16 & fl[0][c][l])
-                        | ((dx > 0) as i16 & fl[1][c][l])
-                        | ((dy < 0) as i16 & fl[2][c][l])
-                        | ((dy > 0) as i16 & fl[3][c][l])
-                        | ((dz < 0) as i16 & fl[4][c][l])
-                        | ((dz > 0) as i16 & fl[5][c][l]);
-                    row[c][l] = dx.abs() + dy.abs() + dz.abs() + 2 * ((ok_e & ok_x) ^ 1);
-                    l += 1;
-                }
-                c += 1;
-            }
-            row[j >> 4][j & 15] = 0;
-            self.gw.w_d[j] = row;
+            self.gw.w_d[j] = self.d_row(j, nv);
             j += 1;
         }
+    }
+
+    /// w_prep_bv, step 4: B[0][i] = the start cost of site i (at most 4000).
+    fn prep_b0(&mut self, w_m: usize) {
         let mut b0: V16 = [[WINF; 16]; 4];
         let mut i = 0;
         while i < w_m {
@@ -226,28 +275,61 @@ impl Search {
             i += 1;
         }
         self.gw.w_bv[0] = b0;
+    }
+
+    /// acc[l] = min(acc[l], d[l] + v) on the 16 lanes of one chunk.
+    fn min_chunk(acc: [i16; 16], d: [i16; 16], v: i16) -> [i16; 16] {
+        let mut out = acc;
+        let mut l = 0;
+        while l < 16 {
+            out[l] = out[l].min(d[l] + v);
+            l += 1;
+        }
+        out
+    }
+
+    /// One site j of the Held-Karp step for the obligation set s: acc improved by going from j.
+    fn bv_site(&self, acc: V16, s: usize, j: usize, nv: usize) -> V16 {
+        let cj = self.gw.w_cov[j] as usize;
+        let mut acc = acc;
+        if cj & s != 0 {
+            let v = self.gw.w_bv[s & !cj][j >> 4][j & 15];
+            let mut c = 0;
+            while c < nv {
+                acc[c] = Self::min_chunk(acc[c], self.gw.w_d[j][c], v);
+                c += 1;
+            }
+        }
+        acc
+    }
+
+    /// The row B[s] of the Held-Karp table for the obligation set s.
+    fn bv_row(&self, s: usize, w_m: usize, nv: usize) -> V16 {
+        let mut acc: V16 = [[WINF; 16]; 4];
+        let mut j = 0;
+        while j < w_m {
+            acc = self.bv_site(acc, s, j, nv);
+            j += 1;
+        }
+        acc
+    }
+
+    /// C++: w_prepBv with -w3nb 4 (site-to-site table D, Held-Karp table B over obligation subsets).
+    /// Lanes are int16 in 4 chunks of 16, as the AVX2 vectors of the C++ (no value ever exceeds 16200).
+    fn w_prep_bv(&mut self) {
+        let w_m = self.gw.w_m;
+        let full = self.gw.w_full as usize;
+        let nv0 = (w_m + 15) >> 4;
+        let nv = if nv0 > 4 { 4 } else { nv0 };
+        self.gw.w_nv = nv;
+        let mp = nv << 4;
+        self.prep_pad(w_m, mp);
+        self.prep_flags(w_m);
+        self.prep_d(w_m, nv);
+        self.prep_b0(w_m);
         let mut s = 1;
         while s <= full {
-            let mut acc: V16 = [[WINF; 16]; 4];
-            let mut j = 0;
-            while j < w_m {
-                let cj = self.gw.w_cov[j] as usize;
-                if cj & s != 0 {
-                    let v = self.gw.w_bv[s & !cj][j >> 4][j & 15];
-                    let d = &self.gw.w_d[j];
-                    let mut c = 0;
-                    while c < nv {
-                        let mut l = 0;
-                        while l < 16 {
-                            acc[c][l] = acc[c][l].min(d[c][l] + v);
-                            l += 1;
-                        }
-                        c += 1;
-                    }
-                }
-                j += 1;
-            }
-            self.gw.w_bv[s] = acc;
+            self.gw.w_bv[s] = self.bv_row(s, w_m, nv);
             s += 1;
         }
         let mut rem = 1;
@@ -439,53 +521,72 @@ impl Search {
         }
     }
 
+    /// The coordinates of site i (index into the w_x/w_y/w_z lanes).
+    fn site_coords(&self, i: usize) -> [i32; 3] {
+        [self.gw.w_x[i >> 4][i & 15] as i32, self.gw.w_y[i >> 4][i & 15] as i32, self.gw.w_z[i >> 4][i & 15] as i32]
+    }
+
+    /// The box of the sites in the bit set b: (least, greatest) coordinate on axis q.
+    fn sites_box(&self, q: usize, b0: u64) -> (i32, i32) {
+        let mut b = b0;
+        let mut mn = 1000;
+        let mut mx = -1000;
+        while b != 0 {
+            let i = b.trailing_zeros() as usize;
+            b &= b - 1;
+            let c = self.site_coords(i)[q];
+            if c < mn {
+                mn = c;
+            }
+            if c > mx {
+                mx = c;
+            }
+        }
+        (mn, mx)
+    }
+
+    /// wc_prep, step 1: wc_bmn / wc_bmx of obligation o.
+    fn wc_box(&mut self, o: usize) {
+        let (mn0, mx0) = self.sites_box(0, self.gw.w_ob[o]);
+        let (mn1, mx1) = self.sites_box(1, self.gw.w_ob[o]);
+        let (mn2, mx2) = self.sites_box(2, self.gw.w_ob[o]);
+        self.gw.wc_bmn[0][o] = mn0;
+        self.gw.wc_bmx[0][o] = mx0;
+        self.gw.wc_bmn[1][o] = mn1;
+        self.gw.wc_bmx[1][o] = mx1;
+        self.gw.wc_bmn[2][o] = mn2;
+        self.gw.wc_bmx[2][o] = mx2;
+    }
+
+    /// wc_prep, step 2: the entry rem of the tables wc_l, wc_h from the entry rem without its lowest
+    /// obligation o.
+    fn wc_entry(&mut self, rem: usize) {
+        let o = rem.trailing_zeros() as usize;
+        let r0 = rem & (rem - 1);
+        self.gw.wc_l[0][rem] = imin(self.gw.wc_l[0][r0], self.gw.wc_bmx[0][o]);
+        self.gw.wc_h[0][rem] = imax(self.gw.wc_h[0][r0], self.gw.wc_bmn[0][o]);
+        self.gw.wc_l[1][rem] = imin(self.gw.wc_l[1][r0], self.gw.wc_bmx[1][o]);
+        self.gw.wc_h[1][rem] = imax(self.gw.wc_h[1][r0], self.gw.wc_bmn[1][o]);
+        self.gw.wc_l[2][rem] = imin(self.gw.wc_l[2][r0], self.gw.wc_bmx[2][o]);
+        self.gw.wc_h[2][rem] = imax(self.gw.wc_h[2][r0], self.gw.wc_bmn[2][o]);
+    }
+
     /// C++: wc_prep (per axis and set of unvisited obligations: least largest / greatest smallest site coordinate).
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn wc_prep(&mut self) {
-        let mut omin = [[0i32; 8]; 3];
-        let mut omax = [[0i32; 8]; 3];
         let mut o = 0;
         while o < self.gw.w_k {
-            let mut q = 0;
-            while q < 3 {
-                omin[q][o] = 1000;
-                omax[q][o] = -1000;
-                q += 1;
-            }
-            let mut b = self.gw.w_ob[o];
-            while b != 0 {
-                let i = b.trailing_zeros() as usize;
-                b &= b - 1;
-                let c = [self.gw.w_x[i >> 4][i & 15] as i32, self.gw.w_y[i >> 4][i & 15] as i32, self.gw.w_z[i >> 4][i & 15] as i32];
-                let mut q = 0;
-                while q < 3 {
-                    if c[q] < omin[q][o] {
-                        omin[q][o] = c[q];
-                    }
-                    if c[q] > omax[q][o] {
-                        omax[q][o] = c[q];
-                    }
-                    q += 1;
-                }
-            }
+            self.wc_box(o);
             o += 1;
         }
-        let mut q = 0;
-        while q < 3 {
-            self.gw.wc_l[q][0] = 100;
-            self.gw.wc_h[q][0] = -100;
-            q += 1;
-        }
+        self.gw.wc_l[0][0] = 100;
+        self.gw.wc_h[0][0] = -100;
+        self.gw.wc_l[1][0] = 100;
+        self.gw.wc_h[1][0] = -100;
+        self.gw.wc_l[2][0] = 100;
+        self.gw.wc_h[2][0] = -100;
         let mut rem = 1usize;
         while rem <= self.gw.w_full as usize {
-            let o = rem.trailing_zeros() as usize;
-            let r0 = rem & (rem - 1);
-            let mut q = 0;
-            while q < 3 {
-                self.gw.wc_l[q][rem] = imin(self.gw.wc_l[q][r0], omax[q][o]);
-                self.gw.wc_h[q][rem] = imax(self.gw.wc_h[q][r0], omin[q][o]);
-                q += 1;
-            }
+            self.wc_entry(rem);
             rem += 1;
         }
     }
@@ -650,13 +751,42 @@ impl Search {
         k
     }
 
-    /// C++: wit_genuine (-w3inc 2: is the parent's walk, cut by the step, a genuine walk of the relaxation?).
-    /// Control flow: the failure flag `ok` and the flag `done` replace the returns and the break.
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
-    fn wit_genuine(&mut self, row: usize, off: usize, len: i32, r1: i32, li: usize, nn: usize) -> bool {
-        if len > r1 || len < 1 || self.gw.wi_c[row][off] != self.hd || self.gw.wi_c[row][off + len as usize] != self.tl {
-            return false;
+    /// The walk scan of wit_genuine: the state of the loop.
+    /// i: next walk step; l1, l2: the last two letters; sc: letters per axis so far; ok: no test failed;
+    /// done: the last step was reached.
+    fn wg_step(&mut self, st: WgState, row: usize, off: usize, len: i32, t0: i32, t1: i32) -> WgState {
+        let mut st = st;
+        let df = self.gw.wi_c[row][off + st.i as usize] - self.gw.wi_c[row][off + st.i as usize - 1];
+        let k = Self::dir_of(df);
+        if k < 0 || k == (st.l1 ^ 1) || k == (st.l2 ^ 1) {
+            st.ok = false;
+        } else {
+            st.sc[(k >> 1) as usize] += 1;
+            if st.i == len {
+                if t0 >= 0 && (k == (t0 ^ 1) || st.l1 == (t0 ^ 1)) {
+                    st.ok = false;
+                }
+                if t1 >= 0 && k == (t1 ^ 1) {
+                    st.ok = false;
+                }
+                st.done = true;
+            } else {
+                let ci = self.gw.wi_c[row][off + st.i as usize];
+                if ci == self.tl || (self.cinf[ci as usize] & 0x80) != 0 {
+                    st.ok = false;
+                } else {
+                    self.gw.wg_ep[ci as usize] = self.gw.wg_epc;
+                    st.l2 = st.l1;
+                    st.l1 = k;
+                    st.i += 1;
+                }
+            }
         }
+        st
+    }
+
+    /// wit_genuine: new epoch for the marks wg_ep (the cells of the walk).
+    fn wg_new_epoch(&mut self) {
         if self.gw.wg_ep.is_empty() {
             self.gw.wg_ep = vec![0u32; NS];
         }
@@ -665,130 +795,117 @@ impl Search {
             self.gw.wg_ep.fill(0);
             self.gw.wg_epc = 1;
         }
+    }
+
+    /// wit_genuine: the obligation oi has a site marked in this epoch (it is met by the walk).
+    fn wg_met(&self, oi: usize) -> bool {
+        let mut hit = false;
+        let mut u = 0;
+        while u < self.obs[oi].cnt && !hit {
+            hit = self.gw.wg_ep[self.obs[oi].site[u] as usize] == self.gw.wg_epc;
+            u += 1;
+        }
+        hit
+    }
+
+    /// wit_genuine: every obligation of list li (first nn) is met by the walk.
+    fn wg_all_met(&self, li: usize, nn: usize) -> bool {
+        let mut ok = true;
+        let mut a = 0;
+        while a < nn && ok {
+            ok = self.wg_met(self.pend[li][a] as usize);
+            a += 1;
+        }
+        ok
+    }
+
+    /// wit_genuine: the travel test of the walk with sc letters per axis, within r1 steps.
+    fn wg_final(&self, sc: [i32; 3], r1: i32) -> bool {
+        let g0 = imax(self.cnt[0] + sc[0], self.aot_l[0]);
+        let g1 = imax(self.cnt[1] + sc[1], self.aot_l[1]);
+        let g2 = imax(self.cnt[2] + sc[2], self.aot_l[2]);
+        if g0 + g1 + g2 - self.cnt[0] - self.cnt[1] - self.cnt[2] > r1 {
+            return false;
+        }
+        let y = imax(g1, g2);
+        let x = imax(g0, y);
+        x + y + g2 <= self.c.n
+    }
+
+    /// C++: wit_genuine (-w3inc 2: is the parent's walk, cut by the step, a genuine walk of the relaxation?).
+    fn wit_genuine(&mut self, row: usize, off: usize, len: i32, r1: i32, li: usize, nn: usize) -> bool {
+        if len > r1 || len < 1 || self.gw.wi_c[row][off] != self.hd || self.gw.wi_c[row][off + len as usize] != self.tl {
+            return false;
+        }
+        self.wg_new_epoch();
         let nh = self.nh;
         let nt = self.nt;
-        let mut l1 = if nh >= 1 { self.lt(nh - 1) } else { 7 };
-        let mut l2 = if nh >= 2 { self.lt(nh - 2) } else { 7 };
+        let l1 = if nh >= 1 { self.lt(nh - 1) } else { 7 };
+        let l2 = if nh >= 2 { self.lt(nh - 2) } else { 7 };
         let t0 = if nt >= 1 { self.lt(-nt) } else { -1 };
         let t1 = if nt >= 2 { self.lt(-nt + 1) } else { -1 };
-        let mut sc = [0i32; 3];
-        let mut i = 1i32;
-        let mut ok = true;
-        let mut done = false;
-        while i <= len && ok && !done {
-            let df = self.gw.wi_c[row][off + i as usize] - self.gw.wi_c[row][off + i as usize - 1];
-            let k = Self::dir_of(df);
-            if k < 0 || k == (l1 ^ 1) || k == (l2 ^ 1) {
-                ok = false;
+        let mut st = WgState { i: 1, l1, l2, sc: [0; 3], ok: true, done: false };
+        while st.i <= len && st.ok && !st.done {
+            st = self.wg_step(st, row, off, len, t0, t1);
+        }
+        if !st.ok {
+            return false;
+        }
+        if !self.wg_all_met(li, nn) {
+            return false;
+        }
+        self.wg_final(st.sc, r1)
+    }
+
+    /// One step of wit_pass. res: -1 undecided, 0 false, 1 true.
+    fn wp_step(&mut self, st: WpState, row: usize, off: usize, len: i32) -> WpState {
+        let mut st = st;
+        let df = self.gw.wi_c[row][off + st.i as usize] - self.gw.wi_c[row][off + st.i as usize - 1];
+        let k = Self::dir_of(df);
+        if k < 0 || k == (st.l1 ^ 1) || k == (st.l2 ^ 1) {
+            st.res = 0;
+        } else {
+            let r = self.gw.wi_c[row][off + st.i as usize];
+            if st.i == len {
+                let t0 = self.gw.w3_t0;
+                let t1 = self.gw.w3_t1;
+                let blocked = (t0 >= 0 && (k == (t0 ^ 1) || st.l1 == (t0 ^ 1))) || (t1 >= 0 && k == (t1 ^ 1));
+                st.res = if st.mask != self.gw.w_full || blocked { 0 } else { 1 };
+            } else if r == self.tl || (self.cinf[r as usize] & 0x80) != 0 {
+                st.res = 0;
             } else {
-                sc[(k >> 1) as usize] += 1;
-                if i == len {
-                    if t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1)) {
-                        ok = false;
-                    }
-                    if t1 >= 0 && k == (t1 ^ 1) {
-                        ok = false;
-                    }
-                    done = true;
+                let m2 = st.mask | self.cinf[r as usize] as u32;
+                if st.i + self.w_hc(r, m2) > self.gw.w_r {
+                    st.res = 0;
                 } else {
-                    let ci = self.gw.wi_c[row][off + i as usize];
-                    if ci == self.tl || (self.cinf[ci as usize] & 0x80) != 0 {
-                        ok = false;
+                    let a2 = st.a + (1u32 << (5 * (k >> 1)));
+                    if !self.wc_pass(r, m2, a2, st.i) {
+                        st.res = 0;
                     } else {
-                        self.gw.wg_ep[ci as usize] = self.gw.wg_epc;
-                        l2 = l1;
-                        l1 = k;
-                        i += 1;
+                        st.mask = m2;
+                        st.a = a2;
+                        st.l2 = st.l1;
+                        st.l1 = k;
+                        st.i += 1;
                     }
                 }
             }
         }
-        if !ok {
-            return false;
-        }
-        let mut a = 0;
-        while a < nn && ok {
-            let oi = self.pend[li][a] as usize;
-            let mut hit = false;
-            let mut u = 0;
-            while u < self.obs[oi].cnt && !hit {
-                hit = self.gw.wg_ep[self.obs[oi].site[u] as usize] == self.gw.wg_epc;
-                u += 1;
-            }
-            if !hit {
-                ok = false;
-            }
-            a += 1;
-        }
-        if !ok {
-            return false;
-        }
-        let mut g = [0i32; 3];
-        let mut q = 0;
-        while q < 3 {
-            g[q] = self.cnt[q] + sc[q];
-            if g[q] < self.aot_l[q] {
-                g[q] = self.aot_l[q];
-            }
-            q += 1;
-        }
-        if g[0] + g[1] + g[2] - self.cnt[0] - self.cnt[1] - self.cnt[2] > r1 {
-            return false;
-        }
-        let y = imax(g[1], g[2]);
-        let x = imax(g[0], y);
-        x + y + g[2] <= self.c.n
+        st
     }
 
     /// C++: wit_pass (-w3inc: does the candidate walk pass every test of w3_dfsc?).
-    /// Control flow: `res` is -1 while undecided, then 0 (false) or 1 (true); no return inside the loop.
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn wit_pass(&mut self, len: i32, l1i: i32, l2i: i32) -> bool {
         let row = self.gw.cand_row;
         let off = self.gw.cand_off;
         if len > self.gw.w_r || self.gw.wi_c[row][off] != self.hd || self.gw.wi_c[row][off + len as usize] != self.tl {
             return false;
         }
-        let mut l1 = l1i;
-        let mut l2 = l2i;
-        let mut mask = 0u32;
-        let mut a = 0u32;
-        let mut i = 1i32;
-        let mut res = -1;
-        while i <= len && res < 0 {
-            let df = self.gw.wi_c[row][off + i as usize] - self.gw.wi_c[row][off + i as usize - 1];
-            let k = Self::dir_of(df);
-            if k < 0 || k == (l1 ^ 1) || k == (l2 ^ 1) {
-                res = 0;
-            } else {
-                let r = self.gw.wi_c[row][off + i as usize];
-                if i == len {
-                    let t0 = self.gw.w3_t0;
-                    let t1 = self.gw.w3_t1;
-                    let blocked = (t0 >= 0 && (k == (t0 ^ 1) || l1 == (t0 ^ 1))) || (t1 >= 0 && k == (t1 ^ 1));
-                    res = if mask != self.gw.w_full || blocked { 0 } else { 1 };
-                } else if r == self.tl || (self.cinf[r as usize] & 0x80) != 0 {
-                    res = 0;
-                } else {
-                    let m2 = mask | self.cinf[r as usize] as u32;
-                    if i + self.w_hc(r, m2) > self.gw.w_r {
-                        res = 0;
-                    } else {
-                        let a2 = a + (1u32 << (5 * (k >> 1)));
-                        if !self.wc_pass(r, m2, a2, i) {
-                            res = 0;
-                        } else {
-                            mask = m2;
-                            a = a2;
-                            l2 = l1;
-                            l1 = k;
-                            i += 1;
-                        }
-                    }
-                }
-            }
+        let mut st = WpState { i: 1, l1: l1i, l2: l2i, mask: 0, a: 0, res: -1 };
+        while st.i <= len && st.res < 0 {
+            st = self.wp_step(st, row, off, len);
         }
-        res == 1
+        st.res == 1
     }
 
     /// C++: gwalk3 (true = the node is dead). Obligation list = pend[li][0..nn]. Wrapper: CinfClear.

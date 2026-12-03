@@ -20,101 +20,49 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 open u2rs
 
-/-- [core::num::{i16}::abs]:
-    Source: '/rustc/library/core/src/num/int_macros.rs', lines 3744:8-3744:38; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 412:4-431:5
-    Name pattern: [core::num::{i16}::abs]
-    Visibility: public -/
+/-! The Rust standard library functions that Aeneas has no model for are defined here, from their
+Rust meaning (see `U2rs/Proofs/StdSpecs.lean` for the lemmas that they agree with it). The functions of
+the search itself are all translated: this file holds no axiom. -/
+
+/-- Number of one bits of `x`. -/
+def bvCountOnes {w : Nat} (x : BitVec w) : Nat :=
+  ((List.range w).filter (fun i => x.getLsbD i)).length
+
+/-- Number of trailing zero bits of `x` (`w` when `x = 0`). -/
+def bvTrailingZeros {w : Nat} (x : BitVec w) : Nat :=
+  ((List.range w).find? (fun i => x.getLsbD i)).getD w
+
+/-- [core::num::{i16}::abs]: panics on overflow (`i16::MIN`), as in a debug build. -/
 @[rust_fun "core::num::{i16}::abs"]
-axiom core.num.I16.abs : Std.I16 → Result Std.I16
+def core.num.I16.abs (x : Std.I16) : Result Std.I16 :=
+  Std.IScalar.tryMk .I16 (x.val.natAbs : Int)
 
-/-- [core::num::{i32}::abs]:
-    Source: '/rustc/library/core/src/num/int_macros.rs', lines 3744:8-3744:38; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 437:4-456:5
-    Name pattern: [core::num::{i32}::abs]
-    Visibility: public -/
+/-- [core::num::{i32}::abs]: panics on overflow (`i32::MIN`). -/
 @[rust_fun "core::num::{i32}::abs"]
-axiom core.num.I32.abs : Std.I32 → Result Std.I32
+def core.num.I32.abs (x : Std.I32) : Result Std.I32 :=
+  Std.IScalar.tryMk .I32 (x.val.natAbs : Int)
 
-/-- [core::num::{u64}::count_ones]:
-    Source: '/rustc/library/core/src/num/uint_macros.rs', lines 161:8-161:44; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 1331:4-1355:5
-    Name pattern: [core::num::{u64}::count_ones]
-    Visibility: public -/
+/-- [core::num::{u64}::count_ones] -/
 @[rust_fun "core::num::{u64}::count_ones"]
-axiom core.num.U64.count_ones : Std.U64 → Result Std.U32
+def core.num.U64.count_ones (x : Std.U64) : Result Std.U32 :=
+  ok ⟨BitVec.ofNat 32 (bvCountOnes x.bv)⟩
 
-/-- [core::num::{u64}::trailing_zeros]:
-    Source: '/rustc/library/core/src/num/uint_macros.rs', lines 254:8-254:48; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 1331:4-1355:5
-    Name pattern: [core::num::{u64}::trailing_zeros]
-    Visibility: public -/
+/-- [core::num::{u64}::trailing_zeros] -/
 @[rust_fun "core::num::{u64}::trailing_zeros"]
-axiom core.num.U64.trailing_zeros : Std.U64 → Result Std.U32
+def core.num.U64.trailing_zeros (x : Std.U64) : Result Std.U32 :=
+  ok ⟨BitVec.ofNat 32 (bvTrailingZeros x.bv)⟩
 
-/-- [core::panicking::panic_bounds_check]:
-    Source: '/rustc/library/core/src/panicking.rs', lines 269:0-269:52
-    Name pattern: [core::panicking::panic_bounds_check] -/
+/-- [core::num::{usize}::trailing_zeros] -/
+@[rust_fun "core::num::{usize}::trailing_zeros"]
+def core.num.Usize.trailing_zeros (x : Std.Usize) : Result Std.U32 :=
+  ok ⟨BitVec.ofNat 32 (bvTrailingZeros x.bv)⟩
+
+/-- [core::panicking::panic_bounds_check]: always panics. -/
 @[rust_fun "core::panicking::panic_bounds_check"]
-axiom core.panicking.panic_bounds_check
-  : Std.Usize → Std.Usize → Result Never
+def core.panicking.panic_bounds_check (_ _ : Std.Usize) : Result Never :=
+  fail .panic
 
-/-- [alloc::vec::{alloc::vec::Vec<T>}::clear]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 3133:4-3133:27
-    Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::clear]
-    Visibility: public -/
+/-- [alloc::vec::{alloc::vec::Vec<T>}::clear]: the vector becomes empty. -/
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear"]
-axiom alloc.vec.Vec.clear
-  {T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T)
-
-/-- [u2rs::gw3::{u2rs::search::Search}::w_prep_bv]:
-    Source: 'src/gw3.rs', lines 149:4-258:5 -/
-axiom gw3.Search.w_prep_bv : search.Search → Result search.Search
-
-/-- [u2rs::gw3::{u2rs::search::Search}::wc_prep]:
-    Source: 'src/gw3.rs', lines 444:4-491:5 -/
-axiom gw3.Search.wc_prep : search.Search → Result search.Search
-
-/-- [u2rs::gw3::{u2rs::search::Search}::wit_genuine]:
-    Source: 'src/gw3.rs', lines 656:4-741:5 -/
-axiom gw3.Search.wit_genuine
-  :
-  search.Search → Std.Usize → Std.Usize → Std.I32 → Std.I32 →
-    Std.Usize → Std.Usize → Result (Bool × search.Search)
-
-/-- [u2rs::gw3::{u2rs::search::Search}::wit_pass]:
-    Source: 'src/gw3.rs', lines 746:4-792:5 -/
-axiom gw3.Search.wit_pass
-  :
-  search.Search → Std.I32 → Std.I32 → Std.I32 → Result (Bool ×
-    search.Search)
-
-/-- [u2rs::search::{u2rs::search::Search}::need3]:
-    Source: 'src/search.rs', lines 510:4-678:5
-    Visibility: public -/
-axiom search.Search.need3
-  :
-  search.Search → Std.I32 → Std.Usize → Std.Usize → Result (((Array
-    Std.I32 3#usize) × (Array Std.I32 3#usize) × (Array Std.I32 3#usize)) ×
-    search.Search)
-
-/-- [u2rs::search::{u2rs::search::Search}::full_ok]:
-    Source: 'src/search.rs', lines 1547:4-1616:5 -/
-axiom search.Search.full_ok : search.Search → Result Bool
-
-/-- [u2rs::search::{u2rs::search::Search}::cyc_ok]:
-    Source: 'src/search.rs', lines 1622:4-1709:5 -/
-axiom search.Search.cyc_ok : search.Search → Result Bool
-
-/-- [u2rs::search::{u2rs::search::Search}::leaf]:
-    Source: 'src/search.rs', lines 1713:4-1775:5 -/
-axiom search.Search.leaf : search.Search → Std.I32 → Result search.Search
-
-/-- [u2rs::search::{u2rs::search::Search}::count_children]:
-    Source: 'src/search.rs', lines 1820:4-1892:5 -/
-axiom search.Search.count_children
-  : search.Search → Std.I32 → Std.I32 → Result Std.I32
-
-/-- [u2rs::search::{u2rs::search::Search}::step_body]:
-    Source: 'src/search.rs', lines 1896:4-2100:5 -/
-axiom search.Search.step_body
-  :
-  search.Search → Std.I32 → Std.I32 → Std.I32 → Std.I32 → Result
-    search.Search
-
+def alloc.vec.Vec.clear {T : Type _} (A : Type _) (_ : alloc.vec.Vec T) : Result (alloc.vec.Vec T) :=
+  ok (alloc.vec.Vec.new T)

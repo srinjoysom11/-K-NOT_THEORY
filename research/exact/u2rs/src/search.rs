@@ -184,6 +184,29 @@ pub struct Scr {
     pub used: [bool; PW + 2],
 }
 
+/// What step_prime_in did (undone by step_prime_out).
+pub struct PrimeSave {
+    pub ok: bool,
+    pub smn: i32,
+    pub smx: i32,
+    pub sdef: i32,
+    pub pl: usize,
+    pub ss: StairSave,
+}
+
+/// What step_push saved (undone by step_pop). li: the index of the new letter.
+pub struct StepSave {
+    pub ofa: i32,
+    pub ola: i32,
+    pub nobs: usize,
+    pub li: i32,
+    pub svlo: [i32; 3],
+    pub svhi: [i32; 3],
+    pub svcd: [i32; 3],
+    pub szr4: i32,
+    pub sray: i32,
+}
+
 /// C++: struct StairSave.
 pub struct StairSave {
     pub rm: [i32; 3],
@@ -504,175 +527,245 @@ impl Search {
 
     // ---------------- travel bounds ----------------
 
-    /// C++: need3 (one pass over the obligations of list li; also returns lo/hi).
-    /// Returns (tq, lo, hi).
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
-    pub fn need3(&mut self, from: i32, li: usize, np: usize) -> ([i32; 3], [i32; 3], [i32; 3]) {
-        let c0 = [cx(from), cy(from), cz(from)];
-        let ct = [cx(self.tl), cy(self.tl), cz(self.tl)];
-        let mut lo = ct;
-        let mut hi = ct;
-        let mut multi = false;
+    /// Lower the corner lo to the point c1, on the axes q0 .. 2.
+    fn widen_lo(lo: [i32; 3], c1: [i32; 3], q0: usize) -> [i32; 3] {
+        let mut lo = lo;
+        let mut q = q0;
+        while q < 3 {
+            if c1[q] < lo[q] {
+                lo[q] = c1[q];
+            }
+            q += 1;
+        }
+        lo
+    }
+
+    /// Raise the corner hi to the point c1, on the axes q0 .. 2.
+    fn widen_hi(hi: [i32; 3], c1: [i32; 3], q0: usize) -> [i32; 3] {
+        let mut hi = hi;
+        let mut q = q0;
+        while q < 3 {
+            if c1[q] > hi[q] {
+                hi[q] = c1[q];
+            }
+            q += 1;
+        }
+        hi
+    }
+
+    /// First axis widened by an obligation with cnt sites and index oi: all axes for a single site,
+    /// axes 1, 2 for the ray obligation (-tauax), none otherwise (3).
+    fn widen_from(&self, cnt: usize, oi: i32) -> usize {
+        if cnt == 1 {
+            0
+        } else if self.c.tauax && oi == self.rayidx {
+            1
+        } else {
+            3
+        }
+    }
+
+    /// The low corner of the box of the single-site obligations of list li (and of the ray obligation).
+    fn need3_lo(&self, li: usize, np: usize) -> [i32; 3] {
+        let mut lo = [cx(self.tl), cy(self.tl), cz(self.tl)];
         let mut a = 0;
         while a < np {
             let oi = self.pend[li][a];
-            let ob = &self.obs[oi as usize];
-            if ob.cnt != 1 {
-                multi = true;
-                if self.c.tauax && oi == self.rayidx {
-                    let mut q = 1;
-                    while q < 3 {
-                        let cq = ob.c1[q];
-                        if cq < lo[q] {
-                            lo[q] = cq;
-                        }
-                        if cq > hi[q] {
-                            hi[q] = cq;
-                        }
-                        q += 1;
-                    }
+            let cnt = self.obs[oi as usize].cnt;
+            let c1 = self.obs[oi as usize].c1;
+            let q0 = self.widen_from(cnt, oi);
+            lo = Self::widen_lo(lo, c1, q0);
+            a += 1;
+        }
+        lo
+    }
+
+    /// The high corner of the same box.
+    fn need3_hi(&self, li: usize, np: usize) -> [i32; 3] {
+        let mut hi = [cx(self.tl), cy(self.tl), cz(self.tl)];
+        let mut a = 0;
+        while a < np {
+            let oi = self.pend[li][a];
+            let cnt = self.obs[oi as usize].cnt;
+            let c1 = self.obs[oi as usize].c1;
+            let q0 = self.widen_from(cnt, oi);
+            hi = Self::widen_hi(hi, c1, q0);
+            a += 1;
+        }
+        hi
+    }
+
+    /// Some obligation of list li has more than one site.
+    fn need3_multi_any(&self, li: usize, np: usize) -> bool {
+        let mut multi = false;
+        let mut a = 0;
+        while a < np && !multi {
+            let oi = self.pend[li][a];
+            multi = self.obs[oi as usize].cnt != 1;
+            a += 1;
+        }
+        multi
+    }
+
+    /// The travel need on each axis of a walk from c0 to ct that visits [l, h].
+    fn need3_trav(c0: [i32; 3], ct: [i32; 3], l: [i32; 3], h: [i32; 3]) -> [i32; 3] {
+        [trav(c0[0], ct[0], l[0], h[0]), trav(c0[1], ct[1], l[1], h[1]), trav(c0[2], ct[2], l[2], h[2])]
+    }
+
+    /// -ax1d: insert (b, c) into the list scr.bb/scr.aa (sorted by decreasing b) of length k.
+    fn ax1d_insert(&mut self, k: usize, b: i32, c: i32) {
+        let mut j = k;
+        while j > 0 && self.scr.bb[j - 1] < b {
+            self.scr.bb[j] = self.scr.bb[j - 1];
+            self.scr.aa[j] = self.scr.aa[j - 1];
+            j -= 1;
+        }
+        self.scr.bb[j] = b;
+        self.scr.aa[j] = c;
+    }
+
+    /// -ax1d: for axis q, collect in scr.bb/scr.aa the (below, above) escape sites of the multi-site
+    /// obligations that miss the window [l, h]; returns their number k.
+    fn ax1d_collect(&mut self, q: usize, l: i32, h: i32, li: usize, np: usize) -> usize {
+        let big: i32 = 1 << 20;
+        let mut k = 0usize;
+        let lb = l + 32;
+        let hb = h + 32;
+        let mut a = 0;
+        while a < np {
+            let oi = self.pend[li][a] as usize;
+            let cnt = self.obs[oi].cnt;
+            let m = self.obs[oi].cm[q];
+            if cnt > 1 {
+                let wmask: u64 = win_mask(lb, hb);
+                let inside = shr64(m, lb) & wmask;
+                if inside == 0 {
+                    let b = site_below(m, lb, -big);
+                    let c = site_above(m, hb, big);
+                    self.ax1d_insert(k, b, c);
+                    k += 1;
                 }
-                a += 1;
-                continue;
-            }
-            let mut q = 0;
-            while q < 3 {
-                let cs = ob.c1[q];
-                if cs < lo[q] {
-                    lo[q] = cs;
-                }
-                if cs > hi[q] {
-                    hi[q] = cs;
-                }
-                q += 1;
             }
             a += 1;
         }
-        let mut l = [0i32; 3];
-        let mut h = [0i32; 3];
-        let mut tq = [0i32; 3];
-        let mut q = 0;
-        while q < 3 {
-            l[q] = imin(lo[q], c0[q]);
-            h[q] = imax(hi[q], c0[q]);
-            tq[q] = trav(c0[q], ct[q], l[q], h[q]);
-            q += 1;
+        k
+    }
+
+    /// -ax1d: the best (smallest) travel over the ways to leave the window to the escape sites
+    /// collected by ax1d_collect (k of them) on axis q.
+    fn ax1d_best(&mut self, k: usize, c0: i32, ct: i32, l: i32, h: i32) -> i32 {
+        let big: i32 = 1 << 20;
+        self.scr.suf[k] = -big;
+        let mut j = k;
+        while j > 0 {
+            j -= 1;
+            self.scr.suf[j] = if self.scr.aa[j] > self.scr.suf[j + 1] { self.scr.aa[j] } else { self.scr.suf[j + 1] };
         }
-        if self.c.aotm && multi && self.c.ax1d {
-            const BIG: i32 = 1 << 20;
-            let mut q = 0;
-            while q < 3 {
-                let mut k = 0usize;
-                let lb = l[q] + 32;
-                let hb = h[q] + 32;
-                let mut a = 0;
-                while a < np {
-                    let ob = &self.obs[self.pend[li][a] as usize];
-                    if ob.cnt <= 1 {
-                        a += 1;
-                        continue;
-                    }
-                    let m = ob.cm[q];
-                    let wmask: u64 = if hb - lb >= 63 { !0u64 } else { (1u64 << (hb - lb + 1)) - 1 };
-                    let inside = (m >> lb) & wmask;
-                    if inside != 0 {
-                        a += 1;
-                        continue;
-                    }
-                    let below = m & ((1u64 << lb) - 1);
-                    let above = if hb >= 63 { 0 } else { m >> (hb + 1) };
-                    let b = if below != 0 { 63 - below.leading_zeros() as i32 - 32 } else { -BIG };
-                    let c = if above != 0 { hb + 1 + above.trailing_zeros() as i32 - 32 } else { BIG };
-                    let mut j = k;
-                    k += 1;
-                    while j > 0 && self.scr.bb[j - 1] < b {
-                        self.scr.bb[j] = self.scr.bb[j - 1];
-                        self.scr.aa[j] = self.scr.aa[j - 1];
-                        j -= 1;
-                    }
-                    self.scr.bb[j] = b;
-                    self.scr.aa[j] = c;
-                    a += 1;
-                }
-                if k == 0 {
-                    q += 1;
-                    continue;
-                }
-                self.scr.suf[k] = -BIG;
-                let mut j = k;
-                while j > 0 {
-                    j -= 1;
-                    self.scr.suf[j] = if self.scr.aa[j] > self.scr.suf[j + 1] { self.scr.aa[j] } else { self.scr.suf[j + 1] };
-                }
-                let mut best = BIG;
-                let mut i = 0;
-                while i <= k {
-                    let l2 = if i == 0 { l[q] } else { self.scr.bb[i - 1] };
-                    if l2 <= -BIG {
-                        break;
-                    }
-                    if self.scr.suf[i] >= BIG {
-                        i += 1;
-                        continue;
-                    }
-                    let h2 = imax(self.scr.suf[i], h[q]);
-                    let b = trav(c0[q], ct[q], l2, h2);
+        let mut best = big;
+        let mut i = 0;
+        let mut done = false;
+        while i <= k && !done {
+            let l2 = if i == 0 { l } else { self.scr.bb[i - 1] };
+            if l2 <= -big {
+                done = true;
+            } else {
+                if self.scr.suf[i] < big {
+                    let h2 = imax(self.scr.suf[i], h);
+                    let b = trav(c0, ct, l2, h2);
                     if b < best {
                         best = b;
                     }
-                    i += 1;
                 }
+                i += 1;
+            }
+        }
+        best
+    }
+
+    /// -ax1d: the travel need tq raised by the multi-site obligations, axis by axis.
+    fn need3_ax1d(&mut self, c0: [i32; 3], ct: [i32; 3], l: [i32; 3], h: [i32; 3], tq: [i32; 3], li: usize, np: usize) -> [i32; 3] {
+        let mut tq = tq;
+        let mut q = 0;
+        while q < 3 {
+            let k = self.ax1d_collect(q, l[q], h[q], li, np);
+            if k != 0 {
+                let best = self.ax1d_best(k, c0[q], ct[q], l[q], h[q]);
                 if best > tq[q] {
                     tq[q] = best;
                 }
-                q += 1;
             }
-        } else if self.c.aotm && multi {
-            let t0 = tq;
-            let mut a = 0;
-            while a < np {
-                let ob = &self.obs[self.pend[li][a] as usize];
-                if ob.cnt <= 1 {
-                    a += 1;
-                    continue;
-                }
+            q += 1;
+        }
+        tq
+    }
+
+    /// The travel need on axis q forced by one multi-site obligation with axis mask m: the cheaper of
+    /// the nearest site below and the nearest site above the window [l, h]; t0 when a site is inside.
+    fn multi_need(m: u64, c0: i32, ct: i32, l: i32, h: i32, t0: i32) -> i32 {
+        let lb = l + 32;
+        let hb = h + 32;
+        let inside = shr64(m, lb) & win_mask(lb, hb);
+        if inside != 0 {
+            t0
+        } else {
+            let sb = site_below(m, lb, 100000);
+            let sa = site_above(m, hb, 100000);
+            let mut bst = 1 << 20;
+            if sb != 100000 {
+                bst = imin(bst, trav(c0, ct, sb, h));
+            }
+            if sa != 100000 {
+                bst = imin(bst, trav(c0, ct, l, sa));
+            }
+            bst
+        }
+    }
+
+    /// The travel need tq raised by each multi-site obligation of list li (each alone), axis by axis.
+    fn need3_multi(&self, c0: [i32; 3], ct: [i32; 3], l: [i32; 3], h: [i32; 3], tq: [i32; 3], li: usize, np: usize) -> [i32; 3] {
+        let t0 = tq;
+        let mut tq = tq;
+        let mut a = 0;
+        while a < np {
+            let oi = self.pend[li][a] as usize;
+            let cnt = self.obs[oi].cnt;
+            if cnt > 1 {
+                let cm = self.obs[oi].cm;
                 let mut q = 0;
                 while q < 3 {
-                    let m = ob.cm[q];
-                    let lb = l[q] + 32;
-                    let hb = h[q] + 32;
-                    let below = m & ((1u64 << lb) - 1);
-                    let above = if hb >= 63 { 0 } else { m >> (hb + 1) };
-                    let wmask: u64 = if hb - lb >= 63 { !0u64 } else { (1u64 << (hb - lb + 1)) - 1 };
-                    let inside = (m >> lb) & wmask;
-                    let best;
-                    if inside != 0 {
-                        best = t0[q];
-                    } else {
-                        let mut bst = 1 << 20;
-                        if below != 0 {
-                            let sc = 63 - below.leading_zeros() as i32 - 32;
-                            let b = trav(c0[q], ct[q], sc, h[q]);
-                            if b < bst {
-                                bst = b;
-                            }
-                        }
-                        if above != 0 {
-                            let sc = hb + 1 + above.trailing_zeros() as i32 - 32;
-                            let b = trav(c0[q], ct[q], l[q], sc);
-                            if b < bst {
-                                bst = b;
-                            }
-                        }
-                        best = bst;
-                    }
+                    let best = Self::multi_need(cm[q], c0[q], ct[q], l[q], h[q], t0[q]);
                     if best > tq[q] {
                         tq[q] = best;
                     }
                     q += 1;
                 }
-                a += 1;
             }
+            a += 1;
+        }
+        tq
+    }
+
+    /// C++: need3 (one pass over the obligations of list li; also returns lo/hi).
+    /// Returns (tq, lo, hi).
+    pub fn need3(&mut self, from: i32, li: usize, np: usize) -> ([i32; 3], [i32; 3], [i32; 3]) {
+        let c0 = [cx(from), cy(from), cz(from)];
+        let ct = [cx(self.tl), cy(self.tl), cz(self.tl)];
+        let lo = self.need3_lo(li, np);
+        let hi = self.need3_hi(li, np);
+        let multi = self.need3_multi_any(li, np);
+        let mut l = [0i32; 3];
+        let mut h = [0i32; 3];
+        let mut q = 0;
+        while q < 3 {
+            l[q] = imin(lo[q], c0[q]);
+            h[q] = imax(hi[q], c0[q]);
+            q += 1;
+        }
+        let mut tq = Self::need3_trav(c0, ct, l, h);
+        if self.c.aotm && multi && self.c.ax1d {
+            tq = self.need3_ax1d(c0, ct, l, h, tq, li, np);
+        } else if self.c.aotm && multi {
+            tq = self.need3_multi(c0, ct, l, h, tq, li, np);
         }
         (tq, lo, hi)
     }
@@ -1529,7 +1622,7 @@ impl Search {
             return false;
         }
         self.nwit[t] = 0;
-        if nn >= 2 && !self.tour_ok(t, self.hd, t, nn, r1) {
+        if self.c.tour && nn >= 2 && !self.tour_ok(t, self.hd, t, nn, r1) {
             return false;
         }
         if self.c.walk && r1 >= self.c.walk_lo && r1 <= self.c.walk_hi && self.gwalk3(r1, t, nn) {
@@ -1540,60 +1633,95 @@ impl Search {
 
     // ---------------- finished polygon ----------------
 
-    /// C++: full_ok (complete cyclic tests of a finished word).
-    /// Control flow: the flag `ok` replaces the returns inside the loops (Aeneas cannot translate
-    /// them). Each test runs only while `ok` holds, so the tests are applied in the original order.
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
+    /// C++: full_ok (complete cyclic tests of a finished word). Each test is a function of its own
+    /// (so that Aeneas and the proofs see one loop at a time); they run in the original order.
     fn full_ok(&self) -> bool {
-        let n = self.c.n;
-        let nu = n as usize;
+        self.full_no_back(0)
+            && (self.dirs[self.c.n as usize - 1] ^ 1) > self.dirs[0]
+            && self.full_curtains(0)
+            && self.full_psi(1)
+            && self.full_counts()
+    }
+
+    /// No letter is followed, two places later, by its inverse (cyclically): i .. n-1.
+    fn full_no_back(&self, i: usize) -> bool {
+        let nu = self.c.n as usize;
         let mut ok = true;
-        let mut i = 0;
+        let mut i = i;
         while i < nu && ok {
             if self.dirs[i] == (self.dirs[(i + 2) % nu] ^ 1) {
                 ok = false;
             }
             i += 1;
         }
-        if ok && (self.dirs[nu - 1] ^ 1) <= self.dirs[0] {
-            ok = false;
-        }
-        let mut a = 0;
+        ok
+    }
+
+    /// The curtain test of axis a: two consecutive letters on axis a that are inverse of each other must
+    /// have an occupied vertex next to the stretch between them. Axes a .. 2.
+    fn full_curtains(&self, a: i32) -> bool {
+        let mut ok = true;
+        let mut a = a;
         while a < 3 && ok {
-            let mut ia = [0usize; MAXN];
-            let mut m = 0usize;
-            let mut i = 0;
-            while i < nu {
-                if (self.dirs[i] >> 1) == a {
-                    ia[m] = i;
-                    m += 1;
-                }
-                i += 1;
-            }
-            let mut q = 0;
-            while q < m && ok {
-                let j = ia[q];
-                let j2 = ia[(q + 1) % m];
-                if self.dirs[j2] == (self.dirs[j] ^ 1) {
-                    let k = (((j2 as i32 - j as i32 - 1) % n) + n) % n;
-                    let back = DELTA[(self.dirs[j] ^ 1) as usize];
-                    let mut sat = false;
-                    let mut u = 2;
-                    while u <= k && !sat {
-                        if self.occupied(self.pos[(j + u as usize) % nu] + back) {
-                            sat = true;
-                        }
-                        u += 1;
-                    }
-                    if !sat {
-                        ok = false;
-                    }
-                }
-                q += 1;
-            }
+            ok = self.full_axis(a);
             a += 1;
         }
-        let mut i = 1;
+        ok
+    }
+
+    /// The positions of the letters on axis a, in order: ia[0..m]; returns (ia, m).
+    fn axis_positions(&self, a: i32) -> ([usize; MAXN], usize) {
+        let nu = self.c.n as usize;
+        let mut ia = [0usize; MAXN];
+        let mut m = 0usize;
+        let mut i = 0;
+        while i < nu {
+            if (self.dirs[i] >> 1) == a {
+                ia[m] = i;
+                m += 1;
+            }
+            i += 1;
+        }
+        (ia, m)
+    }
+
+    fn full_axis(&self, a: i32) -> bool {
+        let (ia, m) = self.axis_positions(a);
+        let mut ok = true;
+        let mut q = 0;
+        while q < m && ok {
+            ok = self.full_pair(ia[q], ia[(q + 1) % m]);
+            q += 1;
+        }
+        ok
+    }
+
+    /// The curtain test of two cyclically consecutive letters of one axis, at positions j and j2.
+    fn full_pair(&self, j: usize, j2: usize) -> bool {
+        let n = self.c.n;
+        let nu = n as usize;
+        if self.dirs[j2] == (self.dirs[j] ^ 1) {
+            let k = (((j2 as i32 - j as i32 - 1) % n) + n) % n;
+            let back = DELTA[(self.dirs[j] ^ 1) as usize];
+            let mut sat = false;
+            let mut u = 2;
+            while u <= k && !sat {
+                if self.occupied(self.pos[(j + u as usize) % nu] + back) {
+                    sat = true;
+                }
+                u += 1;
+            }
+            sat
+        } else {
+            true
+        }
+    }
+
+    /// The PSI test at the vertices i .. n-1: the site psi_site of the corner must be occupied.
+    fn full_psi(&self, i: usize) -> bool {
+        let nu = self.c.n as usize;
+        let mut ok = true;
+        let mut i = i;
         while i < nu && ok {
             let s = psi_site(self.pos[i - 1], self.dirs[i - 1], self.dirs[i], self.pos[i + 1]);
             if s >= 0 && !self.occupied(s) {
@@ -1601,107 +1729,132 @@ impl Search {
             }
             i += 1;
         }
-        if ok {
-            let mut c = [0i32; 3];
-            let mut i = 0;
-            while i < nu {
-                c[(self.dirs[i] >> 1) as usize] += 1;
-                i += 1;
+        ok
+    }
+
+    /// The letters count z <= y <= x.
+    fn full_counts(&self) -> bool {
+        let nu = self.c.n as usize;
+        let mut c = [0i32; 3];
+        let mut i = 0;
+        while i < nu {
+            c[(self.dirs[i] >> 1) as usize] += 1;
+            i += 1;
+        }
+        c[2] <= c[1] && c[1] <= c[0]
+    }
+
+    /// The lowest and highest coordinate of axis a over the vertices pos[0..n].
+    fn cyc_range(&self, a: i32) -> (i32, i32) {
+        let nu = self.c.n as usize;
+        let mut lo = 1000;
+        let mut hi = -1000;
+        let mut i = 0;
+        while i < nu {
+            let c = coord(a, self.pos[i]);
+            if c < lo {
+                lo = c;
             }
-            if !(c[2] <= c[1] && c[1] <= c[0]) {
-                ok = false;
+            if c > hi {
+                hi = c;
+            }
+            i += 1;
+        }
+        (lo, hi)
+    }
+
+    /// The run of vertices from i along axis a at one level: false if it is a face at the lowest level
+    /// (axis z), or (-plane4) a face whose level +-1 is not reached by the polygon.
+    fn cyc_run(&self, a: i32, i: usize, lo: i32, hi: i32) -> bool {
+        let nu = self.c.n as usize;
+        let c = coord(a, self.pos[i]);
+        let mut ok = true;
+        let mut l = 1usize;
+        let mut stop = false;
+        while l < nu && !stop {
+            let q = self.pos[(i + l) % nu];
+            if coord(a, q) != c {
+                stop = true;
+            } else if l as i32 - mdist(self.pos[i], q) >= 4 {
+                if a == 2 && c == cz(ORG) {
+                    ok = false;
+                }
+                if self.c.plane4 && !(lo <= c - 1 && hi >= c + 1) {
+                    ok = false;
+                }
+                stop = true;
+            } else {
+                l += 1;
             }
         }
         ok
     }
 
+    fn cyc_faces_axis(&self, a: i32) -> bool {
+        let nu = self.c.n as usize;
+        let (lo, hi) = self.cyc_range(a);
+        let mut ok = true;
+        let mut i = 0;
+        while i < nu && ok {
+            ok = self.cyc_run(a, i, lo, hi);
+            i += 1;
+        }
+        ok
+    }
+
+    /// The crank test at position i: a 4 (u) followed by a run of k letters b < 4 and then 5 (d) needs
+    /// an occupied vertex next to the run, for each of the two other axes.
+    fn cyc_crank_at(&self, i: usize) -> bool {
+        let nu = self.c.n as usize;
+        let mut ok = true;
+        if self.dirs[i] == 4 {
+            let b = self.dirs[(i + 1) % nu];
+            if b < 4 {
+                let mut k = 0usize;
+                while self.dirs[(i + 1 + k) % nu] == b {
+                    k += 1;
+                }
+                if self.dirs[(i + 1 + k) % nu] == 5 {
+                    let mut c = 0;
+                    while c < 4 && ok {
+                        if (c >> 1) != (b >> 1) {
+                            ok = self.crank_hit(i, b, c, k);
+                        }
+                        c += 1;
+                    }
+                }
+            }
+        }
+        ok
+    }
+
+    fn crank_hit(&self, i: usize, b: i32, c: i32, k: usize) -> bool {
+        let mut hit = false;
+        let mut t = 0;
+        while t <= k && !hit {
+            if self.occupied(self.pos[i] + t as i32 * DELTA[b as usize] + DELTA[c as usize]) {
+                hit = true;
+            }
+            t += 1;
+        }
+        hit
+    }
+
     /// C++: cyc_ok (-cycleaf: face/plane4/crank applied cyclically to the finished polygon).
-    /// Control flow: the flag `ok` replaces `return false`; the flag `stop` replaces `break`;
-    /// the `continue`s of the crank loop became nested ifs.
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn cyc_ok(&self) -> bool {
-        let n = self.c.n;
-        let nu = n as usize;
+        let nu = self.c.n as usize;
         let mut ok = true;
         if self.c.face || self.c.plane4 {
-            let mut lo = [0i32; 3];
-            let mut hi = [0i32; 3];
-            let mut a = 0;
-            while a < 3 {
-                lo[a] = 1000;
-                hi[a] = -1000;
-                let mut i = 0;
-                while i < nu {
-                    let c = coord(a as i32, self.pos[i]);
-                    if c < lo[a] {
-                        lo[a] = c;
-                    }
-                    if c > hi[a] {
-                        hi[a] = c;
-                    }
-                    i += 1;
-                }
-                a += 1;
-            }
             let mut a = 0;
             while a < 3 && ok {
-                let mut i = 0;
-                while i < nu && ok {
-                    let c = coord(a as i32, self.pos[i]);
-                    let mut l = 1usize;
-                    let mut stop = false;
-                    while l < nu && !stop {
-                        let q = self.pos[(i + l) % nu];
-                        if coord(a as i32, q) != c {
-                            stop = true;
-                        } else if l as i32 - mdist(self.pos[i], q) >= 4 {
-                            if a == 2 && c == cz(ORG) {
-                                ok = false;
-                            }
-                            if self.c.plane4 && !(lo[a] <= c - 1 && hi[a] >= c + 1) {
-                                ok = false;
-                            }
-                            stop = true;
-                        } else {
-                            l += 1;
-                        }
-                    }
-                    i += 1;
-                }
+                ok = self.cyc_faces_axis(a);
                 a += 1;
             }
         }
         if ok && self.c.crank {
             let mut i = 0;
             while i < nu && ok {
-                if self.dirs[i] == 4 {
-                    let b = self.dirs[(i + 1) % nu];
-                    if b < 4 {
-                        let mut k = 0usize;
-                        while self.dirs[(i + 1 + k) % nu] == b {
-                            k += 1;
-                        }
-                        if self.dirs[(i + 1 + k) % nu] == 5 {
-                            let mut c = 0;
-                            while c < 4 && ok {
-                                if (c >> 1) != (b >> 1) {
-                                    let mut hit = false;
-                                    let mut t = 0;
-                                    while t <= k && !hit {
-                                        if self.occupied(self.pos[i] + t as i32 * DELTA[b as usize] + DELTA[c as usize]) {
-                                            hit = true;
-                                        }
-                                        t += 1;
-                                    }
-                                    if !hit {
-                                        ok = false;
-                                    }
-                                }
-                                c += 1;
-                            }
-                        }
-                    }
-                }
+                ok = self.cyc_crank_at(i);
                 i += 1;
             }
         }
@@ -1709,7 +1862,6 @@ impl Search {
     }
 
     /// C++: leaf (a closed polygon with closing letter c).
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn leaf(&mut self, c: i32) {
         self.st.closed += 1;
         let h = self.nh;
@@ -1743,7 +1895,7 @@ impl Search {
         if self.c.cycleaf && !self.cyc_ok() {
             return;
         }
-        if self.c.tau != 0 && self.tau_leaf_cut() {
+        if self.c.tau != 0 && self.c.tauleaf && self.tau_leaf_cut() {
             self.st.tauleaf += 1;
             return;
         }
@@ -1816,171 +1968,203 @@ impl Search {
     // ---------------- search ----------------
 
     /// C++: count_children (letters at the given end that pass the cheap filters).
-    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn count_children(&self, side: i32, r: i32) -> i32 {
-        let from = if side == 1 { self.pp(-self.nt) } else { self.pp(self.nh) };
-        let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };
         let mut c = 0;
         let mut d = 0;
         while d < 6 {
-            let e = if side == 1 { d ^ 1 } else { d };
-            let mut skip = false;
-            if side == 0 {
-                if d == (self.lt(self.nh - 1) ^ 1) {
-                    skip = true;
-                }
-            } else if e == (self.lt(-self.nt) ^ 1) {
-                skip = true;
-            }
-            if side == 0 {
-                if d == (self.lt(self.nh - 2) ^ 1) {
-                    skip = true;
-                }
-            } else if e == (self.lt(-self.nt + 1) ^ 1) {
-                skip = true;
-            }
-            if skip {
-                d += 1;
-                continue;
-            }
-            let nx = from + DELTA[d as usize];
-            if r == 1 {
+            if self.child_ok(side, d, r) {
                 c += 1;
-                d += 1;
-                continue;
             }
-            if self.occupied(nx) || !self.is_allowed(nx) {
-                d += 1;
-                continue;
-            }
-            if mdist(nx, other) > r - 1 {
-                d += 1;
-                continue;
-            }
-            if side == 0 && self.nh == 0 && self.nt >= 1 && !((self.lt(-1) ^ 1) > d) {
-                d += 1;
-                continue;
-            }
-            if side == 1 && self.nt == 0 && self.nh >= 1 && !(d > self.lt(0)) {
-                d += 1;
-                continue;
-            }
-            let a = d >> 1;
-            let mut cxx = self.cnt[0];
-            let mut cyy = self.cnt[1];
-            let mut czz = self.cnt[2];
-            if a == 0 {
-                cxx += 1;
-            } else if a == 1 {
-                cyy += 1;
-            } else {
-                czz += 1;
-            }
-            let m = imax(cyy, czz);
-            if 2 * m + czz > self.c.n {
-                d += 1;
-                continue;
-            }
-            if czz > cyy + (r - 1) || cyy > cxx + (r - 1) {
-                d += 1;
-                continue;
-            }
-            c += 1;
             d += 1;
         }
         c
     }
 
-    /// C++: step_body (one extension of the head (side 0) or the tail (side 1) by letter d, then recursion).
-    #[cfg_attr(charon, charon::opaque)]
-    fn step_body(&mut self, side: i32, d: i32, t: i32, r: i32) {
-        let from = if side == 1 { self.pp(-self.nt) } else { self.pp(self.nh) };
-        let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };
+    /// The letters d that count_children counts: not an inverse of one of the last two letters, and
+    /// (unless r = 1) a free allowed vertex, close enough to the other end, the normal-form rule at the
+    /// start of the word, and the counts per axis.
+    fn child_ok(&self, side: i32, d: i32, r: i32) -> bool {
         let e = if side == 1 { d ^ 1 } else { d };
+        let mut ok = true;
+        if side == 0 {
+            if d == (self.lt(self.nh - 1) ^ 1) || d == (self.lt(self.nh - 2) ^ 1) {
+                ok = false;
+            }
+        } else if e == (self.lt(-self.nt) ^ 1) || e == (self.lt(-self.nt + 1) ^ 1) {
+            ok = false;
+        }
+        if ok && r != 1 {
+            ok = self.child_geom_ok(side, d, r);
+            if ok {
+                ok = self.child_count_ok(d, r);
+            }
+        }
+        ok
+    }
+
+    /// child_ok, the geometric part: free allowed vertex, distance to the other end, start-of-word rule.
+    fn child_geom_ok(&self, side: i32, d: i32, r: i32) -> bool {
+        let from = self.step_from(side);
+        let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };
+        let nx = from + DELTA[d as usize];
+        let mut ok = true;
+        if self.occupied(nx) || !self.is_allowed(nx) {
+            ok = false;
+        }
+        if mdist(nx, other) > r - 1 {
+            ok = false;
+        }
+        if !self.step_start_ok(side, d) {
+            ok = false;
+        }
+        ok
+    }
+
+    /// child_ok, the count part: the axis counts after the letter d stay within the bounds.
+    fn child_count_ok(&self, d: i32, r: i32) -> bool {
+        let a = d >> 1;
+        let mut cxx = self.cnt[0];
+        let mut cyy = self.cnt[1];
+        let mut czz = self.cnt[2];
+        if a == 0 {
+            cxx += 1;
+        } else if a == 1 {
+            cyy += 1;
+        } else {
+            czz += 1;
+        }
+        let m = imax(cyy, czz);
+        let mut ok = true;
+        if 2 * m + czz > self.c.n {
+            ok = false;
+        }
+        if czz > cyy + (r - 1) || cyy > cxx + (r - 1) {
+            ok = false;
+        }
+        ok
+    }
+
+    /// The tests of step_body that look only at the state (no change): the new vertex is free and
+    /// allowed, close enough to the other end, the normal-form rules for the first letters, and the
+    /// counts per axis. True when the step goes on. C++: the early returns at the start of step_body.
+    fn step_prune(&self, side: i32, d: i32, t: i32, r: i32) -> bool {
+        let mut ok = self.step_nf_ok(side, d, t);
+        if ok {
+            ok = self.step_geom_ok(side, d, t, r);
+        }
+        if ok {
+            ok = self.step_start_ok(side, d);
+        }
+        if ok {
+            ok = self.child_count_ok(d, r);
+        }
+        ok
+    }
+
+    /// step_prune, normal form: the new letter is not the inverse of one of the last two letters of its end.
+    fn step_nf_ok(&self, side: i32, d: i32, t: i32) -> bool {
+        let e = if side == 1 { d ^ 1 } else { d };
+        let mut ok = true;
         if t >= 1 {
             if side == 0 {
                 if d == (self.lt(self.nh - 1) ^ 1) {
-                    return;
+                    ok = false;
                 }
             } else if e == (self.lt(-self.nt) ^ 1) {
-                return;
+                ok = false;
             }
         }
         if t >= 2 {
             if side == 0 {
                 if d == (self.lt(self.nh - 2) ^ 1) {
-                    return;
+                    ok = false;
                 }
             } else if e == (self.lt(-self.nt + 1) ^ 1) {
-                return;
+                ok = false;
             }
         }
+        ok
+    }
+
+    /// step_prune, geometry: the new vertex is free and allowed, within reach of the other end; the
+    /// first letter is not u (4).
+    fn step_geom_ok(&self, side: i32, d: i32, t: i32, r: i32) -> bool {
+        let from = self.step_from(side);
+        let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };
         let nx = from + DELTA[d as usize];
+        let mut ok = true;
         if self.occupied(nx) || !self.is_allowed(nx) {
-            return;
+            ok = false;
         }
         if mdist(nx, other) > r - 1 {
-            return;
+            ok = false;
         }
         if t == 0 && d == 4 {
-            return;
+            ok = false;
         }
+        ok
+    }
+
+    /// step_prune, the start-of-word rule between the first letter of the head and of the tail.
+    fn step_start_ok(&self, side: i32, d: i32) -> bool {
+        let mut ok = true;
         if side == 0 && self.nh == 0 && self.nt >= 1 && !((self.lt(-1) ^ 1) > d) {
-            return;
+            ok = false;
         }
         if side == 1 && self.nt == 0 && self.nh >= 1 && !(d > self.lt(0)) {
-            return;
+            ok = false;
         }
-        let a = d >> 1;
-        let au = a as usize;
-        {
-            let mut cyy = self.cnt[1];
-            let mut czz = self.cnt[2];
-            let mut cxx = self.cnt[0];
-            if a == 0 {
-                cxx += 1;
-            } else if a == 1 {
-                cyy += 1;
-            } else {
-                czz += 1;
-            }
-            let m = imax(cyy, czz);
-            if 2 * m + czz > self.c.n {
-                return;
-            }
-            if czz > cyy + (r - 1) || cyy > cxx + (r - 1) {
-                return;
-            }
-        }
-        let mut smn = 0;
-        let mut smx = 0;
-        let mut sdef = 0;
-        let mut pl = 0usize;
-        let mut ss = StairSave { rm: [0; 3], cd: [0; 3], lev: [-1; 3] };
+        ok
+    }
+
+    /// The vertex the new step starts from: the head end (side 0) or the tail end (side 1).
+    fn step_from(&self, side: i32) -> i32 {
+        if side == 1 { self.pp(-self.nt) } else { self.pp(self.nh) }
+    }
+
+    /// The -prime / -stair bookkeeping before the step. ok = false: the plane deficiency is too big;
+    /// the bookkeeping is already undone then.
+    fn step_prime_in(&mut self, side: i32, d: i32, au: usize, from: i32, r: i32) -> PrimeSave {
+        let mut sv = PrimeSave { ok: true, smn: 0, smx: 0, sdef: 0, pl: 0usize, ss: StairSave { rm: [0; 3], cd: [0; 3], lev: [-1; 3] } };
         if self.c.prime {
-            let sv = self.plane_step(au, d, from);
-            smn = sv.0;
-            smx = sv.1;
-            sdef = sv.2;
-            pl = sv.3;
+            let p = self.plane_step(au, d, from);
+            sv.smn = p.0;
+            sv.smx = p.1;
+            sv.sdef = p.2;
+            sv.pl = p.3;
             if self.c.stair {
-                ss = self.stair_step(side as usize, au, d, from);
+                sv.ss = self.stair_step(side as usize, au, d, from);
             }
             if self.cdef[0] + self.cdef[1] + self.cdef[2] > r - 1 {
                 if self.c.stair {
-                    self.stair_undo(side as usize, au, &ss);
+                    self.stair_undo(side as usize, au, &sv.ss);
                 }
-                self.plane_undo(au, smn, smx, sdef, pl);
-                return;
+                self.plane_undo(au, sv.smn, sv.smx, sv.sdef, sv.pl);
+                sv.ok = false;
             }
         }
-        if t >= self.replay_len {
-            self.st.nodes += 1;
+        sv
+    }
+
+    /// The -prime / -stair bookkeeping, undone after the step.
+    fn step_prime_out(&mut self, side: i32, au: usize, sv: &PrimeSave) {
+        if self.c.prime && self.c.stair {
+            self.stair_undo(side as usize, au, &sv.ss);
         }
+        if self.c.prime {
+            self.plane_undo(au, sv.smn, sv.smx, sv.sdef, sv.pl);
+        }
+    }
+
+    /// Put the new letter d and the new vertex nx at the head (side 0) or the tail (side 1); update the
+    /// first/last letter of the axis, the axis count, the occupancy and the letter code. Returns what
+    /// step_pop needs to undo it.
+    fn step_push(&mut self, side: i32, d: i32, t: i32, nx: i32, au: usize) -> StepSave {
+        let e = if side == 1 { d ^ 1 } else { d };
         let ofa = self.fa[au];
         let ola = self.la[au];
-        let save = self.nobs;
         let li;
+        let sv = StepSave { li: 0, ofa, ola, nobs: self.nobs, svlo: self.nlo, svhi: self.nhi, svcd: self.cdef, szr4: self.zr4, sray: self.rayidx };
         if side == 0 {
             li = self.nh;
             self.lb[(OFS + li) as usize] = e;
@@ -2006,13 +2190,39 @@ impl Search {
         self.code[t as usize] = d;
         self.hd = self.pp(self.nh);
         self.tl = self.pp(-self.nt);
+        StepSave { li, ..sv }
+    }
+
+    /// Undo step_push and the changes of the tests (nlo, nhi, cdef, zr4, rayidx, nobs).
+    fn step_pop(&mut self, side: i32, au: usize, nx: i32, sv: &StepSave, fchg: bool) {
+        let mut b = 0;
+        while b < 3 {
+            self.nlo[b] = sv.svlo[b];
+            self.nhi[b] = sv.svhi[b];
+            b += 1;
+        }
+        if fchg || self.zr4 != sv.szr4 {
+            self.cdef = sv.svcd;
+        }
+        self.zr4 = sv.szr4;
+        self.rayidx = sv.sray;
+        self.occ[nx as usize] = 0;
+        self.cinf[nx as usize] &= 0x7f;
+        self.cnt[au] -= 1;
+        self.nobs = sv.nobs;
+        self.fa[au] = sv.ofa;
+        self.la[au] = sv.ola;
+        if side == 0 {
+            self.nh -= 1;
+        } else {
+            self.nt -= 1;
+        }
+    }
+
+    /// The face / plane4 test of the new step. Returns (ok, fchg); fchg: the face test changed cdef.
+    fn step_face(&mut self, side: i32, r: i32) -> (bool, bool) {
         let mut ok = true;
-        let svlo = self.nlo;
-        let svhi = self.nhi;
-        let svcd = self.cdef;
         let mut fchg = false;
-        let szr4 = self.zr4;
-        let sray = self.rayidx;
         if self.c.face || self.c.plane4 {
             let kn = if side == 1 { -self.nt } else { self.nh };
             let dir = if side == 1 { -1 } else { 1 };
@@ -2030,7 +2240,14 @@ impl Search {
                 }
             }
         }
-        if ok && self.c.w3inc != 0 && self.gw.wi_ok[t as usize] {
+        (ok, fchg)
+    }
+
+    /// The incremental walk-witness test (-w3inc): false when the new letter is a dead one for the
+    /// witness of depth t; otherwise it may set the candidate row for the walk search.
+    fn step_w3inc(&mut self, side: i32, d: i32, t: i32, nx: i32) -> bool {
+        let mut ok = true;
+        if self.c.w3inc != 0 && self.gw.wi_ok[t as usize] {
             let tu = t as usize;
             if side == 0 {
                 if (self.gw.wi_dead[tu] >> d) & 1 != 0 {
@@ -2049,54 +2266,63 @@ impl Search {
                 self.gw.cand_t = t + 1;
             }
         }
+        ok
+    }
+
+    /// The tests after the push: face/plane4, w3inc, pre1 and the obligation update (update2).
+    /// Returns (ok, fchg).
+    fn step_tests(&mut self, side: i32, d: i32, t: i32, r: i32, nx: i32, sv: &StepSave) -> (bool, bool) {
+        let (mut ok, fchg) = self.step_face(side, r);
+        if ok {
+            ok = self.step_w3inc(side, d, t, nx);
+        }
         if ok && self.c.pre1 && self.c.aot && t + 1 > self.c.split && !self.pre1_ok(t as usize, self.npend[t as usize]) {
             ok = false;
         }
         if ok {
             self.st.ntest += 1;
-            ok = self.update2(side, li, nx, ofa, ola, r - 1);
+            ok = self.update2(side, sv.li, nx, sv.ofa, sv.ola, r - 1);
         }
+        (ok, fchg)
+    }
+
+    /// The word of length t + 1 is complete at the split depth: store it.
+    fn collect_word(&mut self, t: i32) {
+        let mut v = Vec::with_capacity((t + 1) as usize);
+        let mut i = 0;
+        while i <= t {
+            v.push(self.code[i as usize]);
+            i += 1;
+        }
+        self.collected.push(v);
+    }
+
+    /// C++: step_body (one extension of the head (side 0) or the tail (side 1) by letter d, then recursion).
+    fn step_body(&mut self, side: i32, d: i32, t: i32, r: i32) {
+        if !self.step_prune(side, d, t, r) {
+            return;
+        }
+        let from = self.step_from(side);
+        let nx = from + DELTA[d as usize];
+        let au = (d >> 1) as usize;
+        let pv = self.step_prime_in(side, d, au, from, r);
+        if !pv.ok {
+            return;
+        }
+        if t >= self.replay_len {
+            self.st.nodes += 1;
+        }
+        let sv = self.step_push(side, d, t, nx, au);
+        let (ok, fchg) = self.step_tests(side, d, t, r, nx, &sv);
         if ok {
             if t + 1 == self.split_depth && self.collect_on {
-                let mut v = Vec::with_capacity((t + 1) as usize);
-                let mut i = 0;
-                while i <= t {
-                    v.push(self.code[i as usize]);
-                    i += 1;
-                }
-                self.collected.push(v);
+                self.collect_word(t);
             } else {
                 self.dfs();
             }
         }
-        let mut b = 0;
-        while b < 3 {
-            self.nlo[b] = svlo[b];
-            self.nhi[b] = svhi[b];
-            b += 1;
-        }
-        if fchg || self.zr4 != szr4 {
-            self.cdef = svcd;
-        }
-        self.zr4 = szr4;
-        self.rayidx = sray;
-        self.occ[nx as usize] = 0;
-        self.cinf[nx as usize] &= 0x7f;
-        self.cnt[au] -= 1;
-        self.nobs = save;
-        self.fa[au] = ofa;
-        self.la[au] = ola;
-        if side == 0 {
-            self.nh -= 1;
-        } else {
-            self.nt -= 1;
-        }
-        if self.c.prime && self.c.stair {
-            self.stair_undo(side as usize, au, &ss);
-        }
-        if self.c.prime {
-            self.plane_undo(au, smn, smx, sdef, pl);
-        }
+        self.step_pop(side, au, nx, &sv, fchg);
+        self.step_prime_out(side, au, &pv);
     }
 
     /// C++: dfs.
@@ -2116,14 +2342,17 @@ impl Search {
             }
             side = if c1 < c0 { 1 } else { 0 };
         }
-        let mut d = 0;
-        while d < 6 {
-            if t < self.replay_len && d != self.replay[t as usize] {
-                d += 1;
-                continue;
+        self.dfs_from(side, t, r, 0);
+    }
+
+    /// The children d .. 5 of the node (tail recursion instead of a loop, so that the mutual recursion
+    /// with step_body is a plain recursion for Aeneas). While replaying a prefix only its letter is tried.
+    fn dfs_from(&mut self, side: i32, t: i32, r: i32, d: i32) {
+        if d < 6 {
+            if !(t < self.replay_len && d != self.replay[t as usize]) {
+                self.step_body(side, d, t, r);
             }
-            self.step_body(side, d, t, r);
-            d += 1;
+            self.dfs_from(side, t, r, d + 1);
         }
     }
 

@@ -49,6 +49,13 @@ axiom core.num.U64.count_ones : Std.U64 → Result Std.U32
 @[rust_fun "core::num::{u64}::trailing_zeros"]
 axiom core.num.U64.trailing_zeros : Std.U64 → Result Std.U32
 
+/-- [core::num::{usize}::trailing_zeros]:
+    Source: '/rustc/library/core/src/num/uint_macros.rs', lines 254:8-254:48; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 1461:4-1485:5
+    Name pattern: [core::num::{usize}::trailing_zeros]
+    Visibility: public -/
+@[rust_fun "core::num::{usize}::trailing_zeros"]
+axiom core.num.Usize.trailing_zeros : Std.Usize → Result Std.U32
+
 /-- [core::panicking::panic_bounds_check]:
     Source: '/rustc/library/core/src/panicking.rs', lines 269:0-269:52
     Name pattern: [core::panicking::panic_bounds_check] -/
@@ -63,59 +70,4 @@ axiom core.panicking.panic_bounds_check
 @[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear"]
 axiom alloc.vec.Vec.clear
   {T : Type _} (A : Type _) : alloc.vec.Vec T → Result (alloc.vec.Vec T)
-
-/-- [u2rs::gw3::{u2rs::search::Search}::w_prep_bv]:
-    Source: 'src/gw3.rs', lines 149:4-258:5 -/
-axiom gw3.Search.w_prep_bv : search.Search → Result search.Search
-
-/-- [u2rs::gw3::{u2rs::search::Search}::wc_prep]:
-    Source: 'src/gw3.rs', lines 444:4-491:5 -/
-axiom gw3.Search.wc_prep : search.Search → Result search.Search
-
-/-- [u2rs::gw3::{u2rs::search::Search}::wit_genuine]:
-    Source: 'src/gw3.rs', lines 656:4-741:5 -/
-axiom gw3.Search.wit_genuine
-  :
-  search.Search → Std.Usize → Std.Usize → Std.I32 → Std.I32 →
-    Std.Usize → Std.Usize → Result (Bool × search.Search)
-
-/-- [u2rs::gw3::{u2rs::search::Search}::wit_pass]:
-    Source: 'src/gw3.rs', lines 746:4-792:5 -/
-axiom gw3.Search.wit_pass
-  :
-  search.Search → Std.I32 → Std.I32 → Std.I32 → Result (Bool ×
-    search.Search)
-
-/-- [u2rs::search::{u2rs::search::Search}::need3]:
-    Source: 'src/search.rs', lines 510:4-678:5
-    Visibility: public -/
-axiom search.Search.need3
-  :
-  search.Search → Std.I32 → Std.Usize → Std.Usize → Result (((Array
-    Std.I32 3#usize) × (Array Std.I32 3#usize) × (Array Std.I32 3#usize)) ×
-    search.Search)
-
-/-- [u2rs::search::{u2rs::search::Search}::full_ok]:
-    Source: 'src/search.rs', lines 1547:4-1616:5 -/
-axiom search.Search.full_ok : search.Search → Result Bool
-
-/-- [u2rs::search::{u2rs::search::Search}::cyc_ok]:
-    Source: 'src/search.rs', lines 1622:4-1709:5 -/
-axiom search.Search.cyc_ok : search.Search → Result Bool
-
-/-- [u2rs::search::{u2rs::search::Search}::leaf]:
-    Source: 'src/search.rs', lines 1713:4-1775:5 -/
-axiom search.Search.leaf : search.Search → Std.I32 → Result search.Search
-
-/-- [u2rs::search::{u2rs::search::Search}::count_children]:
-    Source: 'src/search.rs', lines 1820:4-1892:5 -/
-axiom search.Search.count_children
-  : search.Search → Std.I32 → Std.I32 → Result Std.I32
-
-/-- [u2rs::search::{u2rs::search::Search}::step_body]:
-    Source: 'src/search.rs', lines 1896:4-2100:5 -/
-axiom search.Search.step_body
-  :
-  search.Search → Std.I32 → Std.I32 → Std.I32 → Std.I32 → Result
-    search.Search
 

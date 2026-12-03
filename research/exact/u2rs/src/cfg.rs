@@ -42,6 +42,70 @@ pub fn coord(a: i32, p: i32) -> i32 {
 pub fn mdist(a: i32, b: i32) -> i32 {
     (cx(a) - cx(b)).abs() + (cy(a) - cy(b)).abs() + (cz(a) - cz(b)).abs()
 }
+
+/// 2^k for 0 <= k < 64.
+#[inline(always)]
+pub fn shl1(k: i32) -> u64 {
+    1u64 << (k as u32)
+}
+
+/// m >> k for 0 <= k < 64.
+#[inline(always)]
+pub fn shr64(m: u64, k: i32) -> u64 {
+    m >> (k as u32)
+}
+
+/// The mask of the bits lb ..= hb (lb <= hb, 0 <= lb < 64), counted from bit 0.
+#[inline(always)]
+pub fn win_mask(lb: i32, hb: i32) -> u64 {
+    if hb - lb >= 63 {
+        0xFFFF_FFFF_FFFF_FFFFu64
+    } else {
+        shl1(hb - lb + 1) - 1
+    }
+}
+
+/// The bits of m above bit hb, shifted down (0 when hb >= 63).
+pub fn above_bits(m: u64, hb: i32) -> u64 {
+    if hb >= 63 {
+        0u64
+    } else {
+        shr64(m, hb + 1)
+    }
+}
+
+/// The nearest set bit of m below bit lb, as a coordinate (bit - 32), or `none` if there is none.
+pub fn site_below(m: u64, lb: i32, none: i32) -> i32 {
+    let below = m & (shl1(lb) - 1);
+    if below != 0 {
+        63 - lz64(below) - 32
+    } else {
+        none
+    }
+}
+
+/// The nearest set bit of m above bit hb, as a coordinate (bit - 32), or `none` if there is none.
+pub fn site_above(m: u64, hb: i32, none: i32) -> i32 {
+    let above = above_bits(m, hb);
+    if above != 0 {
+        hb + 1 + tz64(above) - 32
+    } else {
+        none
+    }
+}
+
+/// Number of trailing zero bits of x (64 when x = 0), as i32.
+#[inline(always)]
+pub fn tz64(x: u64) -> i32 {
+    x.trailing_zeros() as i32
+}
+
+/// Number of leading zero bits of x (64 when x = 0), as i32.
+#[inline(always)]
+pub fn lz64(x: u64) -> i32 {
+    x.leading_zeros() as i32
+}
+
 #[inline(always)]
 pub fn imin(a: i32, b: i32) -> i32 {
     if a < b {
@@ -100,6 +164,10 @@ pub struct Cfg {
     pub threads: usize,
     pub bfs_limit: i32,
     pub reduce: bool,
+    /// -notauleaf clears it: keep the words that the mirror cut of -tau would drop (the tau ray obligations stay).
+    pub tauleaf: bool,
+    /// -notour clears it: skip the spanning-tree / Held-Karp bound tour_ok (a prune that L42 lacks).
+    pub tour: bool,
     pub aot: bool,
     pub aotm: bool,
     pub aotc: bool,
@@ -137,6 +205,8 @@ impl Cfg {
             threads: 1,
             bfs_limit: 2000,
             reduce: true,
+            tauleaf: true,
+            tour: true,
             aot: false,
             aotm: false,
             aotc: false,
