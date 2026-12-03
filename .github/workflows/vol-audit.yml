@@ -20,18 +20,22 @@ jobs:
         with:
           ref: vol/ledger
 
-      # The same install as lean-enum.yml, with the version changed to v4.25.2 and the digest check kept.
-      - name: install Lean 4.25.2 (official release from GitHub)
+      # The same install as lean-enum.yml, with the version read from ci/lean-toolchain and the digest check kept.
+      - name: install Lean (version read from ci/lean-toolchain, official release from GitHub)
         run: |
-          curl -sSL -o /tmp/lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.25.2/lean-4.25.2-linux.tar.zst
+          # The version is the one the checked-out sources pin, so an old source_commit still builds with its own Lean.
+          LEAN_VERSION=$(sed -e 's/^.*:v//' -e 's/^v//' research/exact/lean44/ci/lean-toolchain | tr -d '[:space:]')
+          echo "Lean $LEAN_VERSION"
+          set -euo pipefail
+          curl -sSL -o /tmp/lean.tar.zst https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/lean-${LEAN_VERSION}-linux.tar.zst
           sha256sum /tmp/lean.tar.zst
           # compare with the digest GitHub records for the official release asset; stop on any mismatch
-          official=$(curl -sS -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/leanprover/lean4/releases/tags/v4.25.2 \
-            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-4.25.2-linux.tar.zst"))')
+          official=$(curl -sS -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/leanprover/lean4/releases/tags/v${LEAN_VERSION} \
+            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-" + sys.argv[1] + "-linux.tar.zst"))' "$LEAN_VERSION")
           echo "official release digest: $official"
           test "$official" = "sha256:$(sha256sum /tmp/lean.tar.zst | cut -c1-64)"
           mkdir -p /opt/lean && tar --zstd -xf /tmp/lean.tar.zst -C /opt/lean
-          echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
+          echo /opt/lean/lean-${LEAN_VERSION}-linux/bin >> "$GITHUB_PATH"
 
       - name: build the native check42
         run: cd research/exact/lean44/ci && lake build check42
