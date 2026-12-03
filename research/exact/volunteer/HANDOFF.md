@@ -4,6 +4,72 @@ Written 2026-12-02, updated 2026-12-03 after the audit fixes and the speed chang
 `spec/FORKS.md` (the design, with its deviations in section 12) and `controller/SETUP.md` (the owner's
 setup steps).
 
+## 0. Direction as of 2026-12-03 evening (read this section first)
+
+The main line of work is now a **verified fast search**. The volunteer runs use `check42`, the
+Lean search L42 compiled to C. A Rust port of the C++ search U2 (`research/exact/u2rs`) is about
+10 times faster. The owner decided: **the Rust binary replaces `check42` in the pinned runner block
+only after a Lean proof, through Aeneas, that it outputs every word L42 outputs.** Until then
+`check42` stays pinned. The owner wants the code itself proved sound. Evidence checking is only a
+fallback for the walk search (see "Open choice" below).
+
+**Done (all on branch `ccr-753264fb-ah5g5m`; the Lean 4.36 part is also on `main`):**
+- **Lean 4.36.** `lean44/ci` (the no-Mathlib build of L42, `check42`, `search42`) is on Lean v4.36.0.
+  The L42 sources build on both 4.25.2 (the parent `lean44`, with Mathlib) and 4.36.
+  `check42` gives the same output on both for n = 24..32. The vol workflows read
+  `lean44/ci/lean-toolchain` (commit d0d7d9a5).
+- **Aeneas toolchain.** `research/exact/aeneas/` holds `build_toolchain.sh` and `SETUP.md`. It
+  installs into `/opt/aeneas`. **A new cloud container does not have it**, so run the script first.
+  It takes hours: Charon's Rust build, the OCaml build, and Mathlib from its cache. It needs the hosts
+  listed in SETUP.md; `cache.mathlib.org` and `releases.lean-lang.org` are on the allowlist.
+- **The Rust port** `research/exact/u2rs`: safe Rust (`forbid(unsafe_code)`), a kernel library plus a
+  binary. `./difftest.sh` must print ALL IDENTICAL (output byte-identical to the C++ `ref/enum_u.cpp`).
+  Check this after every Rust change.
+- **Translation.** `./aeneas.sh` (5 min, 10 GB peak; run nothing beside it) turns the whole kernel
+  into Lean. The generated files are committed. No axioms remain beyond propext,
+  Classical.choice and Quot.sound.
+- **Empirical gate (M2).** With the in-scope options, the Rust output contains every L42 word for
+  n = 20..30 (n = 30: 1715 L42 words, all among Rust's 2782). n = 30 on one thread takes 18 s for Rust
+  and 181 s for `search42`.
+- **M3 started:** geometry, vertex push/pop with undo, and the relation `Rel` / invariant `Inv`
+  between the Rust state and the L42 state.
+
+**Where to resume:** `research/exact/u2rs/PROOF_PLAN.md` is the authority. Read it fully, especially
+"Findings that change the plan" and "Resume at". The map from L42 functions to Rust functions
+is `u2rs/scaffold/FUNCMAP.md`. Some of its details are stale; trust the code.
+
+**Decisions taken (do not reopen without the owner):**
+1. **Target theorem.** For the in-scope Rust options: if w is in the output of L42's `searchPart` for
+   some part, then w is in the Rust output, taken as the union over parts. It is stated for Rust runs
+   that return `ok`. Every step lemma goes one way: if L42 accepts, then Rust accepts. With
+   `shortest_found`, a corollary like `no_short2` follows for the Rust output.
+2. **In-scope options** (exact list in PROOF_PLAN.md): every prune that L42 lacks is switched off.
+   That covers the mirror cut (`-tau 0`), `-notour`, `-noreduce`, and no `-plane4`, `-aotc`, `-face`
+   or `-crank`. The side rule is `-alt 4 -adapt 1` (the production rule, so the proof can follow
+   L42's `chooseSide` step by step). The walk search stays on: without it Rust is 2.2 times slower
+   than `search42`.
+3. **Extensions, later, each with its own proof:**
+   - E1, Rust's stronger face test (cyclic F1);
+   - E2, the mirror cut;
+   - E3, `-plane4`, `-aotc` and the tour bound.
+   The production C++ runs used `-plane4`, which drops some L42 words (PROOF_PLAN.md lists them), so
+   those old C++ counts rest on an unproved lemma. No verified result depends on them.
+4. **Open choice for the owner, the walk search (`gw3.rs` against L42's `gwDfs`).** It is about half
+   the proof, and it has caches, a state budget, and the `-w3inc` witnesses that L42 lacks.
+   - A: prove it (the default, matching the owner's aim).
+   - B: have `check42` recheck the subtrees that the walk search cut.
+   Until the owner decides, the proof keeps it as a hypothesis `WalkRel`.
+
+**How the work is organised.** A coordinating session hands the proof work to Sonnet agents and
+mechanical tasks (doc sync, comparison runs) to Haiku agents. An agent reports back when stuck for
+more than 45 minutes on one lemma. Agents hit the 5-hour usage limit. Each stops at a clean commit and
+updates "Resume at" in PROOF_PLAN.md, so a new agent can start from that file alone. Estimated
+remaining effort: several weeks of agent work, with the walk search about half of it.
+
+**Other threads, paused:** the volunteer controller (sections 1 to 6 below; it waits for the owner's
+setup), campaigns for n = 44/46/48, the TopHypQ proof (`lean44/TOPHYP_PLAN.md`), the lean44 Mathlib
+build on 4.36 (blocked by the frozen `research/exact/lean` dependency; ask the owner first).
+
 ## 1. Where things stand
 
 Everything below is on `main` and on the working branch `ccr-753264fb-ah5g5m` (the audit fixes are merged; see section 2),
@@ -281,6 +347,12 @@ All described in `spec/FORKS.md` (end of section 12, and 6.6); tests in all four
   `git merge-base --is-ancestor origin/main HEAD`. After any Python change, merge `origin/main` into
   `vol/ledger`. There is no local `main` branch.
 - **Lean.** No `sorry`, `axiom` or `native_decide` in the Lean libraries.
+- **Rust.** `u2rs/difftest.sh` must print ALL IDENTICAL after every change to `u2rs/src`. New Rust
+  options must leave the default behaviour unchanged.
+- **Heavy jobs.** Charon (`aeneas.sh`), a big `lake build` and difftest compete for memory. Run one at
+  a time. Charon has been killed for lack of memory before.
+- **Agents.** Several agents may share the working tree. Stage only your own files, by path
+  (`git add <paths>`, never `git add -A`).
 - **Secrets.** Never put them in the repository.
 - **Writing.** Follow CLAUDE.md: plain English, proofs not sketches.
 - **The bot.** It uses no AI: GitHub Actions and Python only.

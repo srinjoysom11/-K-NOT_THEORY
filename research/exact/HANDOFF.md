@@ -1,5 +1,8 @@
 # Handoff: exact minimal lattice lengths by exhaustive enumeration
 
+> **Current state (2026-12-03):** this file is the November history. Start with
+> `research/exact/volunteer/HANDOFF.md`, section 0, then `research/exact/u2rs/PROOF_PLAN.md`.
+
 Branch `claude/great-einstein-snvnnb`. Last updated 15 Nov 2026, about 13:30 UTC.
 Read in this order: this file, `LEADS.md` (what to do next and why), `PROOF.md` (the lemmas),
 then the header of `enum.cpp`.
