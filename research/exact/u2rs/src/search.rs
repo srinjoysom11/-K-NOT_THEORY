@@ -506,6 +506,7 @@ impl Search {
 
     /// C++: need3 (one pass over the obligations of list li; also returns lo/hi).
     /// Returns (tq, lo, hi).
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     pub fn need3(&mut self, from: i32, li: usize, np: usize) -> ([i32; 3], [i32; 3], [i32; 3]) {
         let c0 = [cx(from), cy(from), cz(from)];
         let ct = [cx(self.tl), cy(self.tl), cz(self.tl)];
@@ -1542,6 +1543,7 @@ impl Search {
     /// C++: full_ok (complete cyclic tests of a finished word).
     /// Control flow: the flag `ok` replaces the returns inside the loops (Aeneas cannot translate
     /// them). Each test runs only while `ok` holds, so the tests are applied in the original order.
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn full_ok(&self) -> bool {
         let n = self.c.n;
         let nu = n as usize;
@@ -1616,6 +1618,7 @@ impl Search {
     /// C++: cyc_ok (-cycleaf: face/plane4/crank applied cyclically to the finished polygon).
     /// Control flow: the flag `ok` replaces `return false`; the flag `stop` replaces `break`;
     /// the `continue`s of the crank loop became nested ifs.
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn cyc_ok(&self) -> bool {
         let n = self.c.n;
         let nu = n as usize;
@@ -1706,6 +1709,7 @@ impl Search {
     }
 
     /// C++: leaf (a closed polygon with closing letter c).
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn leaf(&mut self, c: i32) {
         self.st.closed += 1;
         let h = self.nh;
@@ -1812,6 +1816,7 @@ impl Search {
     // ---------------- search ----------------
 
     /// C++: count_children (letters at the given end that pass the cheap filters).
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn count_children(&self, side: i32, r: i32) -> i32 {
         let from = if side == 1 { self.pp(-self.nt) } else { self.pp(self.nh) };
         let other = if side == 1 { self.pp(self.nh) } else { self.pp(-self.nt) };

@@ -145,6 +145,7 @@ fn cle(o: u32, a: u32) -> bool {
 impl Search {
     /// C++: w_prepBv with -w3nb 4 (site-to-site table D, Held-Karp table B over obligation subsets).
     /// Lanes are int16 in 4 chunks of 16, as the AVX2 vectors of the C++ (no value ever exceeds 16200).
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn w_prep_bv(&mut self) {
         let w_m = self.gw.w_m;
         let full = self.gw.w_full as usize;
@@ -439,6 +440,7 @@ impl Search {
     }
 
     /// C++: wc_prep (per axis and set of unvisited obligations: least largest / greatest smallest site coordinate).
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn wc_prep(&mut self) {
         let mut omin = [[0i32; 8]; 3];
         let mut omax = [[0i32; 8]; 3];
@@ -590,7 +592,6 @@ impl Search {
         if found {
             return 1;
         }
-        let mut res = 0;
         if d == 0 {
             let mut live = 0u32;
             let mut i = 0;
@@ -599,24 +600,41 @@ impl Search {
                 i += 1;
             }
             self.gw.w_dead1 = 63u32 & !live;
-            let mut i = 0;
-            while i < c && res == 0 {
-                let v = self.w3_dfsc(nb[i], nm[i], 1, kd[i], l1, na[i]);
-                if v != 0 {
-                    res = v;
-                } else {
-                    self.gw.w_dead1 |= 1u32 << kd[i];
-                }
-                i += 1;
-            }
+            self.w3_root_children(nb, nm, kd, na, c, 0, l1)
         } else {
-            let mut i = 0;
-            while i < c && res == 0 {
-                res = self.w3_dfsc(nb[i], nm[i], d + 1, kd[i], l1, na[i]);
-                i += 1;
+            self.w3_children(nb, nm, kd, na, c, 0, d, l1)
+        }
+    }
+
+    /// The children of the root of w3_dfsc, tried in order from i on; a child that finds nothing is marked
+    /// dead in w_dead1. A recursion in place of a loop: Aeneas cannot prove termination of a recursive call
+    /// inside a loop.
+    fn w3_root_children(&mut self, nb: [i32; 6], nm: [u32; 6], kd: [i32; 6], na: [u32; 6], c: usize, i: usize, l1: i32) -> i32 {
+        if i >= c {
+            0
+        } else {
+            let v = self.w3_dfsc(nb[i], nm[i], 1, kd[i], l1, na[i]);
+            if v != 0 {
+                v
+            } else {
+                self.gw.w_dead1 |= 1u32 << kd[i];
+                self.w3_root_children(nb, nm, kd, na, c, i + 1, l1)
             }
         }
-        res
+    }
+
+    /// The children of a node of w3_dfsc at depth d >= 1, tried in order from i on.
+    fn w3_children(&mut self, nb: [i32; 6], nm: [u32; 6], kd: [i32; 6], na: [u32; 6], c: usize, i: usize, d: usize, l1: i32) -> i32 {
+        if i >= c {
+            0
+        } else {
+            let v = self.w3_dfsc(nb[i], nm[i], d + 1, kd[i], l1, na[i]);
+            if v != 0 {
+                v
+            } else {
+                self.w3_children(nb, nm, kd, na, c, i + 1, d, l1)
+            }
+        }
     }
 
     /// Index u of the first direction with DELTA[u] == df, or -1. (C++: the inline loop with break.)
@@ -634,6 +652,7 @@ impl Search {
 
     /// C++: wit_genuine (-w3inc 2: is the parent's walk, cut by the step, a genuine walk of the relaxation?).
     /// Control flow: the failure flag `ok` and the flag `done` replace the returns and the break.
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn wit_genuine(&mut self, row: usize, off: usize, len: i32, r1: i32, li: usize, nn: usize) -> bool {
         if len > r1 || len < 1 || self.gw.wi_c[row][off] != self.hd || self.gw.wi_c[row][off + len as usize] != self.tl {
             return false;
@@ -723,6 +742,7 @@ impl Search {
 
     /// C++: wit_pass (-w3inc: does the candidate walk pass every test of w3_dfsc?).
     /// Control flow: `res` is -1 while undecided, then 0 (false) or 1 (true); no return inside the loop.
+    #[cfg_attr(charon, charon::opaque)] // Aeneas: path explosion, see AENEAS.md
     fn wit_pass(&mut self, len: i32, l1i: i32, l2i: i32) -> bool {
         let row = self.gw.cand_row;
         let off = self.gw.cand_off;

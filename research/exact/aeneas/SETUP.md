@@ -54,8 +54,18 @@ agrees with Rust, before a theorem may rest on it; `#print axioms` shows any tha
 
 **What Aeneas accepts.** Safe Rust only, no threads, no trait objects, no closures that capture by
 mutable reference. The search kernel of `u2rs` (`search.rs`, `gw3.rs`, `reducer.rs`) is safe Rust
-without threads; the thread pool lives in `driver.rs`. Charon has not yet been run on the kernel: the
-next step is to put it in a library crate of its own, without the driver, and translate that.
+without threads; the thread pool lives in `driver.rs`. The kernel is a library crate (`u2rs/src/lib.rs`); see `u2rs/AENEAS.md` for the result.
 
 **Memory.** Charon runs the Rust compiler with extra analyses. On the whole `u2rs` crate it was killed
 for lack of memory while other builds ran; run it alone, on the kernel crate only.
+
+## Notes from the `u2rs` pilot (2026-12-03)
+
+- Charon needs the rustup component `miri` on the nightly: `rustup component add --toolchain nightly-2026-11-25 miri`.
+- The command is `charon cargo --preset=aeneas --start-from crate -- --lib` (the `--lib` goes after `--`). `--start-from`
+  does not accept inherent impl methods; mark a method `#[charon::opaque]` instead. This needs
+  `RUSTFLAGS="--cfg charon -Zcrate-attr=feature(register_tool) -Zcrate-attr=register_tool(charon)"`; `u2rs/aeneas.sh` sets it.
+- Set `ulimit -v 14000000` around Charon and Aeneas. A function with many early returns makes Charon or Aeneas
+  grow without bound (Aeneas reached 12 GB after 34 minutes); the limit turns that into an error.
+- The Lean project can use the Aeneas library by path with the packages directory of
+  `aeneas-src/backends/lean` linked as `.lake/packages`; this avoids a second Mathlib download.
