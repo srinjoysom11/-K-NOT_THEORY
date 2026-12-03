@@ -1,0 +1,25 @@
+# Config of the PanDMONium controller (FORKS.md, section 6.1). No secrets are kept here.
+# Secrets (APP_PRIVATE_KEY, WEBHOOK_SECRET, COLLECTOR_TOKEN) are set in the Cloudflare dashboard,
+# or with `wrangler secret put NAME`.
+name = "pandmonium-controller"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+
+[triggers]
+crons = ["*/5 * * * *"]   # a tick every 5 minutes; the scheduler runs at the interval set on /admin (default 5)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pandmonium"
+database_id = "REPLACE-WITH-THE-DATABASE-ID"   # shown by the dashboard after the database is created
+
+[vars]
+REPO = "srinjoysom11/-K-NOT_THEORY"
+CAMPAIGN_URL = "https://raw.githubusercontent.com/srinjoysom11/-K-NOT_THEORY/vol/ledger/research/exact/volunteer/campaigns/N36-pilot/campaign.json"
+STATUS_URL = "https://raw.githubusercontent.com/srinjoysom11/-K-NOT_THEORY/vol/ledger/research/exact/volunteer/ledger/N36-pilot/status.json"
+CONTROLLER_URL = "https://pandmonium-controller.REPLACE-WITH-YOUR-SUBDOMAIN.workers.dev"
+APP_ID = "REPLACE-WITH-THE-APP-ID"
+# The control panel (SETUP.md, step 6). Until all three are set, /admin is off.
+ACCESS_TEAM = ""
+ACCESS_AUD = ""
+ADMIN_EMAILS = ""

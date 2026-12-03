@@ -380,3 +380,38 @@ ol#credit li::before { content: counter(c) "."; color: var(--ink-2); display: in
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------------------------------------------------------------- fork flow (the PanDMONium page) */
+.three { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 2); display: grid; gap: calc(var(--u) * 3);
+  grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.three li { border-top: 1px solid var(--rule-2); padding-top: calc(var(--u) * 1.5); display: flex; flex-direction: column;
+  gap: var(--u); align-items: flex-start; min-width: 0; }
+.three h3 { font-size: .95rem; }
+.three p { margin: 0; }
+.three input[type="text"] { max-width: 100%; }
+.three .btn { margin-top: auto; }
+.btn.disabled, .btn[aria-disabled="true"] { opacity: .42; cursor: not-allowed; pointer-events: none; }
+.card.wide.card-live { background: var(--sheet); border: 1px solid var(--rule); border-top: 2px solid var(--c0);
+  padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 3); }
+.board { display: grid; gap: calc(var(--u) * 2.5); margin: calc(var(--u) * 2) 0; }
+.board .batch-head .who { color: var(--ink); }
+.board .batch-head .who::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px;
+  background: var(--lane); vertical-align: -1px; }
+.board .batch-grid { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }
+.sq.fail { background: var(--bad); color: #fff; }
+.sub { margin: calc(var(--u) * 3) 0 var(--u); }
+.events { list-style: none; padding: 0; margin: 0; font: .86rem/1.5 var(--num); }
+.events li { padding: 4px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.ev-t { color: var(--ink-2); display: inline-block; min-width: 6.5em; }
+.sw.g-disp { background: var(--bad); }
+.wu-grid .c.disp { background: var(--bad); border-color: var(--bad); color: #fff; }
+@media (max-width: 960px) {
+  .three { grid-template-columns: 1fr; }
+  .card.wide.card-live { padding: calc(var(--u) * 1.5) 12px calc(var(--u) * 2); }
+}
+
+/* "Your fork": what the controller knows about the fork of the name typed in step 02 */
+.my-fork { margin: 1rem 0 0; padding: .7rem .9rem; border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 8px; max-width: 72ch; }
+.my-fork p { margin: .25rem 0; }
+.my-fork[hidden] { display: none; }
+.mine-thanks { font-weight: 600; }

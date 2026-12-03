@@ -1,0 +1,101 @@
+-- D1 tables of the PanDMONium controller (FORKS.md, section 6.2).
+-- The controller's state is a schedule, not a record. The ledger on the vol/ledger branch is the record.
+
+-- One row per volunteer fork with the App installed on it.
+-- state: active, paused, suspended, removed.
+CREATE TABLE IF NOT EXISTS forks (
+  installation_id INTEGER PRIMARY KEY,
+  repo TEXT UNIQUE,
+  owner TEXT,
+  state TEXT,
+  budget_runs_per_day INTEGER DEFAULT 6,
+  suspended_reason TEXT,
+  created TEXT,
+  default_branch TEXT DEFAULT 'main',  -- the branch the workflow is started on
+  updated TEXT                         -- last change of state (a paused fork is tried again after 6 hours)
+);
+
+-- One row per set of work units given to a fork.
+-- state: dispatched, running, collecting, done, failed, expired.
+CREATE TABLE IF NOT EXISTS assignments (
+  id TEXT PRIMARY KEY,                 -- random 128-bit hex string
+  campaign TEXT,
+  repo TEXT,
+  wus TEXT,                            -- JSON list of work units
+  state TEXT,
+  created TEXT,
+  deadline TEXT,
+  run_id INTEGER,
+  attempts INTEGER,
+  outcome TEXT,                        -- JSON, set when the collector has answered
+  finished TEXT,
+  requests INTEGER DEFAULT 0           -- progress calls so far (limit 600)
+);
+
+-- A fork has at most one live assignment. The database enforces it, so that two cron runs
+-- at the same time cannot give one fork two assignments.
+CREATE UNIQUE INDEX IF NOT EXISTS one_live_assignment_per_fork ON assignments(repo)
+  WHERE state IN ('dispatched', 'running', 'collecting');
+
+-- A work unit is in at most one live assignment. The assignment row and its live_wus rows are
+-- inserted in one batch, so a duplicate work unit makes the whole batch fail and nothing is inserted.
+-- The rows are deleted when the assignment ends (done, failed, expired, fork removed).
+CREATE TABLE IF NOT EXISTS live_wus (
+  campaign TEXT,
+  wu INTEGER,
+  assignment TEXT,
+  PRIMARY KEY (campaign, wu)
+);
+
+-- Work units that a fork got accepted (filled by POST /collected). The scheduler does not give them out
+-- again while status.json, which can lag behind the ledger by minutes, still lists them as open.
+-- A row is deleted when status.json no longer lists its work unit as open. Only the work units that were
+-- really accepted are held, not the whole assignment.
+CREATE TABLE IF NOT EXISTS accepted (
+  campaign TEXT,
+  wu INTEGER,
+  PRIMARY KEY (campaign, wu)
+);
+
+-- One row per assignment that waits for vol-collect.yml: when the collect was started last and how many
+-- times it has been started. The scheduler starts it again after 20 minutes without an answer, at most
+-- twice; then the assignment fails with "collect did not finish". Deleted when the assignment ends.
+CREATE TABLE IF NOT EXISTS collecting (
+  assignment TEXT PRIMARY KEY,
+  since TEXT,
+  dispatches INTEGER
+);
+
+-- One row per part of an assignment. state: pending, running, done, failed.
+CREATE TABLE IF NOT EXISTS progress (
+  assignment TEXT,
+  R INTEGER,
+  state TEXT,
+  seconds REAL,
+  nodes INTEGER,
+  updated TEXT,
+  PRIMARY KEY (assignment, R)
+);
+
+-- The jobs of a run, from the workflow_job webhook (only for a run whose id is known from the workflow_run webhook). status: queued, in_progress, completed.
+CREATE TABLE IF NOT EXISTS jobs (
+  assignment TEXT,
+  job_id INTEGER,
+  status TEXT,
+  PRIMARY KEY (assignment, job_id)
+);
+
+-- The log shown on the page. Only the last 1000 rows are kept.
+CREATE TABLE IF NOT EXISTS events (
+  t TEXT,
+  kind TEXT,
+  detail TEXT
+);
+
+-- Operator settings, set on the /admin page: paused, interval_min, campaign, assignment_wus,
+-- deadline_hours; and what the controller last saw: last_pass, last_webhook (at most once a minute),
+-- last_prune (the daily deletion of old progress and jobs rows).
+CREATE TABLE IF NOT EXISTS settings (
+  k TEXT PRIMARY KEY,
+  v TEXT
+);

@@ -1,0 +1,290 @@
+"""Verification of one fork run (FORKS.md, section 5).  Pure logic: nothing here uses the network.
+
+A fork run ends with a file result.json, signed by GitHub's artifact attestation.  The workflow
+vol-collect has already run `gh attestation verify`, so the signature is known to be good.  What is
+left, and what this module decides, is whether the signed statement means what we need:
+
+  1. the certificate says that the file was made by .github/workflows/vol-run.yml of the fork, on a
+     GitHub-hosted runner, in the run we were told about, at a commit that is part of our `main`;
+  2. the file says that it holds the parts of this campaign, built from the pinned source commit,
+     and each part passes the format checks of checks.check_part;
+  3. the work units in the file are among those the controller gave this assignment (a fork
+     chooses its own workflow inputs, so it could otherwise attest any work unit).
+
+If the signed commit is not between min_commit and main, the fork is out of date.  That is not the
+fork's fault: the outcome is an error of kind "stale" and the fork is asked to sync.  If anything
+else fails, the whole result is refused and nothing is written.  If it holds, every work
+unit whose parts are all present is recorded as trusted.  If a part differs from a trusted part
+that is already there, nothing is overwritten: the conflict is written down and the work unit is
+disputed (transition.decide reads conflicts.ndjson).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+
+from volunteer.campaign import Campaign, n_wus, wu_parts
+from volunteer.checks import check_part
+from volunteer.formats import PartResult
+from volunteer.ledger import ACCOUNT_RE, Ledger
+
+WORKFLOW_PATH = ".github/workflows/vol-run.yml"
+FORK_RE = re.compile(r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$")
+ASSIGNMENT_RE = re.compile(r"^[0-9a-f]{32}$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+MAX_RESULT_BYTES = 64 * 1024 * 1024
+# What the compare API says about S...main when S is part of main (S is behind main, or is main).
+ANCESTOR_STATUSES = ("behind", "identical")
+# What it says about min_commit...S when S is not older than min_commit (S is ahead of it, or is it).
+NOT_OLDER_STATUSES = ("ahead", "identical")
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def bundle_hash(bundle: dict) -> str:
+    """The hash that names a stored bundle: sha256 of its JSON with sorted keys and no spaces."""
+    return sha256_bytes(json.dumps(bundle, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
+def _entry_digest(entry: dict) -> str | None:
+    try:
+        return entry["verificationResult"]["statement"]["subject"][0]["digest"]["sha256"]
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
+def pick_entry(att: object, result_sha256: str) -> dict | None:
+    """The entry of the `gh attestation verify --format json` output whose subject is our file.
+    The output is a list with one entry per verified attestation."""
+    entries = att if isinstance(att, list) else [att]
+    for e in entries:
+        if isinstance(e, dict) and _entry_digest(e) == result_sha256:
+            return e
+    return None
+
+
+def _cert(entry: dict) -> dict:
+    try:
+        cert = entry["verificationResult"]["signature"]["certificate"]
+    except (KeyError, TypeError):
+        return {}
+    return cert if isinstance(cert, dict) else {}
+
+
+def source_commit_of(att: object, result_sha256: str) -> str | None:
+    """The commit S that the verified certificate names (sourceRepositoryDigest), or None."""
+    e = pick_entry(att, result_sha256)
+    s = _cert(e).get("sourceRepositoryDigest") if e else None
+    return s if isinstance(s, str) and COMMIT_RE.match(s) else None
+
+
+def check_certificate(att: object, result_sha256: str, fork: str, run_id: str,
+                      compare_status: str | None, min_status: str | None = None
+                      ) -> tuple[list[str], str | None, list[str]]:
+    """Check what the verified certificate says.  Returns (errors, S, stale).
+
+    errors are bad attestations (the fork is blamed).  stale lists the reasons why S is not between
+    min_commit and main: the fork is out of date, which is not a bad attestation.
+
+    S must lie between runner.min_commit and our main.  "S is part of main" alone would also accept
+    an old commit with an early, buggy vol-run.yml.  min_status is the "status" of
+    GET /repos/<ours>/compare/<min_commit>...S: "ahead" or "identical" means S is not older.
+
+    compare_status is the "status" field of GET /repos/<ours>/compare/S...main ("not-found" if GitHub
+    answered 404).  collect() handles a failed call (None, "error") before it gets here.  The attestation is accepted only if S is an ancestor of our main (status "behind" or
+    "identical").  Testing "the commit exists in our repository" would be wrong: GitHub serves the
+    commits of forks under the parent's URL as well.
+    """
+    errors: list[str] = []
+    stale: list[str] = []
+    e = pick_entry(att, result_sha256)
+    if e is None:
+        return ["no verified attestation has result.json as its subject"], None, stale
+    cert = _cert(e)
+    if not cert:
+        return ["the attestation has no certificate"], None, stale
+    base = f"https://github.com/{fork}".lower()
+    repo_uri = str(cert.get("sourceRepositoryURI", "")).lower()
+    if repo_uri != base:
+        errors.append(f"source repository is {cert.get('sourceRepositoryURI')!r}, expected {base!r}")
+    config = str(cert.get("buildConfigURI", ""))
+    want_prefix = f"https://github.com/{fork}/{WORKFLOW_PATH}@".lower()
+    if not config.lower().startswith(want_prefix):
+        errors.append(f"workflow is {config!r}, expected {WORKFLOW_PATH} of {fork}")
+    signer = str(cert.get("buildSignerURI", ""))
+    if signer and not signer.lower().startswith(want_prefix):
+        errors.append(f"signer workflow is {signer!r}, expected {WORKFLOW_PATH} of {fork}")
+    if cert.get("runnerEnvironment") != "github-hosted":
+        errors.append(f"runner environment is {cert.get('runnerEnvironment')!r}, expected 'github-hosted'")
+    m = re.fullmatch(r"https://github\.com/([^/]+/[^/]+)/actions/runs/(\d+)(?:/attempts/\d+)?",
+                     str(cert.get("runInvocationURI", "")))
+    if not m or m.group(1).lower() != fork.lower() or m.group(2) != run_id:
+        errors.append(f"run is {cert.get('runInvocationURI')!r}, expected run {run_id} of {fork}")
+    S = cert.get("sourceRepositoryDigest")
+    if not (isinstance(S, str) and COMMIT_RE.match(S)):
+        errors.append("the certificate has no source commit")
+        return errors, None, stale
+    if cert.get("githubWorkflowSHA") not in (None, S):
+        errors.append("the workflow file was read at a different commit than the source commit")
+    if compare_status not in ANCESTOR_STATUSES:
+        stale.append(f"commit {S} is not an ancestor of our main (compare status {compare_status!r})")
+    if min_status not in NOT_OLDER_STATUSES:
+        stale.append(f"commit {S} is older than the campaign's min_commit (compare status {min_status!r})")
+    return errors, S, stale
+
+
+def _is_int(x: object) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def check_result(result: object, c: Campaign, fork: str, assignment: str, run_id: str
+                 ) -> tuple[list[str], dict[int, PartResult], list[int]]:
+    """Check result.json.  Returns (errors, parts by R, work units of the assignment).
+
+    The parts are meaningful only when errors is empty."""
+    errors: list[str] = []
+    if not isinstance(result, dict):
+        return ["result.json is not an object"], {}, []
+    if result.get("v") != 1:
+        errors.append(f"version {result.get('v')!r}, expected 1")
+    if result.get("campaign") != c.id:
+        errors.append(f"campaign {result.get('campaign')!r}, expected {c.id!r}")
+    if result.get("assignment") != assignment:
+        errors.append("assignment in the file differs from the one we were told")
+    if str(result.get("fork", "")).lower() != fork.lower():
+        errors.append(f"fork in the file is {result.get('fork')!r}, expected {fork!r}")
+    if str(result.get("run_id", "")) != run_id:
+        errors.append(f"run_id in the file is {result.get('run_id')!r}, expected {run_id!r}")
+    want_commit = (c.runner or {}).get("source_commit")
+    if want_commit is None:
+        errors.append("the campaign has no runner block")
+    elif result.get("source_commit") != want_commit:
+        errors.append(f"source_commit {result.get('source_commit')!r} is not the pinned {want_commit!r}")
+    if not (isinstance(result.get("check42_sha256"), str) and SHA256_RE.match(result["check42_sha256"])):
+        errors.append("check42_sha256 is not 64 hex digits")
+    wus = result.get("wus")
+    if not (isinstance(wus, list) and wus and all(_is_int(w) and 0 <= w < n_wus(c) for w in wus)
+            and len(set(wus)) == len(wus)):
+        errors.append("wus must be a non-empty list of distinct work units of the campaign")
+        return errors, {}, []
+    allowed = {R for w in wus for R in wu_parts(c, w)}
+    raw_parts = result.get("parts")
+    if not isinstance(raw_parts, list):
+        errors.append("parts must be a list")
+        return errors, {}, list(wus)
+    parts: dict[int, PartResult] = {}
+    for i, raw in enumerate(raw_parts):
+        try:
+            p = PartResult.from_json(raw)
+        except (KeyError, TypeError, ValueError):
+            errors.append(f"part {i} is not a part record")
+            continue
+        if p.R in parts:
+            errors.append(f"part {p.R} appears twice")
+            continue
+        if p.N != c.N or p.P != c.P:
+            errors.append(f"part {p.R}: N={p.N}, P={p.P}; the campaign has N={c.N}, P={c.P}")
+            continue
+        if p.R not in allowed:
+            errors.append(f"part {p.R} is not in the work units {wus} of the assignment")
+            continue
+        for msg in check_part(p, c, p.R)[0]:
+            errors.append(f"part {p.R}: {msg}")
+        parts[p.R] = p
+    return errors, parts, list(wus)
+
+
+@dataclass
+class Outcome:
+    """What vol-collect reports to the controller."""
+    accepted: bool
+    reason: str = ""
+    error: bool = False   # not a refusal: our own failure (e.g. the compare call failed) or an out-of-date fork
+    kind: str = ""        # "stale" when the fork is out of date (error is then True); else empty
+    wus_accepted: list[int] = field(default_factory=list)    # recorded as trusted and credited
+    wus_unfinished: list[int] = field(default_factory=list)  # some part missing; nothing recorded
+    wus_disputed: list[int] = field(default_factory=list)    # a part differs from a trusted part
+
+    def to_json(self) -> dict:
+        return {"accepted": self.accepted, "error": self.error, "kind": self.kind, "reason": self.reason, "wus_accepted": self.wus_accepted,
+                "wus_unfinished": self.wus_unfinished, "wus_disputed": self.wus_disputed}
+
+
+def refuse(errors: list[str]) -> Outcome:
+    more = f" (and {len(errors) - 5} more)" if len(errors) > 5 else ""
+    return Outcome(False, "; ".join(errors[:5]) + more)
+
+
+def collect(c: Campaign, ledger: Ledger, *, result_bytes: bytes, attestation: object, fork: str,
+            run_id: str, assignment: str, compare_status: str | None,
+            min_status: str | None = None, assigned_wus: list[int]) -> Outcome:
+    """Verify one run and write the ledger files (not state.json and status.json: the caller runs
+    transition afterwards).  attestation is the parsed output of `gh attestation verify --format json`.
+    assigned_wus are the work units the controller gave this assignment; the result may not hold others.
+    """
+    if not FORK_RE.match(fork):
+        return refuse(["bad fork name"])
+    if not re.fullmatch(r"[0-9]{1,20}", run_id):
+        return refuse(["bad run id"])
+    if not ASSIGNMENT_RE.match(assignment):
+        return refuse(["bad assignment id"])
+    if len(result_bytes) > MAX_RESULT_BYTES:
+        return refuse([f"result.json is larger than {MAX_RESULT_BYTES} bytes"])
+    owner = fork.split("/")[0].lower()
+    if not ACCOUNT_RE.match(owner):
+        return refuse([f"bad fork owner {owner!r}"])
+    digest = sha256_bytes(result_bytes)
+    if compare_status in (None, "error") or min_status in (None, "error"):
+        # We could not ask GitHub.  That is our failure, so the fork must not be punished for it.
+        return Outcome(False, "the compare call to GitHub failed", error=True)
+    errors, S, stale = check_certificate(attestation, digest, fork, run_id, compare_status, min_status)
+    if errors:
+        return refuse(errors)
+    if stale:
+        # The fork is behind (or beside) our main.  Its owner can fix that by syncing, so it is not suspended.
+        return Outcome(False, "; ".join(stale), error=True, kind="stale")
+    try:
+        result = json.loads(result_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return refuse(["result.json is not JSON"])
+    errors, parts, wus = check_result(result, c, fork, assignment, run_id)
+    if not errors and not set(wus) <= set(assigned_wus):
+        extra = sorted(set(wus) - set(assigned_wus))
+        errors.append(f"work units {extra} were not given to this assignment")
+    if errors:
+        return refuse(errors)
+    entry = pick_entry(attestation, digest)
+    bundle = entry.get("attestation", {}).get("bundle") if entry else None
+    if not isinstance(bundle, dict):
+        return refuse(["the verification output has no bundle"])
+    bhash = bundle_hash(bundle)
+
+    out = Outcome(True)
+    trusted = ledger.trusted()
+    for w in sorted(wus):
+        Rs = wu_parts(c, w)
+        if not all(R in parts for R in Rs):
+            out.wus_unfinished.append(w)
+            continue
+        clash = [R for R in Rs if R in trusted and trusted[R] != parts[R].canon()]
+        if clash:
+            for R in clash:
+                ledger.append_conflict({"wu": w, "R": R, "trusted": trusted[R], "new": parts[R].canon(),
+                                        "fork": fork, "run_id": run_id, "assignment": assignment})
+            out.wus_disputed.append(w)
+            continue
+        for R in Rs:
+            if R not in trusted:
+                ledger.append_trusted(R, parts[R].canon(), run_id, {
+                    "how": "attested", "fork": fork, "run_id": run_id, "assignment": assignment,
+                    "source_commit": S, "check42_sha256": result["check42_sha256"], "attestation": bhash})
+        ledger.append_credit(w, owner, run_id)
+        out.wus_accepted.append(w)
+    if out.wus_accepted:
+        ledger.write_attestation(bhash, bundle)
+    return out

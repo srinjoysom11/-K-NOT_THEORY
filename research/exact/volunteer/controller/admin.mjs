@@ -1,0 +1,368 @@
+// The operator's control panel of the PanDMONium controller: GET /admin (the page) and /admin/api/*.
+//
+// Who may use it.  Cloudflare Access sits in front of /admin and asks the operator to log in (a one-time
+// code sent to an allowed e-mail address, or GitHub).  Access then adds a signed token (a JWT) to every
+// request, in the header Cf-Access-Jwt-Assertion.  This file checks that token itself, against the
+// public keys of the Access team, so the panel stays locked even if the Access rule is removed or the
+// Worker is reached through another route.  Without ACCESS_TEAM and ACCESS_AUD the panel is off.
+//
+// Why a request from another web site cannot act for the operator.  The browser sends the Access
+// cookie with any request to this host.  Every API call must therefore carry the header X-Admin: 1;
+// another site cannot add that header without a CORS preflight, and the Worker answers no preflight
+// for /admin.
+import { PAGE } from './admin_page.mjs';
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+const ID_RE = /^[0-9a-f]{32}$/;
+const TABLES = ['forks', 'assignments', 'live_wus', 'accepted', 'collecting', 'progress', 'jobs', 'events', 'settings'];
+const KEYS_TTL_MS = 3600 * 1000;
+const KEYS_FORCE_GAP_MS = 60 * 1000;   // an unknown key id forces a refetch of the keys at most this often
+let accessKeys = { team: '', t: 0, tried: 0, keys: null };
+
+export function resetAdminCaches() { accessKeys = { team: '', t: 0, tried: 0, keys: null }; }
+
+function b64urlToBytes(s) {
+  const b = atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(s).length + 3) % 4));
+  return Uint8Array.from(b, ch => ch.charCodeAt(0));
+}
+
+/** The public keys of the Access team. A forced refetch (unknown key id) happens at most once every 60
+ *  seconds: a request with a made-up key id needs no login, so it must not cost a fetch each time. */
+async function teamKeys(env, force) {
+  const team = String(env.ACCESS_TEAM);
+  const t = env.CLOCK ? env.CLOCK() : Date.now();
+  const same = accessKeys.keys && accessKeys.team === team;
+  if (!force && same && t - accessKeys.t < KEYS_TTL_MS) return accessKeys.keys;
+  if (force && same && t - accessKeys.tried < KEYS_FORCE_GAP_MS) return accessKeys.keys;
+  accessKeys = { ...accessKeys, tried: t };
+  const r = await fetch(`https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`);
+  if (!r.ok) throw new Error(`access certs: status ${r.status}`);
+  accessKeys = { team, t, tried: t, keys: (await r.json()).keys || [] };
+  return accessKeys.keys;
+}
+
+/** The e-mail of the logged-in operator, or null.  Checks signature, issuer, audience, expiry, and ADMIN_EMAILS. */
+export async function accessUser(env, request) {
+  if (!env.ACCESS_TEAM || !env.ACCESS_AUD || !/^[a-z0-9-]{1,63}$/.test(env.ACCESS_TEAM)) return null;
+  const token = request.headers.get('Cf-Access-Jwt-Assertion') || '';
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  let head, claims;
+  try { head = JSON.parse(dec.decode(b64urlToBytes(parts[0]))); claims = JSON.parse(dec.decode(b64urlToBytes(parts[1]))); }
+  catch { return null; }
+  if (head.alg !== 'RS256' || typeof head.kid !== 'string') return null;
+  let jwk = (await teamKeys(env, false)).find(k => k.kid === head.kid);
+  if (!jwk) jwk = (await teamKeys(env, true)).find(k => k.kid === head.kid);
+  if (!jwk) return null;
+  const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlToBytes(parts[2]), enc.encode(`${parts[0]}.${parts[1]}`)))) return null;
+  const t = Math.floor((env.CLOCK ? env.CLOCK() : Date.now()) / 1000);
+  const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  if (claims.iss !== `https://${env.ACCESS_TEAM}.cloudflareaccess.com` || !aud.includes(env.ACCESS_AUD)) return null;
+  if (!Number.isFinite(claims.exp) || claims.exp <= t) return null;
+  const email = String(claims.email || '').toLowerCase();
+  const allowed = String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+  if (!email || !allowed.includes(email)) return null;
+  return email;
+}
+
+// --- the self-check: one line per thing that SETUP.md asks the operator to do ------------------------------
+
+/** Run every check.  Each result is {step, name, ok: true | false | null (could not tell), detail, fix}. */
+export async function selfCheck(env, H, origin) {
+  const out = [];
+  const add = (step, name, ok, detail, fix) => out.push({ step, name, ok, detail, fix: ok ? '' : fix || '' });
+  const placeholder = v => !v || /REPLACE/.test(String(v));
+
+  // Worker configuration (SETUP step 2).
+  const missing = ['APP_PRIVATE_KEY', 'WEBHOOK_SECRET', 'COLLECTOR_TOKEN'].filter(k => !env[k]);
+  add(2, 'Worker secrets', missing.length === 0, missing.length ? `missing: ${missing.join(', ')}` : 'APP_PRIVATE_KEY, WEBHOOK_SECRET, COLLECTOR_TOKEN are set',
+    'Workers & Pages > pandmonium-controller > Settings > Variables and Secrets: add each as a Secret.');
+  add(2, 'Worker variables', !placeholder(env.APP_ID) && !placeholder(env.CONTROLLER_URL),
+    `APP_ID=${env.APP_ID || '(none)'}, CONTROLLER_URL=${env.CONTROLLER_URL || '(none)'}`, 'Set APP_ID and CONTROLLER_URL in wrangler.toml or the dashboard.');
+  if (!placeholder(env.CONTROLLER_URL)) {
+    add(2, 'CONTROLLER_URL is this Worker', String(env.CONTROLLER_URL).replace(/\/$/, '') === origin, `this page is served from ${origin}`,
+      `Set CONTROLLER_URL to ${origin}.`);
+  }
+  // Database (SETUP step 2).
+  try {
+    const have = new Set((await H.rows(env, "SELECT name FROM sqlite_master WHERE type = 'table'")).map(r => r.name));
+    const lack = TABLES.filter(x => !have.has(x));
+    add(2, 'Database tables', lack.length === 0, lack.length ? `missing: ${lack.join(', ')}` : `${TABLES.length} tables`,
+      'D1 > pandmonium > Console: paste schema.sql and run it (it is safe to run again).');
+  } catch (e) { add(2, 'Database', false, String(e.message).slice(0, 120), 'Bind the D1 database as DB (Settings > Bindings).'); }
+
+  // GitHub App (SETUP step 1).
+  let app = null;
+  try {
+    const r = await H.gh('GET', '/app', await H.appJwt(env));
+    if (r.status === 200) app = r.data;
+    add(1, 'App key and App ID', r.status === 200, r.status === 200 ? `signed in as the App "${app.name}" (slug ${app.slug})` : `GitHub answered ${r.status}`,
+      'APP_ID must be the App ID on the App page, and APP_PRIVATE_KEY the whole .pem file of a key of that App.');
+  } catch (e) { add(1, 'App key and App ID', false, String(e.message).slice(0, 120), 'APP_PRIVATE_KEY must be the whole .pem file, BEGIN and END lines included.'); }
+  if (app) {
+    const p = app.permissions || {};
+    const needP = { actions: 'write', metadata: 'read' };
+    const badP = Object.entries(needP).filter(([k, v]) => !(p[k] === v || (v === 'read' && p[k] === 'write')));
+    add(1, 'App permissions', badP.length === 0, `actions: ${p.actions || 'none'}, metadata: ${p.metadata || 'none'}`,
+      'App settings > Permissions: Actions = Read and write, Metadata = Read-only. Then accept the new permissions on each installation.');
+    const ev = new Set(app.events || []);
+    const lackE = ['workflow_run', 'workflow_job'].filter(x => !ev.has(x));
+    add(1, 'App events', lackE.length === 0, lackE.length ? `not subscribed: ${lackE.join(', ')}` : 'workflow_run, workflow_job',
+      'App settings > Permissions & events > Subscribe to events: tick Workflow run and Workflow job.');
+    try {
+      const r = await H.gh('GET', '/app/hook/config', await H.appJwt(env));
+      const want = `${String(env.CONTROLLER_URL).replace(/\/$/, '')}/webhook`;
+      const ok = r.status === 200 && r.data?.url === want && r.data?.content_type === 'json' && !!r.data?.secret;
+      add(1, 'Webhook settings', ok, r.status === 200 ? `URL ${r.data.url || '(none)'}, content type ${r.data.content_type}, secret ${r.data.secret ? 'set' : 'not set'}` : `GitHub answered ${r.status}`,
+        `App settings > General > Webhook: Active, URL ${want}, secret = the WEBHOOK_SECRET of the Worker.`);
+    } catch (e) { add(1, 'Webhook settings', null, String(e.message).slice(0, 120)); }
+    try {
+      const r = await H.gh('GET', '/app/hook/deliveries?per_page=10', await H.appJwt(env));
+      const ds = r.status === 200 && Array.isArray(r.data) ? r.data : [];
+      const last = ds[0];
+      const ok = !last ? null : last.status_code >= 200 && last.status_code < 300;
+      add(1, 'Last webhook delivery', ok, last ? `${last.delivered_at} ${last.event}: HTTP ${last.status_code} (${last.status})` : 'no delivery yet; installing the App on a fork sends one',
+        'A 401 means WEBHOOK_SECRET differs between the App and the Worker; a 404 or 5xx means the webhook URL is wrong. App settings > Advanced shows each delivery.');
+    } catch (e) { add(1, 'Last webhook delivery', null, String(e.message).slice(0, 120)); }
+  }
+  // Installed on our repository; the collector workflow is there (SETUP steps 1 and 3).
+  let own = null;
+  try { own = await H.ownToken(env); add(1, `App installed on ${env.REPO}`, true, 'an installation token was issued'); }
+  catch (e) { add(1, `App installed on ${env.REPO}`, false, String(e.message).slice(0, 120), `Install the App on ${env.REPO} (App page > Install App), "Only select repositories".`); }
+  if (own) {
+    const r = await H.gh('GET', `/repos/${env.REPO}/actions/workflows/vol-collect.yml`, own);
+    add(3, 'vol-collect.yml on main', r.status === 200 && r.data?.state === 'active', r.status === 200 ? `state ${r.data.state}` : `GitHub answered ${r.status}`,
+      'The workflow must be on main and enabled (Actions tab).');
+    for (const v of ['VOL_APP_ID', 'VOL_CONTROLLER_URL']) {
+      const x = await H.gh('GET', `/repos/${env.REPO}/actions/variables/${v}`, own);
+      if (x.status === 200) {
+        const want = v === 'VOL_APP_ID' ? String(env.APP_ID) : String(env.CONTROLLER_URL).replace(/\/$/, '');
+        add(3, `Repository variable ${v}`, String(x.data.value).replace(/\/$/, '') === want, `value ${x.data.value}`, `Set it to ${want}.`);
+      } else if (x.status === 404) add(3, `Repository variable ${v}`, false, 'not set', 'Settings > Secrets and variables > Actions > Variables.');
+      else add(3, `Repository variable ${v}`, null, 'cannot be read by the App (it has no Variables permission); check it by hand');
+    }
+    add(3, 'Repository secrets VOL_APP_KEY, VOL_CONTROLLER_TOKEN', null, 'secrets cannot be read back; the first collected run shows whether they work');
+  }
+  // Campaign (SETUP step 4).
+  const set = await H.getSettings(env);
+  const { campaignUrl, statusUrl } = H.campaignUrls(env, set);
+  try {
+    const c = await H.getJson(campaignUrl);
+    const r = c.runner || {};
+    const ok = /^[0-9a-f]{40}$/.test(r.source_commit || '') && /^[0-9a-f]{40}$/.test(r.min_commit || '') && r.assignment_wus >= 1 && r.deadline_hours > 0;
+    add(4, `Campaign ${c.id}`, ok, `N=${c.N}, P=${c.P}, M=${c.M}, runner: ${c.runner ? JSON.stringify(r).slice(0, 160) : 'none'}`,
+      'Add the runner block to the campaign on vol/ledger (SETUP step 4).');
+    const st = await H.getJson(statusUrl);
+    add(4, 'Campaign status', Array.isArray(st.need0), Array.isArray(st.need0) ? `${st.need0.length} of ${st.n_wus} work units open, ${st.accepted} accepted` : 'status.json has no need0',
+      'Run the transition (vol-intake) once so that status.json is written.');
+  } catch (e) { add(4, 'Campaign', false, String(e.message).slice(0, 160), 'The campaign files must be on the vol/ledger branch.'); }
+  // Cron and forks.
+  const lastPass = String(set.last_pass || '');
+  const every = Math.max(5, Number(set.interval_min) || H.DEFAULT_INTERVAL_MIN);
+  const age = (Date.parse(lastPass.split(' ')[0]) || 0);
+  const tnow = env.CLOCK ? env.CLOCK() : Date.now();
+  add(2, 'Scheduler', set.paused === '1' ? null : !!lastPass && tnow - age < (every + 10) * 60 * 1000,
+    set.paused === '1' ? 'paused on this page' : lastPass ? `last pass ${lastPass}` : 'no pass yet',
+    'Add the cron trigger */5 * * * * (Settings > Triggers), or press "Run the scheduler now".');
+  add(6, 'Alerts', env.ALERT_WEBHOOK ? true : null, env.ALERT_WEBHOOK ? 'ALERT_WEBHOOK is set; use "Send a test alert"' : 'no ALERT_WEBHOOK: problems show only on this page');
+  const fk = await H.rows(env, `SELECT state, COUNT(*) AS n FROM forks GROUP BY state`);
+  const nActive = fk.find(x => x.state === 'active')?.n || 0;
+  add(5, 'Forks', nActive > 0 ? true : null, fk.length ? fk.map(x => `${x.n} ${x.state}`).join(', ') : 'none yet',
+    'Fork the repository, enable Actions in the fork, install the App on the fork. It appears here within seconds.');
+  return out;
+}
+
+// --- the state shown on the page ---------------------------------------------------------------------------
+
+async function state(env, H) {
+  const set = await H.getSettings(env);
+  const t = env.CLOCK ? env.CLOCK() : Date.now();
+  // Health of each fork over 7 days: assignments done, failed and expired, and the mean run time of the done ones.
+  const forks = await H.rows(env, `SELECT f.installation_id, f.repo, f.state, f.suspended_reason, f.budget_runs_per_day, f.updated,
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ?) AS runs_today,
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ? AND a.state = 'done') AS done7,
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ? AND a.state = 'failed') AS failed7,
+      (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ? AND a.state = 'expired') AS expired7,
+      (SELECT AVG((julianday(a.finished) - julianday(a.created)) * 24 * 60) FROM assignments a
+        WHERE a.repo = f.repo AND a.created > ? AND a.state = 'done') AS minutes7
+      FROM forks f WHERE f.state != 'removed' ORDER BY f.repo`,
+    H.iso(t - 24 * 3600 * 1000), ...Array(4).fill(H.iso(t - 7 * 24 * 3600 * 1000)));
+  const assignments = await H.rows(env, `SELECT id, repo, campaign, wus, state, created, deadline, run_id, outcome, finished
+      FROM assignments ORDER BY created DESC LIMIT 60`);
+  const events = await H.rows(env, 'SELECT t, kind, detail FROM events ORDER BY rowid DESC LIMIT 100');
+  let pace = null;
+  try {
+    const st = await H.getJson(H.campaignUrls(env, set).statusUrl);
+    const p = await H.one(env, `SELECT COALESCE(SUM(json_array_length(wus)), 0) AS n FROM assignments WHERE state = 'done' AND finished > ?`, H.iso(t - 24 * 3600 * 1000));
+    const left = Math.max(0, (st.n_wus || 0) - (st.accepted || 0));
+    pace = { n_wus: st.n_wus, accepted: st.accepted, open: (st.need0 || []).length, wus_per_day: p.n, eta_hours: p.n ? Math.round((left / p.n) * 240) / 10 : null };
+  } catch { /* shown as unknown */ }
+  return { settings: set, forks, assignments, events, pace, alerts: !!env.ALERT_WEBHOOK, urls: H.campaignUrls(env, set), repo: env.REPO };
+}
+
+/** The campaigns on the ledger branch, with N, P and M, so that the operator can pick one. */
+async function campaigns(env, H) {
+  const tok = await H.ownToken(env);
+  const r = await H.gh('GET', `/repos/${env.REPO}/contents/research/exact/volunteer/campaigns?ref=vol/ledger`, tok);
+  if (r.status !== 200 || !Array.isArray(r.data)) return { error: `GitHub answered ${r.status}` };
+  const out = [];
+  for (const d of r.data.filter(x => x.type === 'dir' && H.CAMPAIGN_ID_RE.test(x.name))) {
+    const urls = H.campaignUrls(env, { campaign: d.name });
+    try { const c = await H.getJson(urls.campaignUrl); out.push({ id: d.name, N: c.N, P: c.P, M: c.M, open: c.open, runner: !!c.runner }); }
+    catch { out.push({ id: d.name, error: 'campaign.json cannot be read' }); }
+  }
+  return { campaigns: out };
+}
+
+// --- commands ------------------------------------------------------------------------------------------------
+
+const intOr = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : NaN; };
+
+async function command(env, H, who, body) {
+  const say = msg => H.log(env, 'operator', `${who}: ${msg}`);
+  switch (body.cmd) {
+    case 'settings': {
+      const s = body.settings || {};
+      const out = {};
+      if ('paused' in s) out.paused = s.paused ? '1' : '';
+      if ('interval_min' in s) { const n = intOr(s.interval_min, 5, 1440); if (Number.isNaN(n)) return { error: 'interval: 5 to 1440 minutes' }; out.interval_min = n; }
+      if ('assignment_wus' in s && s.assignment_wus !== '') {
+        // A run has at most 256 jobs (one per part) and 64 work units, so the limit depends on the size of a
+        // work unit in the active campaign (the one being saved now, if the campaign is changed in the same call).
+        const cid = 'campaign' in s ? s.campaign : (await H.getSettings(env)).campaign;
+        let cap;
+        try { cap = H.maxAssignmentWus(await H.getJson(H.campaignUrls(env, { campaign: cid || '' }).campaignUrl)); }
+        catch { return { error: 'cannot read the campaign to check the number of work units per assignment' }; }
+        const n = intOr(s.assignment_wus, 1, cap);
+        if (Number.isNaN(n)) return { error: `work units per assignment: 1 to ${cap} for this campaign (256 divided by the size of a work unit, at most 64), or empty` };
+        out.assignment_wus = n;
+      } else if ('assignment_wus' in s) out.assignment_wus = '';
+      if ('deadline_hours' in s) { const n = s.deadline_hours === '' ? '' : intOr(s.deadline_hours, 1, H.MAX_DEADLINE_HOURS); if (Number.isNaN(n)) return { error: `deadline: 1 to ${H.MAX_DEADLINE_HOURS} hours, or empty` }; out.deadline_hours = n; }
+      if ('campaign' in s) {
+        if (s.campaign !== '' && !H.CAMPAIGN_ID_RE.test(s.campaign)) return { error: 'bad campaign id' };
+        if (s.campaign) {   // refuse a campaign that the scheduler could not use
+          try { const c = await H.getJson(H.campaignUrls(env, { campaign: s.campaign }).campaignUrl); if (!c.runner) return { error: `campaign ${s.campaign} has no runner block` }; }
+          catch { return { error: `campaign ${s.campaign} is not on vol/ledger` }; }
+        }
+        out.campaign = s.campaign;
+      }
+      for (const [k, v] of Object.entries(out)) await H.setSetting(env, k, v);
+      await say(`settings ${JSON.stringify(out)}`);
+      return { ok: true };
+    }
+    case 'schedule': {
+      const r = await H.schedule(env, {});
+      await say(`ran the scheduler: ${r.assigned} assigned${r.error ? ', ' + r.error : ''}`);
+      return r;
+    }
+    case 'dispatch': {
+      if (!REPO_RE.test(body.repo || '')) return { error: 'bad repository' };
+      const wus = String(body.wus || '').split(',').map(x => x.trim()).filter(Boolean).map(Number);
+      if (wus.some(w => !Number.isInteger(w) || w < 0)) return { error: 'work units: a list like 4,5,6' };
+      const r = await H.schedule(env, { only: body.repo, wus });
+      await say(`dispatch to ${body.repo}${wus.length ? ' wus ' + wus.join(',') : ''}: ${r.assigned ? 'sent' : 'nothing sent'}`);
+      if (!r.assigned && !r.error) r.error = 'nothing sent: the fork is not active, already has a live assignment, or none of those work units is open and free';
+      return r;
+    }
+    case 'fork': {
+      const f = await H.one(env, 'SELECT installation_id, repo, state FROM forks WHERE lower(repo) = lower(?)', String(body.repo || ''));
+      if (!f) return { error: 'no such fork' };
+      if (body.action === 'pause' || body.action === 'suspend') {
+        await H.exec(env, 'UPDATE forks SET state = ?, suspended_reason = ?, updated = ? WHERE installation_id = ?',
+          body.action === 'pause' ? 'paused' : 'suspended', `by the operator`, H.iso(env.CLOCK ? env.CLOCK() : Date.now()), f.installation_id);
+      } else if (body.action === 'resume') {
+        await H.exec(env, "UPDATE forks SET state = 'active', suspended_reason = NULL, updated = ? WHERE installation_id = ?", H.iso(env.CLOCK ? env.CLOCK() : Date.now()), f.installation_id);
+      } else if (body.action === 'budget') {
+        const n = intOr(body.budget, 0, 48); if (Number.isNaN(n)) return { error: 'budget: 0 to 48 runs a day' };
+        await H.exec(env, 'UPDATE forks SET budget_runs_per_day = ? WHERE installation_id = ?', n, f.installation_id);
+      } else if (body.action === 'check') {
+        const c = await H.checkFork(env, f.installation_id, f.repo);
+        if (!c.ok) return { ok: false, detail: c.why };
+        const w = await H.gh('GET', `/repos/${f.repo}/actions/workflows/vol-run.yml`, await H.installationToken(env, f.installation_id));
+        let minCommit = null;
+        try { minCommit = (await H.getJson(H.campaignUrls(env, await H.getSettings(env)).campaignUrl)).runner?.min_commit; } catch { /* not checked */ }
+        const full = await H.one(env, 'SELECT installation_id, repo, default_branch FROM forks WHERE installation_id = ?', f.installation_id);
+        const cur = await H.forkCurrent(env, full, minCommit);
+        const detail = (w.status === 200 ? `public fork of ${env.REPO}; vol-run.yml is ${w.data.state}` : `public fork, but vol-run.yml cannot be read (status ${w.status}): Actions may be off in the fork`)
+          + (cur === false ? '; the fork is OLDER than min_commit: its owner must press "Sync fork"' : cur === null ? '; could not compare with min_commit' : '; up to date with min_commit');
+        return { ok: w.status === 200 && w.data.state === 'active' && cur !== false, detail };
+      } else return { error: 'unknown action' };
+      await say(`${f.repo}: ${body.action}${body.action === 'budget' ? ' ' + body.budget : ''}`);
+      return { ok: true };
+    }
+    case 'assignment': {
+      if (!ID_RE.test(body.id || '')) return { error: 'bad assignment id' };
+      const a = await H.one(env, 'SELECT id, repo, state, run_id, wus FROM assignments WHERE id = ?', body.id);
+      if (!a) return { error: 'no such assignment' };
+      const f = await H.one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
+      if (body.action === 'cancel') {
+        if (!H.LIVE.includes(a.state)) return { error: `the assignment is ${a.state}` };
+        if (a.run_id && f) { try { await H.gh('POST', `/repos/${a.repo}/actions/runs/${a.run_id}/cancel`, await H.installationToken(env, f.installation_id)); } catch { /* gone */ } }
+        await H.finish(env, a.id, 'failed', { reason: 'cancelled by the operator' });
+        await say(`cancelled assignment ${a.id.slice(0, 8)} of ${a.repo}`);
+        return { ok: true };
+      }
+      if (body.action === 'recollect') {
+        if (!a.run_id) return { error: 'the assignment has no run yet' };
+        const r = await H.gh('POST', `/repos/${env.REPO}/actions/workflows/vol-collect.yml/dispatches`, await H.ownToken(env),
+          { ref: 'main', inputs: H.collectInputs(a, a.run_id) });
+        await say(`collect again: assignment ${a.id.slice(0, 8)} of ${a.repo}: status ${r.status}`);
+        return r.status === 204 ? { ok: true } : { error: `GitHub answered ${r.status}` };
+      }
+      return { error: 'unknown action' };
+    }
+    case 'test-alert': {
+      if (!env.ALERT_WEBHOOK) return { error: 'ALERT_WEBHOOK is not set (SETUP.md, step 6)' };
+      const ok = await H.alert(env, 'test', `a test alert from ${who}`, true);
+      return ok ? { ok: true, detail: 'sent; look in your channel' } : { error: 'the alert webhook did not accept it' };
+    }
+    case 'redeliver': {
+      if (!/^\d{1,20}$/.test(String(body.id || ''))) return { error: 'bad delivery id' };
+      const r = await H.gh('POST', `/app/hook/deliveries/${body.id}/attempts`, await H.appJwt(env));
+      await say(`redelivered webhook ${body.id}: status ${r.status}`);
+      return r.status === 202 ? { ok: true, detail: 'GitHub is sending it again' } : { error: `GitHub answered ${r.status}` };
+    }
+    default: return { error: 'unknown command' };
+  }
+}
+
+// --- routes ---------------------------------------------------------------------------------------------------
+
+const HEADERS = {
+  'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+};
+
+export async function admin(request, env, H) {
+  const url = new URL(request.url);
+  if (!env.ACCESS_TEAM || !env.ACCESS_AUD || !env.ADMIN_EMAILS) {
+    return new Response('The control panel is off: set ACCESS_TEAM, ACCESS_AUD and ADMIN_EMAILS (SETUP.md, step 6).', { status: 503, headers: HEADERS });
+  }
+  const who = await accessUser(env, request);
+  if (!who) return new Response('Not logged in, or not an operator.', { status: 403, headers: HEADERS });
+  if (url.pathname === '/admin' || url.pathname === '/admin/') {
+    if (request.method !== 'GET') return new Response('', { status: 405, headers: HEADERS });
+    return new Response(PAGE, { headers: { ...HEADERS, 'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+  }
+  if (request.headers.get('X-Admin') !== '1') return H.json({ error: 'missing X-Admin header' }, 400, HEADERS);
+  const route = url.pathname.slice('/admin/api/'.length);
+  if (request.method === 'GET') {
+    if (route === 'state') return H.json({ who, ...(await state(env, H)) }, 200, HEADERS);
+    if (route === 'check') return H.json({ checks: await selfCheck(env, H, url.origin) }, 200, HEADERS);
+    if (route === 'campaigns') return H.json(await campaigns(env, H), 200, HEADERS);
+    if (route === 'deliveries') {
+      const r = await H.gh('GET', '/app/hook/deliveries?per_page=50', await H.appJwt(env));
+      if (r.status !== 200 || !Array.isArray(r.data)) return H.json({ error: `GitHub answered ${r.status}` }, 200, HEADERS);
+      return H.json({ deliveries: r.data.map(d => ({ id: d.id, at: d.delivered_at, event: d.event, action: d.action, code: d.status_code, redelivery: d.redelivery })) }, 200, HEADERS);
+    }
+  } else if (request.method === 'POST' && route === 'command') {
+    let body;
+    try { body = await request.json(); } catch { return H.json({ error: 'bad json' }, 400, HEADERS); }
+    return H.json(await command(env, H, who, body || {}), 200, HEADERS);
+  }
+  return H.json({ error: 'not found' }, 404, HEADERS);
+}
