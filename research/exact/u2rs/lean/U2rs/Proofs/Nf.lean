@@ -4,28 +4,48 @@ open Aeneas Aeneas.Std Result
 
 namespace U2rs
 
+/-- `n ^^^ 1` on a natural number flips its last bit. -/
+theorem nat_xor1 (n : Nat) : n ^^^ 1 = if n % 2 = 0 then n + 1 else n - 1 := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_xor]
+  have e1 : 2 * (n / 2) / 2 = n / 2 := by omega
+  have e2 : (2 * (n / 2) + 1) / 2 = n / 2 := by omega
+  rcases Nat.mod_two_eq_zero_or_one n with e | e
+  · rw [if_pos e]
+    have hn : n = 2 * (n / 2) := by omega
+    rw [show n + 1 = 2 * (n / 2) + 1 by omega]
+    conv => lhs; rw [hn]
+    cases i with
+    | zero => simp [Nat.testBit_zero]
+    | succ j =>
+      simp only [Nat.testBit_succ]
+      rw [e1, e2]; simp
+  · rw [if_neg (by omega)]
+    have hn : n = 2 * (n / 2) + 1 := by omega
+    rw [show n - 1 = 2 * (n / 2) by omega]
+    conv => lhs; rw [hn]
+    cases i with
+    | zero => simp [Nat.testBit_zero]
+    | succ j =>
+      simp only [Nat.testBit_succ]
+      rw [e1, e2]; simp
+
 /-- `i ^^^ 1` on a small non-negative `i32` is the opposite letter `rv`. -/
 theorem xor1_val (i : Std.I32) (h : 0 ≤ i.val) (h2 : i.val < 1000) :
     (i ^^^ 1#i32).val = if i.val % 2 = 0 then i.val + 1 else i.val - 1 := by
-  have key : ∀ x : BitVec 32, x ^^^ 1 = if x &&& 1 = 0 then x + 1 else x - 1 := by
-    intro x; bv_decide
   have hb : (i ^^^ 1#i32).bv = i.bv ^^^ (1 : BitVec 32) := rfl
   have e : (i ^^^ 1#i32).val = ((i ^^^ 1#i32).bv).toInt := rfl
   have e2 : i.val = i.bv.toInt := rfl
-  rw [e, hb, key]
   have hn : i.bv.toNat = i.val.toNat := by
     rw [e2] at h ⊢; rw [BitVec.toInt_eq_toNat_cond] at *; split at h <;> omega
-  have hand : (i.bv &&& 1 = 0) ↔ i.val % 2 = 0 := by
-    have : (i.bv &&& 1).toNat = i.bv.toNat % 2 := by
-      rw [BitVec.toNat_and]; exact Nat.and_one_is_mod _
-    constructor
-    · intro hh; have := congrArg BitVec.toNat hh; simp at this; omega
-    · intro hh; apply BitVec.eq_of_toNat_eq; simp; omega
-  by_cases hc : i.bv &&& 1 = 0
-  · rw [if_pos hc, if_pos (hand.mp hc)]
-    rw [BitVec.toInt_eq_toNat_cond]; simp [BitVec.toNat_add]; omega
-  · rw [if_neg hc, if_neg (fun h => hc (hand.mpr h))]
-    rw [BitVec.toInt_eq_toNat_cond]; simp [BitVec.toNat_sub]; omega
+  have hx : (i.bv ^^^ (1 : BitVec 32)).toNat = i.bv.toNat ^^^ 1 := by simp [BitVec.toNat_xor]
+  have hlt : i.bv.toNat < 1000 := by omega
+  have hle : i.bv.toNat ^^^ 1 ≤ 1001 := by rw [nat_xor1]; split <;> omega
+  have h32 : (2 : Nat) ^ IScalarTy.I32.numBits = 4294967296 := by rfl
+  rw [e, hb, BitVec.toInt_eq_toNat_cond, hx, nat_xor1, hn]
+  simp only [h32]
+  split <;> split <;> omega
 
 theorem xor1_rv (i : Std.I32) (h : 0 ≤ i.val) (h2 : i.val < 1000) :
     (i ^^^ 1#i32).val = (L42.rv i.val.toNat : Int) := by
