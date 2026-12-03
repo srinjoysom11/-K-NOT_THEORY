@@ -3,8 +3,8 @@
 // A small server serves web/ and two fixtures:
 //   /fixture/controller/status   what the controller's GET /status answers
 //   /fixture/ledger/status.json  the campaign's status.json
-// The page is opened with ?controller=...&status=... pointing at them. The test checks the hero, the live cards (stages,
-// parts, clocks, estimates), "Your fork" for every fork state, the campaign map, the leaderboard, a controller that
+// The page is opened with ?controller=...&status=... pointing at them. The test checks the course (one rider per live
+// run, placed by stage), the live timing rows (stages, parts, clocks, estimates), "Your fork" for every fork state, the campaign map, the leaderboard, a controller that
 // does not answer, and a phone-sized window. It prints "E2E PASS" (exit 0) or "E2E FAIL: <step>: <reason>" (exit 1).
 'use strict';
 const { chromium } = require('playwright');
@@ -71,7 +71,8 @@ async function openPage(browser, base, controllerPath, viewport) {
   page.on('request', r => requests.push(r.url()));
   const q = new URLSearchParams({ controller: `${base}${controllerPath}`, status: `${base}/fixture/ledger/status.json` });
   await page.goto(`${base}/index.html?${q}`);
-  await page.waitForFunction(() => window.__board && window.__board.polled >= 1, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__board && window.__board.polled >= 1, null, { timeout: 15000 })
+    .catch(e => { throw new Error(`${e.message.split('\n')[0]} ${errors.join('; ')}`); });
   return { context, page, errors, requests };
 }
 
@@ -82,21 +83,24 @@ async function main() {
   let step = 'start';
   try {
     // ---- the page with a working controller ----
-    step = 'hero';
+    step = 'course';
     {
       const { context, page, errors, requests } = await openPage(browser, base, '/fixture/controller');
       assert.equal(await page.textContent('#t-forks'), '2', 'forks working');
       assert.equal(await page.textContent('#t-parts'), '2', 'parts running');
       assert.equal(await page.textContent('#h-done'), '3', 'work units done');
       assert.equal(await page.textContent('#t-nodes'), '1.2 million', 'search nodes of the runs shown');
-      assert.match(await page.textContent('#kicker-text'), /2 forks computing now/);
-      await page.waitForFunction(() => window.__board.lights === 2, null, { timeout: 5000 });   // one light per running part
-      const pulses = await page.evaluate(() => (window.__knot.pulses instanceof Map ? window.__knot.pulses.size : window.__knot.pulses.length));
-      assert.equal(pulses, 2, 'the hero has one light per running part');
-
+      assert.match(await page.textContent('#status-text'), /2 forks computing now/);
+      assert.match(await page.textContent('#h-of'), /of 10/);
+      await page.waitForFunction(() => window.__board.riders === 2, null, { timeout: 5000 });   // one rider per live run
+      assert.equal(await page.locator('#riders .rider').count(), 2, 'one rider per live run on the course');
+      const xs = await page.locator('#riders .rider').evaluateAll(rs => rs.map(r => [r.dataset.assignment[0], Number(r.style.getPropertyValue('--x'))]));
+      const xa = xs.find(r => r[0] === 'a')[1], xb = xs.find(r => r[0] === 'b')[1];
+      assert.ok(xa > 0.5 && xa < 0.75, `alice is inside Compute (${xa})`);
+      assert.ok(xb >= 0 && xb < 0.25, `bob is between Sent and Setup (${xb})`);
       step = 'live cards';
       const cards = page.locator('#board .run');
-      assert.equal(await cards.count(), 2, 'one card per live run');
+      assert.equal(await cards.count(), 2, 'one row per live run');
       const alice = page.locator('#board .run[data-assignment="' + 'a'.repeat(32) + '"]');
       assert.equal(await alice.locator('.tile').count(), 4);
       assert.equal(await alice.locator('.tile[data-state="running"]').count(), 2);
@@ -129,8 +133,9 @@ async function main() {
       const mine = async u => { await page.fill('#gh-user', u); return page.textContent('#my-fork'); };
       const a = await mine('alice');
       assert.match(a, /Recorded so far: 2 work units/);
-      assert.equal(await page.locator('#my-fork .run .tiles.big .tile').count(), 4, 'your own run, with labelled parts');
-      assert.equal(await page.locator('#board .run.mine').count(), 1, 'your card is marked on the board');
+      assert.equal(await page.locator('#my-fork .mine-run .tiles.big .tile').count(), 4, 'your own run, with labelled parts');
+      assert.equal(await page.locator('#board .run.mine').count(), 1, 'your row is marked in the timing');
+      assert.equal(await page.locator('#riders .rider.me').count(), 1, 'and your rider on the course');
       assert.equal(await page.locator('#board .run').first().getAttribute('data-assignment'), 'a'.repeat(32), 'and comes first');
       assert.match(await page.getAttribute('#my-fork img[alt^="PanDMONium badge"]', 'src'), /\/badge\/alice\.svg$/);
       assert.match(await mine('Alice'), /Recorded so far: 2 work units/, 'names match without case');
@@ -167,6 +172,7 @@ async function main() {
     {
       const { context, page, errors } = await openPage(browser, base, '/down');
       assert.match(await page.textContent('#board-msg'), /not reachable/);
+      assert.match(await page.textContent('#status-text'), /not reachable/);
       assert.equal(await page.locator('#wu-grid .c').count(), 10, 'the campaign grid still shows');
       assert.deepEqual(errors, []);
       await context.close();
@@ -176,6 +182,8 @@ async function main() {
     step = 'phone';
     {
       const { context, page, errors } = await openPage(browser, base, '/fixture/controller', { width: 390, height: 800 });
+      await page.fill('#gh-user', 'alice');
+      await page.screenshot({ path: process.env.E2E_SHOT_PHONE || '/dev/null', fullPage: true }).catch(() => {});
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`);
       assert.deepEqual(errors, []);

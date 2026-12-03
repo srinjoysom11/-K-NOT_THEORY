@@ -294,29 +294,28 @@ visitors cost about one database read every 15 s. Everything that moves between 
 estimated progress, the knot's lights, relative times) is computed in the browser from the times in
 the last answer. Avatars come from `github.com/<owner>.png`, not from us.
 
+**Design.** The page is the live timing of a stage race (direction recorded in `.impeccable/surfaces/web-index-html.md`,
+product facts in `PRODUCT.md`). Typeface Barlow and Barlow Condensed (OFL, self-hosted in `web/fonts/`).
+
 **Sections.**
 
-1. **Masthead.** A live line ("2 forks computing now"), four numbers (forks working, parts running,
-   search nodes of the runs shown, work units done), and the knot. Each running part is a light in the
-   colour of its fork; it goes once round the knot as the part runs. Its place is an estimate: the part's
-   time so far over the median time of the finished parts shown (GitHub does not report how far a part
-   is). A part that finishes sends a wave of the fork's colour round the knot.
-2. **Your fork.** A username field (remembered in the browser). It shows the fork's state with what to
-   do (`need`: `actions`, `sync`, `own`, `resume`, or suspended), the fork's live run as a large card
-   whose parts are labelled tiles with their clocks, the last run, the work units recorded, the fork's
-   badge (`/badge/<owner>.svg`) with a button that copies its Markdown, and a "Pause my fork" link to the
-   fork's vol-run workflow page.
-3. **Live now.** One card per live assignment, the visitor's own first: avatar, owner, time since
-   dispatch, the five stages (sent, setup, compute, check, saved), what it is tackling (work units, parts
-   of M, the length N, the campaign), a square per part (running squares fill up with the estimate),
-   facts (parts done, search nodes, typical time of a part) and a link to the run on GitHub. The last
-   finished runs fold away below.
-4. **What just happened.** The controller's latest events, with relative times that keep moving.
-5. **What one part is.** Built from `/status.info`: N, M, the work-unit size, and the knots a part is
-   tested against (the targets with N < L).
-6. **The whole search.** The progress strip, the pace and estimate, and one square per work unit:
-   done, running (in the colour of its fork), disputed, open.
-7. **Join in three steps**, the **leaderboard**, and **why a result can be trusted**.
+1. **Top bar.** The name, a live line ("2 forks computing now"), and links to the sections and the paper.
+2. **Forks on course.** One course with five gates (Sent, Setup, Compute, Check, Saved). Each live run is a disc
+   with its owner's avatar, in its fork's team colour, placed by its stage. Inside Compute the place is the parts done
+   plus the estimates of the running parts, over all parts; the estimate of a part is its time so far over the median
+   time of the finished parts shown (GitHub does not report how far a part is). Runs finished in the last 30 minutes
+   stay at the line, faded. A run whose part has just finished flashes once. Under the course: forks on course, parts
+   running, search nodes of the runs shown, and work units recorded of the total.
+3. **Live timing.** One row per live run, the visitor's own first, then the leader: position, fork, the five
+   stages, what it is tackling (work units, parts of M, the length N), a square per part (a running square fills
+   up with the estimate), facts, the clock since dispatch and a link to the run. The last finished runs fold away below.
+4. **Your fork.** A username field (remembered in the browser). The fork's state with what to do (`need`:
+   `actions`, `sync`, `own`, `resume`, or suspended), its live run with a clock on every part, the last run, the
+   work units recorded, the badge with a button that copies its Markdown, and a "Pause my fork" link.
+5. **Race radio.** The controller's latest events, with relative times that keep moving.
+6. **The whole search.** The progress strip, the pace and estimate, and one square per work unit.
+7. **Classification** (work units per account), **What one part is** (from `/status.info`, including why parts are
+   unequal), **Join in three steps**, and **Why a result can be trusted**.
 
 `web/tests/e2e.cjs` serves a fixture `/status` and `status.json` and checks all of this, the moving
 clock and the estimate, every fork state, a controller that does not answer, and a phone-sized window.
