@@ -61,8 +61,10 @@ Do not change `research/exact/lean44` (other work is in progress there), `L42/Sp
   "source_commit": "<40-hex commit of our main>",   // lean44 sources check42 is built from
   "min_commit": "<40-hex commit of our main>",      // oldest vol-run.yml still trusted (see 5, step 4)
   "max_jobs": 20,                                    // matrix width per run
-  "assignment_wus": 3,                               // WUs per assignment (3 x 8 = 24 parts)
-  "deadline_hours": 6
+  "assignment_wus": 8,                               // WUs per assignment (8 x 8 = 64 parts)
+  "deadline_hours": 6,
+  "parts_per_job": 4,                                // optional: parts side by side in one job (4.2)
+  "check42": {"url": "<release asset of our repository>", "sha256": "<64 hex>"}  // optional (4.1)
 }
 ```
 
@@ -73,7 +75,9 @@ composite targets of one length are run as two campaigns. `vol-run.yml` passes `
 `check42` (a final argument `1`).
 
 `campaign.py` validates it when present (40-hex commits, 1 <= max_jobs <= 20, assignment_wus >= 1,
-1 <= deadline_hours <= 24). Old campaigns without `runner` stay valid.
+1 <= deadline_hours <= 24, 1 <= parts_per_job <= 8, and `check42.url` a release asset
+`https://github.com/<repo>/releases/download/<tag>/<file>` of the campaign's own repository with
+`check42.sha256` 64 hex). Old campaigns without `runner` stay valid.
 
 ## 4. `vol-run.yml` (runs in the fork)
 
@@ -89,18 +93,19 @@ Permissions: `contents: read`, `id-token: write`, `attestations: write`, `action
 
 Jobs:
 
-1. **build** (ubuntu-latest): install Lean 4.25.2 with the digest check already used in
+1. **build** (ubuntu-latest). When the campaign pins a binary (4.1), download it and check its sha256;
+   otherwise install Lean 4.25.2 with the digest check already used in
    `vol-engine.yml`; check out *our* repository `srinjoysom11/-K-NOT_THEORY` at
    `campaign.runner.source_commit` (read the campaign from the `vol/ledger` branch of our repository,
    raw URL, and check the commit is 40 hex) into `src/`; `lake build check42` in `src/research/exact/lean44/ci`;
    upload the binary as artifact `check42` with its sha256 in `check42.sha256`; output the list of
    parts (from campaign `M`, `wu_size` and the input WUs, computed by a short Python script with
    `-I`) as a JSON matrix. Post `{"assignment", "event": "built"}` to the controller (step 4.5).
-2. **part** (matrix over the parts, `max-parallel: campaign.runner.max_jobs`, `fail-fast: false`,
+2. **part** (matrix over bins of parts, see 4.2; `max-parallel: campaign.runner.max_jobs`, `fail-fast: false`,
    `timeout-minutes: 340`): download `check42`, verify its sha256, run `check42 N R` (plus `1` when
    `P` is 1, exactly as `run_node.mjs` does), store `{N, R, P, exit, stdout, stderr}` as JSON in
-   artifact `part-R`. Post `started` and `done` (with seconds and node count) to the controller.
-3. **result** (needs part, `if: always()`): download all `part-*`, build `result.json`:
+   `part-R.json` of artifact `parts-<job index>`. Post `started` and `done` (with seconds and node count) to the controller.
+3. **result** (needs part, `if: always()`): download all `parts-*`, build `result.json`:
    ```json
    {"v": 1, "campaign": "...", "assignment": "...", "fork": "${{ github.repository }}",
     "run_id": "...", "source_commit": "...", "check42_sha256": "...",
@@ -109,6 +114,53 @@ Jobs:
    Missing parts are left out (the collector then treats their WUs as unfinished). Sign it with
    `actions/attest-build-provenance` (subject-path `result.json`) and upload `result.json` as
    artifact `result`. Post `finished` to the controller.
+
+### 4.1 The binary is built once (speed change, 2026-12-03)
+
+**The problem.** Each fork built `check42` from source in every run: installing Lean and running
+`lake build` cost 3 to 10 minutes, often more than the parts themselves.
+
+**The change.** `vol-build.yml`, in our repository, builds `check42` once from a commit of `main`
+(input `source_commit`; the workflow checks that the commit is on `main`). It signs the binary with
+`actions/attest-build-provenance` and publishes it as the release `check42-<first 12 digits>`, with
+the asset of the same name and its `.sha256`. An existing tag is never overwritten. The run's summary
+prints the `check42` block to paste into the campaign. When the campaign has `runner.check42`,
+`vol-run`'s build job downloads that asset instead of building, and stops unless its sha256 is the
+pinned one. Without the block, the fork builds as before.
+
+**Why this is stronger trust, not weaker.** `vol-collect` refuses a result whose `check42_sha256`
+differs from the pinned one. Before, the hash in a result was only recorded, and two forks could
+have run binaries that differ (`-march=native` on different CPUs). Now every accepted part was
+computed by the same bytes, and those bytes are signed by our own repository's workflow.
+
+**Portable code.** The forks run on hosted runners with different CPUs, so `vol-build` replaces
+`-march=native` in `lakefile.toml` by `-march=x86-64-v2` (SSE4.2 and POPCNT, which every hosted
+runner has). This is the only change to the sources of the commit, and the workflow prints the diff.
+`lean44` itself is not changed. Checked on 2026-12-03: the `x86-64-v2` binary and the native one print
+byte-identical output (stdout and stderr) for 8 parts (n = 26, parts 0-3; n = 28, parts 0-1; and
+n = 26 and 28 part 0 with the plane test), and take the same time (25 s for n = 28, part 0).
+
+### 4.2 Several parts per job (speed change, 2026-12-03)
+
+**The problem.** One job ran one part. `check42` uses one core, and a hosted Linux runner has 4, so
+three quarters of each runner was idle, and each job paid 20 to 40 seconds of start-up.
+
+**The change.** The build job deals the parts into bins of `runner.parts_per_job` (default 4)
+round-robin: bin i holds the parts i, i + b, i + 2b, ..., where b is the number of bins. Neighbouring
+parts tend to cost alike, so this spreads the costly ones. The matrix is over the bins. A part job
+runs the parts of its bin side by side, at most one per core (`nproc`), and uploads artifact
+`parts-<job index>` with one `part-R.json` per part. Progress is still posted per part. The result job
+reads `parts-*/part-*.json`; `result.json` is unchanged. One part takes about 22 MB of memory (measured
+at n = 28), so four at once fit easily in the runner's 16 GB.
+
+**Not done: largest first.** Packing the costliest parts first needs a cost estimate per part. The
+controller records the seconds of every finished part, so a later campaign could use them.
+
+### 4.3 Larger assignments (speed change, 2026-12-03)
+
+The recommended `assignment_wus` is now 8 (was 3): 64 parts, which is 16 jobs of 4. With 3, the fixed
+cost of a run (the build job, the result job, the collect) was larger than the compute. The
+operator's cap is still `min(floor(256 / wu_size), 64)`.
 
 ### 4.5 Live progress
 

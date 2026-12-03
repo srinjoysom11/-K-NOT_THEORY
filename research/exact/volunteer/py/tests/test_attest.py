@@ -271,6 +271,40 @@ class TestRunnerBlock(TempDirCase):
             camp.load(p)
 
 
+class TestSpeedFields(TempDirCase):
+    """runner.parts_per_job and runner.check42, the pinned binary (FORKS.md, sections 4.1 and 4.2)."""
+    def url(self, c, tail="check42-dddddddddddd/check42-dddddddddddd"):
+        return f"https://github.com/{c.repo}/releases/download/{tail}"
+
+    def runner(self, **over):
+        return dict(TestRunnerBlock().good(), **over)
+
+    def test_valid(self):
+        c = make_campaign()
+        camp._validate(replace(c, runner=self.runner(parts_per_job=4, check42={"url": self.url(c), "sha256": BIN})))
+
+    def test_invalid(self):
+        c = make_campaign()
+        bads = [{"parts_per_job": 0}, {"parts_per_job": 9}, {"parts_per_job": True},
+                {"check42": {"url": self.url(c)}},
+                {"check42": {"url": self.url(c), "sha256": "E" * 64}},
+                {"check42": {"url": "https://github.com/other/repo/releases/download/t/f", "sha256": BIN}},
+                {"check42": {"url": self.url(c, "t/../f"), "sha256": BIN}},
+                {"check42": {"url": self.url(c, "t/f/g"), "sha256": BIN}},
+                {"check42": {"url": self.url(c), "sha256": BIN, "extra": 1}}]
+        for over in bads:
+            with self.assertRaises(ValueError, msg=over):
+                camp._validate(replace(c, runner=self.runner(**over)))
+
+    def test_collect_refuses_another_binary_when_one_is_pinned(self):
+        c = campaign()
+        pinned = replace(c, runner=dict(c.runner, check42={"url": self.url(c), "sha256": "f" * 64}))
+        errs = attest.check_result(result_doc(pinned), pinned, FORK, ASSIGN, RUN)[0]
+        self.assertTrue(any("not the pinned binary" in e for e in errs), errs)
+        ok = attest.check_result(result_doc(pinned, check42_sha256="f" * 64), pinned, FORK, ASSIGN, RUN)[0]
+        self.assertEqual(ok, [])
+
+
 class TestPlaneRule(unittest.TestCase):
     def test_plane_test_refused_with_composite_targets(self):
         targets = [{"name": "5_2", "L": 36}, {"name": "3_1#3_1", "L": 40}]

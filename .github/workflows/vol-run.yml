@@ -2,7 +2,9 @@ name: vol-run
 
 # Runs in a volunteer's fork (FORKS.md, section 4). The PanDMONium controller starts it with
 # workflow_dispatch and gives it a set of work units. It builds check42 from the source commit
-# pinned in the campaign, runs the parts, and signs result.json with GitHub's artifact attestation.
+# pinned in the campaign (or downloads the binary that vol-build.yml built once, when the campaign
+# pins one), runs the parts four at a time on each runner, and signs result.json with GitHub's
+# artifact attestation.
 # The collector in the main repository (vol-collect.yml) verifies the signature and records the parts.
 on:
   workflow_dispatch:
@@ -34,6 +36,8 @@ jobs:
       controller: ${{ steps.check.outputs.controller }}
       wus: ${{ steps.camp.outputs.wus }}
       parts: ${{ steps.camp.outputs.parts }}
+      bins: ${{ steps.camp.outputs.bins }}
+      pinned: ${{ steps.camp.outputs.pinned }}
       N: ${{ steps.camp.outputs.N }}
       P: ${{ steps.camp.outputs.P }}
       max_jobs: ${{ steps.camp.outputs.max_jobs }}
@@ -84,16 +88,51 @@ jobs:
           wus = [int(x) for x in os.environ["WUS"].split(",")]
           assert len(set(wus)) == len(wus) and all(0 <= w < n_wus for w in wus), "work unit out of range"
           parts = [R for w in sorted(wus) for R in range(w * wu_size, min(M, (w + 1) * wu_size))]
-          assert 1 <= len(parts) <= 256, "a matrix has at most 256 jobs"
+          assert 1 <= len(parts) <= 256, "a run has at most 256 parts"
+          # One job runs parts_per_job parts side by side, one per core (FORKS.md, section 4.2). The
+          # parts are dealt round-robin, so that neighbouring parts, which tend to cost alike, go to
+          # different jobs.
+          k = int(r.get("parts_per_job", 4))
+          assert 1 <= k <= 8, "parts_per_job must be in 1..8"
+          n_bins = (len(parts) + k - 1) // k
+          bins = [parts[i::n_bins] for i in range(n_bins)]
+          # The binary built once by vol-build.yml, if the campaign pins one.
+          pin = r.get("check42")
+          if pin is not None:
+              repo = os.environ["OURS"]
+              assert re.fullmatch(r"https://github\.com/" + re.escape(repo) + r"/releases/download/[A-Za-z0-9._-]{1,80}/[A-Za-z0-9._-]{1,80}", pin["url"]), "check42.url"
+              assert re.fullmatch(r"[0-9a-f]{64}", pin["sha256"]), "check42.sha256"
+              print("pinned=1")
+              print("pin_url=" + pin["url"])
+              print("pin_sha256=" + pin["sha256"])
+          else:
+              print("pinned=0")
           print("source_commit=" + commit)
           print("N=%d" % N)
           print("P=%d" % P)
           print("max_jobs=%d" % int(r["max_jobs"]))
           print("wus=" + json.dumps(sorted(wus)))
           print("parts=" + json.dumps(parts))
+          print("bins=" + json.dumps(bins))
           PY
 
+      # With a pinned binary, nothing is built here: the asset is downloaded and its sha256 checked.
+      - name: download the pinned check42
+        if: ${{ steps.camp.outputs.pinned == '1' }}
+        env:
+          URL: ${{ steps.camp.outputs.pin_url }}
+          SHA: ${{ steps.camp.outputs.pin_sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          curl -fsSL --retry 3 --max-time 300 -o out/check42 "$URL"
+          got=$(sha256sum out/check42 | cut -c1-64)
+          if [ "$got" != "$SHA" ]; then echo "the downloaded check42 has sha256 $got, not the pinned $SHA" >&2; exit 1; fi
+          echo "$got" > out/check42.sha256
+          cat out/check42.sha256
+
       - uses: actions/checkout@v7
+        if: ${{ steps.camp.outputs.pinned != '1' }}
         with:
           repository: srinjoysom11/-K-NOT_THEORY
           ref: ${{ steps.camp.outputs.source_commit }}
@@ -101,6 +140,7 @@ jobs:
 
       # The same install as vol-engine.yml: Lean 4.25.2 from the official release, digest checked.
       - name: install Lean 4.25.2 (official release from GitHub)
+        if: ${{ steps.camp.outputs.pinned != '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -115,10 +155,12 @@ jobs:
           echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
 
       - name: build the native check42
+        if: ${{ steps.camp.outputs.pinned != '1' }}
         working-directory: src/research/exact/lean44/ci
         run: lake build check42
 
       - name: keep the binary and its hash
+        if: ${{ steps.camp.outputs.pinned != '1' }}
         run: |
           mkdir -p out
           cp src/research/exact/lean44/ci/.lake/build/bin/check42 out/check42
@@ -145,6 +187,7 @@ jobs:
           }
           post built || true
 
+  # One job per bin of parts. The parts of a bin run side by side, at most one per core.
   part:
     needs: build
     runs-on: ubuntu-latest
@@ -153,60 +196,75 @@ jobs:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.build.outputs.max_jobs) }}
       matrix:
-        R: ${{ fromJSON(needs.build.outputs.parts) }}
+        bin: ${{ fromJSON(needs.build.outputs.bins) }}
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: check42
           path: bin
 
-      - name: verify and run the part
+      - name: verify and run the parts
         env:
           ASSIGNMENT: ${{ needs.build.outputs.assignment }}
           CONTROLLER: ${{ needs.build.outputs.controller }}
           N: ${{ needs.build.outputs.N }}
           P: ${{ needs.build.outputs.P }}
-          R: ${{ matrix.R }}
+          PARTS: ${{ join(matrix.bin, ' ') }}
         run: |
           set -uo pipefail
-          post() {  # post EVENT [SECONDS] [NODES]; never fails the job
-            jq -nc --arg a "$ASSIGNMENT" --arg e "$1" --argjson R "$R" --arg s "${2:-}" --arg n "${3:-}" \
+          post() {  # post R EVENT [SECONDS] [NODES]; never fails the job
+            local body="work/$1/body.json"
+            jq -nc --arg a "$ASSIGNMENT" --arg e "$2" --argjson R "$1" --arg s "${3:-}" --arg n "${4:-}" \
               '{assignment: $a, event: $e, R: $R} + (if $s == "" then {} else {seconds: ($s | tonumber)} end)
-               + (if $n == "" then {} else {nodes: ($n | tonumber)} end)' > body.json || return 0
+               + (if $n == "" then {} else {nodes: ($n | tonumber)} end)' > "$body" || return 0
             tok=$(curl -sS --max-time 10 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
               "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=knot-controller" | jq -r .value) || return 0
             curl -sS --max-time 10 -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/json" \
-              --data @body.json "$CONTROLLER/progress" > /dev/null || true
+              --data @"$body" "$CONTROLLER/progress" > /dev/null || true
           }
+          [[ $PARTS =~ ^[0-9]+(\ [0-9]+)*$ ]] || { echo "bad parts list" >&2; exit 1; }
+          for R in $PARTS; do mkdir -p "work/$R"; done
           # A binary that does not match its hash must stop the step (this script has no set -e).
           if ! (cd bin && echo "$(cat check42.sha256)  check42" | sha256sum -c -); then
             echo "the check42 binary does not match its hash" >&2
-            post failed || true
+            for R in $PARTS; do post "$R" failed || true; done
             exit 1
           fi
           chmod +x bin/check42
-          mkdir -p part
-          post started || true
-          t0=$(date +%s)
-          # The same call as run_node.mjs: check42 N R, and a final 1 for the plane variant.
-          if [ "$P" = 1 ]; then ./bin/check42 "$N" "$R" 1 > part/stdout 2> part/stderr; else ./bin/check42 "$N" "$R" > part/stdout 2> part/stderr; fi
-          echo $? > part/exit
-          secs=$(( $(date +%s) - t0 ))
-          nodes=$(grep -Eo 'nodes=[0-9]+' part/stderr | tail -n1 | cut -d= -f2 || true)
-          python3 -I - <<'PY'
+          mkdir -p out
+          run_part() {
+            local R=$1 d="work/$1" t0 secs nodes
+            post "$R" started || true
+            t0=$(date +%s)
+            # The same call as run_node.mjs: check42 N R, and a final 1 for the plane variant.
+            if [ "$P" = 1 ]; then ./bin/check42 "$N" "$R" 1 > "$d/stdout" 2> "$d/stderr"; else ./bin/check42 "$N" "$R" > "$d/stdout" 2> "$d/stderr"; fi
+            echo $? > "$d/exit"
+            secs=$(( $(date +%s) - t0 ))
+            nodes=$(grep -Eo 'nodes=[0-9]+' "$d/stderr" | tail -n1 | cut -d= -f2 || true)
+            D="$d" R="$R" python3 -I - <<'PY'
           import json, os
-          rd = lambda n: open("part/" + n, "rb").read().decode("utf-8", "replace")
+          d = os.environ["D"]
+          rd = lambda n: open(os.path.join(d, n), "rb").read().decode("utf-8", "replace")
           rec = {"N": int(os.environ["N"]), "R": int(os.environ["R"]), "P": int(os.environ["P"]),
                  "exit": int(rd("exit").strip()), "stdout": rd("stdout"), "stderr": rd("stderr")}
-          json.dump(rec, open("part/part.json", "w", encoding="utf-8"))
+          json.dump(rec, open("out/part-%d.json" % rec["R"], "w", encoding="utf-8"))
           PY
-          if [ "$(cat part/exit)" = 0 ]; then post done "$secs" "$nodes" || true; else post failed "$secs" || true; fi
-          rm part/stdout part/stderr part/exit
+            if [ "$(cat "$d/exit")" = 0 ]; then post "$R" done "$secs" "$nodes" || true; else post "$R" failed "$secs" || true; fi
+          }
+          cores=$(nproc)
+          running=0
+          for R in $PARTS; do
+            if [ "$running" -ge "$cores" ]; then wait -n; running=$((running - 1)); fi
+            run_part "$R" &
+            running=$((running + 1))
+          done
+          wait
+          ls out
 
       - uses: actions/upload-artifact@v7
         with:
-          name: part-${{ matrix.R }}
-          path: part/part.json
+          name: parts-${{ strategy.job-index }}
+          path: out/
           if-no-files-found: error
 
   result:
@@ -222,7 +280,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: part-*
+          pattern: parts-*
           path: parts
 
       # Parts that did not finish, or that exited with a non-zero status, are left out. The collector
@@ -239,7 +297,7 @@ jobs:
           python3 -I - <<'PY'
           import glob, json, os
           parts = []
-          for path in glob.glob("parts/part-*/part.json"):
+          for path in glob.glob("parts/parts-*/part-*.json"):
               rec = json.load(open(path, encoding="utf-8"))
               if rec.get("exit") == 0:
                   parts.append(rec)

@@ -1,6 +1,6 @@
 # Hand-off: PanDMONium (volunteer compute on GitHub Actions) and the paused side work
 
-Written 2026-12-02, updated 2026-12-03 after the audit fixes were merged, so that the work can be resumed in a new session. Read this file first, then
+Written 2026-12-02, updated 2026-12-03 after the audit fixes and the speed changes were merged, so that the work can be resumed in a new session. Read this file first, then
 `spec/FORKS.md` (the design, with its deviations in section 12) and `controller/SETUP.md` (the owner's
 setup steps).
 
@@ -18,7 +18,7 @@ repository verifies the signature and the source commit (between `runner.min_com
 records the parts in the ledger on the `vol/ledger` branch. `/compute/` is a live board of all this.
 The browser (WebAssembly) compute is retired, and its code is kept in `web/archive`.
 
-**Built and tested** (76 controller tests, run both on the source and on the one-file bundle; 151
+**Built and tested** (77 controller tests, run both on the source and on the one-file bundle; 161
 Python tests; the page test in Chromium):
 
 - **The controller** (`controller/worker.mjs`):
@@ -217,8 +217,9 @@ Follow `controller/SETUP.md`. The panel's setup check then shows what is still m
 3. In the repository settings:
    - variables `VOL_APP_ID` and `VOL_CONTROLLER_URL`;
    - secrets `VOL_APP_KEY` and `VOL_CONTROLLER_TOKEN`.
-4. Add the `runner` block, with `source_commit` and `min_commit`, to the campaign on `vol/ledger`.
-   Until then the scheduler only logs "no runner block".
+4. Run the `vol-build` workflow with the chosen `source_commit`. Then add the `runner` block to the
+   campaign on `vol/ledger`: `source_commit`, `min_commit`, `"assignment_wus": 8`, and the `check42`
+   block that vol-build prints. Until then the scheduler only logs "no runner block".
 5. Set up Cloudflare Access for the path `/admin` only, then set `ACCESS_TEAM`, `ACCESS_AUD` and
    `ADMIN_EMAILS`. This step has not been tried: it is not yet known whether Access accepts a path
    rule on a `workers.dev` host. Check it: `/admin` must ask for a login, and `/status` must not.
@@ -232,21 +233,24 @@ Left over from the retired browser flow, and probably moot now:
 - the sign-in App's callback URL;
 - `GITHUB_CLIENT_ID` in the `knot-volunteer-auth` worker.
 
-## 5. Decisions waiting for the owner
+## 5. Speed changes (done 2026-12-03)
 
-1. **Pack parts into jobs.** Today each job runs one part on a 4-core runner, so about a quarter of
-   the cores are used, and each job pays 20–40 seconds of overhead.
-   - Plan: pack the parts into bins, largest first, and run 4 at a time per job.
-   - Expected: compute wall time divided by about 3–4, and far fewer jobs and artifacts. Effort M.
-2. **Build `check42` once, in our repository.**
-   - Publish it as an attested release asset, and pin its sha256 in the campaign. Forks download
-     it, check it, and run it.
-   - Saves an estimated 3–10 minutes per run, and is stronger trust than today.
-   - It needs `-march=x86-64-v2` instead of `-march=native`.
-   - Stopgap: `actions/cache` keyed on `source_commit`. Effort M.
-3. **Raise the work units per assignment from 3 to 8–16.** Today the overhead of each run is larger
-   than its compute.
-4. **Recommendation:** do all three, in this order, after section 3 is merged.
+The owner chose all three. They are described in `spec/FORKS.md` sections 4.1 to 4.3.
+
+1. **Build `check42` once.** A new workflow, `.github/workflows/vol-build.yml`, builds it from a
+   commit of `main` with `-march=x86-64-v2`, signs it, and publishes it as the release
+   `check42-<12 digits>`. The campaign pins it in `runner.check42` (url, sha256). `vol-run`
+   downloads it and checks its sha256. `vol-collect` refuses results made with another binary.
+   Without the pin, forks build as before. Measured here: the portable binary's output is
+   byte-identical to the native one's on 8 parts, at the same speed.
+2. **Four parts per job.** The parts are dealt round-robin into bins of `runner.parts_per_job`
+   (default 4), and each job runs its bin side by side, one part per core. One part uses about
+   22 MB. Not done: largest first, which needs per-part cost estimates.
+3. **8 work units per assignment** (was 3): 64 parts, 16 jobs. This is the documented value for the
+   runner block. It is not a code default, so the owner sets it in the campaign.
+
+**Owner action.** Run `vol-build` once with the campaign's `source_commit`, then paste the printed
+`check42` block into the runner block (SETUP step 5). The panel's setup check shows "?" until then.
 
 ## 6. Other features not built yet
 

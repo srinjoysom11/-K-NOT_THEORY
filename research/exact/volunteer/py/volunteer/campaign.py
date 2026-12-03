@@ -14,6 +14,8 @@ from volunteer import crypto
 
 CAMPAIGN_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,40}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+RELEASE_TAIL_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}/[A-Za-z0-9._-]{1,80}$")  # <tag>/<file>
 
 # The policy fields that new() accepts, with their defaults.
 POLICY_DEFAULTS: dict = {
@@ -45,7 +47,8 @@ class Campaign:
     repo: str                 # "owner/name" of the GitHub repository
     ledger_branch: str        # branch that holds the ledger, e.g. "vol/ledger"
     open: bool                # False stops all intake for this campaign
-    runner: dict | None = None  # fork runs: {source_commit, max_jobs, assignment_wus, deadline_hours}
+    runner: dict | None = None  # fork runs: {source_commit, min_commit, max_jobs, assignment_wus,
+    #                              deadline_hours, and optional parts_per_job and check42 {url, sha256}}
 
 
 def _need(cond: bool, msg: str) -> None:
@@ -87,10 +90,10 @@ def _validate(c: Campaign) -> None:
     _need(isinstance(c.ledger_branch, str), "ledger_branch must be a string")
     _need(isinstance(c.open, bool), "open must be a boolean")
     if c.runner is not None:
-        _validate_runner(c.runner)
+        _validate_runner(c.runner, c.repo)
 
 
-def _validate_runner(r: object) -> None:
+def _validate_runner(r: object, repo: str = "") -> None:
     """The campaign.runner block (FORKS.md, section 3)."""
     _need(isinstance(r, dict), "runner must be an object")
     _need(isinstance(r.get("source_commit"), str) and COMMIT_RE.match(r["source_commit"]) is not None,
@@ -103,6 +106,22 @@ def _validate_runner(r: object) -> None:
     _need(1 <= r["max_jobs"] <= 20, "runner.max_jobs must be in 1..20")
     _need(r["assignment_wus"] >= 1, "runner.assignment_wus must be at least 1")
     _need(1 <= r["deadline_hours"] <= 24, "runner.deadline_hours must be in 1..24")
+    # Parts run side by side in one job, one per core (FORKS.md, section 4.2). Absent means 4, the
+    # cores of a GitHub-hosted Linux runner.
+    if "parts_per_job" in r:
+        v = r["parts_per_job"]
+        _need(isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 8, "runner.parts_per_job must be in 1..8")
+    # The binary built once by vol-build.yml (FORKS.md, section 4.1): a release asset of our own
+    # repository, and its sha256. Absent means that each fork builds check42 itself.
+    if "check42" in r:
+        b = r["check42"]
+        _need(isinstance(b, dict) and set(b) == {"url", "sha256"}, "runner.check42 must be {url, sha256}")
+        _need(isinstance(b["sha256"], str) and SHA256_RE.match(b["sha256"]) is not None,
+              "runner.check42.sha256 must be 64 hex digits")
+        prefix = f"https://github.com/{repo}/releases/download/"
+        _need(isinstance(b["url"], str) and b["url"].startswith(prefix)
+              and RELEASE_TAIL_RE.match(b["url"][len(prefix):]) is not None,
+              f"runner.check42.url must be a release asset of {repo}: {prefix}<tag>/<file>")
 
 
 def load(path) -> Campaign:

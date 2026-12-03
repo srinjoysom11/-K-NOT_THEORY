@@ -1,0 +1,120 @@
+name: vol-build
+
+# Builds check42 once, in our repository, for the forks to download (FORKS.md, section 4.1).
+# Each fork used to build check42 itself, which cost 3-10 minutes per run. This workflow builds it
+# from a commit of main, signs it with GitHub's artifact attestation, and publishes it as a release
+# asset. The owner then pins its URL and sha256 in the campaign's runner block (runner.check42).
+# vol-run.yml downloads the asset and refuses it unless its sha256 is the pinned one, and
+# vol-collect refuses a result that names any other binary.
+#
+# The forks run on GitHub's hosted runners, whose CPUs differ from run to run. So the binary is
+# built with -march=x86-64-v2 (SSE4.2 and POPCNT, which every hosted runner has) instead of the
+# -march=native of lakefile.toml. That one flag is the only change to the sources of the commit.
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit: { description: "commit of main to build check42 from (40 hex digits)", required: true, type: string }
+
+permissions:
+  contents: write      # the release
+  id-token: write      # the attestation
+  attestations: write
+
+concurrency: { group: vol-build, cancel-in-progress: false }
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: check the input
+        id: check
+        env:
+          IN_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          set -euo pipefail
+          [[ $IN_COMMIT != *$'\n'* && $IN_COMMIT =~ ^[0-9a-f]{40}$ ]] || { echo "source_commit must be 40 hex digits"; exit 1; }
+          echo "commit=$IN_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "tag=check42-${IN_COMMIT:0:12}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.check.outputs.commit }}
+          path: src
+
+      # The commit must be on main, as runner.source_commit must be.
+      - name: check that the commit is on main
+        working-directory: src
+        env:
+          COMMIT: ${{ steps.check.outputs.commit }}
+        run: |
+          set -euo pipefail
+          git fetch -q --filter=blob:none origin main
+          git merge-base --is-ancestor "$COMMIT" FETCH_HEAD || { echo "$COMMIT is not on main"; exit 1; }
+
+      # The same install as vol-run.yml: Lean 4.25.2 from the official release, digest checked.
+      - name: install Lean 4.25.2 (official release from GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -sSL --retry 3 -o /tmp/lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.25.2/lean-4.25.2-linux.tar.zst
+          official=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/leanprover/lean4/releases/tags/v4.25.2 \
+            | python3 -c 'import json,sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == "lean-4.25.2-linux.tar.zst"))')
+          echo "official release digest: $official"
+          test "$official" = "sha256:$(sha256sum /tmp/lean.tar.zst | cut -c1-64)"
+          mkdir -p /opt/lean && tar --zstd -xf /tmp/lean.tar.zst -C /opt/lean
+          echo /opt/lean/lean-4.25.2-linux/bin >> "$GITHUB_PATH"
+
+      - name: build check42 for any x86-64-v2 CPU
+        working-directory: src/research/exact/lean44/ci
+        run: |
+          set -euo pipefail
+          n=$(grep -c -- '"-march=native"' lakefile.toml || true)
+          [ "$n" -ge 1 ] || { echo "lakefile.toml has no -march=native to replace"; exit 1; }
+          sed -i 's/"-march=native"/"-march=x86-64-v2"/g' lakefile.toml
+          git diff --stat
+          lake build check42
+
+      - name: name the binary and hash it
+        id: bin
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp src/research/exact/lean44/ci/.lake/build/bin/check42 "out/$TAG"
+          sha=$(sha256sum "out/$TAG" | cut -c1-64)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "$sha  $TAG" > "out/$TAG.sha256"
+          cat "out/$TAG.sha256"
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: out/${{ steps.check.outputs.tag }}
+
+      # A tag that exists already is never overwritten: a pinned URL must keep its bytes.
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.check.outputs.tag }}
+          COMMIT: ${{ steps.check.outputs.commit }}
+          SHA: ${{ steps.bin.outputs.sha256 }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" -R "$REPO" > /dev/null 2>&1; then
+            echo "release $TAG exists already; it is not replaced"; exit 1
+          fi
+          gh release create "$TAG" -R "$REPO" --target "$COMMIT" --title "$TAG" \
+            --notes "check42 built from $COMMIT with -march=x86-64-v2. sha256 $SHA. Signed with a GitHub artifact attestation." \
+            "out/$TAG" "out/$TAG.sha256"
+          url="https://github.com/$REPO/releases/download/$TAG/$TAG"
+          {
+            echo "### Pin this in the campaign's runner block"
+            echo
+            echo '```json'
+            echo "\"source_commit\": \"$COMMIT\","
+            echo "\"check42\": { \"url\": \"$url\", \"sha256\": \"$SHA\" }"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
