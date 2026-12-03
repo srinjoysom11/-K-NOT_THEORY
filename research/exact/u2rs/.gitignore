@@ -3,7 +3,5 @@ ref/enum_u
 ref/out/
 *.tmp
 *.llbc
-lean/U2rs/Types.lean
-lean/U2rs/Funs.lean
-lean/U2rs/FunsExternal_Template.lean
 lean/.lake/
+lean/lake-manifest.json
