@@ -1,8 +1,8 @@
 """The ledger: the files of one campaign on the vol/ledger branch.
 
-Layout (PLAN_WASM_CODING.md, section 2.3), under <root>/<campaign>/:
-  results.ndjson          one line per accepted submission (appended by intake)
-  blobs/<wu>/<acc>.json.gz  the accepted submission, gzipped (written by intake)
+Layout, under <root>/<campaign>/:
+  results.ndjson          results of the retired browser flow (read only; no new lines are written)
+  blobs/<wu>/<acc>.json.gz  their submissions, gzipped (read only)
   trusted.ndjson          one line per part run on Actions and made public (appended by audit)
   ringers.json            hidden ringer checks: {hmac_id(R): hmac_canon(R, canon)} (written by audit)
   credit.ndjson           one line per work unit delivered by an attested fork run (vol-collect)

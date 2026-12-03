@@ -1,11 +1,11 @@
-// Page test: node web/tests/e2e.cjs   (needs Chromium and Playwright; no WebAssembly is used)
+// Page test: node web/tests/e2e.cjs   (needs Chromium and Playwright)
 //
 // A small server serves web/ and two fixtures:
 //   /fixture/controller/status   what the controller's GET /status answers
 //   /fixture/ledger/status.json  the campaign's status.json
-// The page is opened with ?controller=...&status=... pointing at them. The test checks the hero,
-// the three steps, the live board, the campaign grid and the leaderboard, a controller that does not
-// answer, and a phone-sized window. It prints "E2E PASS" (exit 0) or "E2E FAIL: <step>: <reason>" (exit 1).
+// The page is opened with ?controller=...&status=... pointing at them. The test checks the hero, the live cards (stages,
+// parts, clocks, estimates), "Your fork" for every fork state, the campaign map, the leaderboard, a controller that
+// does not answer, and a phone-sized window. It prints "E2E PASS" (exit 0) or "E2E FAIL: <step>: <reason>" (exit 1).
 'use strict';
 const { chromium } = require('playwright');
 const http = require('node:http');
@@ -17,27 +17,33 @@ const WEB = path.resolve(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json' };
 
 const NOW = new Date().toISOString();
+const AGO = s => new Date(Date.now() - s * 1000).toISOString();
 const CONTROLLER = {
   campaign: 'TEST',
+  info: { id: 'TEST', N: 36, P: 0, M: 256, wu_size: 2, targets: [{ name: '5_2', L: 36 }, { name: '6_1', L: 40 }] },
   forks: [{ owner: 'alice', repo: 'alice/-K-NOT_THEORY', state: 'active' }, { owner: 'bob', repo: 'bob/-K-NOT_THEORY', state: 'active' },
-    { owner: 'dave', repo: 'dave/-K-NOT_THEORY', state: 'paused', need: 'actions' }, { owner: 'erin', repo: 'erin/-K-NOT_THEORY', state: 'needs_sync', need: 'sync' }],
+    { owner: 'dave', repo: 'dave/-K-NOT_THEORY', state: 'paused', need: 'actions' }, { owner: 'erin', repo: 'erin/-K-NOT_THEORY', state: 'needs_sync', need: 'sync' },
+    { owner: 'fay', repo: 'fay/-K-NOT_THEORY', state: 'needs_sync', need: 'own' }, { owner: 'gus', repo: 'gus/-K-NOT_THEORY', state: 'owner_paused', need: 'resume' }],
   assignments: [
-    { id: 'a'.repeat(32), owner: 'alice', wus: [0, 1], state: 'running', created: NOW, deadline: NOW,
-      parts: { 0: { state: 'done', seconds: 61.5, nodes: 10 }, 1: { state: 'running' }, 2: { state: 'running' }, 3: { state: 'pending' } },
+    { id: 'a'.repeat(32), owner: 'alice', repo: 'alice/-K-NOT_THEORY', campaign: 'TEST', run_id: 4242, wus: [0, 1], state: 'running', created: AGO(300), deadline: AGO(-6 * 3600),
+      parts: { 0: { state: 'done', seconds: 60, nodes: 1200000, since: AGO(200) }, 1: { state: 'running', since: AGO(30) }, 2: { state: 'running', since: AGO(45) }, 3: { state: 'pending', since: AGO(300) } },
       jobs: { queued: 0, in_progress: 2, completed: 1 } },
-    { id: 'b'.repeat(32), owner: 'bob', wus: [2], state: 'dispatched', created: NOW, deadline: NOW,
-      parts: { 8: { state: 'pending' }, 9: { state: 'failed' } }, jobs: { queued: 2, in_progress: 0, completed: 0 } },
-    { id: 'c'.repeat(32), owner: 'carol', wus: [5], state: 'done', created: NOW, deadline: NOW, parts: { 40: { state: 'done', seconds: 5 } }, jobs: {} },
+    { id: 'b'.repeat(32), owner: 'bob', repo: 'bob/-K-NOT_THEORY', campaign: 'TEST', run_id: null, wus: [2], state: 'dispatched', created: AGO(20), deadline: AGO(-6 * 3600),
+      parts: { 4: { state: 'pending' }, 5: { state: 'failed' } }, jobs: { queued: 2, in_progress: 0, completed: 0 } },
+    { id: 'c'.repeat(32), owner: 'carol', repo: 'carol/-K-NOT_THEORY', campaign: 'TEST', run_id: 7, wus: [5], state: 'done', created: AGO(4000), finished: AGO(3000), deadline: NOW,
+      parts: { 10: { state: 'done', seconds: 50, nodes: 5 }, 11: { state: 'done', seconds: 70, nodes: 5 } }, jobs: {} },
   ],
-  events: [{ t: NOW, kind: 'dispatch', detail: 'alice/-K-NOT_THEORY: work units 0,1' }],
-  totals: { forks: 2, active_forks: 2, live_assignments: 2, parts_running: 2, parts_done: 2, campaign: null, wus_per_day: 2, eta_hours: 84, every_min: 5 },
+  events: [{ t: AGO(20), kind: 'dispatch', detail: 'bob/-K-NOT_THEORY: work units 2' }, { t: AGO(300), kind: 'dispatch', detail: 'alice/-K-NOT_THEORY: work units 0,1' }],
+  totals: { forks: 6, active_forks: 2, live_assignments: 2, parts_running: 2, parts_done: 3, campaign: null, wus_per_day: 2, eta_hours: 84, every_min: 5 },
 };
 const LEDGER = { campaign: 'TEST', generated: NOW, n_wus: 10, accepted: 3, need0: [0, 1, 2, 3, 6], need1: [[4, 'dave']], disputed: [5],
   credit: { alice: 2, bob: 1 } };
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
 
 function serve(routes) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
+    if (/\/badge\/[A-Za-z0-9-]+\.svg$/.test(url.pathname)) { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); res.end(SVG); return; }
     if (routes[url.pathname]) {
       const r = routes[url.pathname];
       if (r === 'down') { res.writeHead(503); res.end('down'); return; }
@@ -55,14 +61,8 @@ function serve(routes) {
 
 async function openPage(browser, base, controllerPath, viewport) {
   const context = await browser.newContext({ viewport: viewport || { width: 1280, height: 900 } });
-  await context.addInitScript(() => {
-    // The page must not use WebAssembly at all.
-    window.__wasmCalls = 0;
-    for (const f of ['instantiate', 'compile', 'instantiateStreaming', 'compileStreaming']) {
-      const orig = WebAssembly[f];
-      if (orig) WebAssembly[f] = function (...a) { window.__wasmCalls++; return orig.apply(this, a); };
-    }
-  });
+  // Avatars come from github.com; the test answers them itself, so that it needs no network.
+  await context.route('https://github.com/**', r => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }));
   const page = await context.newPage();
   const errors = [];
   const requests = [];
@@ -85,65 +85,78 @@ async function main() {
     step = 'hero';
     {
       const { context, page, errors, requests } = await openPage(browser, base, '/fixture/controller');
-      assert.equal(await page.locator('#hero-knot').count(), 1);
       assert.equal(await page.textContent('#t-forks'), '2', 'forks working');
       assert.equal(await page.textContent('#t-parts'), '2', 'parts running');
       assert.equal(await page.textContent('#h-done'), '3', 'work units done');
+      assert.equal(await page.textContent('#t-nodes'), '1.2 million', 'search nodes of the runs shown');
+      assert.match(await page.textContent('#kicker-text'), /2 forks computing now/);
       await page.waitForFunction(() => window.__board.lights === 2, null, { timeout: 5000 });   // one light per running part
       const pulses = await page.evaluate(() => (window.__knot.pulses instanceof Map ? window.__knot.pulses.size : window.__knot.pulses.length));
       assert.equal(pulses, 2, 'the hero has one light per running part');
-      const painted = await page.evaluate(() => {   // the hero canvas is drawn (not blank): read it back through a 2D copy
-        const c = document.getElementById('hero-knot');
-        return c.width > 0 && c.height > 0;
-      });
-      assert.ok(painted, 'the hero canvas has a size');
 
-      step = 'steps';
+      step = 'live cards';
+      const cards = page.locator('#board .run');
+      assert.equal(await cards.count(), 2, 'one card per live run');
+      const alice = page.locator('#board .run[data-assignment="' + 'a'.repeat(32) + '"]');
+      assert.equal(await alice.locator('.tile').count(), 4);
+      assert.equal(await alice.locator('.tile[data-state="running"]').count(), 2);
+      assert.equal(await alice.locator('.pipe li[data-state="now"]').getAttribute('data-stage'), 'compute', 'alice is computing');
+      assert.equal(await page.locator('#board .run[data-assignment="' + 'b'.repeat(32) + '"] .pipe li[data-state="now"]').getAttribute('data-stage'), 'sent');
+      assert.match(await alice.textContent('.tackling'), /Work units 0\u20131 · parts 0\u20133 of 256 · closed paths of 36 steps/);
+      assert.equal(await alice.locator('a[href="https://github.com/alice/-K-NOT_THEORY/actions/runs/4242"]').count(), 1, 'link to the run');
+      assert.match(await alice.textContent('.c-facts'), /1 of 4 parts done · 2 running · 1.2 million search nodes so far · a part takes about 1:00/);
+      // a running part has an estimated progress: 30 s of a typical 60 s
+      const p = Number(await alice.locator('.tile[data-r="1"]').evaluate(e => e.style.getPropertyValue('--p')));
+      assert.ok(p > 0.4 && p < 0.7, `estimated progress ${p}`);
+      // the clock moves without a new poll
+      const c1 = await alice.locator('.c-clock').textContent();
+      await page.waitForTimeout(1100);
+      assert.notEqual(await alice.locator('.c-clock').textContent(), c1, 'the clock ticks');
+      assert.equal(await page.locator('#recent .r-row').count(), 1, 'one finished run');
+      assert.equal(await page.locator('#events li').count(), 2);
+      assert.match(await page.textContent('#part-explain'), /every closed path of 36 steps.*256 parts.*5_2 \(36\), 6_1 \(40\)/s);
+
+      step = 'join links';
       assert.equal(await page.getAttribute('#link-fork', 'href'), 'https://github.com/srinjoysom11/-K-NOT_THEORY/fork');
       assert.match(await page.getAttribute('#link-install', 'href'), /^https:\/\/github\.com\/apps\/pandmonium\/installations\/new$/);
       assert.equal(await page.getAttribute('#link-actions', 'aria-disabled'), 'true', 'the Actions link waits for a name');
-      assert.equal(await page.getAttribute('#link-actions', 'href'), null);
       await page.fill('#gh-user', 'octocat');
       assert.equal(await page.getAttribute('#link-actions', 'href'), 'https://github.com/octocat/-K-NOT_THEORY/actions');
       await page.fill('#gh-user', 'bad name!');
       assert.equal(await page.getAttribute('#link-actions', 'href'), null, 'a bad name gives no link');
-      assert.ok((await page.textContent('#ready')).includes('PanDMONium'));
 
       step = 'your fork';
       const mine = async u => { await page.fill('#gh-user', u); return page.textContent('#my-fork'); };
-      assert.match(await mine('alice'), /computing.*0, 1.*1 of 4 parts done/s);
+      const a = await mine('alice');
+      assert.match(a, /Recorded so far: 2 work units/);
+      assert.equal(await page.locator('#my-fork .run .tiles.big .tile').count(), 4, 'your own run, with labelled parts');
+      assert.equal(await page.locator('#board .run.mine').count(), 1, 'your card is marked on the board');
+      assert.equal(await page.locator('#board .run').first().getAttribute('data-assignment'), 'a'.repeat(32), 'and comes first');
+      assert.match(await page.getAttribute('#my-fork img[alt^="PanDMONium badge"]', 'src'), /\/badge\/alice\.svg$/);
       assert.match(await mine('Alice'), /Recorded so far: 2 work units/, 'names match without case');
       assert.match(await mine('dave'), /Actions are off/);
-      assert.match(await mine('erin'), /Sync fork/);
-      assert.match(await mine('zed'), /not joined yet/);
-      await page.fill('#gh-user', '');
-      assert.equal(await page.isHidden('#my-fork'), true, 'hidden with no name');
+      assert.match(await mine('erin'), /Update branch/);
+      assert.match(await mine('fay'), /commits of its own.*Discard commits/s);
+      assert.match(await mine('gus'), /Paused by you/);
+      assert.match(await mine('zed'), /Not joined yet/);
+      await mine('alice');
+      await page.locator('#you').screenshot({ path: process.env.E2E_SHOT_YOU || '/dev/null' }).catch(() => {});
+      assert.match(await mine(''), /Type your GitHub username/);
       assert.match(await page.textContent('#campaign-name'), /2 done in the last day; at that pace the rest takes about 4 days/);
-
-      step = 'board';
-      const rows = page.locator('#board .row');
-      assert.equal(await rows.count(), 3, 'two live rows and one recent row');
-      const alice = page.locator('#board .row[data-assignment="' + 'a'.repeat(32) + '"]');
-      assert.equal(await alice.locator('.sq').count(), 4);
-      assert.equal(await alice.locator('.sq[data-state="done"]').count(), 1);
-      assert.equal(await alice.locator('.sq[data-state="running"]').count(), 2);
-      assert.equal(await alice.locator('.sq[data-state="pending"]').count(), 1);
-      assert.equal(await page.locator('#board .sq[data-state="failed"]').count(), 1);
-      assert.ok((await alice.textContent('.batch-head')).includes('alice'));
-      assert.equal(await page.locator('#events li').count(), 1);
 
       step = 'campaign';
       assert.equal(await page.locator('#wu-grid .c').count(), 10);
-      assert.equal(await page.locator('#wu-grid .c.mine').count(), 3, 'work units 0, 1 and 2 are running');
+      assert.equal(await page.locator('#wu-grid .c.going').count(), 3, 'work units 0, 1 and 2 are running');
       assert.equal(await page.locator('#wu-grid .c.disp').count(), 1, 'work unit 5 is disputed');
-      assert.equal(await page.locator('#wu-grid .c.half').count(), 1, 'work unit 4 has one volunteer result');
       assert.equal(await page.locator('#wu-grid .c.done').count(), 3, 'work units 7, 8 and 9 are accepted');
       assert.equal(await page.locator('#credit li').count(), 2);
-      assert.ok((await page.textContent('#credit li')).startsWith('alice: 2'));
+      assert.match(await page.textContent('#credit li'), /^1alice2 work units$/);
 
-      step = 'no webassembly';
-      assert.equal(await page.evaluate(() => window.__wasmCalls), 0, 'WebAssembly was used');
+      step = 'no old flow';
       assert.ok(!requests.some(u => /\.wasm|engine\//.test(u)), 'the page asked for an engine file');
+      assert.equal(await page.evaluate(() => typeof WebAssembly === 'object' && document.querySelector('[id*="wasm"], [id*="engine"]')), null);
+      const polls = requests.filter(u => /\/fixture\/controller\/status/.test(u)).length;
+      assert.ok(polls <= 2, `the page polled /status ${polls} times in a few seconds`);
       assert.deepEqual(errors, []);
       await page.screenshot({ path: process.env.E2E_SHOT || '/dev/null', fullPage: true }).catch(() => {});
       await context.close();

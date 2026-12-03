@@ -1,4 +1,4 @@
-"""Keyed helpers for ringers and audits (PLAN_WASM_CODING.md, section 2.5).
+"""Keyed helpers for ringers and audits (spec/FORKS.md, section 5).
 
 Every function takes the secret VOL_SECRET as a hex string: 32 random bytes written in hex.  The
 HMAC key is those bytes (bytes.fromhex).  Volunteers never see the secret, so they cannot predict

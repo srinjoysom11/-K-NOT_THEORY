@@ -116,7 +116,18 @@ Repository, Settings, Secrets and variables, Actions.
 
 ## 5. Add the runner block to the campaign
 
-On the `vol/ledger` branch, edit `research/exact/volunteer/campaigns/<campaign>/campaign.json` and
+**From the panel (easiest).** Section "Campaign files" of the panel starts the workflow `vol-campaign` in
+our repository, which edits the campaign file on `vol/ledger`, checks it, writes its `status.json` and
+pushes. The buttons:
+- **Move min_commit to main**: sets `min_commit` to the current commit of `main`;
+- **Pin check42**: paste the `url` and `sha256` that vol-build printed;
+- **Open** and **Close**: whether the scheduler may give out the campaign's work;
+- **New campaign**: id, N, P, work-unit size and work units per assignment; `source_commit` and
+  `min_commit` are the current `main`. The targets come from `L42/Targets.lean`;
+- **Make the dry-run campaign**: makes `DRYRUN-N24` (see "Dry run" below).
+Each takes a minute; the log shows the dispatch, and the Actions tab of our repository shows the run.
+
+**By hand.** On the `vol/ledger` branch, edit `research/exact/volunteer/campaigns/<campaign>/campaign.json` and
 add:
 
 ```json
@@ -246,6 +257,16 @@ owner sees "press Sync fork" on the page (in "Your fork", under step 02). The sc
 at every pass and makes it active as soon as it is synced. A fork whose Actions are off is shown to
 its owner the same way, with a link to its Actions page.
 
+**Dry run**: sends work unit 0 of the campaign `DRYRUN-N24` (N = 24, one part, about one minute of
+compute) to the fork you type, through the normal path: dispatch, run, attestation, vol-collect, ledger.
+Use it after setting up, for a new fork, or after a change to a workflow. Make the campaign once with
+**Make the dry-run campaign**, and pin its check42 like any other campaign. It ignores whether the work
+unit is done already, and does not touch the main campaign.
+
+**Forks with commits of their own** are held as `needs_sync` too: their owner is told to press "Sync
+fork", then "Discard commits". **A fork whose owner disabled vol-run** (the volunteer's pause) shows as
+`owner_paused`; it gets no work and comes back by itself when the owner enables the workflow again.
+
 **Webhook deliveries**: what GitHub sent the Worker, with the status code. A failed one can be sent
 again with **Send again**.
 
@@ -273,3 +294,6 @@ The page builds the install link from one constant, `APP_SLUG`, in `web/js/confi
 `pandmonium`. If you had to use the fallback name, change that constant to `pandmonium-runner` and
 publish. Nothing else on the page mentions the App's slug. The page also needs the Worker's URL in
 `CONTROLLER_URL`, in the same file.
+
+**Badge.** A volunteer can show `<Worker URL>/badge/<github user>.svg` in their profile: it gives the work
+units recorded for them in the current campaign. The page's "Your fork" offers the Markdown. Nothing to set up.

@@ -4,46 +4,90 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Lend GitHub Actions minutes to a proof in knot theory: fork the repository, install the PanDMONium App, and your fork computes parts of the search.">
-  <title>Knot search volunteer</title>
+  <meta name="description" content="Lend GitHub Actions minutes to a proof in knot theory, and watch live what your fork is computing.">
+  <title>Knot search, live</title>
   <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230072b2'/%3E%3C/svg%3E">
   <link rel="preload" href="fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="skip" href="#live">Skip to the live board</a>
+  <a class="skip" href="#live">Skip to the live view</a>
 
-  <!-- Masthead: what this is, the search at a glance, and the live knot ------------------------- -->
+  <!-- Masthead: what this is, the live numbers, and the knot with one light per running part ------------ -->
   <header class="mast">
     <div class="mast-in">
       <div class="mast-text">
-        <h1>Lend GitHub Actions to knot theory.</h1>
-        <p class="mast-sum">How few steps on the cubic lattice does it take to tie a knot? We are proving the answer
-          for every small knot by checking every possible path. You fork our repository and install the PanDMONium
-          App on the fork. From then on, your fork computes parts of the search on GitHub's free runners. You do
-          nothing else.</p>
+        <p class="kicker"><span class="pulse" aria-hidden="true"></span> <span id="kicker-text">Connecting to the controller</span></p>
+        <h1>Your GitHub Actions, proving knot theory. Live.</h1>
+        <p class="mast-sum">How few unit steps on the cubic lattice does it take to tie a knot? We prove the answer by
+          checking every shorter closed path. The search is split into parts. Forks of our repository compute the parts
+          on GitHub's free runners, and each result comes back signed by GitHub.</p>
         <dl class="mast-stats">
           <div><dt>Forks working</dt><dd id="t-forks">&ndash;</dd></div>
-          <div><dt>Parts running</dt><dd id="t-parts">&ndash;</dd></div>
+          <div><dt>Parts running now</dt><dd id="t-parts">&ndash;</dd></div>
+          <div><dt>Search nodes, recent runs</dt><dd id="t-nodes">&ndash;</dd></div>
           <div><dt>Work units done</dt><dd id="h-done">&ndash;</dd></div>
         </dl>
         <div class="mast-cta">
-          <a class="btn btn-light" href="#ready">Get started</a>
-          <a class="btn btn-ghost" href="#live">Live board</a>
+          <a class="btn btn-light" href="#you">Watch my fork</a>
+          <a class="btn btn-ghost" href="#join">Join in three steps</a>
           <a class="btn btn-ghost" href="../site/">Read the paper</a>
         </div>
       </div>
       <figure class="mast-knot">
         <canvas id="hero-knot" aria-hidden="true"></canvas>
-        <figcaption id="hero-caption">The trefoil needs 24 steps. Each light is a part that a fork is computing now, in the colour of that fork.</figcaption>
+        <figcaption id="hero-caption">The trefoil, which needs 24 steps. Each light is a part running now, in the colour
+          of its fork. A light goes once round the knot while its part runs. Its place is an estimate: GitHub does not
+          report how far a part is.</figcaption>
       </figure>
     </div>
   </header>
 
   <main class="grid">
-    <!-- Contribute -------------------------------------------------------------------------------- -->
-    <section id="ready" class="card wide" aria-labelledby="ready-h">
-      <header class="card-head"><h2 id="ready-h">Contribute in three steps</h2></header>
+    <!-- Your fork -------------------------------------------------------------------------------------- -->
+    <section id="you" class="card wide" aria-labelledby="you-h">
+      <header class="card-head"><h2 id="you-h">Your fork</h2>
+        <label class="who-field"><span class="label">GitHub username</span>
+          <input id="gh-user" type="text" autocomplete="username" spellcheck="false" maxlength="39" placeholder="octocat"></label>
+      </header>
+      <div id="my-fork" class="my-fork" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Live now --------------------------------------------------------------------------------------- -->
+    <section id="live" class="card wide" aria-labelledby="live-h">
+      <header class="card-head"><h2 id="live-h">Live now</h2><p class="head-note" id="live-note"></p></header>
+      <div id="board" class="board" aria-live="off"><p class="note">Loading.</p></div>
+      <details class="recent"><summary>Recently finished</summary><div id="recent" class="recent-list"></div></details>
+    </section>
+
+    <section id="feed-section" class="card" aria-labelledby="feed-h">
+      <header class="card-head"><h2 id="feed-h">What just happened</h2></header>
+      <ol id="events" class="events"></ol>
+    </section>
+
+    <section id="part-section" class="card" aria-labelledby="part-h">
+      <header class="card-head"><h2 id="part-h">What one part is</h2></header>
+      <div id="part-explain" class="prose small"></div>
+    </section>
+
+    <!-- The whole search ------------------------------------------------------------------------------- -->
+    <section id="status-section" class="card wide" aria-labelledby="status-h">
+      <header class="card-head"><h2 id="status-h">The whole search</h2></header>
+      <p id="campaign-name">Loading the campaign.</p>
+      <div class="progress-strip" aria-hidden="true"><span id="strip-done"></span></div>
+      <div id="wu-grid" class="wu-grid" aria-label="All work units of the campaign"></div>
+      <div class="legend">
+        <span><i class="sw g-done"></i>done</span>
+        <span><i class="sw g-run"></i>running now (in the colour of its fork)</span>
+        <span><i class="sw g-disp"></i>disputed</span>
+        <span><i class="sw g-open"></i>open</span>
+      </div>
+      <p id="generated" class="note"></p>
+    </section>
+
+    <!-- Join ------------------------------------------------------------------------------------------- -->
+    <section id="join" class="card wide" aria-labelledby="join-h">
+      <header class="card-head"><h2 id="join-h">Join in three steps</h2></header>
       <ol class="three">
         <li>
           <h3><span class="num">01</span> Fork</h3>
@@ -52,85 +96,49 @@
         </li>
         <li>
           <h3><span class="num">02</span> Enable Actions</h3>
-          <p>GitHub switches Actions off in a new fork. Type your GitHub name, and the button opens the page where
-            you switch it on.</p>
-          <label for="gh-user" class="label">Your GitHub username</label>
-          <input id="gh-user" type="text" autocomplete="username" spellcheck="false" maxlength="39" placeholder="octocat">
+          <p>GitHub switches Actions off in a new fork. Type your username in "Your fork" above, and this button
+            opens the page where you switch them on.</p>
           <a id="link-actions" class="btn btn-primary disabled" aria-disabled="true">Open the Actions page of my fork</a>
         </li>
         <li>
           <h3><span class="num">03</span> Install PanDMONium</h3>
-          <p>Install the App on your fork only. Choose "Only select repositories", and pick your fork.</p>
+          <p>Install the App on your fork only: choose "Only select repositories", and pick your fork.</p>
           <a id="link-install" class="btn btn-primary" href="https://github.com/apps/pandmonium/installations/new">Install the App</a>
         </li>
       </ol>
-      <div id="my-fork" class="my-fork" role="status" aria-live="polite"></div>
-      <p class="note"><b>What the App can do.</b> It can start our workflow and read its results, on that one fork.
-        It cannot read your code or change it, and it cannot see your other repositories. <b>How to stop.</b> Uninstall
-        the App, or disable Actions in your fork. <b>What it costs.</b> The runs use your free GitHub Actions
-        minutes, which are unlimited on a public repository. Each result is signed by GitHub, and we check the
-        signature, so you cannot spoil the proof by accident, and nobody can by design.</p>
-    </section>
-
-    <!-- Live board --------------------------------------------------------------------------------- -->
-    <section id="live" class="card wide card-live" aria-labelledby="live-h">
-      <header class="card-head"><h2 id="live-h">Live board</h2></header>
-      <p class="note">One row for each fork that is computing. Each square is one part: grey is waiting, coloured
-        and sweeping is running, green is done, red failed. The page asks the controller every 10 seconds.</p>
-      <div id="board" class="board" role="status" aria-live="polite"><p class="note">Loading.</p></div>
-      <h3 class="sub">Latest events</h3>
-      <ul id="events" class="events"></ul>
-    </section>
-
-    <!-- The whole search --------------------------------------------------------------------------- -->
-    <section id="status-section" class="card wide" aria-labelledby="status-h">
-      <header class="card-head"><h2 id="status-h">The whole search</h2></header>
-      <p id="campaign-name">Loading the campaign...</p>
-      <div class="progress-strip" aria-hidden="true"><span id="strip-done"></span></div>
-      <div id="wu-grid" class="wu-grid" aria-label="All work units of the campaign"></div>
-      <div class="legend">
-        <span><i class="sw g-done"></i>done</span>
-        <span><i class="sw g-mine"></i>running now</span>
-        <span><i class="sw g-half"></i>one volunteer result, not confirmed</span>
-        <span><i class="sw g-disp"></i>disputed</span>
-        <span><i class="sw g-open"></i>open</span>
-      </div>
-      <p id="generated" class="note"></p>
+      <p class="note"><b>What the App can do.</b> Start our workflow in your fork and read its results. It cannot read
+        or change your code, and it cannot see your other repositories. <b>Pause.</b> In your fork, open Actions,
+        choose vol-run, and press "Disable workflow"; enable it again to resume. <b>Stop.</b> Uninstall the App.
+        <b>Cost.</b> Actions minutes on a public repository are free.</p>
     </section>
 
     <section id="leaders" class="card wide" aria-labelledby="leaders-h">
       <header class="card-head"><h2 id="leaders-h">Leaderboard</h2></header>
       <p class="note">Work units recorded for each GitHub account, from the public ledger.</p>
-      <ol id="credit"></ol>
+      <ol id="credit" class="credit"></ol>
     </section>
 
     <section id="about" class="card wide prose" aria-labelledby="about-h">
-      <header class="card-head"><h2 id="about-h">About, and the archive</h2></header>
+      <header class="card-head"><h2 id="about-h">Why a result can be trusted</h2></header>
       <div class="cols">
         <div>
           <h3>The question</h3>
-          <p>A lattice knot is a closed path on the cubic lattice, made of unit steps east, west, north, south, up
-            and down. For each knot, we ask how few steps a path needs to tie it. For the trefoil the answer is 24.
-            To prove such an answer, a computer checks every shorter path, and Lean, a proof assistant, checks
-            that the search misses nothing.</p>
+          <p>A lattice knot is a closed path on the cubic lattice, made of unit steps east, west, north, south, up and
+            down. For each knot we ask how few steps a path needs to tie it. For the trefoil the answer is 24. To prove
+            such an answer, a computer checks every shorter path, and Lean, a proof assistant, checks that the search
+            misses nothing.</p>
         </div>
         <div>
-          <h3>Why the result can be trusted</h3>
-          <p>Your fork runs our workflow file, unchanged, at a commit of our main branch, and builds the search
-            program from a commit that our campaign names. GitHub signs the result file, and says which workflow
-            file made it. We refuse any result whose signature does not say that. So a result is as trustworthy as
-            one that we ran ourselves, and no second volunteer has to repeat it.</p>
-        </div>
-        <div>
-          <h3>The browser version was retired</h3>
-          <p>An earlier version of this page ran the search in your browser with WebAssembly. It is no longer
-            offered. Its code and its description stay in the repository as an archive: see the section
-            "Archive" of the <a href="https://github.com/srinjoysom11/-K-NOT_THEORY/blob/main/research/exact/volunteer/README.md">README</a>.</p>
+          <h3>The signature</h3>
+          <p>Your fork runs our workflow file, unchanged, at a commit of our main branch, with a program built once by
+            our repository and named by its hash. GitHub signs the result and says which workflow made it. We refuse
+            any result whose signature or program hash is not the expected one. So a result is as good as one we ran
+            ourselves.</p>
         </div>
         <div>
           <h3>Privacy</h3>
-          <p>The page reads public data only: the controller's status and the campaign's ledger on GitHub. It stores
-            nothing about you. The paper and its interactive version are at <a href="../site/">../site/</a>.</p>
+          <p>This page reads public data only: the controller's status and the campaign's ledger on GitHub. The username
+            you type stays in your browser. Avatars are loaded from GitHub.</p>
         </div>
       </div>
     </section>

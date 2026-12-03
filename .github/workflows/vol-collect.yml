@@ -54,7 +54,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # The code comes from main. The ledger and the campaign (with its runner block) come from the
-      # ledger branch, which is where the intake and audit workflows keep them. Only the folders that
+      # ledger branch, which is where the audit workflow keeps them. Only the folders that
       # this workflow reads are checked out (sparse checkout); fetch-depth 1 keeps the clone small.
       - uses: actions/checkout@v7
         with:

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 // BUNDLE=1 runs the same tests against the one-file bundle that is pasted into Cloudflare.
 const mod = await import(process.env.BUNDLE ? './dist/pandmonium-worker.mjs' : './worker.mjs');
-const { default: worker, resetCaches, schedule, pkcs1ToPkcs8, campaignUrls, alert } = mod;
+const { default: worker, resetCaches, schedule, pkcs1ToPkcs8, campaignUrls, alert, orderHint } = mod;
 const { resetAdminCaches } = process.env.BUNDLE ? mod : await import('./admin.mjs');
 
 const SCHEMA = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -829,7 +829,7 @@ const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status 
 test('a fork older than min_commit gets no work and is marked needs_sync; after a sync it is active again', async () => {
   gh.campaign.runner.min_commit = 'c'.repeat(40);
   let cmp = 'behind';
-  extraRoutes([[/\/compare\//, () => reply({ status: cmp })]]);
+  extraRoutes([[/\/compare\/main\.\.\./, () => reply({ status: 'behind' })], [/\/compare\//, () => reply({ status: cmp })]]);
   await addFork(7, 'alice/-K-NOT_THEORY');
   assert.equal((await schedule(env, {})).assigned, 0);
   assert.equal(forks()[0].state, 'needs_sync');
@@ -841,6 +841,38 @@ test('a fork older than min_commit gets no work and is marked needs_sync; after 
   cmp = 'ahead';
   assert.equal((await schedule(env, {})).assigned, 1);
   assert.equal(forks()[0].state, 'active');
+});
+
+test('a fork with commits of its own is held as needs_sync (need = own) until they are discarded', async () => {
+  gh.campaign.runner.min_commit = 'c'.repeat(40);
+  let mainCmp = 'diverged';
+  const seen = [];
+  extraRoutes([[/\/repos\/([^/]+\/[^/]+)\/compare\/main\.\.\.(.*)$/, m => { seen.push([m[1], m[2]]); return reply({ status: mainCmp }); }],
+    [/\/compare\//, () => reply({ status: 'ahead' })]]);
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  assert.equal((await schedule(env, {})).assigned, 0);
+  assert.equal(forks()[0].state, 'needs_sync');
+  assert.deepEqual(seen[0], [env.REPO, 'alice:main']);
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.equal(st.forks[0].need, 'own');
+  assert.ok(events().some(e => e.kind === 'needs_sync' && /commits of its own/.test(e.detail)));
+  mainCmp = 'behind';
+  assert.equal((await schedule(env, {})).assigned, 1);
+  assert.equal(forks()[0].state, 'active');
+});
+
+test('a volunteer pauses the fork by disabling vol-run, and resumes by enabling it', async () => {
+  let wfState = 'disabled_manually';
+  extraRoutes([[/\/actions\/workflows\/vol-run\.yml$/, () => reply({ state: wfState })]]);
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  assert.equal((await schedule(env, {})).assigned, 0);
+  assert.equal(forks()[0].state, 'owner_paused');
+  await schedule(env, {});
+  assert.equal(events().filter(e => /paused by its owner/.test(e.detail)).length, 1);
+  wfState = 'active';
+  assert.equal((await schedule(env, {})).assigned, 1);
+  assert.equal(forks()[0].state, 'active');
+  assert.ok(events().some(e => /resumed by its owner/.test(e.detail)));
 });
 
 test('a dispatch refused because Actions are off is shown to the owner as need = actions', async () => {
@@ -1101,9 +1133,9 @@ test('/status: all live assignments and the 20 latest finished ones, in few data
   assert.equal(st.assignments.filter(a => ['dispatched', 'running', 'collecting'].includes(a.state)).length, 3);
   assert.equal(st.assignments.length, 23);
   assert.equal(st.assignments.filter(a => a.state === 'done').length, 20);
-  assert.deepEqual(st.assignments.find(a => a.id === pad(101)).parts, { 5: { state: 'running', seconds: null, nodes: null } });
+  assert.deepEqual(st.assignments.find(a => a.id === pad(101)).parts, { 5: { state: 'running', seconds: null, nodes: null, since: null } });
   const done0 = st.assignments.find(a => a.id === pad(0));
-  assert.deepEqual(done0.parts[1], { state: 'done', seconds: null, nodes: null });
+  assert.deepEqual(done0.parts[1], { state: 'done', seconds: null, nodes: null, since: null });
   assert.deepEqual(done0.jobs, { queued: 0, in_progress: 0, completed: 1 });
   assert.equal(st.assignments.find(a => a.id === pad(30)), undefined, 'older finished ones are not shown');
 });
@@ -1241,4 +1273,53 @@ test('admin: recollect passes the work units of the assignment', async () => {
   const r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'assignment', id, action: 'recollect' } })).json();
   assert.equal(r.ok, true);
   assert.equal(collectCalls()[0].body.inputs.wus, '0,1,2');
+});
+
+test('orderHint: costliest first by the nearest finished part; nothing without enough data', () => {
+  assert.equal(orderHint([8, 9, 10], [[0, 5]]), '');
+  const costs = [[0, 100], [1, 90], [6, 1], [7, 2], [20, 50]];
+  assert.equal(orderHint([2, 5, 8, 19], costs), '2,19,8,5');   // 2 ~ R1 (90), 19 ~ R20 (50), 8 ~ R7 (2), 5 ~ R6 (1)
+});
+
+test('admin: a dry run sends work unit 0 of the test campaign to one fork, even when it is done', async () => {
+  withAdmin();
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  gh.status.need0 = [5];
+  const r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'dryrun', repo: 'alice/-K-NOT_THEORY' } })).json();
+  assert.equal(r.assigned, 1, JSON.stringify(r));
+  const d = gh.calls.find(c => /alice\/-K-NOT_THEORY\/actions\/workflows\/vol-run.yml\/dispatches/.test(c.url));
+  assert.equal(d.body.inputs.wus, '0');
+  assert.ok(events().some(e => /dry run/.test(e.detail)));
+});
+
+test('admin: campaign commands start vol-campaign with the spec; "main" becomes the commit of main', async () => {
+  withAdmin();
+  extraRoutes([[/\/repos\/[^/]+\/[^/]+\/commits\/main$/, () => reply({ sha: 'f'.repeat(40) })]]);
+  let r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'campaign', spec: { action: 'update', id: 'N36-pilot', min_commit: 'main' } } })).json();
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const d = gh.calls.find(c => /vol-campaign.yml\/dispatches$/.test(c.url));
+  assert.deepEqual(JSON.parse(d.body.inputs.spec), { action: 'update', id: 'N36-pilot', min_commit: 'f'.repeat(40) });
+  r = await (await adminReq('/admin/api/command', { method: 'POST', body: { cmd: 'campaign', spec: { action: 'drop', id: 'x' } } })).json();
+  assert.match(r.error, /spec/);
+});
+
+test('/status tells the page what a part is (N, the knots tested) and when a running part started', async () => {
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  const st = await (await worker.fetch(new Request('https://c.example/status'), env)).json();
+  assert.equal(st.info.N, gh.campaign.N);
+  assert.ok(Array.isArray(st.info.targets));
+  const a = st.assignments[0];
+  assert.equal(a.repo, 'alice/-K-NOT_THEORY');
+  assert.ok(Object.values(a.parts).every(p => typeof p.since === 'string'));
+});
+
+test('/badge/<owner>.svg shows the work units recorded for the account', async () => {
+  gh.status.credit = { Alice: 3 };
+  const r = await worker.fetch(new Request('https://c.example/badge/alice.svg'), env);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('Content-Type'), 'image/svg+xml');
+  assert.match(await r.text(), /3 work units/);
+  assert.match(await (await worker.fetch(new Request('https://c.example/badge/nobody.svg'), env)).text(), /0 work units/);
+  assert.equal((await worker.fetch(new Request('https://c.example/badge/a%3Cb.svg'), env)).status, 404);
 });

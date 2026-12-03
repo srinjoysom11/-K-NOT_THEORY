@@ -58,27 +58,3 @@ def canon_wu(parts: list[PartResult]) -> str:
     """Canonical hash of a work unit: the part hashes in increasing R, one per line."""
     return sha256_hex("".join(p.canon() + "\n" for p in sorted(parts, key=lambda p: p.R)).encode())
 
-
-@dataclass
-class Submission:
-    v: int
-    campaign: str
-    wu: int
-    account: str
-    client: str            # e.g. "wasm-1" or "native-1"
-    engine_sha256: str
-    started: str           # ISO 8601 UTC
-    finished: str
-    parts: list[PartResult] = field(default_factory=list)
-
-    def to_json(self) -> dict:
-        return {"v": self.v, "campaign": self.campaign, "wu": self.wu, "account": self.account,
-                "client": self.client, "engine_sha256": self.engine_sha256,
-                "started": self.started, "finished": self.finished,
-                "parts": [p.to_json() for p in self.parts]}
-
-    @staticmethod
-    def from_json(d: dict) -> "Submission":
-        return Submission(int(d["v"]), str(d["campaign"]), int(d["wu"]), str(d["account"]),
-                          str(d["client"]), str(d["engine_sha256"]), str(d["started"]),
-                          str(d["finished"]), [PartResult.from_json(p) for p in d["parts"]])

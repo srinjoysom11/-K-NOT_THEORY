@@ -38,7 +38,27 @@ button.main{background:var(--acc);color:#fff;border-color:var(--acc)}button:disa
 
 <section><h2>Send work to one fork</h2>
 <div class="row"><label>Fork<select id="dfork"></select></label><label>Work units (optional, e.g. 4,5,6)<input id="dwus" style="width:180px"></label>
-<button class="main" id="dispatch">Dispatch</button></div></section>
+<button class="main" id="dispatch">Dispatch</button><button id="dryrun">Dry run</button></div>
+<p class="fix">Dry run: work unit 0 of the small test campaign DRYRUN-N24 (one part, about a minute of compute) goes to the
+chosen fork. It tries the whole chain: dispatch, build or download of check42, the run, the attestation, the collect and the
+ledger. Make the test campaign once with the button below.</p></section>
+
+<section><h2>Campaign files</h2>
+<p class="fix">These start the vol-campaign workflow in our repository, which changes campaign.json on vol/ledger and writes
+status.json. The change shows here within a minute or two.</p>
+<div class="row"><b>Current campaign</b>
+<button id="min2main">Move min_commit to main</button>
+<label>check42 URL<input id="pinurl" style="width:300px" placeholder="from the vol-build summary"></label>
+<label>sha256<input id="pinsha" style="width:200px"></label><button id="pin">Pin check42</button>
+<button id="closecamp">Close</button><button id="opencamp">Open</button></div>
+<div class="row" style="margin-top:8px"><b>New campaign</b>
+<label>Id<input id="nid" style="width:110px" placeholder="N38"></label>
+<label>N<input id="nN" type="number" min="4" max="60" style="width:70px"></label>
+<label>Plane test<select id="nP"><option value="0">P = 0</option><option value="1">P = 1 (prime targets only)</option></select></label>
+<label>Parts per work unit<input id="nwu" type="number" min="1" max="4096" value="8" style="width:80px"></label>
+<label>Work units per assignment<input id="nawu" type="number" min="1" max="64" value="8" style="width:80px"></label>
+<button class="main" id="newcamp">Make it (built from main)</button>
+<button id="newdry">Make the dry-run campaign</button></div></section>
 
 <section><h2>Forks</h2><div class="wrap"><table><thead><tr><th>Fork</th><th>State</th><th>Runs today / budget</th><th>Last 7 days</th><th></th></tr></thead><tbody id="forks"></tbody></table></div></section>
 <section><h2>Assignments</h2><div class="wrap"><table><thead><tr><th>Id</th><th>Fork</th><th>Work units</th><th>State</th><th>Created</th><th></th></tr></thead><tbody id="asg"></tbody></table></div></section>
@@ -62,6 +82,12 @@ async function cmd(body, okText) {
   try { const r = await api('command', body); if (r.error) say(r.error, true); else say(r.detail || okText || 'done', r.ok === false); }
   catch (e) { say(String(e), true); }
   refresh();
+}
+let savedCampaign = '';   // the campaign the scheduler uses (settings), or the one in the campaign URL
+const curCampaign = () => $('campaign').value || savedCampaign;
+function campaignCmd(spec, text) {
+  if (!spec.id) { say('No campaign is selected in the Scheduler section.', true); return; }
+  cmd({ cmd: 'campaign', spec }, text);
 }
 function button(text, f) { const b = el('button', text); b.onclick = f; return b; }
 
@@ -98,6 +124,7 @@ async function refresh() {
   try { s = await api('state'); } catch (e) { say('Cannot read the state: ' + e, true); return; }
   $('who').textContent = s.who;
   const st = s.settings;
+  savedCampaign = st.campaign || (s.urls.campaignUrl.split('/campaigns/')[1] || '').split('/')[0];
   if (!loadedSettings) {
     loadedSettings = true;
     $('interval_min').value = st.interval_min || 5; $('assignment_wus').value = st.assignment_wus || '';
@@ -166,6 +193,14 @@ $('save').onclick = () => cmd({ cmd: 'settings', settings: { campaign: $('campai
   deadline_hours: $('deadline_hours').value === '' ? '' : Number($('deadline_hours').value), paused: $('paused').value === '1' } }, 'saved');
 $('runnow').onclick = () => cmd({ cmd: 'schedule' }, 'scheduler ran');
 $('dispatch').onclick = () => cmd({ cmd: 'dispatch', repo: $('dfork').value, wus: $('dwus').value }, 'dispatched');
+$('dryrun').onclick = () => cmd({ cmd: 'dryrun', repo: $('dfork').value }, 'dry run sent');
+$('min2main').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), min_commit: 'main' });
+$('pin').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), check42_url: $('pinurl').value.trim(), check42_sha256: $('pinsha').value.trim() });
+$('closecamp').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), open: 'no' });
+$('opencamp').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), open: 'yes' });
+$('newcamp').onclick = () => campaignCmd({ action: 'new', id: $('nid').value.trim(), N: Number($('nN').value), P: Number($('nP').value),
+  wu_size: Number($('nwu').value), assignment_wus: Number($('nawu').value), source_commit: 'main', min_commit: 'main' });
+$('newdry').onclick = () => campaignCmd({ action: 'new', id: 'DRYRUN-N24', N: 24, P: 0, wu_size: 1, assignment_wus: 1, source_commit: 'main', min_commit: 'main' });
 checks(); refresh(); setInterval(refresh, 15000);
 </script></body></html>`;
 
@@ -402,6 +437,16 @@ async function campaigns(env, H) {
 
 // --- commands ------------------------------------------------------------------------------------------------
 
+/** The campaign the dry run uses: N = 24, one part (FORKS.md 6.6). The panel's "Make the dry-run campaign" makes it. */
+const DRYRUN_CAMPAIGN = 'DRYRUN-N24';
+
+async function mainSha(env, H) {
+  try {
+    const r = await H.gh('GET', `/repos/${env.REPO}/commits/main`, await H.ownToken(env));
+    return r.status === 200 && /^[0-9a-f]{40}$/.test(r.data?.sha || '') ? r.data.sha : null;
+  } catch { return null; }
+}
+
 const intOr = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : NaN; };
 
 async function command(env, H, who, body) {
@@ -470,7 +515,7 @@ async function command(env, H, who, body) {
         const full = await H.one(env, 'SELECT installation_id, repo, default_branch FROM forks WHERE installation_id = ?', f.installation_id);
         const cur = await H.forkCurrent(env, full, minCommit);
         const detail = (w.status === 200 ? `public fork of ${env.REPO}; vol-run.yml is ${w.data.state}` : `public fork, but vol-run.yml cannot be read (status ${w.status}): Actions may be off in the fork`)
-          + (cur === false ? '; the fork is OLDER than min_commit: its owner must press "Sync fork"' : cur === null ? '; could not compare with min_commit' : '; up to date with min_commit');
+          + (cur === false ? '; the fork is OLDER than min_commit: its owner must press "Sync fork"' : cur === 'own' ? '; the fork has COMMITS OF ITS OWN: its owner must discard them ("Sync fork", "Discard commits")' : cur === null ? '; could not compare with min_commit' : '; up to date with min_commit');
         return { ok: w.status === 200 && w.data.state === 'active' && cur !== false, detail };
       } else return { error: 'unknown action' };
       await say(`${f.repo}: ${body.action}${body.action === 'budget' ? ' ' + body.budget : ''}`);
@@ -507,6 +552,36 @@ async function command(env, H, who, body) {
       const r = await H.gh('POST', `/app/hook/deliveries/${body.id}/attempts`, await H.appJwt(env));
       await say(`redelivered webhook ${body.id}: status ${r.status}`);
       return r.status === 202 ? { ok: true, detail: 'GitHub is sending it again' } : { error: `GitHub answered ${r.status}` };
+    }
+    // Campaign files on vol/ledger, through the vol-campaign workflow (FORKS.md 6.6). The workflow checks the
+    // spec again, field by field; here only its shape is checked, so that a typo is answered at once.
+    case 'campaign': {
+      const spec = body.spec;
+      if (!spec || typeof spec !== 'object' || !['new', 'update'].includes(spec.action) || !H.CAMPAIGN_ID_RE.test(spec.id || '')) {
+        return { error: 'spec: {action: "new" or "update", id, ...}' };
+      }
+      if (spec.min_commit === 'main' || spec.source_commit === 'main') {
+        const sha = await mainSha(env, H);
+        if (!sha) return { error: 'could not read the commit of main' };
+        if (spec.min_commit === 'main') spec.min_commit = sha;
+        if (spec.source_commit === 'main') spec.source_commit = sha;
+      }
+      const text = JSON.stringify(spec);
+      if (text.length > 3000) return { error: 'spec too long' };
+      const r = await H.gh('POST', `/repos/${env.REPO}/actions/workflows/vol-campaign.yml/dispatches`, await H.ownToken(env), { ref: 'main', inputs: { spec: text } });
+      await say(`campaign ${spec.action} ${spec.id}: ${text.slice(0, 200)} (status ${r.status})`);
+      return r.status === 204
+        ? { ok: true, detail: `vol-campaign started; the campaign file changes in about a minute. ${spec.min_commit ? 'min_commit = ' + spec.min_commit.slice(0, 12) : ''}` }
+        : { error: `GitHub answered ${r.status}: ${String(r.data?.message || '').slice(0, 120)}` };
+    }
+    // One work unit of the test campaign to one fork: the whole chain, end to end, in a few minutes.
+    case 'dryrun': {
+      if (!REPO_RE.test(body.repo || '')) return { error: 'bad repository' };
+      const campaign = H.CAMPAIGN_ID_RE.test(body.campaign || '') ? body.campaign : DRYRUN_CAMPAIGN;
+      const r = await H.schedule(env, { only: body.repo, dry: true, campaign, wus: [0] });
+      await say(`dry run to ${body.repo} (campaign ${campaign}): ${r.assigned ? 'sent' : 'nothing sent'}${r.error ? ', ' + r.error : ''}`);
+      if (!r.assigned && !r.error) r.error = 'nothing sent: the fork is not active, already has a live assignment, or the dry run is still running';
+      return r;
     }
     default: return { error: 'unknown command' };
   }
@@ -706,6 +781,8 @@ export function resetCaches() {
   ownInstallation = null;
   jwksCache = { t: 0, tried: 0, keys: null };
   statusMemo = null;
+  infoMemo = null;
+  creditMemo = null;
 }
 
 /** DER length field. */
@@ -1111,26 +1188,29 @@ const LIVE_SQL = LIVE.map(x => `'${x}'`).join(',');
 async function status(env) {
   const forks = await rows(env, `SELECT owner, repo, state, suspended_reason FROM forks WHERE state != 'removed' ORDER BY owner`);
   // Every live assignment, and the most recent finished ones.
-  const as = await rows(env, `SELECT id, repo, wus, state, created, deadline FROM assignments
+  const as = await rows(env, `SELECT id, campaign, repo, wus, state, created, deadline, run_id, finished FROM assignments
                               WHERE state IN (${LIVE_SQL})
                                  OR id IN (SELECT id FROM assignments WHERE state NOT IN (${LIVE_SQL}) ORDER BY created DESC LIMIT ?)
                               ORDER BY created DESC`, FINISHED_SHOWN);
   const ids = JSON.stringify(as.map(a => a.id));
-  const partRows = await rows(env, `SELECT assignment, R, state, seconds, nodes FROM progress
+  const partRows = await rows(env, `SELECT assignment, R, state, seconds, nodes, updated FROM progress
                                     WHERE assignment IN (SELECT value FROM json_each(?)) ORDER BY R`, ids);
   const jobRows = await rows(env, `SELECT assignment, status, COUNT(*) AS n FROM jobs
                                    WHERE assignment IN (SELECT value FROM json_each(?)) GROUP BY assignment, status`, ids);
   const partsOfId = new Map(), jobsOfId = new Map();
   for (const p of partRows) {
     if (!partsOfId.has(p.assignment)) partsOfId.set(p.assignment, {});
-    partsOfId.get(p.assignment)[p.R] = { state: p.state, seconds: p.seconds, nodes: p.nodes };
+    // since: when the part last changed state (for a running part, when it started), so that the page can run
+    // a clock without asking again.
+    partsOfId.get(p.assignment)[p.R] = { state: p.state, seconds: p.seconds, nodes: p.nodes, since: p.updated };
   }
   for (const j of jobRows) {
     if (!jobsOfId.has(j.assignment)) jobsOfId.set(j.assignment, { queued: 0, in_progress: 0, completed: 0 });
     jobsOfId.get(j.assignment)[j.status] = j.n;
   }
   const out = as.map(a => ({
-    id: a.id, owner: a.repo.split('/')[0], wus: JSON.parse(a.wus), state: a.state, created: a.created, deadline: a.deadline,
+    id: a.id, owner: a.repo.split('/')[0], repo: a.repo, campaign: a.campaign, run_id: a.run_id || null,
+    wus: JSON.parse(a.wus), state: a.state, created: a.created, deadline: a.deadline, finished: a.finished || null,
     parts: partsOfId.get(a.id) || {}, jobs: jobsOfId.get(a.id) || { queued: 0, in_progress: 0, completed: 0 },
   }));
   const events = (await rows(env, 'SELECT t, kind, detail FROM events ORDER BY rowid DESC LIMIT 40'));
@@ -1141,10 +1221,12 @@ async function status(env) {
     campaign = s.campaign || null;
     progressTotals = { n_wus: s.n_wus, accepted: s.accepted };
   } catch { /* the page shows the campaign progress from its own copy of status.json */ }
+  const info = await campaignInfo(env, set);
   const live = out.filter(a => LIVE.includes(a.state));
   const count = st => out.reduce((n, a) => n + Object.values(a.parts).filter(p => p.state === st).length, 0);
   return {
     campaign,
+    info,
     forks: forks.map(f => ({ owner: f.owner, repo: f.repo, state: f.state, need: needOf(f) })),
     assignments: out,
     events,
@@ -1157,6 +1239,46 @@ async function status(env) {
       every_min: Math.max(5, Number(set.interval_min) || DEFAULT_INTERVAL_MIN), paused: set.paused === '1',
     },
   };
+}
+
+/** What a part of the campaign is, for the page: N, P, M, the work-unit size and the knots it tests (the targets
+ *  with N < L). campaign.json changes rarely, so it is read at most every 10 minutes in this isolate. */
+let infoMemo = null;   // {t, url, info}
+async function campaignInfo(env, set) {
+  const url = campaignUrls(env, set).campaignUrl;
+  const t = now(env);
+  if (infoMemo && infoMemo.url === url && t - infoMemo.t < 600 * 1000) return infoMemo.info;
+  let info = null;
+  try {
+    const c = await getJson(url);
+    info = { id: c.id, N: c.N, P: c.P, M: c.M, wu_size: c.wu_size,
+      targets: (c.targets || []).filter(x => c.N < x.L).map(x => ({ name: x.name, L: x.L })) };
+  } catch { info = null; }
+  infoMemo = { t, url, info };
+  return info;
+}
+
+/** GET /badge/<owner>.svg: a small badge with the work units recorded for a GitHub account, for a README.
+ *  The count comes from the campaign's status.json (its credit table), read at most every 10 minutes. */
+let creditMemo = null;   // {t, url, credit}
+async function badge(env, owner) {
+  const url = campaignUrls(env, await getSettings(env)).statusUrl;
+  const t = now(env);
+  if (!creditMemo || creditMemo.url !== url || t - creditMemo.t > 600 * 1000) {
+    let credit = {};
+    try { credit = (await getJson(url)).credit || {}; } catch { /* shown as 0 */ }
+    creditMemo = { t, url, credit };
+  }
+  const key = Object.keys(creditMemo.credit).find(k => k.toLowerCase() === owner.toLowerCase());
+  const n = key ? Number(creditMemo.credit[key]) || 0 : 0;
+  const left = 'PanDMONium', right = `${n} work unit${n === 1 ? '' : 's'}`;
+  const w = s2 => 10 + Math.round(s2.length * 6.6);
+  const lw = w(left), rw = w(right);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${lw + rw}" height="20" role="img" aria-label="${left}: ${right}">`
+    + `<title>${left}: ${right}</title><rect width="${lw}" height="20" fill="#333"/><rect x="${lw}" width="${rw}" height="20" fill="#0072b2"/>`
+    + `<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">`
+    + `<text x="${lw / 2}" y="14">${left}</text><text x="${lw + rw / 2}" y="14">${right}</text></g></svg>`;
+  return new Response(svg, { status: 200, headers: { ...CORS, 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=3600' } });
 }
 
 /** GET /status, kept for 15 seconds: in this isolate, and in the Cloudflare cache of the data centre when
@@ -1181,7 +1303,8 @@ async function cachedStatus(request, env, ctx) {
 /** What a fork's owner must do before it gets work: 'sync' (the fork is older than min_commit),
  *  'actions' (Actions are off in the fork), or null.  Shown to the owner on the page. */
 function needOf(f) {
-  if (f.state === 'needs_sync') return 'sync';
+  if (f.state === 'needs_sync') return /own commits/.test(f.suspended_reason || '') ? 'own' : 'sync';
+  if (f.state === 'owner_paused') return 'resume';
   if (f.state === 'paused' && /actions/i.test(f.suspended_reason || '')) return 'actions';
   return null;
 }
@@ -1199,9 +1322,28 @@ async function pace(env, totals) {
 async function forkCurrent(env, f, minCommit) {
   if (!/^[0-9a-f]{40}$/.test(minCommit || '')) return true;
   try {
-    const r = await gh('GET', `/repos/${f.repo}/compare/${minCommit}...${encodeURIComponent(f.default_branch || 'main')}`, await installationToken(env, f.installation_id));
+    const branch = encodeURIComponent(f.default_branch || 'main');
+    const r = await gh('GET', `/repos/${f.repo}/compare/${minCommit}...${branch}`, await installationToken(env, f.installation_id));
     if (r.status !== 200) return null;
-    return r.data?.status === 'ahead' || r.data?.status === 'identical';
+    if (!(r.data?.status === 'ahead' || r.data?.status === 'identical')) return false;
+    // Newer than min_commit is not enough: the branch must also be a commit of our main. A fork with commits
+    // of its own runs a workflow file that vol-collect refuses, again and again. Asked of our repository
+    // (cross-fork compare, base main, head owner:branch): "behind" or "identical" means the fork's branch
+    // is in the history of main. If GitHub cannot tell, the fork is given work; vol-collect still checks.
+    const owner = f.repo.split('/')[0];
+    const m = await gh('GET', `/repos/${env.REPO}/compare/main...${encodeURIComponent(owner)}:${branch}`, await ownToken(env));
+    if (m.status !== 200) return true;
+    return m.data?.status === 'behind' || m.data?.status === 'identical' ? true : 'own';
+  } catch { return null; }
+}
+
+/** Has the volunteer switched off the vol-run workflow in the fork (Actions, vol-run, "Disable workflow")?
+ *  That is how a volunteer pauses the fork without uninstalling anything. true, false, or null (unknown). */
+async function ownerPaused(env, f) {
+  try {
+    const r = await gh('GET', `/repos/${f.repo}/actions/workflows/vol-run.yml`, await installationToken(env, f.installation_id));
+    if (r.status !== 200) return null;
+    return r.data?.state === 'disabled_manually';
   } catch { return null; }
 }
 
@@ -1217,6 +1359,27 @@ function partsOf(c, wus) {
   const out = [];
   for (const w of wus) for (let R = w * c.wu_size; R < Math.min(c.M, (w + 1) * c.wu_size); R++) out.push(R);
   return out;
+}
+
+/** [R, seconds] of the finished parts of a campaign, sorted by R (rows of the last 7 days: older ones are pruned). */
+async function partCosts(env, campaign) {
+  return (await rows(env, `SELECT p.R AS R, p.seconds AS s FROM progress p JOIN assignments a ON a.id = p.assignment
+                           WHERE a.campaign = ? AND p.state = 'done' AND p.seconds > 0 ORDER BY p.R`, campaign)).map(x => [x.R, x.s]);
+}
+
+/** The parts of an assignment, costliest first, for vol-run to pack its jobs (FORKS.md 4.2). Every part is run
+ *  once, so its own cost is never known in advance. Its estimate is the time of the finished part nearest to it
+ *  in R: parts with close numbers are close subtrees of the search. '' when fewer than 4 parts are known; then
+ *  vol-run deals the parts round-robin. The hint only orders the parts; vol-run refuses one that changes them. */
+export function orderHint(parts, costs) {
+  if (!costs || costs.length < 4 || parts.length < 2) return '';
+  const est = R => {
+    let lo = 0, hi = costs.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (costs[mid][0] < R) lo = mid + 1; else hi = mid; }
+    const a = costs[lo], b = costs[Math.max(0, lo - 1)];
+    return Math.abs(a[0] - R) <= Math.abs(b[0] - R) ? a[1] : b[1];
+  };
+  return parts.map(R => [R, est(R)]).sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(x => x[0]).join(',');
 }
 
 /** The most work units one assignment may hold: a run has at most 256 jobs (one per part), and 64 work units. */
@@ -1321,11 +1484,13 @@ export async function schedule(env, opts = {}) {
     if (Number.isFinite(last) && t - last < every * 60 * 1000 - 30 * 1000) return { assigned: 0, skipped: 'interval' };
   }
   try { await setSetting(env, 'last_pass', `${iso(t)} ${opts.cron ? 'cron' : 'manual'}`); } catch { /* old database */ }
-  const { campaignUrl, statusUrl } = campaignUrls(env, set);
+  // A dry run (opts.dry, from the panel) sends one work unit of a small test campaign to one fork, to try the
+  // whole chain: dispatch, build, run, attestation, collect, ledger. The work unit may be done already.
+  const { campaignUrl, statusUrl } = campaignUrls(env, opts.campaign ? { campaign: opts.campaign } : set);
   let c, st;
   try { [c, st] = await Promise.all([getJson(campaignUrl), getJson(statusUrl)]); }
   catch (e) { await log(env, 'error', `scheduler: ${e.message}`); return { assigned: 0, error: e.message }; }
-  if (Array.isArray(st.need0) && !st.need0.length && !(st.need1 || []).length && !set[`done_alerted:${c.id}`]) {
+  if (!opts.dry && Array.isArray(st.need0) && !st.need0.length && !(st.need1 || []).length && !set[`done_alerted:${c.id}`]) {
     await setSetting(env, `done_alerted:${c.id}`, iso(t));
     await log(env, 'campaign_done', `campaign ${c.id} has every work unit settled (${st.accepted} accepted)`);
   }
@@ -1359,7 +1524,7 @@ export async function schedule(env, opts = {}) {
            (SELECT MAX(created) FROM assignments a WHERE a.repo = f.repo) AS last_served,
            (SELECT COUNT(*) FROM assignments a WHERE a.repo = f.repo AND a.created > ?) AS runs_today
     FROM forks f
-    WHERE f.state IN ('active', 'needs_sync')
+    WHERE f.state IN ('active', 'needs_sync', 'owner_paused')
       AND NOT EXISTS (SELECT 1 FROM assignments a WHERE a.repo = f.repo AND a.state IN ('dispatched','running','collecting'))
     ORDER BY last_served IS NOT NULL, last_served, f.installation_id`, iso(t - 24 * 3600 * 1000));
   let assigned = 0;
@@ -1369,18 +1534,42 @@ export async function schedule(env, opts = {}) {
   const readTaken = async () => new Set((await rows(env, 'SELECT wu FROM live_wus WHERE campaign = ?', c.id)).map(x => x.wu));
   const held = new Set((await rows(env, 'SELECT wu FROM accepted WHERE campaign = ?', c.id)).map(x => x.wu));
   let taken = await readTaken();
+  let costs = null;   // seconds of the finished parts of this campaign, read when the first fork gets work
   for (const f of forks) {
     // A manual dispatch (opts.only) serves one fork and ignores its daily budget.
     if (opts.only) { if (f.repo.toLowerCase() !== String(opts.only).toLowerCase()) continue; }
     else if (f.runs_today >= f.budget_runs_per_day) continue;
     // A fork older than min_commit would run a workflow that vol-collect refuses: ask its owner to sync it
     // (the page shows a "Sync fork" link), and check again at every pass.
+    // The volunteer paused the fork by disabling the vol-run workflow: no work until it is enabled again.
+    const off = await ownerPaused(env, f);
+    if (off === true) {
+      if (f.state !== 'owner_paused') {
+        await exec(env, `UPDATE forks SET state = 'owner_paused', suspended_reason = ?, updated = ? WHERE installation_id = ?`,
+          'paused by its owner (the vol-run workflow is disabled)', iso(now(env)), f.installation_id);
+        await log(env, 'fork', `${f.repo} was paused by its owner`);
+      }
+      continue;
+    }
+    if (f.state === 'owner_paused') {
+      if (off !== false) continue;
+      await exec(env, `UPDATE forks SET state = 'active', suspended_reason = NULL, updated = ? WHERE installation_id = ?`, iso(now(env)), f.installation_id);
+      await log(env, 'fork', `${f.repo} was resumed by its owner`);
+      f.state = 'active';
+    }
+    // A fork older than min_commit, or with commits of its own, would run a workflow that vol-collect refuses:
+    // ask its owner to sync it (the page shows how), and check again at every pass.
     const cur = await forkCurrent(env, f, r.min_commit);
-    if (cur === false) {
+    if (cur === false || cur === 'own') {
+      const why = cur === 'own'
+        ? 'the fork has own commits on its branch: press "Sync fork", then "Discard commits"'
+        : 'older than min_commit: press "Sync fork" on GitHub';
       if (f.state !== 'needs_sync') {
         await exec(env, `UPDATE forks SET state = 'needs_sync', suspended_reason = ?, updated = ? WHERE installation_id = ?`,
-          'older than min_commit: press "Sync fork" on GitHub', iso(now(env)), f.installation_id);
-        await log(env, 'needs_sync', `${f.repo}: the fork is older than the trusted workflow; its owner must sync it`);
+          why, iso(now(env)), f.installation_id);
+        await log(env, 'needs_sync', cur === 'own'
+          ? `${f.repo}: the fork has commits of its own; its owner must discard them`
+          : `${f.repo}: the fork is older than the trusted workflow; its owner must sync it`);
       }
       continue;
     }
@@ -1396,6 +1585,10 @@ export async function schedule(env, opts = {}) {
       // A manual dispatch may name the work units; only open, free ones are given.
       if (Array.isArray(opts.wus) && opts.wus.length) { const want = new Set(opts.wus); wus = wus.filter(w => want.has(w)); }
       wus = wus.slice(0, r.assignment_wus);
+      if (opts.dry) {
+        const w = Number.isInteger(opts.wus?.[0]) ? opts.wus[0] : 0;
+        wus = w >= 0 && w * c.wu_size < c.M && !taken.has(w) ? [w] : [];
+      }
       if (!wus.length) break;
       const id = randomId();
       const created = iso(now(env));
@@ -1411,17 +1604,20 @@ export async function schedule(env, opts = {}) {
       } catch { /* a work unit or the fork was taken by another pass: read the table again, or skip */ }
     }
     if (!made) continue;
+    if (costs === null) costs = await partCosts(env, c.id);
+    const order = orderHint(partsOf(c, made.wus), costs);
+    const inputs = { assignment: made.id, campaign: c.id, wus: made.wus.join(','), controller: env.CONTROLLER_URL, ...(order ? { order } : {}) };
     const send = async () => {
       try {
         return await gh('POST', `/repos/${f.repo}/actions/workflows/vol-run.yml/dispatches`, await installationToken(env, f.installation_id),
-          { ref: f.default_branch || 'main', inputs: { assignment: made.id, campaign: c.id, wus: made.wus.join(','), controller: env.CONTROLLER_URL } });
+          { ref: f.default_branch || 'main', inputs });
       } catch (e) { return { status: 0, data: { message: e.message } }; }
     };
     let res = await send();
     if (res.status >= 500) res = await send();   // GitHub had a bad moment: once more before the fork is paused
     if (res.status === 204) {
       assigned++;
-      await log(env, 'dispatch', `${f.repo}: work units ${made.wus.join(',')}`);
+      await log(env, 'dispatch', `${f.repo}: ${opts.dry ? 'dry run, campaign ' + c.id + ', ' : ''}work units ${made.wus.join(',')}`);
     } else {
       const msg = String(res.data?.message || '');
       const why = /disabled|not enabled/i.test(msg) || res.status === 404
@@ -1453,6 +1649,8 @@ export default {
       if (pathname === '/status' && request.method === 'GET') {
         return await cachedStatus(request, env, ctx);
       }
+      const b = /^\/badge\/([A-Za-z0-9-]{1,39})\.svg$/.exec(pathname);
+      if (b && request.method === 'GET') return await badge(env, b[1]);
       if (request.method !== 'POST') return json({ error: 'not found' }, 404);
       if (pathname === '/webhook') return await webhook(request, env, ctx);
       if (pathname === '/progress') return await progress(request, env);

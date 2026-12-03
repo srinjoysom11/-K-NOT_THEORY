@@ -3,8 +3,8 @@ import dataclasses
 import unittest
 from dataclasses import replace
 
-from tests.util import make_campaign, make_part, make_submission
-from volunteer.checks import check_part, check_submission, check_word
+from tests.util import make_campaign, make_part
+from volunteer.checks import check_part, check_word
 from volunteer.campaign import wu_parts
 
 
@@ -128,52 +128,3 @@ class TestCheckPart(unittest.TestCase):
         errs, ok_false = check_part(with_stderr(self.p, lines), self.c, 0)
         self.assertEqual(errs, [])
         self.assertEqual(ok_false, [(0, "4_1")])
-
-
-class TestCheckSubmission(unittest.TestCase):
-    def setUp(self):
-        self.c = make_campaign(M=4, wu_size=2)
-
-    def test_valid(self):
-        s = make_submission(self.c, 0)
-        self.assertEqual(check_submission(s, self.c, "alice"), ([], []))
-
-    def test_author_differs(self):
-        errs, _ = check_submission(make_submission(self.c, 0), self.c, "bob")
-        self.assertTrue(errs)
-
-    def test_earlier_engine_hash(self):
-        c = dataclasses.replace(self.c, engine={**self.c.engine, "earlier_sha256_wasm": ["3" * 64]})
-        errs, _ = check_submission(make_submission(c, 0, engine_sha256="3" * 64), c, "alice")
-        self.assertFalse(any("engine" in e for e in errs))
-
-    def test_wrong_engine_hash(self):
-        errs, _ = check_submission(make_submission(self.c, 0, engine_sha256="2" * 64), self.c, "alice")
-        self.assertTrue(any("engine" in e for e in errs))
-
-    def test_wrong_client(self):
-        errs, _ = check_submission(make_submission(self.c, 0, client="native-1"), self.c, "alice")
-        self.assertTrue(errs)
-
-    def test_wu_out_of_range(self):
-        errs, _ = check_submission(make_submission(self.c, 5, parts=[]), self.c, "alice")
-        self.assertTrue(errs)
-
-    def test_missing_part(self):
-        s = make_submission(self.c, 0, parts=[make_part(self.c, 0)])
-        errs, _ = check_submission(s, self.c, "alice")
-        self.assertTrue(any("do not match" in e for e in errs))
-
-    def test_ok_false_gathered(self):
-        p = make_part(self.c, 1)
-        lines = stderr_lines(p)
-        lines[1] = lines[1].replace("ok=true", "ok=false")
-        p = with_stderr(p, lines)
-        s = make_submission(self.c, 0, parts=[make_part(self.c, 0), p])
-        errs, ok_false = check_submission(s, self.c, "alice")
-        self.assertEqual(errs, [])
-        self.assertEqual(ok_false, [(1, "4_1")])
-
-
-if __name__ == "__main__":
-    unittest.main()

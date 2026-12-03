@@ -36,7 +36,27 @@ button.main{background:var(--acc);color:#fff;border-color:var(--acc)}button:disa
 
 <section><h2>Send work to one fork</h2>
 <div class="row"><label>Fork<select id="dfork"></select></label><label>Work units (optional, e.g. 4,5,6)<input id="dwus" style="width:180px"></label>
-<button class="main" id="dispatch">Dispatch</button></div></section>
+<button class="main" id="dispatch">Dispatch</button><button id="dryrun">Dry run</button></div>
+<p class="fix">Dry run: work unit 0 of the small test campaign DRYRUN-N24 (one part, about a minute of compute) goes to the
+chosen fork. It tries the whole chain: dispatch, build or download of check42, the run, the attestation, the collect and the
+ledger. Make the test campaign once with the button below.</p></section>
+
+<section><h2>Campaign files</h2>
+<p class="fix">These start the vol-campaign workflow in our repository, which changes campaign.json on vol/ledger and writes
+status.json. The change shows here within a minute or two.</p>
+<div class="row"><b>Current campaign</b>
+<button id="min2main">Move min_commit to main</button>
+<label>check42 URL<input id="pinurl" style="width:300px" placeholder="from the vol-build summary"></label>
+<label>sha256<input id="pinsha" style="width:200px"></label><button id="pin">Pin check42</button>
+<button id="closecamp">Close</button><button id="opencamp">Open</button></div>
+<div class="row" style="margin-top:8px"><b>New campaign</b>
+<label>Id<input id="nid" style="width:110px" placeholder="N38"></label>
+<label>N<input id="nN" type="number" min="4" max="60" style="width:70px"></label>
+<label>Plane test<select id="nP"><option value="0">P = 0</option><option value="1">P = 1 (prime targets only)</option></select></label>
+<label>Parts per work unit<input id="nwu" type="number" min="1" max="4096" value="8" style="width:80px"></label>
+<label>Work units per assignment<input id="nawu" type="number" min="1" max="64" value="8" style="width:80px"></label>
+<button class="main" id="newcamp">Make it (built from main)</button>
+<button id="newdry">Make the dry-run campaign</button></div></section>
 
 <section><h2>Forks</h2><div class="wrap"><table><thead><tr><th>Fork</th><th>State</th><th>Runs today / budget</th><th>Last 7 days</th><th></th></tr></thead><tbody id="forks"></tbody></table></div></section>
 <section><h2>Assignments</h2><div class="wrap"><table><thead><tr><th>Id</th><th>Fork</th><th>Work units</th><th>State</th><th>Created</th><th></th></tr></thead><tbody id="asg"></tbody></table></div></section>
@@ -60,6 +80,12 @@ async function cmd(body, okText) {
   try { const r = await api('command', body); if (r.error) say(r.error, true); else say(r.detail || okText || 'done', r.ok === false); }
   catch (e) { say(String(e), true); }
   refresh();
+}
+let savedCampaign = '';   // the campaign the scheduler uses (settings), or the one in the campaign URL
+const curCampaign = () => $('campaign').value || savedCampaign;
+function campaignCmd(spec, text) {
+  if (!spec.id) { say('No campaign is selected in the Scheduler section.', true); return; }
+  cmd({ cmd: 'campaign', spec }, text);
 }
 function button(text, f) { const b = el('button', text); b.onclick = f; return b; }
 
@@ -96,6 +122,7 @@ async function refresh() {
   try { s = await api('state'); } catch (e) { say('Cannot read the state: ' + e, true); return; }
   $('who').textContent = s.who;
   const st = s.settings;
+  savedCampaign = st.campaign || (s.urls.campaignUrl.split('/campaigns/')[1] || '').split('/')[0];
   if (!loadedSettings) {
     loadedSettings = true;
     $('interval_min').value = st.interval_min || 5; $('assignment_wus').value = st.assignment_wus || '';
@@ -164,5 +191,13 @@ $('save').onclick = () => cmd({ cmd: 'settings', settings: { campaign: $('campai
   deadline_hours: $('deadline_hours').value === '' ? '' : Number($('deadline_hours').value), paused: $('paused').value === '1' } }, 'saved');
 $('runnow').onclick = () => cmd({ cmd: 'schedule' }, 'scheduler ran');
 $('dispatch').onclick = () => cmd({ cmd: 'dispatch', repo: $('dfork').value, wus: $('dwus').value }, 'dispatched');
+$('dryrun').onclick = () => cmd({ cmd: 'dryrun', repo: $('dfork').value }, 'dry run sent');
+$('min2main').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), min_commit: 'main' });
+$('pin').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), check42_url: $('pinurl').value.trim(), check42_sha256: $('pinsha').value.trim() });
+$('closecamp').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), open: 'no' });
+$('opencamp').onclick = () => campaignCmd({ action: 'update', id: curCampaign(), open: 'yes' });
+$('newcamp').onclick = () => campaignCmd({ action: 'new', id: $('nid').value.trim(), N: Number($('nN').value), P: Number($('nP').value),
+  wu_size: Number($('nwu').value), assignment_wus: Number($('nawu').value), source_commit: 'main', min_commit: 'main' });
+$('newdry').onclick = () => campaignCmd({ action: 'new', id: 'DRYRUN-N24', N: 24, P: 0, wu_size: 1, assignment_wus: 1, source_commit: 'main', min_commit: 'main' });
 checks(); refresh(); setInterval(refresh, 15000);
 </script></body></html>`;

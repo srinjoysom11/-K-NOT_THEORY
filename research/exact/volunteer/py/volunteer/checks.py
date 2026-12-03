@@ -7,7 +7,7 @@ Letters: e, w (x+1, x-1), n, s (y+1, y-1), u, d (z+1, z-1).
 from __future__ import annotations
 
 from volunteer.campaign import Campaign, expected_targets, n_wus, wu_parts
-from volunteer.formats import LETTERS, RE_CFG, RE_COUNT, RE_RESULT, STEP, PartResult, Submission
+from volunteer.formats import LETTERS, RE_CFG, RE_COUNT, RE_RESULT, STEP, PartResult
 
 MAX_ERRORS = 50
 MAX_STDOUT_BYTES = 32 * 1024 * 1024
@@ -122,51 +122,4 @@ def check_part(p: PartResult, c: Campaign, R_expected: int) -> tuple[list[str], 
             err(f"count line: part={part_s}/{total_s}, expected {R_expected}/{c.M}")
         if int(words_s) != len(stdout_lines):
             err(f"count line says words={words_s}, stdout has {len(stdout_lines)} lines")
-    return errors, ok_false
-
-
-def check_submission(s: Submission, c: Campaign, author: str) -> tuple[list[str], list[tuple[int, str]]]:
-    """Check a whole submission.  Returns (errors, ok_false over all parts).
-
-    * s.v == 1; s.campaign == c.id; s.account equals author (case-insensitive);
-    * s.client == "wasm-1" and s.engine_sha256 is c.engine["sha256_wasm"] or one of
-      c.engine["earlier_sha256_wasm"] (engines replaced during the campaign; each one was checked to
-      print the same bytes as native check42, so their results are equally valid);
-    * 0 <= s.wu < n_wus(c), and the part numbers of s, in order, equal wu_parts(c, s.wu);
-    * every part passes check_part, with R_expected taken from wu_parts;
-    * the total stdout size is at most MAX_STDOUT_BYTES (32 MiB).
-    """
-    errors: list[str] = []
-    ok_false: list[tuple[int, str]] = []
-
-    def err(msg: str) -> None:
-        if len(errors) < MAX_ERRORS:
-            errors.append(msg)
-
-    if s.v != 1:
-        err(f"submission version {s.v}, expected 1")
-    if s.campaign != c.id:
-        err(f"submission campaign {s.campaign!r}, expected {c.id!r}")
-    if s.account.lower() != author.lower():
-        err(f"submission account {s.account!r} is not the author {author!r}")
-    if s.client != "wasm-1":
-        err(f"client {s.client!r}, expected 'wasm-1'")
-    if s.engine_sha256 not in [c.engine.get("sha256_wasm"), *c.engine.get("earlier_sha256_wasm", [])]:
-        err("engine hash does not match the campaign")
-    if not (0 <= s.wu < n_wus(c)):
-        err(f"work unit {s.wu} out of range")
-        return errors, ok_false
-    expected = wu_parts(c, s.wu)
-    got = [p.R for p in s.parts]
-    if got != expected:
-        err(f"parts {got} do not match work unit {s.wu} parts {expected}")
-        return errors, ok_false
-    total = sum(len(p.stdout.encode("utf-8")) for p in s.parts)
-    if total > MAX_STDOUT_BYTES:
-        err(f"stdout is {total} bytes, the limit is {MAX_STDOUT_BYTES}")
-    for p, R in zip(s.parts, expected):
-        e, okf = check_part(p, c, R)
-        for msg in e:
-            err(f"part {R}: {msg}")
-        ok_false.extend(okf)
     return errors, ok_false

@@ -1,7 +1,9 @@
 """A campaign: one search (for one N and plane flag P) split into parts and work units.
 
-A campaign is stored as campaign.json (see PLAN_WASM_CODING.md, section 2.1).  The public key is
-the only key the volunteer side ever sees.  The private key lives in the VOL_PRIVATE_KEY secret.
+A campaign is stored as campaign.json on the ledger branch (spec/FORKS.md, section 3).  The forks
+read it to learn N, P, the parts and the runner block; vol-collect reads it to check their results.
+Campaigns made for the retired browser flow also carry `engine` and `public_key`; both are optional
+and unused now.
 """
 from __future__ import annotations
 
@@ -10,7 +12,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from volunteer import crypto
+from volunteer.targets import read_targets
 
 CAMPAIGN_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,40}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -36,17 +38,17 @@ class Campaign:
     P: int                    # 0 = rcMain, 1 = rcPlane
     M: int                    # number of parts of length N
     wu_size: int              # parts per work unit
-    engine: dict              # {"sha256_wasm", "sha256_mjs", "base_url"}
     targets: list[dict]       # [{"name": str, "L": int}, ...] in campaign order
     quorum: int               # accounts that must agree on a work unit
     audit_rate: float         # chance that an accepted work unit is re-run on Actions
     audit_parts: int          # parts re-run for each audited work unit
     ringer_rate: float        # chance that a part is a hidden ringer
     min_account_age_days: int
-    public_key: dict          # P-256 public JWK
     repo: str                 # "owner/name" of the GitHub repository
     ledger_branch: str        # branch that holds the ledger, e.g. "vol/ledger"
-    open: bool                # False stops all intake for this campaign
+    open: bool                # False stops all work on this campaign
+    engine: dict | None = None      # old campaigns only (the retired browser engine)
+    public_key: dict | None = None  # old campaigns only
     runner: dict | None = None  # fork runs: {source_commit, min_commit, max_jobs, assignment_wus,
     #                              deadline_hours, and optional parts_per_job and check42 {url, sha256}}
 
@@ -82,7 +84,7 @@ def _validate(c: Campaign) -> None:
     for name in ("audit_rate", "ringer_rate"):
         _need(_is_rate(getattr(c, name)), f"{name} must be a number in [0, 1]")
     for name in ("engine", "public_key"):
-        _need(isinstance(getattr(c, name), dict), f"{name} must be an object")
+        _need(getattr(c, name) is None or isinstance(getattr(c, name), dict), f"{name} must be an object")
     _need(isinstance(c.targets, list) and all(
         isinstance(t, dict) and isinstance(t.get("name"), str) and isinstance(t.get("L"), int)
         for t in c.targets), "targets must be a list of {name, L}")
@@ -127,10 +129,11 @@ def _validate_runner(r: object, repo: str = "") -> None:
 def load(path) -> Campaign:
     """Read and validate campaign.json."""
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    names = [f for f in Campaign.__dataclass_fields__ if f != "runner"]
+    optional = ("engine", "public_key", "runner")
+    names = [f for f in Campaign.__dataclass_fields__ if f not in optional]
     missing = [n for n in names if n not in d]
     _need(not missing, f"campaign file lacks {missing}")
-    c = Campaign(**{n: d[n] for n in names}, runner=d.get("runner"))
+    c = Campaign(**{n: d[n] for n in names}, **{n: d.get(n) for n in optional})
     _validate(c)
     return c
 
@@ -139,7 +142,8 @@ def save(c: Campaign, path) -> None:
     """Write campaign.json (indented, keys sorted)."""
     _validate(c)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(asdict(c), indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    d = {k: v for k, v in asdict(c).items() if v is not None}
+    Path(path).write_text(json.dumps(d, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def parts_for_n(N: int) -> int:
@@ -170,34 +174,24 @@ def expected_targets(c: Campaign) -> list[str]:
     return [t["name"] for t in c.targets if c.N < t["L"]]
 
 
-def new(id: str, N: int, P: int, wu_size: int, engine_dist_dir, repo: str, **policy) -> tuple[Campaign, dict]:
-    """Make a new campaign from an engine build directory.
+def new(id: str, N: int, P: int, wu_size: int, targets_lean, repo: str, runner: dict | None = None,
+        **policy) -> Campaign:
+    """Make a new campaign.
 
-    Reads SHA256SUMS (for the engine hashes) and targets.json from engine_dist_dir, sets M from N,
-    and makes a new key pair.  Returns (campaign, private JWK).  The private JWK must be stored as
-    the VOL_PRIVATE_KEY secret; it is not written to the campaign file.
+    The targets (name and bound L, in order) are read from L42/Targets.lean, the file that check42 is
+    built from, so the campaign expects exactly the RESULT lines that check42 prints.  M is set from N.
+    `runner` is the runner block (FORKS.md, section 3); without it the scheduler gives no work yet.
     """
     _need(bool(CAMPAIGN_ID_RE.match(id)), "campaign id must match ^[A-Za-z0-9-]{1,40}$")
     unknown = set(policy) - set(POLICY_DEFAULTS)
     _need(not unknown, f"unknown policy fields {sorted(unknown)}")
-    dist = Path(engine_dist_dir)
-    hashes: dict[str, str] = {}
-    for line in (dist / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            digest, name = line.split(None, 1)
-            hashes[name.strip().lstrip("*")] = digest
-    _need("check42.wasm" in hashes and "check42.mjs" in hashes, "SHA256SUMS lacks the engine files")
-    targets = json.loads((dist / "targets.json").read_text(encoding="utf-8"))["targets"]
-    pub, priv = crypto.keygen()
     fields = dict(POLICY_DEFAULTS, **policy)
     c = Campaign(
         id=id, N=N, P=P, M=parts_for_n(N), wu_size=wu_size,
-        engine={"sha256_wasm": hashes["check42.wasm"], "sha256_mjs": hashes["check42.mjs"],
-                "base_url": "engine/"},
-        targets=targets, quorum=fields["quorum"], audit_rate=fields["audit_rate"],
+        targets=read_targets(targets_lean), quorum=fields["quorum"], audit_rate=fields["audit_rate"],
         audit_parts=fields["audit_parts"], ringer_rate=fields["ringer_rate"],
-        min_account_age_days=fields["min_account_age_days"], public_key=pub, repo=repo,
-        ledger_branch=fields["ledger_branch"], open=fields["open"],
+        min_account_age_days=fields["min_account_age_days"], repo=repo,
+        ledger_branch=fields["ledger_branch"], open=fields["open"], runner=runner,
     )
     _validate(c)
-    return c, priv
+    return c
