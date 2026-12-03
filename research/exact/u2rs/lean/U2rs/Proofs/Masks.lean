@@ -164,7 +164,7 @@ theorem ob_masks_spec2 (ob : u2rs.search.Ob) (h1 : 1 ≤ ob.cnt.val) (h2 : ob.cn
 theorem find_site_spec (s : Srch) (o : Std.Usize) (cnt : Std.Usize) (nx : Std.I32) (ho : o.val < s.obs.val.length)
     (hc : cnt.val ≤ 56) :
     ∀ (k : Nat) (u : Std.Usize), cnt.val - u.val = k →
-    Std.WP.dspec (u2rs.search.Search.find_site s o u cnt nx)
+    WP.spec (u2rs.search.Search.find_site s o u cnt nx)
       (fun r => r = false → ∀ u', u.val ≤ u' → u' < cnt.val → ((s.obs.val[o.val]'ho).site.val[u']!) ≠ nx) := by
   intro k
   induction k with
@@ -172,21 +172,21 @@ theorem find_site_spec (s : Srch) (o : Std.Usize) (cnt : Std.Usize) (nx : Std.I3
     intro u hk
     unfold u2rs.search.Search.find_site
     have : u ≥ cnt := by scalar_tac
-    simp only [this, ite_true, Std.WP.dspec_ok]
+    simp only [this, ite_true, WP.spec_ok]
     intro _ u' h1 h2; omega
   | succ k ih =>
     intro u hk
     unfold u2rs.search.Search.find_site
     have hlt : ¬ u ≥ cnt := by scalar_tac
     simp only [hlt, ite_false]
-    apply Std.WP.dspec_bind (Std.WP.spec_dspec _ _ _ (ob_site_spec s o u ho (by scalar_tac)))
+    apply WP.spec_bind ((ob_site_spec s o u ho (by scalar_tac)))
     intro i hi
     by_cases he : i = nx
-    · simp only [he, ite_true, Std.WP.dspec_ok]; intro h; cases h
+    · simp only [he, ite_true, WP.spec_ok]; intro h; cases h
     · simp only [he, ite_false]
-      apply Std.WP.dspec_bind (Std.WP.spec_dspec _ _ _ (Std.Usize.add_spec (x := u) (y := 1#usize) (by scalar_tac)))
+      apply WP.spec_bind ((Std.Usize.add_spec (x := u) (y := 1#usize) (by scalar_tac)))
       intro u1 hu1
-      refine Std.WP.dspec_mono (ih u1 (by scalar_tac)) ?_
+      refine WP.spec_mono (ih u1 (by scalar_tac)) ?_
       intro r hr hrf u' h1 h2
       by_cases hue : u' = u.val
       · subst hue
@@ -199,7 +199,7 @@ theorem and_ne_zero_of_bit (m b : Std.U64) (k : Nat) (hm : m.bv.getLsbD k = true
   have h2 : (m &&& b).bv.getLsbD k = (0#u64).bv.getLsbD k := by rw [h]
   simp [UScalar.bv_and, hm, hb] at h2
 
-/-- `ob_has_site o nx` answers `false` only when `nx` is not a site of obligation `o`, provided the masks of `o`
+/-- `ob_has_site o nx` answers (and terminates; it never fails) `false` only when `nx` is not a site of obligation `o`, provided the masks of `o`
 hold all its sites (`MaskOk`) and `nxb`, `nyb`, `nzb` have the coordinate bits of `nx`. -/
 theorem ob_has_site_spec (s : Srch) (o : Std.Usize) (nx : Std.I32) (nxb nyb nzb : Std.U64)
     (ho : o.val < s.obs.val.length) (hc : (s.obs.val[o.val]'ho).cnt.val ≤ 56) (hm : MaskOk (s.obs.val[o.val]'ho))
@@ -207,10 +207,10 @@ theorem ob_has_site_spec (s : Srch) (o : Std.Usize) (nx : Std.I32) (nxb nyb nzb 
     (hbx : nxb.bv.getLsbD (cbit (L42.cx nx.val.toNat)) = true)
     (hby : nyb.bv.getLsbD (cbit (L42.cy nx.val.toNat)) = true)
     (hbz : nzb.bv.getLsbD (cbit (L42.cz nx.val.toNat)) = true) :
-    Std.WP.dspec (u2rs.search.Search.ob_has_site s o nx nxb nyb nzb)
+    WP.spec (u2rs.search.Search.ob_has_site s o nx nxb nyb nzb)
       (fun r => r = false → ∀ u < (s.obs.val[o.val]'ho).cnt.val, ((s.obs.val[o.val]'ho).site.val[u]!) ≠ nx) := by
   unfold u2rs.search.Search.ob_has_site
-  apply Std.WP.dspec_bind (Std.WP.spec_dspec _ _ _ (alloc.vec.Vec.index_usize_spec s.obs o ho))
+  apply WP.spec_bind ((alloc.vec.Vec.index_usize_spec s.obs o ho))
   intro o1 ho1
   -- if `nx` is a site, its bits are in the masks
   have key : ∀ u < (s.obs.val[o.val]'ho).cnt.val, ((s.obs.val[o.val]'ho).site.val[u]!) = nx →
@@ -220,41 +220,41 @@ theorem ob_has_site_spec (s : Srch) (o : Std.Usize) (nx : Std.I32) (nxb nyb nzb 
     rw [he] at m0 m1 m2
     rw [ho1]
     exact ⟨and_ne_zero_of_bit _ _ _ m0 hbx, and_ne_zero_of_bit _ _ _ m1 hby, and_ne_zero_of_bit _ _ _ m2 hbz⟩
-  apply Std.WP.dspec_bind (Std.WP.spec_dspec _ _ _ (Std.Array.index_usize_spec o1.cm 0#usize (by simp)))
+  apply WP.spec_bind ((Std.Array.index_usize_spec o1.cm 0#usize (by simp)))
   intro i hi
   have hi' : i = o1.cm.val[0]! := by rw [hi, gb _ _ (by simp)]; rfl
-  refine Std.WP.dspec_bind (Pₘ := fun y => y = i &&& nxb) (by simp [lift]) ?_
+  refine WP.spec_bind (Pₘ := fun y => y = i &&& nxb) (by simp [lift]) ?_
   intro i1 hi1; subst hi1
   split
   · rename_i h0
-    apply Std.WP.dspec_bind (Std.WP.spec_dspec _ _ _ (Std.Array.index_usize_spec o1.cm 1#usize (by simp)))
+    apply WP.spec_bind ((Std.Array.index_usize_spec o1.cm 1#usize (by simp)))
     intro i2 hi2
     have hi2' : i2 = o1.cm.val[1]! := by rw [hi2, gb _ _ (by simp)]; rfl
-    refine Std.WP.dspec_bind (Pₘ := fun y => y = i2 &&& nyb) (by simp [lift]) ?_
+    refine WP.spec_bind (Pₘ := fun y => y = i2 &&& nyb) (by simp [lift]) ?_
     intro i3 hi3; subst hi3
     split
     · rename_i h1
-      apply Std.WP.dspec_bind (Std.WP.spec_dspec _ _ _ (Std.Array.index_usize_spec o1.cm 2#usize (by simp)))
+      apply WP.spec_bind ((Std.Array.index_usize_spec o1.cm 2#usize (by simp)))
       intro i4 hi4
       have hi4' : i4 = o1.cm.val[2]! := by rw [hi4, gb _ _ (by simp)]; rfl
-      refine Std.WP.dspec_bind (Pₘ := fun y => y = i4 &&& nzb) (by simp [lift]) ?_
+      refine WP.spec_bind (Pₘ := fun y => y = i4 &&& nzb) (by simp [lift]) ?_
       intro i5 hi5; subst hi5
       split
-      · apply Std.WP.dspec_bind (Std.WP.spec_dspec _ _ _ (ob_cnt_spec s o ho))
+      · apply WP.spec_bind ((ob_cnt_spec s o ho))
         intro c hc'
-        refine Std.WP.dspec_mono (find_site_spec s o c nx ho (by rw [hc']; exact hc) _ 0#usize rfl) ?_
+        refine WP.spec_mono (find_site_spec s o c nx ho (by rw [hc']; exact hc) _ 0#usize rfl) ?_
         intro r hr hrf u hu
         exact hr hrf u (by simp) (by rw [hc']; exact hu)
       · rename_i h2
-        simp only [Std.WP.dspec_ok]
+        simp only [WP.spec_ok]
         intro _ u hu he
         apply h2; rw [hi4']; simpa using (key u hu he).2.2
     · rename_i h1
-      simp only [Std.WP.dspec_ok]
+      simp only [WP.spec_ok]
       intro _ u hu he
       apply h1; rw [hi2']; simpa using (key u hu he).2.1
   · rename_i h0
-    simp only [Std.WP.dspec_ok]
+    simp only [WP.spec_ok]
     intro _ u hu he
     apply h0; rw [hi']; simpa using (key u hu he).1
 
