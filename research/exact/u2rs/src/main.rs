@@ -1,5 +1,6 @@
 //! u2rs: safe-Rust port of the lattice-knot search U2 (dmon2/enum_u.cpp).
 //! main.rs: command line parsing (C++: the option loop of main()).
+#![forbid(unsafe_code)]
 
 mod cfg;
 mod driver;
@@ -27,11 +28,12 @@ fn arg_i(args: &Vec<String>, i: &mut usize) -> Result<i64, String> {
     Ok(s[..end].parse::<i64>().unwrap_or(0))
 }
 
-fn parse(args: &Vec<String>) -> Result<Cfg, String> {
+fn parse(args: &Vec<String>) -> Result<(Cfg, Option<String>), String> {
     if args.len() < 2 {
         return Err("usage: u2rs N [options]".to_string());
     }
     let mut c = Cfg::new();
+    let mut out: Option<String> = None;
     c.n = args[1].parse::<i32>().unwrap_or(0);
     c.threads = match std::thread::available_parallelism() {
         Ok(v) => v.get(),
@@ -83,7 +85,7 @@ fn parse(args: &Vec<String>) -> Result<Cfg, String> {
                 if i >= args.len() {
                     return Err("missing option value".to_string());
                 }
-                c.out = Some(args[i].clone());
+                out = Some(args[i].clone());
             }
             "-ax1d" => c.ax1d = true,
             "-mstonly" => c.mstonly = true,
@@ -138,17 +140,17 @@ fn parse(args: &Vec<String>) -> Result<Cfg, String> {
     if c.threads == 0 {
         c.threads = 1;
     }
-    Ok(c)
+    Ok((c, out))
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let c = match parse(&args) {
+    let (c, out) = match parse(&args) {
         Ok(c) => c,
         Err(m) => {
             eprintln!("{}", m);
             std::process::exit(1);
         }
     };
-    driver::run(&c);
+    driver::run(&c, &out);
 }

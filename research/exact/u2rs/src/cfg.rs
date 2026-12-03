@@ -124,7 +124,6 @@ pub struct Cfg {
     pub gwlim: u64,
     pub pre1: bool,
     pub w3inc: i32,
-    pub out: Option<String>,
 }
 
 impl Cfg {
@@ -162,7 +161,6 @@ impl Cfg {
             gwlim: 100000,
             pre1: false,
             w3inc: 0,
-            out: None,
         }
     }
 }

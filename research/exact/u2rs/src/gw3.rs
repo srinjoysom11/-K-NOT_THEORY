@@ -229,10 +229,7 @@ impl Search {
                     while c < nv {
                         let mut l = 0;
                         while l < 16 {
-                            let t = d[c][l] + v;
-                            if t < acc[c][l] {
-                                acc[c][l] = t;
-                            }
+                            acc[c][l] = acc[c][l].min(d[c][l] + v);
                             l += 1;
                         }
                         c += 1;
@@ -275,7 +272,7 @@ impl Search {
         let mut hit = false;
         let mut l = 0;
         while l < 16 {
-            hit |= xq == g.w_ex[l] && yq == g.w_ey[l] && zq == g.w_ez[l];
+            hit |= (xq == g.w_ex[l]) & (yq == g.w_ey[l]) & (zq == g.w_ez[l]);
             l += 1;
         }
         if hit {
@@ -290,10 +287,7 @@ impl Search {
         while c < nc {
             let mut l = 0;
             while l < 16 {
-                let t = (xq - g.w_fx[c][l]).abs() + (yq - g.w_fy[c][l]).abs() + (zq - g.w_fz[c][l]).abs();
-                if t < best {
-                    best = t;
-                }
+                best = best.min((xq - g.w_fx[c][l]).abs() + (yq - g.w_fy[c][l]).abs() + (zq - g.w_fz[c][l]).abs());
                 l += 1;
             }
             c += 1;
@@ -335,10 +329,7 @@ impl Search {
                     | ((dy > 0) as i16 & g.w_f[3][c][l])
                     | ((dz < 0) as i16 & g.w_f[4][c][l])
                     | ((dz > 0) as i16 & g.w_f[5][c][l]);
-                let t = dx.abs() + dy.abs() + dz.abs() + penon * (ok ^ 1) + br[c][l];
-                if t < best {
-                    best = t;
-                }
+                best = best.min(dx.abs() + dy.abs() + dz.abs() + penon * (ok ^ 1) + br[c][l]);
                 l += 1;
             }
             c += 1;

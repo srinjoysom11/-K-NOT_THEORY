@@ -30,7 +30,7 @@ fn worker(cfg: &Cfg, tasks: &Vec<Vec<i32>>, next: &AtomicUsize, shared: &Mutex<(
 }
 
 /// Runs the whole search for the options in cfg and prints words (stdout or -out file) and counters (stderr).
-pub fn run(cfg: &Cfg) {
+pub fn run(cfg: &Cfg, out: &Option<String>) {
     let mut total = Stats::new();
     let tasks: Vec<Vec<i32>>;
     {
@@ -63,7 +63,7 @@ pub fn run(cfg: &Cfg) {
             buf.push(b'\n');
             i += 1;
         }
-        match &cfg.out {
+        match out {
             Some(path) => {
                 std::fs::write(path, &buf).expect("cannot write output file");
             }

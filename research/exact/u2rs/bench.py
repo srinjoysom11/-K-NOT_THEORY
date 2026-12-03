@@ -29,7 +29,7 @@ def run_parts(binary, n, m, parts, threads):
     while procs:
         pid, status, ru = os.wait4(-1, 0)
         r, t0 = procs.pop(pid)
-        res[r] = (time.monotonic() - t0, ru.ru_maxrss)
+        res[r] = (time.monotonic() - t0, ru.ru_maxrss, ru.ru_utime + ru.ru_stime)
     return res
 
 
@@ -38,12 +38,11 @@ def main():
     jobs = []
     # mode (a): one process per part, 4 in parallel
     jobs.append(("a", 30, 4, [0, 1, 2, 3], 1, reps))
-    jobs.append(("a", 32, 8, [0, 1, 2, 3], 1, reps))
-    jobs.append(("a", 32, 8, [4, 5, 6, 7], 1, reps))
-    jobs.append(("a", 34, 8, [0, 1, 2, 3], 1, max(1, reps - 1)))
-    jobs.append(("a", 34, 8, [4, 5, 6, 7], 1, max(1, reps - 1)))
-    # mode (b): one process, -threads 4, one large part
-    jobs.append(("b", 34, 1, [0], 4, max(1, reps - 1)))
+    jobs.append(("a", 32, 4, [0, 1, 2, 3], 1, reps))
+    jobs.append(("a", 34, 4, [0, 1, 2, 3], 1, reps))
+    jobs.append(("a", 36, 4, [0, 1, 2, 3], 1, max(1, reps - 1)))
+    # mode (b): one process, -threads 4, the whole search
+    jobs.append(("b", 34, 1, [0], 4, reps))
     if len(sys.argv) > 1 and sys.argv[1] == "quick":
         jobs = [("a", 30, 4, [0, 1, 2, 3], 1, 1)]
     names = [("c++", CPP)] + BINS
@@ -55,20 +54,21 @@ def main():
                 if not os.path.exists(b):
                     continue
                 res = run_parts(b, n, m, parts, th)
-                for r, (w, kb) in res.items():
-                    data[nm][r].append((w, kb))
+                for r, (w, kb, cpu) in res.items():
+                    data[nm][r].append((w, kb, cpu))
         for r in parts:
-            base = statistics.median([w for w, _ in data["c++"][r]])
+            base = statistics.median([x[0] for x in data["c++"][r]])
             line = [mode, str(n), "%d/%d" % (r, m), str(th)]
-            line.append("c++ %.2fs %dMB" % (base, max(k for _, k in data["c++"][r]) // 1024))
+            line.append("c++ %.2fs %dMB" % (base, max(x[1] for x in data["c++"][r]) // 1024))
             for nm, _ in BINS:
                 if not data[nm][r]:
                     continue
-                w = statistics.median([x for x, _ in data[nm][r]])
-                kb = max(k for _, k in data[nm][r])
-                line.append("%s %.2fs %dMB x%.2f" % (nm, w, kb // 1024, w / base))
+                w = statistics.median([x[0] for x in data[nm][r]])
+                cp = statistics.median([x[2] for x in data[nm][r]]); cb = statistics.median([x[2] for x in data["c++"][r]])
+                kb = max(x[1] for x in data[nm][r])
+                line.append("%s %.2fs %dMB wall x%.2f cpu x%.2f" % (nm, w, kb // 1024, w / base, cp / cb))
             print(" | ".join(line), flush=True)
-        tot = {nm: sum(statistics.median([x for x, _ in data[nm][r]]) for r in parts) for nm, _ in names if data[nm][parts[0]]}
+        tot = {nm: sum(statistics.median([x[0] for x in data[nm][r]]) for r in parts) for nm, _ in names if data[nm][parts[0]]}
         print("   sum over parts (mode %s n=%d): " % (mode, n) + ", ".join("%s %.2fs (x%.3f)" % (k, v, v / tot["c++"]) for k, v in tot.items()), flush=True)
 
 
