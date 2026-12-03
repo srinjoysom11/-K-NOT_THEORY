@@ -240,4 +240,70 @@ theorem ob_fine_spec {s : Srch} {occ : Array Bool} {st : L42.St} {N : Nat} (h : 
       have hxu' : ((s.obs.val[oi.val]'hoi).site.val[u']!).val.toNat = x := by omega
       exact hinv ⟨u', by rw [hcu, hcnt']; exact hu', by rw [hxu']; exact hmx, by rw [hxu']; exact hax⟩
   · simp
+/-- The Rust obligation `oi` against the L42 obligation `ob`: the L42 sites are among the Rust sites, and every
+Rust site is a cell of the Rust table (so that `free_nbrs` and `mdist` do not panic). -/
+def ObAt (s : Srch) (oi : Std.Usize) (ob : List Nat) : Prop :=
+  ∃ hoi : oi.val < s.obs.val.length, (s.obs.val[oi.val]'hoi).cnt.val ≤ 56 ∧
+    (∀ u < (s.obs.val[oi.val]'hoi).cnt.val, 0 ≤ ((s.obs.val[oi.val]'hoi).site.val[u]!).val ∧
+        allowedR ((s.obs.val[oi.val]'hoi).site.val[u]!).val.toNat = true) ∧
+    (∀ x ∈ ob, ∃ u < (s.obs.val[oi.val]'hoi).cnt.val, ((s.obs.val[oi.val]'hoi).site.val[u]!).val = x)
+
+/-- `obs_fine_from t a nn`: the pending obligations `pend[t][a..nn)` are the L42 list `P`, in order. -/
+theorem obs_fine_from_spec {s : Srch} {occ : Array Bool} {st : L42.St} {N : Nat} (h : Rel s occ st N) (hI : Inv s)
+    (nx a' b' R : Nat) (t nn : Std.Usize) (r1 : Std.I32)
+    (hocc : ∀ p, p < 131072 → (s.occ.val[p]!).val ≠ 0 → L42.occ' occ nx p = true)
+    (hhd : s.hd.val = a') (htl : s.tl.val = b') (ha : a' < 131072) (hb : b' < 131072) (hr1 : r1.val = R)
+    (ht : t.val < s.pend.val.length) (hnn : nn.val ≤ 224) :
+    ∀ (P : List (List Nat)) (a : Std.Usize), nn.val - a.val = P.length → a.val ≤ nn.val →
+      (∀ k (hk : k < P.length), ∃ oi : Std.Usize, 0 ≤ ((s.pend.val[t.val]'ht).val[a.val + k]!).val ∧
+          oi.val = ((s.pend.val[t.val]'ht).val[a.val + k]!).val ∧ ObAt s oi (P[k]'hk)) →
+      Std.WP.dspec (u2rs.search.Search.obs_fine_from s t a nn r1)
+        (fun r => P.all (L42.fine occ nx a' b' R) = true → r = true) := by
+  intro P
+  induction P with
+  | nil =>
+    intro a hlen han _
+    unfold u2rs.search.Search.obs_fine_from
+    have : a ≥ nn := by scalar_tac
+    simp only [this, ite_true]
+    simp [Std.WP.dspec_ok]
+  | cons ob P ih =>
+    intro a hlen han hP
+    unfold u2rs.search.Search.obs_fine_from
+    have hlt : ¬ a ≥ nn := by scalar_tac
+    simp only [hlt, ite_false]
+    obtain ⟨oi0, hpos, hoi0, hobat⟩ := hP 0 (by simp)
+    obtain ⟨hoiL, hcnt, hsite, hsub⟩ := hobat
+    have hav : a.val < 224 := by scalar_tac
+    let* ⟨a1, ha1⟩ ← alloc.vec.Vec.index_usize_spec s.pend t ht
+    let* ⟨i, hi⟩ ← Std.Array.index_usize_spec a1 a (by simp; omega)
+    have hi' : i = (s.pend.val[t.val]'ht).val[a.val + 0]! := by
+      subst ha1; rw [hi]; simp [gb _ _ (show a.val < (s.pend.val[t.val]'ht).val.length by simp; omega)]
+    rw [← hi'] at hpos hoi0
+    let* ⟨oi, hoi⟩ ← hcast_usize i hpos
+    have hoe : oi = oi0 := Std.UScalar.eq_of_val_eq (by omega)
+    subst hoe
+    let* ⟨b, hb⟩ ← ob_fine_spec h hI nx a' b' R oi r1 ob hocc hhd htl ha hb hr1 hoiL hcnt hsite hsub
+    by_cases hbt : b = true
+    · rw [if_pos hbt]
+      step as ⟨i1, hi1⟩
+      have hi1v : i1.val = a.val + 1 := by scalar_tac
+      refine Std.WP.dspec_mono (ih i1 (by scalar_tac) (by scalar_tac) ?_) ?_
+      · intro k hk
+        obtain ⟨oi', hp', ho', hob'⟩ := hP (k + 1) (by simp; omega)
+        refine ⟨oi', ?_, ?_, ?_⟩
+        · have e : i1.val + k = a.val + (k + 1) := by omega
+          rw [e]; exact hp'
+        · have e : i1.val + k = a.val + (k + 1) := by omega
+          rw [e]; exact ho'
+        · simpa using hob'
+      · intro r hr hall
+        simp only [List.all_cons, Bool.and_eq_true] at hall
+        exact hr hall.2
+    · rw [if_neg hbt]
+      simp only [Std.WP.dspec_ok]
+      intro hall
+      simp only [List.all_cons, Bool.and_eq_true] at hall
+      exact absurd (hb hall.1) hbt
+
 end U2rs

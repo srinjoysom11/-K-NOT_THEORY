@@ -162,14 +162,27 @@ allowed, reach) `&& !(t = 0 && d = 4)`. `child_geom_ok_spec` = `geoL && startOkL
 `[0..5]`, using `countP_rv`). Helper lemmas: `nf_block0`, `nf_block1` (the inline normal-form blocks),
 `startOkL_true`, `axis_rv`, `Rel.backL_get`, `Rel.fwdL_get`, `Rel.hdE_eq`, `Rel.tlE_eq`, `geo_core`.
 
-**Not done: (c2) to (g).** In the order of the task: obligations (`curtain2`, `upd_curtain`, `upd_psi`,
-`ob_fine`, `obs_fine_from`) against `curtainOb`, `addCurtain`, `cornerSite`, `fine`, `oblOk` (needs a `RelOb`
-extension of `Rel` for `pend` / `obs`); then `aot_ok` (and `plane_route_need`, `owed_plane`); then the head/tail
-step against `headStep`/`tailStep`; then the leaf tests; then `dfs` and the prefix split.
+**Done, piece (c2) obligation tests, file `Obl`** (one direction: L42 `fine` true => Rust true).
+`free_nbrs_spec` (Rust count of free neighbours is in `[0, 2]` and is `>= 2` when L42 `avail >= 2`; uses the one-way
+fact "Rust occupied => `occ'`" and `allowedB => allowedR`), helpers `uSum`, `avail_eq`, `uSum_succ`, `usable_le_one`,
+`mdist_le`, `fine_iff`; `ob_cnt_spec`, `ob_site_spec`; `ob_fine_spec` (the L42 obligation `ob` is a subset of the Rust
+sites; all Rust sites are `allowedR` cells; `r1 = R`); `ObAt s oi ob` (that relation); `obs_fine_from_spec` (by
+induction on the L42 list `P`, with `Std.WP.dspec` because the function is a `partial_fixpoint`; gives
+`P.all (fine ..) = true -> result = true`, which is the `pend.all` half of `oblOk`).
 
-**Resume at:** piece (c2): define `RelOb` (the Rust obstruction arrays against `st.pend`), then `curtain2` against
-`curtainOb`. The `dfs` proof needs one extra lemma: Rust `step_geom_ok` also rejects `t = 0, d = 4`; in L42 the
-u-first subtree dies one step later.
+**Not done: rest of (c), then (d) to (g).** Still open in (c): `curtain2` against `curtainOb`
+(early exit on an occupied site, sites kept only if allowed; the Rust window is `pp k + back` for
+`k = j+2 .. i-1`, the L42 window is `(vs.drop 1).take (m-1)`), `single`, `upd_curtain` against `addCurtain`
+(with the pending list `pend[t][..nn]` as the L42 `pend`), `upd_psi` against `cornerSite`/`addCorner`, and the
+`spanNeed` half of `oblOk`. They need a relation `RelPend` between `s.pend[t][0..nn)` / `s.obs` and the L42
+`pend : List Ob` (use `ObAt` for each entry, plus: the Rust list is in the same order). Then `aot_ok`
+(and `plane_route_need`, `owed_plane`); then the head/tail step against `headStep`/`tailStep`; then the leaf
+tests; then `dfs` and the prefix split.
+
+**Resume at:** `curtain2` against `curtainOb`: first a pure lemma on the loop (`k = j+2 .. i-1`, exit with 1 on an
+occupied site, `cnt` counts the allowed sites in order), then the bridge from `pp k + back` to L42 `back q a`
+for the vertices `q` of the window (use `Rel.hp`, `Rel.tp`). The `dfs` proof needs one extra lemma: Rust
+`step_geom_ok` also rejects `t = 0, d = 4`; in L42 the u-first subtree dies one step later.
 
 ### Findings that change the plan (read before continuing)
 
