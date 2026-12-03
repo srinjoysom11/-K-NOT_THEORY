@@ -139,4 +139,105 @@ theorem free_nbrs_spec {s : Srch} {occ : Array Bool} {st : L42.St} {N : Nat} (h 
       omega
   · simp [uSum]
 
+@[step] theorem ob_cnt_spec (s : Srch) (o : Std.Usize) (h : o.val < s.obs.val.length) :
+    u2rs.search.Search.ob_cnt s o ⦃ r => r = (s.obs.val[o.val]'h).cnt ⦄ := by
+  unfold u2rs.search.Search.ob_cnt
+  step*
+
+@[step] theorem ob_site_spec (s : Srch) (o u : Std.Usize) (h : o.val < s.obs.val.length) (hu : u.val < 56) :
+    u2rs.search.Search.ob_site s o u ⦃ r => r = (s.obs.val[o.val]'h).site.val[u.val]! ⦄ := by
+  unfold u2rs.search.Search.ob_site
+  step*
+  rw [r_post, o1_post, gb _ _ (by simp; omega)]
+
+theorem mdist_le (a b : Nat) (ha : a < 131072) (hb : b < 131072) : L42.mdist a b ≤ 200 := by
+  unfold L42.mdist L42.absd; split_ifs <;> omega
+
+theorem fine_iff (occ : Array Bool) (nx a b R : Nat) (ob : List Nat) :
+    L42.fine occ nx a b R ob = true ↔
+      ∃ x ∈ ob, L42.mdist a x + L42.mdist x b ≤ R ∧ 2 ≤ L42.avail occ nx a b x := by
+  unfold L42.fine
+  simp [List.any_eq_true]
+
+/-- `ob_fine` accepts every obligation that L42 `fine` accepts.  The obligation `ob` of L42 is a subset of the
+sites of the Rust obligation `oi` (the Rust cell table is wider), all Rust sites are cells of the table. -/
+theorem ob_fine_spec {s : Srch} {occ : Array Bool} {st : L42.St} {N : Nat} (h : Rel s occ st N) (hI : Inv s)
+    (nx a b R : Nat) (oi : Std.Usize) (r1 : Std.I32) (ob : List Nat)
+    (hocc : ∀ p, p < 131072 → (s.occ.val[p]!).val ≠ 0 → L42.occ' occ nx p = true)
+    (hhd : s.hd.val = a) (htl : s.tl.val = b) (ha : a < 131072) (hb : b < 131072) (hr1 : r1.val = R)
+    (hoi : oi.val < s.obs.val.length) (hcnt : (s.obs.val[oi.val]'hoi).cnt.val ≤ 56)
+    (hsite : ∀ u < (s.obs.val[oi.val]'hoi).cnt.val, 0 ≤ ((s.obs.val[oi.val]'hoi).site.val[u]!).val ∧
+        allowedR ((s.obs.val[oi.val]'hoi).site.val[u]!).val.toNat = true)
+    (hsub : ∀ x ∈ ob, ∃ u < (s.obs.val[oi.val]'hoi).cnt.val, ((s.obs.val[oi.val]'hoi).site.val[u]!).val = x) :
+    u2rs.search.Search.ob_fine s oi r1 ⦃ r => L42.fine occ nx a b R ob = true → r = true ⦄ := by
+  unfold u2rs.search.Search.ob_fine
+  let* ⟨cnt, hcnt'⟩ ← ob_cnt_spec s oi hoi
+  unfold u2rs.search.Search.ob_fine_loop
+  apply loop.spec_decr_nat (fun p => cnt.val - p.2.val)
+    (fun p => p.2.val ≤ cnt.val ∧
+      ((∃ u < p.2.val, L42.mdist a ((s.obs.val[oi.val]'hoi).site.val[u]!).val.toNat +
+          L42.mdist ((s.obs.val[oi.val]'hoi).site.val[u]!).val.toNat b ≤ R ∧
+          2 ≤ L42.avail occ nx a b ((s.obs.val[oi.val]'hoi).site.val[u]!).val.toNat) → p.1 = true))
+  · rintro ⟨fine, u⟩ ⟨hu, hinv⟩
+    simp only at hu hinv ⊢
+    unfold u2rs.search.Search.ob_fine_loop.body
+    by_cases hu6 : u < cnt
+    · simp only [hu6, ite_true]
+      by_cases hf : fine = true
+      · simp only [hf, ite_true]
+        simp only [WP.spec_ok]
+        exact fun _ => trivial
+      · have hf' : fine = false := by simpa using hf
+        subst hf'
+        simp only [Bool.false_eq_true, ite_false]
+        have hu6' : u.val < (s.obs.val[oi.val]'hoi).cnt.val := by rw [← hcnt']; scalar_tac
+        let* ⟨si, hsi⟩ ← ob_site_spec s oi u hoi (by omega)
+        have hs := hsite u.val hu6'
+        rw [← hsi] at hs
+        have hsr : 0 ≤ si.val ∧ si.val < 131072 := by
+          have h2 := hs.2
+          have h1 := hs.1
+          unfold allowedR L42.cx L42.cy L42.cz L42.NS at h2
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
+          omega
+        have hmd := mdist_le a si.val.toNat ha (by omega)
+        have hmd2 := mdist_le si.val.toNat b (by omega) hb
+        let* ⟨i, hi⟩ ← Geometry.mdist_spec s.hd si (by omega) hsr
+        let* ⟨i1, hi1⟩ ← Geometry.mdist_spec si s.tl hsr (by omega)
+        rw [hhd, Int.toNat_natCast] at hi
+        rw [htl, Int.toNat_natCast] at hi1
+        have hbd : i.val + i1.val ≤ 400 := by omega
+        step as ⟨i2, hi2⟩
+        by_cases hle : i2 ≤ r1
+        · simp only [hle, ite_true]
+          let* ⟨av, hav0, hav2, hav3⟩ ← free_nbrs_spec h hI nx a b hocc hhd htl si hs.2 hs.1
+          step as ⟨u1, hu1⟩
+          try simp only [WP.spec_ok]
+          refine ⟨by scalar_tac, fun u' hu' hm hv => ?_, by scalar_tac⟩
+          by_cases hue : u' = u.val
+          · subst hue
+            rw [← hsi] at hm hv
+            have hx : (2 : Int) ≤ av.val := hav3 (by simpa using hv)
+            exact decide_eq_true (by scalar_tac)
+          · exact absurd (hinv ⟨u', by scalar_tac, hm, hv⟩) (by simp)
+        · simp only [hle, ite_false, bind_ok]
+          step as ⟨u1, hu1⟩
+          try simp only [WP.spec_ok]
+          refine ⟨by scalar_tac, fun u' hu' hm hv => ?_, by scalar_tac⟩
+          by_cases hue : u' = u.val
+          · subst hue
+            rw [← hsi] at hm
+            exfalso; apply hle
+            have : i2.val ≤ r1.val := by omega
+            scalar_tac
+          · exact absurd (hinv ⟨u', by scalar_tac, hm, hv⟩) (by simp)
+    · simp only [hu6, ite_false]
+      simp only [WP.spec_ok]
+      intro hfine
+      have hcu : u.val = cnt.val := by scalar_tac
+      obtain ⟨x, hx, hmx, hax⟩ := (fine_iff _ _ _ _ _ _).mp hfine
+      obtain ⟨u', hu', hxu⟩ := hsub x hx
+      have hxu' : ((s.obs.val[oi.val]'hoi).site.val[u']!).val.toNat = x := by omega
+      exact hinv ⟨u', by rw [hcu, hcnt']; exact hu', by rw [hxu']; exact hmx, by rw [hxu']; exact hax⟩
+  · simp
 end U2rs
