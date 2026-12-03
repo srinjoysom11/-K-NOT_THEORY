@@ -8,3 +8,4 @@ import U2rs.Proofs.Cheap
 import U2rs.Proofs.Nf
 import U2rs.Proofs.Start
 import U2rs.Proofs.Geo
+import U2rs.Proofs.Child
