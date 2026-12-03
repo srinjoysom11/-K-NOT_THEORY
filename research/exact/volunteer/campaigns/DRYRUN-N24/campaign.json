@@ -1,0 +1,96 @@
+{
+ "M": 1,
+ "N": 24,
+ "P": 0,
+ "audit_parts": 2,
+ "audit_rate": 0.02,
+ "id": "DRYRUN-N24",
+ "ledger_branch": "vol/ledger",
+ "min_account_age_days": 30,
+ "open": true,
+ "quorum": 2,
+ "repo": "srinjoysom11/-K-NOT_THEORY",
+ "ringer_rate": 0.01,
+ "runner": {
+  "assignment_wus": 1,
+  "deadline_hours": 6,
+  "max_jobs": 20,
+  "min_commit": "14e099e8ae8ba220b2d8596e15a888cfa100d886",
+  "source_commit": "14e099e8ae8ba220b2d8596e15a888cfa100d886"
+ },
+ "targets": [
+  {
+   "L": 24,
+   "name": "3_1"
+  },
+  {
+   "L": 30,
+   "name": "4_1"
+  },
+  {
+   "L": 34,
+   "name": "5_1"
+  },
+  {
+   "L": 36,
+   "name": "5_2"
+  },
+  {
+   "L": 40,
+   "name": "6_1"
+  },
+  {
+   "L": 40,
+   "name": "6_2"
+  },
+  {
+   "L": 40,
+   "name": "6_3"
+  },
+  {
+   "L": 40,
+   "name": "3_1#3_1"
+  },
+  {
+   "L": 40,
+   "name": "3_1#-3_1"
+  },
+  {
+   "L": 42,
+   "name": "8_19"
+  },
+  {
+   "L": 44,
+   "name": "7_1"
+  },
+  {
+   "L": 44,
+   "name": "7_2"
+  },
+  {
+   "L": 44,
+   "name": "7_3"
+  },
+  {
+   "L": 44,
+   "name": "7_4"
+  },
+  {
+   "L": 44,
+   "name": "7_5"
+  },
+  {
+   "L": 44,
+   "name": "7_6"
+  },
+  {
+   "L": 44,
+   "name": "7_7"
+  },
+  {
+   "L": 44,
+   "name": "8_20"
+  }
+ ],
+ "wu_size": 1
+}
