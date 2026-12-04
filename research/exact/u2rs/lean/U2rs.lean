@@ -17,3 +17,4 @@ import U2rs.Proofs.Curt2
 import U2rs.Proofs.Psi
 import U2rs.Proofs.WalkAbs
 import U2rs.Proofs.WalkHK
+import U2rs.Proofs.WalkLeg
