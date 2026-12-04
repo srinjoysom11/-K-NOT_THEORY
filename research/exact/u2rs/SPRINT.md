@@ -190,16 +190,38 @@ minus `cnt`. Mirror L42's `box_Pv`, `src_gap`, `occIs_root`.
    site coordinates) and ≥ `wc_h[rem]`, so it uses at least `trav` letters on that axis; raised to `aot_l`
    (hypothesis `AotLow`) these are lower bounds on the final counts, so `d1 + fut ≤ R`, and the sorted test
    holds by DMON5 (final counts z ≤ y ≤ x, sum n). Same monotonicity as surface B.
-8. `w3_dfsc` returns 0 only if no relaxed walk exists from the root. A *relaxed walk* from a state
-   (cell r, last letters k, l1, mask m, per-axis counts a, depth d = |a|) is a walk that obeys the letter
-   rules, steps only on free non-tl cells, ends at tl with full mask, and passes the tests of 6 and 7 at every
-   step; it may revisit cells (the search never marks its own cells). The memo `w3c_memo` keys on
-   (r, l1, k, m) and prunes when an earlier visit had counts ≤ a componentwise. Prove: (i) the tests are
-   monotone in a, so a relaxed walk from the later state is one from the earlier state; (ii) the invariant
-   "every memo entry of this epoch is dead or on the current path"; (iii) a *shortest* relaxed walk never
-   passes through a state dominated by an earlier state of itself (cut out the loop). L42's version of this
-   argument: `L42/SP/GW/Dfs.lean` (`MemoOK`, `Excl`). The budget returns -1 = "not dead": nothing to prove.
+8. `w3_dfsc` returns 0 only if no relaxed walk exists from the root. A *state* is (cell r, last letters
+   k and l1, mask m, per-axis counts a); its depth is d = a_x + a_y + a_z. A *relaxed walk* from a state
+   obeys the letter rules, steps only on free non-tl cells, ends at tl with full mask and not `blocked`, and
+   passes the tests `d + 1 + H(r, m) ≤ R` and `wc_pass` at every step, where H(r, m) = min(w_h r m, 255)
+   (the value `w_hc` returns, by the cache invariant of 6). It may revisit cells: the search never marks
+   its own cells. Two facts:
+   (M) *Monotone*: if a' ≤ a componentwise, a relaxed walk from (r, k, l1, m, a) is one from (r, k, l1, m, a')
+   (both tests only get weaker when a and d decrease).
+   (K) The memo key `((r*37 + l1*6 + k + 1) << 6) | m` is injective (r*37 + lk + 1 with lk + 1 ≤ 36 < 37).
+   The memo `w3c_memo` stores a counts vector per key *when a state is entered* (pre-order, unlike L42's
+   memo, which records dead states after the fact), and prunes a state when the stored vector is ≤ its
+   counts. So a pruned state may be dominated by a state that is still being searched (an ancestor).
+   Say a stack state A *dominates* Z if they have the same key and a_A ≤ a_Z. The invariant (I): for every
+   memo entry of the current epoch, every relaxed walk from it passes through a state dominated by a state
+   on the current DFS stack. The claim (C): if `w3_dfsc` at P returns 0, every relaxed walk from P passes,
+   at a position ≥ 1, through a state dominated by a strict ancestor of P. Proof of C by induction on the
+   DFS call, and inside it on the length of the walk: a walk from P that meets a state Q dominated by P
+   itself can be cut at Q, and by (M) its rest is a shorter walk from P (with smaller counts, so whatever
+   dominates the cut walk's states also dominates the original ones). At the root the stack is empty, so
+   C says there is no relaxed walk at all, and the gap walk is one (6, 7). The fresh epoch (`gh_ep` is
+   incremented, every stored epoch is ≤ the old one: an `Inv` field) makes the memo empty at the root.
+   The budget returns -1 = "not dead": nothing to prove.
+   Detail: the key maps l1 = 7 (no head letter, only when nh = 0) to 0, so it is injective only up to
+   l2 ∈ {0, 7} at depth 1. Define "dominates" with that slack (a state with l2 = 7 has weaker letter rules,
+   so it dominates the one with l2 = 0); the other way round cannot prune, because l2 = 7 happens only at
+   depth 1 and a dominating state of depth ≤ 1 is itself at depth 1, with the same l2.
+   The abstract part of 8 (states, steps, domination, the cut, claim C at one node) is pure Lean with no
+   Aeneas: `Proofs/WalkAbs.lean` (lead).
 9. `wit_genuine` / `wit_pass` true ⇒ "not dead": nothing to prove.
+10. `gwalk3` restores `CinfClean` (the wrapper clears the low bits of every cell in `w_cl`, and `gw_sites`
+   records there every cell whose low bits it sets) and changes no field outside `gw`, `cinf` low bits and
+   the counters `st`: needed for the next node.
 
 **Do, in order (each a separate file, pure lemmas first).**
 - D1 `WalkGap.lean`: the gap walk and its properties (from `Good`, `Survive`, `Rel`, `PendRel`).
