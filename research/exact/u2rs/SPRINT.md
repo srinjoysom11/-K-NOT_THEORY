@@ -236,3 +236,9 @@ minus `cnt`. Mirror L42's `box_Pv`, `src_gap`, `occIs_root`.
   `wc_prep` (what each array holds), then `w_h`/`w_hv`/`w_hc` as lower bounds via `hk_bound`,
   `legD_le`, `legHalf_le`.
 - D4 `WalkDfs.lean`: `w3_dfsc` soundness (8), then `gwalk3_not_dead`.
+  Tooling: `w3_dfsc`, `w3_children`, `w3_root_children` are one `mutual ... partial_fixpoint` block;
+  Lean generates `gw3.Search.w3_dfsc.fixpoint_induct` (three motives). State the claim as a partial
+  specification (Aeneas `dspec`: "if it returns `ok`, then ...") and use the Aeneas tactic
+  `dspec_induction` (`Aeneas/Tactic/Step/DspecInduction.lean`), whose admissibility side goals are closed
+  by `dspec_func_admissible`. The cache loops (`w_hc`, `w3c_memo`) are `loop` combinators: specs by a
+  loop invariant over the probe sequence.
