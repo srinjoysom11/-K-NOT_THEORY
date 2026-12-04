@@ -365,7 +365,7 @@ theorem cons_getLast (a : Nat) (l : List Nat) (h : l ≠ []) : (a :: l).getLast?
 theorem headStep_spec {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln ap fc : Bool}
     (h : headStep occ N s d R pln ap fc = some s') :
     occ.getD (mv s.hdE d) false = false ∧ s'.H = s.H + 1 ∧ s'.T = s.T ∧ s'.hp = mv s.hdE d :: s.hp ∧
-      s'.hd = d :: s.hd ∧ s'.tp = s.tp ∧ s'.td = s.td := by
+      s'.hd = d :: s.hd ∧ s'.tp = s.tp ∧ s'.td = s.td ∧ allowed (mv s.hdE d) = true := by
   have hc : headCheap occ N s d R = true := by
     cases hc0 : headCheap occ N s d R
     · have h0 : headStep occ N s d R pln ap fc = none := by
@@ -375,6 +375,9 @@ theorem headStep_spec {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln 
   have ho : occ.getD (mv s.hdE d) false = false := by
     simp only [headCheap, Bool.and_eq_true, Bool.not_eq_true', occAt] at hc
     simpa using hc.1.1.1.2
+  have ha : allowed (mv s.hdE d) = true := by
+    simp only [headCheap, Bool.and_eq_true, Bool.not_eq_true', occAt] at hc
+    exact hc.1.1.2
   refine ⟨ho, ?_⟩
   unfold headStep at h
   dsimp only at h
@@ -391,7 +394,7 @@ theorem headStep_spec {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln 
 theorem tailStep_spec {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln ap fc : Bool}
     (h : tailStep occ N s d R pln ap fc = some s') :
     occ.getD (back s.tlE d) false = false ∧ s'.H = s.H ∧ s'.T = s.T + 1 ∧ s'.hp = s.hp ∧
-      s'.hd = s.hd ∧ s'.tp = back s.tlE d :: s.tp ∧ s'.td = d :: s.td := by
+      s'.hd = s.hd ∧ s'.tp = back s.tlE d :: s.tp ∧ s'.td = d :: s.td ∧ allowed (back s.tlE d) = true := by
   have hc : tailCheap occ N s d R = true := by
     cases hc0 : tailCheap occ N s d R
     · have h0 : tailStep occ N s d R pln ap fc = none := by
@@ -401,6 +404,9 @@ theorem tailStep_spec {occ : Array Bool} {N : Nat} {s s' : St} {d R : Nat} {pln 
   have ho : occ.getD (back s.tlE d) false = false := by
     simp only [tailCheap, Bool.and_eq_true, Bool.not_eq_true', occAt] at hc
     simpa using hc.1.1.1.2
+  have ha : allowed (back s.tlE d) = true := by
+    simp only [tailCheap, Bool.and_eq_true, Bool.not_eq_true', occAt] at hc
+    exact hc.1.1.2
   refine ⟨ho, ?_⟩
   unfold tailStep at h
   dsimp only at h
@@ -479,6 +485,26 @@ theorem allowed_eq (p : Nat) (hp : p < NS) : allowed p = allowedB p := by
   unfold allowed allowedTab
   rw [Array.getD_eq_getD_getElem?]
   simp [hp]
+
+theorem allowed_lt (p : Nat) (h : allowed p = true) : p < NS := by
+  rcases Nat.lt_or_ge p NS with hlt | hge
+  · exact hlt
+  · exfalso
+    unfold allowed allowedTab at h
+    rw [Array.getD_eq_getD_getElem?] at h
+    have hn : (Array.ofFn (n := NS) fun i => allowedB i.val)[p]? = none := by
+      rw [Array.getElem?_eq_none]
+      simp [hge]
+    rw [hn] at h
+    simp at h
+
+theorem allowed_ge (p : Nat) (h : allowed p = true) : 12288 ≤ p := by
+  have hlt := allowed_lt p h
+  rw [allowed_eq p hlt] at h
+  unfold allowedB at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true] at h
+  unfold cz at h
+  omega
 
 theorem allowed_ORG_down : allowed (ORG - 4096) = false := by
   rw [allowed_eq _ (by decide)]
