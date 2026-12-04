@@ -1,0 +1,12 @@
+RESULT n=42 r=16207 m=16384 target=7_1 ok=true
+RESULT n=42 r=16207 m=16384 target=7_2 ok=true
+RESULT n=42 r=16207 m=16384 target=7_3 ok=true
+RESULT n=42 r=16207 m=16384 target=7_4 ok=true
+RESULT n=42 r=16207 m=16384 target=7_5 ok=true
+RESULT n=42 r=16207 m=16384 target=7_6 ok=true
+RESULT n=42 r=16207 m=16384 target=7_7 ok=true
+RESULT n=42 r=16207 m=16384 target=8_20 ok=true
+N=42 part=16207/16384 nodes=2284475 words=99 gwCalls=1676770 gwDead=1134536 gwStates=72842209
+status=0 binsha=2795b755d74ed876ad5bd2f5015d2ed4248f64361d56a1f102e4922a08e7494b txtsha=84606c2e5b86d591d995af459cb72d0cd101e2b70cab6a7dfc9731fb2c0a48c3
+args=42 8 16384 16207 4 40 100000
+seconds=2196 host=github-actions commit=3eae70eaa2e3794416c8b122cbff1f73bccccf9b
