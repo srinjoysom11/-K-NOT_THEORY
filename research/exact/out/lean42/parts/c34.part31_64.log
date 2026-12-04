@@ -1,0 +1,19 @@
+RESULT n=34 r=31 m=64 target=5_2 ok=true
+RESULT n=34 r=31 m=64 target=6_1 ok=true
+RESULT n=34 r=31 m=64 target=6_2 ok=true
+RESULT n=34 r=31 m=64 target=6_3 ok=true
+RESULT n=34 r=31 m=64 target=3_1#3_1 ok=true
+RESULT n=34 r=31 m=64 target=3_1#-3_1 ok=true
+RESULT n=34 r=31 m=64 target=8_19 ok=true
+RESULT n=34 r=31 m=64 target=7_1 ok=true
+RESULT n=34 r=31 m=64 target=7_2 ok=true
+RESULT n=34 r=31 m=64 target=7_3 ok=true
+RESULT n=34 r=31 m=64 target=7_4 ok=true
+RESULT n=34 r=31 m=64 target=7_5 ok=true
+RESULT n=34 r=31 m=64 target=7_6 ok=true
+RESULT n=34 r=31 m=64 target=7_7 ok=true
+RESULT n=34 r=31 m=64 target=8_20 ok=true
+N=34 part=31/64 nodes=1485066 words=287 gwCalls=1314622 gwDead=899268 gwStates=56214079
+status=0 binsha=9853f8116c8d39423ee6ef709617145f1bfe24ac4c6dfcd60547a71d3b55a33c txtsha=3682995406c508adc9823c8ae8f01cb7b83b2ecac7614ddd5e63ed6cce9577e3
+args=34 8 64 31 4 32 100000
+seconds=85 host=github-actions commit=282e6e591cfff576950fde7a693f27943eb0c0c3

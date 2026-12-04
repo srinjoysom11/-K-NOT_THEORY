@@ -1,0 +1,13 @@
+RESULT n=40 r=3243 m=4096 target=8_19 ok=true
+RESULT n=40 r=3243 m=4096 target=7_1 ok=true
+RESULT n=40 r=3243 m=4096 target=7_2 ok=true
+RESULT n=40 r=3243 m=4096 target=7_3 ok=true
+RESULT n=40 r=3243 m=4096 target=7_4 ok=true
+RESULT n=40 r=3243 m=4096 target=7_5 ok=true
+RESULT n=40 r=3243 m=4096 target=7_6 ok=true
+RESULT n=40 r=3243 m=4096 target=7_7 ok=true
+RESULT n=40 r=3243 m=4096 target=8_20 ok=true
+N=40 part=3243/4096 nodes=1175190 words=46 gwCalls=966421 gwDead=673363 gwStates=40495012
+status=0 binsha=9853f8116c8d39423ee6ef709617145f1bfe24ac4c6dfcd60547a71d3b55a33c txtsha=3b7aeb19c260a58e2ec659a226f5e032292e4ebf8e0b636d89a66945d1d074d5
+args=40 8 4096 3243 4 38 100000
+seconds=427 host=github-actions commit=282e6e591cfff576950fde7a693f27943eb0c0c3

@@ -1,0 +1,18 @@
+RESULT n=38 r=765 m=1024 target=6_1 ok=true
+RESULT n=38 r=765 m=1024 target=6_2 ok=true
+RESULT n=38 r=765 m=1024 target=6_3 ok=true
+RESULT n=38 r=765 m=1024 target=3_1#3_1 ok=true
+RESULT n=38 r=765 m=1024 target=3_1#-3_1 ok=true
+RESULT n=38 r=765 m=1024 target=8_19 ok=true
+RESULT n=38 r=765 m=1024 target=7_1 ok=true
+RESULT n=38 r=765 m=1024 target=7_2 ok=true
+RESULT n=38 r=765 m=1024 target=7_3 ok=true
+RESULT n=38 r=765 m=1024 target=7_4 ok=true
+RESULT n=38 r=765 m=1024 target=7_5 ok=true
+RESULT n=38 r=765 m=1024 target=7_6 ok=true
+RESULT n=38 r=765 m=1024 target=7_7 ok=true
+RESULT n=38 r=765 m=1024 target=8_20 ok=true
+N=38 part=765/1024 nodes=1633804 words=146 gwCalls=1461187 gwDead=1052496 gwStates=91680089
+status=0 binsha=9853f8116c8d39423ee6ef709617145f1bfe24ac4c6dfcd60547a71d3b55a33c txtsha=fd596f7a7ac754d8de0848251c1b009c55f1c08be86ac81c5f7cc20f9e7d9c5d
+args=38 8 1024 765 4 36 100000
+seconds=733 host=github-actions commit=282e6e591cfff576950fde7a693f27943eb0c0c3
