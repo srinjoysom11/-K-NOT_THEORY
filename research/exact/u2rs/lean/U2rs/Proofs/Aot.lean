@@ -1,4 +1,5 @@
 import U2rs.Proofs.Rel
+import U2rs.Proofs.Masks
 /-! # (B) The travel bound `aot_ok` of the Rust search against L42 `aotOk`
 
 This file proves that the Rust travel need on each axis is at most the L42 `axNeed`, so that the Rust
@@ -647,5 +648,89 @@ theorem multi_need_le (m : Std.U64) (c0 ct l h t0 : Std.I32)
           rename_i hsaf
           have hs : sa.val = 100000 := by simpa using hsaf
           omega
+
+/-! ## 7. The correspondence of one-site obligations (`PendNodup`) -/
+
+/-- every L42 obligation of the list is non-empty and has no repeated site -/
+def PendNodup (pl : List L42.Ob) : Prop := ∀ ob ∈ pl, ob ≠ [] ∧ ob.Nodup
+
+/-- a non-empty list without repeats whose sites all equal `s` is `[s]` -/
+theorem nodup_all_eq_singleton (C : List Nat) (s : Nat) (hne : C ≠ []) (hnd : C.Nodup)
+    (hall : ∀ x ∈ C, x = s) : C = [s] := by
+  cases C with
+  | nil => exact absurd rfl hne
+  | cons a t =>
+    have ha : a = s := hall a (by simp)
+    cases t with
+    | nil => simp [ha]
+    | cons b u =>
+      have hb : b = s := hall b (by simp)
+      have hn := (List.nodup_cons.mp hnd).1
+      exact absurd (by simp [ha, hb]) hn
+
+/-! ## 8. The loop `widen_lo` -/
+
+/-- `widen_lo`: the axes `q >= q0` of `lo` are lowered to `c1` where `c1` is smaller -/
+theorem widen_lo_spec (c1 lo : Array Std.I32 3#usize) (q0 : Std.Usize) (hq : q0.val ≤ 3) :
+    u2rs.search.Search.widen_lo_loop c1 lo q0 ⦃ r => ∀ j < 3, (r.val[j]!).val =
+      if q0.val ≤ j then min (lo.val[j]!).val (c1.val[j]!).val else (lo.val[j]!).val ⦄ := by
+  unfold u2rs.search.Search.widen_lo_loop
+  apply loop.spec_decr_nat (fun p => 3 - p.2.val)
+    (fun p => p.2.val ≤ 3 ∧ q0.val ≤ p.2.val ∧ ∀ j < 3, (p.1.val[j]!).val =
+      if q0.val ≤ j ∧ j < p.2.val then min (lo.val[j]!).val (c1.val[j]!).val else (lo.val[j]!).val)
+  · rintro ⟨lo1, q1⟩ ⟨h3, hq0, hinv⟩
+    simp only at h3 hq0 hinv ⊢
+    unfold u2rs.search.Search.widen_lo_loop.body
+    by_cases hlt : q1 < (3#usize)
+    · simp only [hlt, ite_true]
+      step as ⟨i, hi⟩
+      step as ⟨i1, hi1⟩
+      have hl3c : c1.val.length = 3 := c1.property
+      have hl3l : lo1.val.length = 3 := lo1.property
+      have hq1 : q1.val < 3 := by scalar_tac
+      have hiv : i.val = (c1.val[q1.val]!).val := by
+        rw [hi, U2rs.gb _ _ (by omega)]
+      have hi1v : i1.val = (lo1.val[q1.val]!).val := by
+        rw [hi1, U2rs.gb _ _ (by omega)]
+      have hlq : (lo1.val[q1.val]!).val = (lo.val[q1.val]!).val := by
+        rw [hinv q1.val (by omega)]; simp
+      split
+      · rename_i hcl
+        have hcl' : i.val < i1.val := by scalar_tac
+        step as ⟨a, ha⟩
+        step as ⟨q2, hq2⟩
+        have hav : ∀ j < 3, (a.val[j]!).val = if j = q1.val then i.val else (lo1.val[j]!).val := by
+          intro j hj
+          rw [ha, Std.Array.set_val_eq, U2rs.gsetv _ _ _ _ (by omega)]
+          split <;> rfl
+        constructorm* _ ∧ _
+        all_goals try omega
+        intro j hj
+        rw [hav j hj]
+        by_cases hjq : j = q1.val
+        · subst hjq
+          simp only [if_true]
+          rw [hiv]
+          split_ifs <;> omega
+        · rw [if_neg hjq, hinv j hj]
+          split_ifs <;> first | rfl | omega
+      · rename_i hcl
+        have hcl' : i1.val ≤ i.val := by scalar_tac
+        step as ⟨q2, hq2⟩
+        constructorm* _ ∧ _
+        all_goals try omega
+        intro j hj
+        rw [hinv j hj]
+        by_cases hjq : j = q1.val
+        · subst hjq
+          split_ifs <;> omega
+        · split_ifs <;> first | rfl | omega
+    · have hq3 : q1.val = 3 := by scalar_tac
+      simp only [hlt, ite_false]
+      simp only [WP.spec_ok]
+      intro j hj
+      rw [hinv j hj]
+      simp [hq3, hj]
+  · refine ⟨hq, le_refl _, fun j _ => by simp⟩
 
 end U2rs.Aot
