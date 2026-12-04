@@ -224,9 +224,15 @@ minus `cnt`. Mirror L42's `box_Pv`, `src_gap`, `occIs_root`.
    the counters `st`: needed for the next node.
 
 **Do, in order (each a separate file, pure lemmas first).**
-- D1 `WalkGap.lean`: the gap walk and its properties (from `Good`, `Survive`, `Rel`, `PendRel`).
-- D2 `WalkPure.lean`: distance/parity lemma (walk of length L from u to v: L ≥ mdist, L ≡ mdist mod 2,
-  equality ⇒ every step toward v), the Held-Karp bound over an abstract table, the `trav` per-axis bound.
+- Done (lead): `WalkAbs.lean` (abstract memo completeness: `transfer`, `cut`, `node_dead`, `pop_ok`,
+  `no_walk`), `WalkHK.lean` (`hk_bound`: the table recursion gives a lower bound), `WalkLeg.lean`
+  (`legHalf_le`: the one-sided leg bound of `w_hv`). L42's `legD_le` (`L42/SP/GW/Leg.lean`) is the bound
+  for Rust's `D` (Rust's `d_chunk` lane = `legD` of the two site cells, with `w_f` = `fmask`).
+- D1 `WalkGap.lean`: the gap walk and its properties (from `Good`, `Survive`, `Rel`, `PendRel`). Reuse
+  L42 `L42/SP/GW/Gap.lean`: `box_Pv`, `src_gap`, `L1_ok`, `L2_ok` (letter rules at the head join),
+  `ent_last`, `ent2_last` (the last two cells are entry cells), and `L42/SP/Aot.lean` `trav_le` (letters on
+  one axis ≥ `trav` when the walk attains lo and hi).
 - D3 `WalkTables.lean`: specs of `gw_collect`, `gw_dominate`, `gw_entries`, `gw_sites`, `w_prep_bv`,
-  `wc_prep` (what each array holds), then `w_h`/`w_hv`/`w_hc` as lower bounds.
+  `wc_prep` (what each array holds), then `w_h`/`w_hv`/`w_hc` as lower bounds via `hk_bound`,
+  `legD_le`, `legHalf_le`.
 - D4 `WalkDfs.lean`: `w3_dfsc` soundness (8), then `gwalk3_not_dead`.
