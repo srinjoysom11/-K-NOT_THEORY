@@ -825,18 +825,6 @@ theorem searchPart_QL (cfg : Cfg) (hN3 : 3 ≤ cfg.N) (w : List Nat) (h : w ∈ 
   · exact h'
 
 
-/-- **Task 1 result.** Every word of the L42 search output (with `cfg.N >= 3`) has a leaf occupancy `occ` and
-    positions `pos` with `leafOk`, the occupancy is exactly the positions, and the full_ok list model holds
-    (DMON4, counts, `NoBack`, and every curtain pair). No named hypotheses. -/
-theorem searchPart_model (cfg : Cfg) (hN3 : 3 ≤ cfg.N) (w : List Nat) (h : w ∈ (L42.searchPart cfg).out) :
-    ∃ (occ : Array Bool) (pos : Array Nat), leafOk occ w pos = true ∧
-      (∀ p, occAt occ p = true ↔ p ∈ pos.toList) ∧
-      (w.getD 0 0 < rv (w.getD (w.length - 1) 0) ∧
-       (Lean42.Spec.countAxis 2 w ≤ Lean42.Spec.countAxis 1 w ∧ Lean42.Spec.countAxis 1 w ≤ Lean42.Spec.countAxis 0 w) ∧
-       NoBack w ∧ ∀ j, j < w.length → PairOk occ w pos j) := by
-  obtain ⟨occ, pos, hok, hocc, hna, hnu⟩ := searchPart_QL cfg hN3 w h
-  exact ⟨occ, pos, hok, hocc, full_ok_model_of_leafOk occ w pos hok hnu hna⟩
-
 
 /-! ## The closing letter is unique (task 1 of round 3) -/
 
@@ -1181,5 +1169,71 @@ theorem stepOpt_PendNodup (cfg : Cfg) (side fuel : Nat) (occ : Array Bool) (s s'
 
 /-- the initial node has no obligations -/
 theorem init_PendNodup : PendNodup ([] : List L42.Ob) := fun _ h => absurd h (List.not_mem_nil)
+
+
+/-! ## DMON7: the corner sites (Rust `full_psi`, search.rs:1703) -/
+
+/-- the corner site at the vertex v_{x+1} (between the letters x and x+1 of the cyclic word), as Rust's `psi_site`
+    computes it (`psi_site_spec`, Proofs/Psi.lean): the same arguments as DMON7 in `leafOk` -/
+def psiSiteAt (w : List Nat) (pos : Array Nat) (x : Nat) : Option Nat :=
+  L42.cornerSite (w.getD ((x + 1 - 1) % w.length) 0) (w.getD ((x + 1) % w.length) 0)
+    (pos.getD ((x + 1 - 1) % w.length) 0) (pos.getD ((x + 1 + 1) % w.length) 0)
+
+/-- the full_psi model: every corner site of the word is occupied -/
+def PsiOk (occ : Array Bool) (w : List Nat) (pos : Array Nat) : Prop :=
+  ∀ x, x < w.length - 1 → ∀ y, psiSiteAt w pos x = some y → occAt occ y = true
+
+theorem cornerSite_occ (occ : Array Bool) (p d vp vn y : Nat)
+    (h1 : p = 4 → d < 4 → occAt occ (mv vp d) = true)
+    (h2 : d = 5 → p < 4 → occAt occ (back vn p) = true)
+    (h3 : p = 2 → d < 2 → occAt occ (mv vp d) = true)
+    (h4 : d = 3 → p < 2 → occAt occ (back vn p) = true)
+    (hy : L42.cornerSite p d vp vn = some y) : occAt occ y = true := by
+  unfold L42.cornerSite at hy
+  split at hy
+  all_goals (try split at hy)
+  all_goals (try split at hy)
+  all_goals (try split at hy)
+  all_goals (try simp only [Option.some.injEq] at hy)
+  all_goals (try subst hy)
+  all_goals simp_all
+
+theorem psi_of_leafOk (occ : Array Bool) (w : List Nat) (pos : Array Nat) (hok : leafOk occ w pos = true) :
+    PsiOk occ w pos := by
+  intro x hx y hy
+  have hok' := hok
+  unfold leafOk at hok'
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hok'
+  obtain ⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, D7⟩ := hok'
+  have D := D7 x hx
+  obtain ⟨⟨⟨c1, c2⟩, c3⟩, c4⟩ := D
+  simp only [Bool.not_eq_true', Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, Bool.not_eq_true] at c1 c2 c3 c4
+  unfold psiSiteAt at hy
+  refine cornerSite_occ occ _ _ _ _ y ?_ ?_ ?_ ?_ hy
+  · intro e1 e2
+    apply Classical.byContradiction; intro hn
+    simp_all
+  · intro e1 e2
+    apply Classical.byContradiction; intro hn
+    simp_all
+  · intro e1 e2
+    apply Classical.byContradiction; intro hn
+    simp_all
+  · intro e1 e2
+    apply Classical.byContradiction; intro hn
+    simp_all
+
+/-- **Task 1 result.** Every word of the L42 search output (with `cfg.N >= 3`) has a leaf occupancy `occ` and
+    positions `pos` with `leafOk`, the occupancy is exactly the positions, and the full_ok list model holds
+    (DMON4, counts, `NoBack`, and every curtain pair). No named hypotheses. -/
+theorem searchPart_model (cfg : Cfg) (hN3 : 3 ≤ cfg.N) (w : List Nat) (h : w ∈ (L42.searchPart cfg).out) :
+    ∃ (occ : Array Bool) (pos : Array Nat), leafOk occ w pos = true ∧
+      (∀ p, occAt occ p = true ↔ p ∈ pos.toList) ∧
+      (w.getD 0 0 < rv (w.getD (w.length - 1) 0) ∧
+       (Lean42.Spec.countAxis 2 w ≤ Lean42.Spec.countAxis 1 w ∧ Lean42.Spec.countAxis 1 w ≤ Lean42.Spec.countAxis 0 w) ∧
+       NoBack w ∧ (∀ j, j < w.length → PairOk occ w pos j) ∧ PsiOk occ w pos) := by
+  obtain ⟨occ, pos, hok, hocc, hna, hnu⟩ := searchPart_QL cfg hN3 w h
+  obtain ⟨h1, h2, h3, h4⟩ := full_ok_model_of_leafOk occ w pos hok hnu hna
+  exact ⟨occ, pos, hok, hocc, h1, h2, h3, h4, psi_of_leafOk occ w pos hok⟩
 
 end U2rsLeaf
