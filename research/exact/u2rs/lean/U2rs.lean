@@ -21,3 +21,4 @@ import U2rs.Proofs.WalkLeg
 import U2rs.Proofs.TreeL42
 import U2rs.Proofs.Leaf
 import U2rs.Proofs.Aot
+import U2rs.Proofs.Update2Split
