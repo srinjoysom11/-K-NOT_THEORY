@@ -13,6 +13,7 @@ arcknot
 unknot_cert
 enum_s
 !out/lean/parts/
+!out/lean42/parts/
 /slab
 /arcslab
 /bfacf_slab
