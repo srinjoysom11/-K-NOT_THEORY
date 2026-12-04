@@ -28,18 +28,18 @@ session). The sections after this one are the history (15-28 Nov) and stay valid
 |---|---|---|
 | Paper 1, Len(5_2) = 36 (`paper/len52.tex`, site `site/`) | finished. 30 Nov: KnotClass now cited as the Lean theorem `Lean42.knotClass`; TopHyp (Fox) stays proved in the text; acknowledgement shortened | rebuild the site after any edit: `cd site && python3 build_page.py` |
 | Paper 2, bounds up to 44 (`paper2/len44.tex`) | written; Lean proof complete (`no_short2`, `shortest_found`: axioms propext, Classical.choice, Quot.sound). **Waiting for the runs n = 40, 42** | `lean42/RESUME.md` section 0 |
-| Proof runs (workflow `lean42-enum`) | n <= 38 complete, all parts ok=true (local logs `out/lean42/local/`). Wave A run 46279788652 (n = 34-40, 240 jobs, pushed 29 Nov 15:41 UTC) and wave B run 46323443475 (n = 42, 256 jobs x 64 parts) Status 30 Nov 06:15 UTC: wave A all 240 run jobs succeeded (done 03:23 UTC); only its `collect` job (which commits the logs) is still queued. Wave B: 34 jobs done, 20 running, 202 queued, about 84 min per job, expected done about 21-22 UTC 30 Nov. If a collect is cancelled, re-run it alone (`gh run rerun RUN_ID --failed`); artifacts are kept to 30 Dec | `GHA.md` section 5; tool `lean42/tools/gha42.py` |
+| Proof runs (workflow `lean42-enum`) | COMPLETE (4 Dec): every part of N <= 42 ok=true; n = 40 in run 46279788652, n = 42 in run 46323443475; logs `out/lean42/parts/` and `out/lean42/local/`. Paper 2 reports all 18 bounds proved | `GHA.md` section 5; tool `lean42/tools/gha42.py` |
 | lean44: faster search, DMON9 plane test (Lemma 3 of PROOF.md as hypothesis `PlaneHyp`) | proved (`no_short3`), same words as lean42 at n = 28, 30, 2.2x fewer nodes; no workflow yet | `lean44/RESUME.md` |
 | Experiments session (C++ U2, DMON leads) | session_018pTY7Qwryc1sV3x3cKPZFc on `claude/dmon-experiments`; U2 n = 46 (512 parts) last batch running | `RESUME_SONNET.md` and `DMON_STATE.md` on that branch |
 | C++ results (not in Lean) | Len(8_19) = 42 and Len >= 44 for every other knot beyond the 6-crossing table (enum_bidir n = 42); U2 n = 44: new types at 44 are 7_1, 7_3, 7_4, 7_7, 8_20 | sections 000, 00 below; `DMON_RESULTS.md` on the experiments branch |
 
 ### Deadline to watch
-GitHub cancels a job that waits more than 24 hours in the queue. All wave A run jobs have run. Wave B's run
-jobs were queued at 02:56 UTC on 30 Nov, so any that have not started by about 02:56 UTC on 1 Dec are cancelled.
-If that happens: `python3 lean42/tools/gha42.py status`, then `gha42.py missing 42` (and `missing 40` if wave A
-has gaps), commit `lean42/ci/request.json`, push. Check the queue first (`gh run list --status queued`, or the
-GitHub MCP tool `actions_list`): a request must start its last job within 24 hours (jobs x minutes / 20 < 1440).
-The main session has check-ins at 12:07 and 22:37 UTC on 30 Nov; they fire only into that session.
+None: no lean42 runs are queued.
+
+### Note (4 Dec)
+Since 30 Nov the user's main line of work is on `main` (branch `ccr-753264fb-ah5g5m`): read
+`research/exact/volunteer/HANDOFF.md` section 0 there. `main` does not contain `lean42/`, `paper2/` or
+the lean42 run logs; they live on this branch.
 
 ### Open decisions for the user (do not act on them alone)
 * Submit the D5 22/23-edge arc runs (composites at n = 44/46)?

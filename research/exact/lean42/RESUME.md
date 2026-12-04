@@ -16,15 +16,15 @@ DMON1-DMON8 is `L42.SP.search_complete` (L42/SP/Dfs.lean). The hypotheses of `no
 **Do not edit this directory** (the run logs are tied to the binary built from it). New Lean work goes
 to `research/exact/lean44/` (see its RESUME.md).
 
-**What is missing: the runs for n = 40 and n = 42.**
-* Done: n <= 38, every part ok=true (logs `research/exact/out/lean42/local/`, run on the container).
-* The user forbade local runs for n >= 40: GitHub Actions only (workflow `lean42-enum.yml`,
-  request `ci/request.json`; full instructions in `research/exact/GHA.md`).
-* In the queue (30 Nov, 00:30 UTC), behind the user's U2 n = 46 runs: wave A, run 46279788652
-  (n = 34, 36, 38, 40; pushed 29 Nov 15:41 UTC; unstarted jobs are cancelled by GitHub after 24 hours
-  in the queue) and wave B, run 46323443475 (n = 42, 256 jobs x 64 parts).
+**The runs are complete (4 Dec 2026).** Every part of every length N <= 42 finished with ok=true for
+every target that needs it: n <= 38 on the container and on Actions, n = 40 (4096 parts) in Actions run
+46279788652 and n = 42 (16384 parts) in run 46323443475. The per-part logs are in
+`research/exact/out/lean42/parts/` (until 4 Dec they were dropped by a `parts/` rule in
+`research/exact/.gitignore`; the collect jobs were re-run after the fix). `tools/gha42.py status` shows all
+lengths complete; paper 2 (`../paper2/len44.pdf`) reports all 18 bounds proved. Local runs for n >= 40 stay
+forbidden (user): GitHub Actions only.
 
-**Steps when results arrive** (the collect job commits `research/exact/out/lean42/parts/*.log`):
+**Steps after any new run** (the collect job commits `research/exact/out/lean42/parts/*.log`):
 1. `git fetch origin claude/great-einstein-snvnnb && git merge --no-edit FETCH_HEAD`
 2. `python3 tools/gha42.py status` (which lengths are complete; parts with ok=false are listed. An
    ok=false means some returned word is not separated from that target by its quandles, so the bound for

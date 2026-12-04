@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.29)  30 NOV 2026 00:14
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.29)  4 DEC 2026 08:12
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1065,19 +1065,9 @@ Underfull \hbox (badness 5893) in paragraph at lines 143--149
 []\T1/lmr/m/n/10.95 (+20) The new
  []
 
-
-Overfull \hbox (5.21216pt too wide) in paragraph at lines 162--165
-[]\T1/lmr/m/n/10.95 (-20) Every
- []
-
 [10]
 Underfull \hbox (badness 10000) in paragraph at lines 207--212
 []\T1/lmr/m/n/10.95 (+20) For
- []
-
-
-Overfull \hbox (37.08383pt too wide) in paragraph at lines 227--232
-[]
  []
 
 [11] [12]) (./sec/colour.tex [13] [14] [15] (./sec/targets_table.tex) [16]
@@ -1119,11 +1109,11 @@ Package rerunfilecheck Info: File `len44.out' has not changed.
 (rerunfilecheck)             Checksum: FCFC7D27E9FE8B667D7D2DFF19104B29;4928.
  ) 
 Here is how much of TeX's memory you used:
- 29223 strings out of 476106
- 549088 string characters out of 5793932
+ 29219 strings out of 476106
+ 549046 string characters out of 5793932
  1959975 words of memory out of 5000000
  50194 multiletter control sequences out of 15000+600000
- 667498 words of font info for 299 fonts, out of 8000000 for 9000
+ 667332 words of font info for 297 fonts, out of 8000000 for 9000
  59 hyphenation exceptions out of 8191
  84i,13n,87p,1235b,829s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texmf/fonts/type1/public/lm/lmbx10.pfb></usr/share/texmf/fonts/ty
@@ -1143,10 +1133,10 @@ mf/fonts/type1/public/lm/lmsy6.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy
 /usr/share/texmf/fonts/type1/public/lm/lmtt9.pfb></usr/share/texmf/fonts/type1/
 public/lm/lmtti10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfont
 s/symbols/msbm10.pfb>
-Output written on len44.pdf (23 pages, 559205 bytes).
+Output written on len44.pdf (23 pages, 559087 bytes).
 PDF statistics:
- 673 PDF objects out of 1000 (max. 8388607)
- 547 compressed objects within 6 object streams
+ 672 PDF objects out of 1000 (max. 8388607)
+ 546 compressed objects within 6 object streams
  123 named destinations out of 1000 (max. 500000)
  61661 words of extra memory for PDF output out of 61914 (max. 10000000)
 

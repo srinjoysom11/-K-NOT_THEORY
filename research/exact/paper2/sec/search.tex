@@ -159,7 +159,7 @@ $N=\#_x+\#_y+\#_z\ge2\#_y+\#_z$ gives the third, since the placed counts are at 
 \begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
 \item[T2, direction at the origin (\dmon4).] When both $w_0$ and $w_{N-1}$ are placed,
 $w_0<-w_{N-1}$.
-\item[T3, reachable obligations (\dmon1, \dmon2, \dmon6, \dmon7, \dmon8).] Every obligation has a site $s$
+\item[T3, reachable obligations (\dmon1, \dmon2, \dmon6--\dmon8).] Every obligation has a site $s$
 with $|a-s|_1+|s-b|_1\le R$ that has at least two \emph{usable} neighbours, a neighbour being usable if it
 is $a$, $b$, or a point that is not placed and is allowed.
 \end{description}
@@ -224,7 +224,7 @@ $\#_x\ge\max(L_x,L_y,L_z)$, and the three counts add up to $N$.
 \end{proof}
 
 \begin{description}[leftmargin=1.2em,font=\normalfont\bfseries]
-\item[T6, the walk bound GW3 (\dmon1, \dmon2, \dmon3, \dmon6, \dmon7, \dmon8).] When $R$ lies in a fixed window
+\item[T6, the walk bound GW3 (\dmon1--\dmon3, \dmon6--\dmon8).] When $R$ lies in a fixed window
 $[\ell_{\min},\ell_{\max}]$, the search looks for a \emph{relaxed gap walk} (\cref{def:rw}) for up to six of the
 obligations, by a depth-first search with a lower bound and a memory of failed states, and with a budget
 of $10^5$ states. The node is discarded only if the search ends, within the budget, without finding
