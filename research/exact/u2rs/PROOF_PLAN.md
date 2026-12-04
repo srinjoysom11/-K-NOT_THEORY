@@ -186,7 +186,8 @@ options (crank off, tau 0). Rust has no `spanNeed` test, so that half of `oblOk`
 **Resume at:** an invariant `LaOk`/`FaOk` for the Rust arrays `la`/`fa` (last and first index of a letter on each
 axis), kept by push and pop, and its bridge to the hypothesis `hla` of `upd_curtain_head/tail` via `foa_eq`. Then
 `update2` = filter loop + `upd_curtain` + `upd_psi` + `obs_fine_from` + `aot_ok` (d) + the walk (`gwalk3`, the
-`WalkRel` hypothesis). Then (d) `aot_ok`; frames for push/pop; the leaf tests against `closeLeaf`/`leafOk`; `dfs`
+`WalkRel` hypothesis; the owner chose on 2026-12-04 to prove it by the shortcut "Rust is never dead at a node of
+a real word", fallback lockstep, no check42 recheck: see SPRINT.md surface D). Then (d) `aot_ok`; frames for push/pop; the leaf tests against `closeLeaf`/`leafOk`; `dfs`
 against L42 `dfs` (children as a set, `chooseSide`, the `t = 0, d = 4` lemma below); the top theorem. The `dfs`
 proof needs one extra lemma: Rust `step_geom_ok` also rejects `t = 0, d = 4`; in L42 the u-first subtree dies one
 step later.

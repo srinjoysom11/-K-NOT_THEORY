@@ -20,8 +20,9 @@ every node L42 keeps (and some more). We prove it node by node:
 3. **Tree lemma** (surface C then the lead): by induction on fuel, `w ∈ (dfs L42).out` implies `w ∈ Rust
    out`, using the step and leaf lemmas, the side rule (`chooseSide` = Rust's counts, already proved as
    `count_children_L42`), and children as a *set* (Rust tries tail letters in the order 1,0,3,2,5,4).
-4. The walk search (`gwalk3` against `gwDfs`) stays a hypothesis `WalkRel` until the owner chooses A
-   (prove it) or B (check42 rechecks the cut subtrees). Nothing below depends on that choice.
+4. The walk search (`gwalk3`) stays a hypothesis `WalkRel` in surfaces A-C. **Decision (owner,
+   2026-12-04): prove it, by the shortcut first, falling back to the lockstep proof; no recheck by
+   check42.** See "Surface D" below. Nothing in A-C depends on how D is proved.
 
 ## Rules for everyone (from PROOF_PLAN.md, non-negotiable)
 
@@ -133,3 +134,77 @@ Prove (1) `dirs` / `pos` built by `leaf` equal L42's `w` / `pos` under `Rel` (he
 A1 (LaOk/FaOk) first; B1 and C1 in parallel from the start. The lead (main session) writes the top
 theorem `rust_contains_L42` once A2, B2, C (leaf + tree) are in, with `WalkRel` as a hypothesis, then
 updates PROOF_PLAN.md "Resume at".
+
+## Surface D: the walk search `gwalk3` (owner's decision: the shortcut) — files `Proofs/Walk*.lean`
+
+**Why a shortcut.** L42's `gwOk` and Rust's `gwalk3` are different programs (different lower bounds,
+different memo, different site filter), so a lockstep proof would compare two searches line by line.
+We do not need that. We only need: **at a node of a real word, Rust never says "dead".** That follows
+from one fact: the rest of the word is itself a walk that passes every test of `gwalk3`. This is the
+Rust copy of L42's `gwSound` (`L42/SP/GW/Gap.lean:469`), whose proof we mirror. The lockstep proof is the
+fallback only for a piece that resists.
+
+**Target.**
+```
+theorem gwalk3_not_dead (hS : Survive w) (hN : w.length ≤ 46) (hG : Good w occ s)
+    (hR : Rel s occ st) (hP : PendRel s.pend st li nn) (hC : CinfClean st)   -- low 7 bits of cinf are 0
+    (hA : AotLow w st)                    -- aot_l[q] ≤ the final number of q-letters of w
+    (hW : st.c.walk_hi ≤ 31) (hr : r1 = w.length - s.H - s.T)
+    (h : gwalk3 st r1 li nn = ok (dead, st')) : dead = false
+```
+This replaces the hypothesis `WalkRel` in `update2_head/tail`. Everything is under "the run returned
+`ok`", so overflow and non-termination need no proof (Aeneas turns them into failure, not `ok`).
+
+**The gap walk.** Let R = r1 and q_j = v_{H+j} (j = 0..R). Then q_0 = hd, q_R = tl, consecutive cells
+differ by the letter w_{H+j}, the interior cells q_1..q_{R-1} are free (`cinf & 0x80 = 0`, via `Rel`)
+and not tl, and the letter rules hold across both joins: no U-turn (`k ≠ l1^1`), no reversal of the
+letter two back (`k ≠ l2^1`), and at the tail the `blocked` test of `w3_dfsc` is false (t0 = first tail
+letter, t1 = second). Every Rust obligation has a site among q_1..q_{R-1} (`Good.pend` gives one for the
+L42 obligation, `PendRel` says its sites are Rust sites). Its letters per axis are the final counts of w
+minus `cnt`. Mirror L42's `box_Pv`, `src_gap`, `occIs_root`.
+
+**Each place where `gwalk3` can say "dead", and why the gap walk rules it out.**
+1. `gw_collect` status 2 (an obligation has no site with `mdist(hd,s) + mdist(s,tl) ≤ r1`): the gap walk's
+   site q_j has `mdist(q_0,q_j) ≤ j` and `mdist(q_j,q_R) ≤ R-j`. (Status 1 returns "not dead": nothing to do.)
+2. `gw_dominate` keeps a subset of the masks (each kept mask is some `msk[j]`): fewer obligations, so the
+   gap walk still covers every kept one.
+3. `gw_entries` (no entry cell): q_{R-1} is hd (R = 1) or free, and its letter k_R ≠ t1^1.
+4. `ent_dist(x)` is a lower bound on the steps from x = q_j to tl: 1 if x is an entry cell; else
+   q_{R-2} is in the list `w_f2` (its letters satisfy the filter of `gw_entry2_from`), so
+   R - j ≥ mdist(x, q_{R-2}) + 2. Padding lanes (1000, copies of entry 0) change nothing.
+5. **Held-Karp table.** `D[j][l]` = Manhattan distance + 2 unless both the first step out of one site
+   and the last step into the other can go straight toward the other (free neighbour flags `w_f`). It is a
+   lower bound on the walk length between two sites: a walk of exactly `mdist` steps goes toward the
+   target at every step, and any other walk is longer by an even number (parity). `B[s][l]` (row `w_bv[s]`,
+   `B[0][l] = min(ent_dist, 4000)`, `B[s][l] = min_j D[j][l] + B[s \ cov_j][j]` over sites j covering part
+   of s) is a lower bound on the steps from site l to tl that cover the obligations in s: induction on |s|,
+   take the first index after l where the walk meets a site covering part of s (it may be l itself, then
+   D = 0). Same proof as L42's `hk` bound (`L42/SP/GW/Leg.lean`, `Build.lean`).
+6. `w_hv`, `w_h`: lower bounds on the remaining steps from the current cell (the first site met covering
+   `rem` is strictly later, because the cell's own cover bits are already in the mask; `penon = 0` at hd
+   because hd is occupied, so its free flag is 0). `w_hc` caches `min(w_h, 255)` per (cell, mask): prove
+   the invariant "every entry of the current epoch holds `min(w_h key, 255)`" (a smaller value is still a
+   lower bound). Hence the root test `h0 > r1` never fires, and neither does `d + 1 + h ≤ w_r` on the
+   gap walk.
+7. `wc_pass`: on each axis the rest of the walk must reach coordinate ≤ `wc_l[rem]` (least of the largest
+   site coordinates) and ≥ `wc_h[rem]`, so it uses at least `trav` letters on that axis; raised to `aot_l`
+   (hypothesis `AotLow`) these are lower bounds on the final counts, so `d1 + fut ≤ R`, and the sorted test
+   holds by DMON5 (final counts z ≤ y ≤ x, sum n). Same monotonicity as surface B.
+8. `w3_dfsc` returns 0 only if no relaxed walk exists from the root. A *relaxed walk* from a state
+   (cell r, last letters k, l1, mask m, per-axis counts a, depth d = |a|) is a walk that obeys the letter
+   rules, steps only on free non-tl cells, ends at tl with full mask, and passes the tests of 6 and 7 at every
+   step; it may revisit cells (the search never marks its own cells). The memo `w3c_memo` keys on
+   (r, l1, k, m) and prunes when an earlier visit had counts ≤ a componentwise. Prove: (i) the tests are
+   monotone in a, so a relaxed walk from the later state is one from the earlier state; (ii) the invariant
+   "every memo entry of this epoch is dead or on the current path"; (iii) a *shortest* relaxed walk never
+   passes through a state dominated by an earlier state of itself (cut out the loop). L42's version of this
+   argument: `L42/SP/GW/Dfs.lean` (`MemoOK`, `Excl`). The budget returns -1 = "not dead": nothing to prove.
+9. `wit_genuine` / `wit_pass` true ⇒ "not dead": nothing to prove.
+
+**Do, in order (each a separate file, pure lemmas first).**
+- D1 `WalkGap.lean`: the gap walk and its properties (from `Good`, `Survive`, `Rel`, `PendRel`).
+- D2 `WalkPure.lean`: distance/parity lemma (walk of length L from u to v: L ≥ mdist, L ≡ mdist mod 2,
+  equality ⇒ every step toward v), the Held-Karp bound over an abstract table, the `trav` per-axis bound.
+- D3 `WalkTables.lean`: specs of `gw_collect`, `gw_dominate`, `gw_entries`, `gw_sites`, `w_prep_bv`,
+  `wc_prep` (what each array holds), then `w_h`/`w_hv`/`w_hc` as lower bounds.
+- D4 `WalkDfs.lean`: `w3_dfsc` soundness (8), then `gwalk3_not_dead`.
