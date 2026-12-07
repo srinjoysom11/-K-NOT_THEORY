@@ -427,7 +427,7 @@ A word $w=w_0\cdots w_{n-1}$ with vertices $v_0=0,v_1,\dots,v_n$ \emph{passes th
 \item[\dmon3 (lowest start).] Every $v_i$ ($1\le i<n$) is strictly greater than $v_0=0$ in the order ``first $z$, then $y$, then $x$''.
 \item[\dmon4 (direction of travel).] $w_0<-w_{n-1}$ in $\word{e}<\word{w}<\word{n}<\word{s}<\word{u}<\word{d}$.
 \item[\dmon5 (sorted axes).] $\#_z(w)\le\#_y(w)\le\#_x(w)$.
-\item[\dmon6 (curtains).] Every curtain in $w$ has at least one interior point that is a vertex of $w$.
+\item[\dmon6 (curtains).] Every curtain in $w$ has an interior point that is a vertex of $w$.
 \item[\dmon7 (corners).] At every $v_i$ ($1\le i<n$) matching one of the four patterns of \cref{lem:corner}, the point $v_{i-1}+w_i$ is a vertex of $w$.
 \end{description}
 \end{definition}
@@ -632,7 +632,7 @@ Conversely, whenever a diagram has only constant $7$-colourings, the rank--nulli
 accepting the first that yields a regular diagram with $c=0$ crossings or a valid matrix $L$. Every one of our \NWords{} survivors passed.
 
 \begin{example}[A worked certificate]\label{ex:cert}
-On the $n=24$ survivor $w=\word{eeeuuswwdnneeesswwnuwwdd}$, the first viewing direction $D=(7,13,31)$ gives the regular $3$-crossing diagram of \cref{fig:certex} with Fox matrix
+Along the first viewing direction $D=(7,13,31)$, the $24$-step survivor word $w=\word{eeeuuswwdnneeesswwnuwwdd}$ produces the regular $3$-crossing diagram of \cref{fig:certex} with Fox matrix
 \[ F=\CertF\equiv\CertFmod\pmod7. \]
 Gaussian elimination supplies the $2\times 3$ witness
 \[ L=\CertL, \qquad LF\equiv\CertLF=\begin{pmatrix}e_1-e_0\\ e_2-e_0\end{pmatrix}\pmod 7. \]
