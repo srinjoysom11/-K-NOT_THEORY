@@ -122,8 +122,8 @@ def expand(t):
 FIGS = []
 # figures whose interactive version shows something other than the printed panel get their own caption here
 CAP_WEB = {
-    "fig:obligation": r"An obligation, in the real search for the 24-step trefoil of \cref{cor:trefoil}. The step $-a$ to the head closes a curtain begun at $v_j$ by the step $a$, and the curtain unrolls. Its interior points (rings) are not yet vertices, so \dmon6 is neither satisfied nor violated: the search records them as one obligation. The rest of the walk (dashed) visits one of them, which discharges the obligation, and returns to the origin.",
-    "fig:corners": r"The four corner patterns of \dmon7, on a real knot: a $40$-step polygon of type $5_2$ (the polygon $|w_{36}|$ with two bumps added and pushed up a little; every move used is a corner flip or the reverse of a U-turn removal, so the knot type is kept). Each ring is the fourth corner $v'$ of a corner in one of the four patterns, and $v'$ is free. Green: pattern (1) up, then horizontal, or (2) horizontal, then down; the flip lowers $\psiZ$ by $1$. Blue: pattern (3) north, then east or west, or (4) east or west, then south; the flip keeps the height and lowers $\psiY$ by $1$. The four remaining patterns move $v_i$ up or north, so they never lower a potential. Click a ring to flip it, or push the polygon all the way down: then no ring is left, as \dmon7 demands of the chosen word.",
+    "fig:obligation": r"A midwalk obligation, watched live inside the real search for the $24$-step trefoil of \cref{cor:trefoil}. Stepping along $-a$ to the head closes a curtain begun at $v_j$ with the step $a$, and the curtain unrolls. Because none of its interior points (rings) is occupied yet, \dmon6 is neither fulfilled nor broken: the search issues a promissory note recording those sites as one pending obligation. Later, the dashed remainder of the walk threads through one of those sites (discharging the obligation) before returning to the origin.",
+    "fig:corners": r"The four corner patterns governed by \dmon7, shown live on a real knot: a $40$-step polygon of type $5_2$ (built from $|w_{36}|$ by adding two bumps and nudging them upward via knot-preserving flips and reverse U-turns). Each ring marks an unoccupied fourth corner $v'$ of an elbow matching one of the four patterns. Green rings correspond to patterns~(1) (up, then horizontal) and~(2) (horizontal, then down), where flipping drops $\psiZ$ by $1$. Blue rings correspond to patterns~(3) (north, then east or west) and~(4) (east or west, then south), where flipping keeps height fixed and drops $\psiY$ by $1$. The four opposite patterns raise $z$ or $y$ and never lower a potential. Click any ring to flip it, or hit ``Push down'' to let gravity and the southward tie-breaker settle the polygon until not a single ring remains (precisely what \dmon7 demands).",
 }
 
 
@@ -138,6 +138,9 @@ def fig_marker(m):
     if lab == "tab:deps":
         tab = re.search(r"\\begin\{tabularx\}\{\\linewidth\}\{[^\n]*\n(.*?)\\end\{tabularx\}", env, re.S).group(1)
         extra = "\n\\begin{tabular}{lll}\n" + tab + "\\end{tabular}\n"
+    elif lab in ("tab:census", "tab:recon"):
+        tab = re.search(r"\\begin\{tabular\}\{[^\n]*\n.*?\\end\{tabular\}", env, re.S).group(0)
+        extra = "\n" + tab + "\n"
     return f"\n\nFIGSTART@{lab}@\n\n{cap}\n\nFIGCAPEND\n{extra}\nFIGEND\n\n"
 
 body = re.sub(r"\\begin\{(figure|table)\}.*?\\end\{\1\}", fig_marker, body, flags=re.S)
@@ -156,12 +159,8 @@ WEB = [
      r"\par $w_{36}={}$\word{eeennuwwwwssseennwuueedddnnuuswsswdd}\par "),
     (r"\[ 2B=E+A,\quad 2D=A+B,\quad 2E=B+C,\quad 2A=C+D,\quad 2C=D+E \pmod 7. \]",
      r"\par $2B=E+A$, $2D=A+B$, $2E=B+C$, $2A=C+D$, $2C=D+E$ (mod 7).\par "),
-    (r"$r_b(r_a(r_b(t)))=2b-(2a-(2b-t))=2(2b-a)-t$",
-     r"$r_b(r_a(r_b(t)))=2b-(2a-(2b-t))$ ${}=2(2b-a)-t$"),
     (r"\[ (A,B,C,D,E)=a\,(1,1,1,1,1)+b\,(0,1,3,4,2),\qquad a,b\in\Z/7, \]",
      r"\[ (A,B,C,D,E) \] \[ =a\,(1,1,1,1,1)+b\,(0,1,3,4,2), \] with $a,b\in\Z/7$, "),
-    (r"\[ \operatorname{Hom}^*(G,D_7)=\{\varphi:G\to D_7 \text{ a homomorphism with } \sigma\circ\varphi=\alpha\}. \]",
-     r"\[ \operatorname{Hom}^*(G,D_7)=\{\varphi:G\to D_7 \text{ a homomorphism} \] \[ \text{with } \sigma\circ\varphi=\alpha\}. \]"),
     (r"\[ LF\equiv E\pmod 7,\qquad\text{where row $k$ of $E$ is } e_k-e_0\quad(k=1,\dots,c-1), \]",
      r"\[ LF\equiv E\pmod 7, \] where row $k$ of $E$ is $e_k-e_0$ ($k=1,\dots,c-1$), "),
     (r"\[ F=\CertF\equiv\CertFmod\pmod7. \]", r"\[ F=\CertF \] \[ \equiv\CertFmod\pmod7. \]"),
@@ -257,6 +256,8 @@ def figure(m):
     kind = "Table" if lab.startswith("tab:") else "Figure"
     num = LAB[lab][1]
     body = FIG_HTML.get(lab, "")
+    if lab in ("tab:census", "tab:recon") and extra.strip():
+        extra = f'<div class="tablewrap">{extra}</div>'
     return (f'<figure class="fig" id="{lab}" data-fig="{lab}">{extra}{body}'
             f'<figcaption><span class="fig-n">{kind} {num}</span> {cap.strip()}</figcaption></figure>')
 
@@ -264,9 +265,9 @@ H = re.sub(r"<p>FIGSTART@([^@]*)@</p>(.*?)<p>FIGCAPEND</p>(.*?)<p>FIGEND</p>", f
 H = re.sub(r"<figcaption>(.*?)</figcaption>", lambda m: "<figcaption>" + re.sub(r"</?p>", " ", m.group(1)) + "</figcaption>", H, flags=re.S)
 # figures that exist only on the web: inserted right after the proof of the statement they illustrate
 WEBFIGS = [
-    ("thm:deltamove", "deltaproof", "The proof of Theorem\u00a0{num}, step by step. $\\Delta$: the move. $Q$: the quadrilateral $adbc^+$. $B$: the bipyramid over $Q$ with apexes $e_\\pm$. $f$: $m$ moves to $c$ and the four triangles of $Q$ stretch with it; the boundary of $Q$ stays put. Cone: each segment from $e_+$ or $e_-$ to a point $x$ of $Q$ goes to the segment to $f(x)$, so the points inside $B$ (orange) move along, while the segments to $\\partial Q$ and every point outside $B$ (grey) stay put. This is a motion of all of space that carries $[a,b]$ to $[a,c]\\cup[c,b]$."),
-    ("def:dmon", "dmon", "The seven DMON tests on the polygon $|w_{36}|$. DMON1: the walk returns to its start. DMON2: it never steps onto a vertex it has already visited. DMON3: a plane rises to the lowest level, a strip slides to the lowest row on it, and a bead slides to the first vertex on that row: the start $v_0$. DMON4: the first step (orange) comes before the reverse of the last step (blue) in the order $\\texttt{e}<\\texttt{w}<\\texttt{n}<\\texttt{s}<\\texttt{u}<\\texttt{d}$; read backwards, it does not. DMON5: the steps sorted by axis, $\\#_z\\le\\#_y\\le\\#_x$. DMON6: a curtain unrolls below a sideways stretch, and its interior points that are vertices fill in. DMON7: at a corner pattern, the fourth corner of the square is a vertex."),
-    ("lem:invariant", "invariant", "Lemma\u00a0{num} along a real search: the 24-step trefoil of Corollary\u00a0{cor}. The head walks the word. Each pending obligation shows its sites (rings) and its witness, a later vertex $v_m$ of the word (filled), tied to the head by a dotted line; when the head reaches it, the obligation is removed. Below, each bar is one obligation, from the step that makes it to the step that removes it, and its dot is the witness: it never lies left of the dashed line $i+2$."),
+    ("thm:deltamove", "deltaproof", "The geometric bipyramid construction behind Theorem\u00a0{num}, built layer by layer. $\\Delta$: the move across triangle $abc$. $Q$: the equatorial convex quadrilateral $adbc^+$. $B$: the razor-thin bipyramid over $Q$ with apexes $e_\\pm$. $f$: sliding $m$ onto $c$ stretches the four triangles of $Q$ while pinning $\\partial Q$ fast. Cone: every ray from $e_+$ or $e_-$ to $x\\in Q$ sweeps linearly onto the ray to $f(x)$, moving interior points of $B$ (orange) smoothly along while keeping $\\partial B$ and all exterior points (grey) completely still, producing a homeomorphism of $\\mathbb{R}^3$ carrying $[a,b]$ onto $[a,c]\\cup[c,b]$."),
+    ("def:dmon", "dmon", "The seven DMON tests illustrated directly on $|w_{36}|$. DMON1: the walk closes back at the origin. DMON2: it never revisits a vertex. DMON3: a rising floor plane, a sliding horizontal strip, and a bead pinpoint the unique lexicographically least vertex as the start $v_0$. DMON4: the opening step $w_0$ (orange) precedes $-w_{n-1}$ (blue) in $\\texttt{e}<\\texttt{w}<\\texttt{n}<\\texttt{s}<\\texttt{u}<\\texttt{d}$; traversing the polygon backwards reverses them and fails. DMON5: axis step counts sorted so $\\#_z\\le\\#_y\\le\\#_x$. DMON6: a curtain unrolls behind a sideways stretch, revealing the blocking vertices inside it. DMON7: at each downward or southward corner pattern, the opposite corner of the unit square is already occupied."),
+    ("lem:invariant", "invariant", "Lemma\u00a0{num} in action along the real $n=24$ search for the trefoil of Corollary\u00a0{cor}. As the head advances along the word, each pending obligation displays its candidate sites (rings) together with its guaranteed future witness vertex $v_m$ (filled), tethered to the head by a dotted line until the head arrives and discharges the debt. Below, each horizontal bar tracks one obligation from creation to discharge, and its dot marks the witness index, which never drifts left of the dashed threshold $i+2$."),
 ]
 def close_div(h, start):
     depth = 0
@@ -285,7 +286,7 @@ for wn, (lab, w, cap) in enumerate(WEBFIGS, 1):
     capH = re.sub(r"^<p>|</p>$", "", capH)
     H = H[:k] + (f'<figure class="fig webfig" data-fig="web-{w}"><div class="widget" data-w="{w}"></div>'
                  f'<figcaption><span class="fig-n">Web figure {wn}</span> {capH} (This figure exists only in the interactive edition.)</figcaption></figure>') + H[k:]
-missing = [f for f in FIGS if f not in FIG_HTML]
+missing = [f for f in FIGS if f not in FIG_HTML and f not in ("tab:census", "tab:recon")]
 if missing: print("figures without an interactive body:", missing, file=sys.stderr)
 
 # ------------------------------------------------------------------------------ table of contents

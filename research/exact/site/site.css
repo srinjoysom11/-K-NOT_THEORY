@@ -145,12 +145,24 @@ section[data-n="4"] h3 .sec-n, section[data-n="6"] h3 .sec-n { color: color-mix(
 .abstract h2, .refs h2 { font: 750 1.6rem/1.1 var(--sans); border-top: 2px solid var(--ink); padding-top: calc(var(--u) * 2); max-width: var(--measure); }
 .abstract { padding-top: 0; }
 
-/* theorem-like blocks and proofs */
-.thm { background: color-mix(in srgb, var(--sc) 7%, var(--sheet)); padding: calc(var(--u) * 2) calc(var(--u) * 2.5); margin: calc(var(--u) * 3) 0;
-  outline: 1px solid color-mix(in srgb, var(--sc) 22%, transparent); }
+/* theorem-like blocks and proofs (upright Axler/LADR-inspired colour hierarchy) */
+.thm {
+  --tbg: #eef5fb; --tbd: #bfd6ea; --tac: #0b5394;
+  background: var(--tbg); --mbg: var(--tbg);
+  font-style: normal;
+  padding: calc(var(--u) * 1.75) calc(var(--u) * 2.25);
+  margin: calc(var(--u) * 3) 0;
+  border: 1px solid var(--tbd);
+  border-left: 3.5px solid var(--tac);
+  border-radius: 3px;
+}
+.thm.lemma, .thm.proposition, .thm.corollary { --tbg: #eef7f4; --tbd: #bcdcd2; --tac: #007052; }
+.thm.definition { --tbg: #fef8e7; --tbd: #ecd59a; --tac: #b05214; }
+.thm.example, .thm.remark { --tbg: #f6f6f9; --tbd: #d6d8e1; --tac: #565e6d; border-left-width: 2.5px; }
 .thm > p:last-child { margin-bottom: 0; }
-.thm > p:first-child > strong:first-child, .thm > p:first-child > em:first-child { font: 700 .95rem/1 var(--sans); font-style: normal; letter-spacing: .01em; }
-.definition, .example, .remark { background: var(--sheet); }
+.thm > p:first-child > strong:first-child, .thm > p:first-child > em:first-child {
+  font: 700 .95rem/1 var(--sans); font-style: normal; letter-spacing: .01em; color: var(--tac);
+}
 .proof { margin: 0 0 calc(var(--u) * 3); }
 .proof > p:first-child > em:first-child { font-weight: 600; }
 dl dt { font: 700 .95rem/1.4 var(--sans); margin-top: calc(var(--u) * 1.5); }
@@ -314,8 +326,6 @@ math[display="block"] {
     radial-gradient(farthest-side at 100% 50%, rgba(20,23,27,.22), transparent) right center / 10px 100% no-repeat scroll;
 }
 .doc { --mbg: var(--ground); }
-.thm { --mbg: color-mix(in srgb, var(--sc) 7%, var(--sheet)); }
-.definition, .example, .remark { --mbg: var(--sheet); }
 /* the Swiss margin: each section's numeral hangs in the band right of the reading column */
 @media (min-width: 1240px) {
   .doc section.level1[data-n]::before {
@@ -368,7 +378,7 @@ svg [tabindex]:focus-visible { filter: drop-shadow(0 0 1.5px var(--c0)) drop-sha
 .mat::after { right: 0; border-left: 0; }
 .doc p, .fig figcaption, .refs li, .readout, .foot p { text-wrap: pretty; }
 .studio-wrap:focus-visible { outline: 2px solid var(--c0); outline-offset: -2px; }
-#thm\:main { border: 2px solid var(--ink); padding: calc(var(--u) * 2.5) calc(var(--u) * 3); }
+#thm\:main { border: 1.5px solid #0b5394; border-left: 4.5px solid #0b5394; padding: calc(var(--u) * 2.25) calc(var(--u) * 2.75); }
 #thm\:main > p:first-child { font-size: 1.12rem; }
 .pickrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 @media (max-width: 860px) {
