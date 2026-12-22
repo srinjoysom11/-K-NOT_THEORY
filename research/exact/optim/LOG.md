@@ -59,3 +59,17 @@ One entry per experiment: date, idea, prediction, what was run, numbers, verdict
   so "the z crossing profile is lexicographically <= its reverse" (same for y) is compatible with Lemma 2. But the
   profile is known only at the end, so it prunes at the leaves, not in the tree. Ceiling at most about 2.6x and
   probably far less. Parked unless an early-decidable invariant turns up.
+
+## 2026-12-22: walk-call histograms (`attempts/walk_histograms.patch`, instrumentation only)
+- kk (obligations kept by the walk) is at the cap GWKU = 6 in essentially every call at N = 48 (100.0% of states;
+  99.4% at N = 32 with kk >= 2). Sites per call: 4 to 7 at N = 48. Dead calls hold 61 to 90% of walk states.
+- Heavy N = 48 task (200000): 5.5M calls, only 43% dead, 54 states per call; light task: 85% dead.
+- w_hc: 3.3 lookups per state, miss rate 0.28 to 0.50 (each miss computes the 16-lane heuristic).
+- Consequence: obligations beyond the 6 smallest are dropped at N = 48, so the walk is weaker than it could be.
+  Test: raise the cap (running, Haiku agent E).
+
+## 2026-12-22: idea 4 (two-sided kill masks) killed by old data
+- C++ DMON3 lead 2: full probes of both ends cost 18.5M test evaluations against 9.5M for the cheap count-based end
+  choice (`-adapt 1`) at n = 28. Half of 18.5M (the chosen end) is about the same as 9.5M, so even a perfect end
+  choice performs as many tests as the cheap one. The 4.4x to 5.7x "fewer nodes" counts only passing children.
+  A cheap predictor of that choice cannot save tests either. Dead.

@@ -1,0 +1,212 @@
+diff -ruN /home/user/chai314/wt-research/research/exact/u2rs/src/driver.rs /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/driver.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/driver.rs	2026-12-22 11:43:24.404005166 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/driver.rs	2026-12-22 20:28:11.074094941 +0000
+@@ -469,5 +469,8 @@
+         cfg.n, cfg.alt, tasks.len(), cfg.part_r, cfg.part_m, total.nodes, total.closed, total.cand, total.surv,
+         total.bfs_over, total.giveup, total.taudec, total.tauob, total.tauleaf
+     );
++    if cfg.walk {
++        u2rs::hist::print(cfg.walk_hi);
++    }
+     eprint!("{}", err);
+ }
+diff -ruN /home/user/chai314/wt-research/research/exact/u2rs/src/gw3.rs /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/gw3.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/gw3.rs	2026-12-22 11:43:24.406592582 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/gw3.rs	2026-12-22 20:28:11.069980583 +0000
+@@ -478,12 +478,14 @@
+ 
+     /// C++: w_hc (heuristic with a per-call cache).
+     fn w_hc(&mut self, r: i32, m2: u32) -> i32 {
++        crate::hist::add(&crate::hist::HC_CALLS, 1);
+         let key = (r as u32) * 64 + m2;
+         let mut hsh = (key.wrapping_mul(2654435761u32) >> 18) as usize;
+         let ep = (self.gw.gh_ep & 0xffffff) as u64;
+         loop {
+             let e = self.gw.ghh[hsh];
+             if (e >> 40) != ep {
++                crate::hist::add(&crate::hist::HC_MISS, 1);
+                 let h = self.w_h(r, m2);
+                 self.gw.w_hins += 1;
+                 if self.gw.w_hins > (GHC >> 2) as i32 {
+@@ -1259,6 +1261,7 @@
+     /// The last part of gwalk3_body: the distance bound, the search itself and the counters.
+     /// Returns what gwalk3_body returns (true: the relaxation has no walk).
+     fn gw_finish(&mut self, r1: i32, tt: usize, kk: usize, raypend: bool) -> bool {
++        crate::hist::add(&crate::hist::REACHED, 1);
+         self.gw.w_states = 0;
+         self.gw.w_hins = 0;
+         self.gw.w_hdp = kk >= 2;
+@@ -1268,6 +1271,10 @@
+         let h0 = self.w_h(self.hd, 0);
+         if h0 > r1 {
+             self.st.w3dead += 1;
++            crate::hist::add(&crate::hist::EARLY_H0, 1);
++            if r1 == self.c.walk_hi {
++                crate::hist::add(&crate::hist::EARLY_H0_TOP, 1);
++            }
+             return true;
+         }
+         self.gw.w3_t0 = if self.nt >= 1 { self.lt(-self.nt) } else { -1 };
+@@ -1298,6 +1305,7 @@
+         self.gw.cand_t = -1;
+         let ru = r1 as usize;
+         let ws = self.gw.w_states;
++        crate::hist::record(kk, self.gw.w_m, ws, v == 0, r1 == self.c.walk_hi);
+         self.st.w3states += ws;
+         self.st.w3r[ru][0] += 1;
+         if v == 0 {
+@@ -1323,6 +1331,7 @@
+     }
+ 
+     fn gwalk3_body(&mut self, r1: i32, li: usize, nn: usize) -> bool {
++        crate::hist::add(&crate::hist::BODY_CALLS, 1);
+         if self.gw.ghh.is_empty() {
+             self.gw.ghh = vec![0u64; GHC >> 1];
+             self.gw.gct = vec![XE { ep: 0, key: 0, dm: 0 }; GHC];
+diff -ruN /home/user/chai314/wt-research/research/exact/u2rs/src/hist.rs /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/hist.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/hist.rs	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/hist.rs	2026-12-22 20:27:54.142087743 +0000
+@@ -0,0 +1,132 @@
++//! HIST instrumentation for the walk search (private measurement copy; does not change behaviour).
++use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++
++const Z: AtomicU64 = AtomicU64::new(0);
++/// kk buckets 0..=7 (7 means >= 7).
++pub static KK_CALLS: [AtomicU64; 8] = [Z; 8];
++pub static KK_DEAD: [AtomicU64; 8] = [Z; 8];
++pub static KK_STATES: [AtomicU64; 8] = [Z; 8];
++pub static KK_DEAD_STATES: [AtomicU64; 8] = [Z; 8];
++/// w_m buckets: 0, 1, 2-3, 4-7, 8-15, 16-31, 32-64, >64.
++pub static WM_CALLS: [AtomicU64; 8] = [Z; 8];
++pub static WM_STATES: [AtomicU64; 8] = [Z; 8];
++/// Same two histograms restricted to r1 == walk_hi.
++pub static TK_CALLS: [AtomicU64; 8] = [Z; 8];
++pub static TK_DEAD: [AtomicU64; 8] = [Z; 8];
++pub static TK_STATES: [AtomicU64; 8] = [Z; 8];
++pub static TK_DEAD_STATES: [AtomicU64; 8] = [Z; 8];
++pub static TW_CALLS: [AtomicU64; 8] = [Z; 8];
++pub static TW_STATES: [AtomicU64; 8] = [Z; 8];
++/// Calls entering gwalk3_body, and calls reaching gw_finish.
++pub static BODY_CALLS: AtomicU64 = Z;
++pub static REACHED: AtomicU64 = Z;
++/// Early exits: at h0 > r1 inside gw_finish; and at top r1 (walk_hi) variants.
++pub static EARLY_H0: AtomicU64 = Z;
++pub static EARLY_H0_TOP: AtomicU64 = Z;
++/// w_hc cache: calls and misses (w_h computed).
++pub static HC_CALLS: AtomicU64 = Z;
++pub static HC_MISS: AtomicU64 = Z;
++
++#[inline]
++pub fn add(a: &AtomicU64, v: u64) {
++    a.fetch_add(v, Relaxed);
++}
++#[inline]
++pub fn kk_bucket(kk: usize) -> usize {
++    if kk > 7 { 7 } else { kk }
++}
++#[inline]
++pub fn wm_bucket(w: usize) -> usize {
++    match w {
++        0 => 0,
++        1 => 1,
++        2..=3 => 2,
++        4..=7 => 3,
++        8..=15 => 4,
++        16..=31 => 5,
++        32..=64 => 6,
++        _ => 7,
++    }
++}
++
++fn ld(a: &[AtomicU64; 8]) -> Vec<u64> {
++    a.iter().map(|x| x.load(Relaxed)).collect()
++}
++fn ldv(a: &AtomicU64) -> u64 {
++    a.load(Relaxed)
++}
++
++/// Record one finished search (gw_finish after the search): top = (r1 == walk_hi).
++pub fn record(kk: usize, wm: usize, ws: u64, dead: bool, top: bool) {
++    let k = kk_bucket(kk);
++    let w = wm_bucket(wm);
++    add(&KK_CALLS[k], 1);
++    add(&KK_STATES[k], ws);
++    add(&WM_CALLS[w], 1);
++    add(&WM_STATES[w], ws);
++    if dead {
++        add(&KK_DEAD[k], 1);
++        add(&KK_DEAD_STATES[k], ws);
++    }
++    if top {
++        add(&TK_CALLS[k], 1);
++        add(&TK_STATES[k], ws);
++        add(&TW_CALLS[w], 1);
++        add(&TW_STATES[w], ws);
++        if dead {
++            add(&TK_DEAD[k], 1);
++            add(&TK_DEAD_STATES[k], ws);
++        }
++    }
++}
++
++fn wm_label(i: usize) -> &'static str {
++    ["0", "1", "2-3", "4-7", "8-15", "16-31", "32-64", ">64"][i]
++}
++
++pub fn print(top_hi: i32) {
++    let body = ldv(&BODY_CALLS);
++    let reached = ldv(&REACHED);
++    let h0 = ldv(&EARLY_H0);
++    let pre = body.saturating_sub(reached);
++    eprintln!("HIST early calls={} pre_finish={} h0_gt_r1={} (states 0 in both) top_r1_h0={} walk_hi={}", pre + h0, pre, h0, ldv(&EARLY_H0_TOP), top_hi);
++    eprintln!("HIST body_calls={} reached_gw_finish={}", body, reached);
++    let (kc, kd, ks, kds) = (ld(&KK_CALLS), ld(&KK_DEAD), ld(&KK_STATES), ld(&KK_DEAD_STATES));
++    let tot_states: u64 = ks.iter().sum();
++    let tot_dead_states: u64 = kds.iter().sum();
++    for k in 0..8 {
++        if kc[k] == 0 {
++            continue;
++        }
++        let lab = if k == 7 { ">=7".to_string() } else { k.to_string() };
++        eprintln!("HIST kk={} calls={} dead={} states={} states_in_dead={} states_per_call={:.2} share_states={:.4}",
++            lab, kc[k], kd[k], ks[k], kds[k], ks[k] as f64 / kc[k] as f64, ks[k] as f64 / (tot_states as f64 + 1e-9));
++    }
++    let (wc, ws) = (ld(&WM_CALLS), ld(&WM_STATES));
++    for w in 0..8 {
++        if wc[w] == 0 {
++            continue;
++        }
++        eprintln!("HIST wm={} calls={} states={} states_per_call={:.2}", wm_label(w), wc[w], ws[w], ws[w] as f64 / wc[w] as f64);
++    }
++    let (tkc, tkd, tks, tkds) = (ld(&TK_CALLS), ld(&TK_DEAD), ld(&TK_STATES), ld(&TK_DEAD_STATES));
++    for k in 0..8 {
++        if tkc[k] == 0 {
++            continue;
++        }
++        let lab = if k == 7 { ">=7".to_string() } else { k.to_string() };
++        eprintln!("HIST top kk={} calls={} dead={} states={} states_in_dead={} states_per_call={:.2}",
++            lab, tkc[k], tkd[k], tks[k], tkds[k], tks[k] as f64 / tkc[k] as f64);
++    }
++    let (twc, tws) = (ld(&TW_CALLS), ld(&TW_STATES));
++    for w in 0..8 {
++        if twc[w] == 0 {
++            continue;
++        }
++        eprintln!("HIST top wm={} calls={} states={} states_per_call={:.2}", wm_label(w), twc[w], tws[w], tws[w] as f64 / twc[w] as f64);
++    }
++    let hc = ldv(&HC_CALLS);
++    let hm = ldv(&HC_MISS);
++    eprintln!("HIST w_hc calls={} misses={} miss_rate={:.4}", hc, hm, hm as f64 / (hc as f64 + 1e-9));
++    eprintln!("HIST derived total_states={} dead_states_share={:.4}", tot_states, tot_dead_states as f64 / (tot_states as f64 + 1e-9));
++}
+diff -ruN /home/user/chai314/wt-research/research/exact/u2rs/src/lib.rs /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/lib.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/lib.rs	2026-12-22 11:43:24.406592582 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hD/u2rs/src/lib.rs	2026-12-22 20:27:54.148148950 +0000
+@@ -5,6 +5,7 @@
+ 
+ pub mod cfg;
+ pub mod gw3;
++pub mod hist;
+ pub mod libtab;
+ pub mod reducer;
+ pub mod search;

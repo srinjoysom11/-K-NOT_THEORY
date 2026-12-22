@@ -47,7 +47,7 @@ children and grandchildren on the same side.
 - **Kill test (running):** recompute the BFS on every call and count walk states. If states fall less than 2x at
   N = 44 and 48, drop it. If they fall more than 3x, make the BFS incremental and shared.
 
-### 4. Two-sided kill masks: a cheap version of the lookahead that gave 4.4x to 5.7x fewer nodes  [search order]
+### 4. Two-sided kill masks: a cheap version of the lookahead that gave 4.4x to 5.7x fewer nodes  [search order]  **DEAD 2026-12-22** (perfect choice saves no tests; LOG.md)
 The lookahead picked the better end but paid for full tests on both ends. The walk already records which of the
 head's first steps are dead (`w_dead1`). Running the same walk backwards (from Tl to Hd) gives the dead first steps of
 the tail at almost no extra cost. Then choose the end with fewer live children, which costs no extra tests.
@@ -71,7 +71,7 @@ through A within budget); bit-parallel layered reachability when k (number of ob
 - **Kill test:** histogram of k and of sites per call at the first walk depth. If most calls have k <= 1, the
   bit-parallel BFS replaces the DFS outright.
 
-### 7. Use the full symmetry group  [exact factor]
+### 7. Use the full symmetry group  [exact factor]  **PARKED** (1.7x to 2.6x redundancy, decidable only at leaves; LOG.md)
 Check how much of the 48 cube symmetries x 2N rootings the normal form already quotients. If it uses only a subgroup,
 up to the missing index is available (tau already gives 2).
 - **Kill test:** at N = 30, expand the 46 survivors by all symmetries and rootings, count orbits and compare with
