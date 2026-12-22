@@ -1,0 +1,384 @@
+diff -ruN a/src/cfg.rs b/src/cfg.rs
+--- a/src/cfg.rs	2026-12-22 22:09:08.000000000 +0000
++++ b/src/cfg.rs	2026-12-22 22:21:03.230196262 +0000
+@@ -200,6 +200,8 @@
+     /// -lib: the composed-move obligations of libtab.rs (a least polygon visits a cell of every set of the arcs
+     /// it contains; speedup/Reduce.lean).
+     pub lib: bool,
++    /// -bvcache: reuse the w_prep_bv / wc_prep tables of an earlier walk call with the same exact inputs.
++    pub bvcache: bool,
+ }
+ 
+ impl Cfg {
+@@ -241,6 +243,7 @@
+             pre1: false,
+             w3inc: 0,
+             lib: false,
++            bvcache: false,
+         }
+     }
+ }
+diff -ruN a/src/driver.rs b/src/driver.rs
+--- a/src/driver.rs	2026-12-22 22:09:08.000000000 +0000
++++ b/src/driver.rs	2026-12-22 22:21:03.230731140 +0000
+@@ -468,6 +468,9 @@
+         err += &kh;
+         err += "\n";
+     }
++    if cfg.bvcache {
++        err += &format!("bvcache calls={} hits={} rate={:.3}\n", total.bvcalls, total.bvhits, total.bvhits as f64 / (total.bvcalls as f64 + 1e-9));
++    }
+     if cfg.w3inc != 0 {
+         err += &format!(
+             "w3inc witness_reused={} deadfirst_pruned={} w3fast_big_reruns=0 witness_before_setup={} repaired=0\n",
+diff -ruN a/src/gw3.rs b/src/gw3.rs
+--- a/src/gw3.rs	2026-12-22 22:09:08.000000000 +0000
++++ b/src/gw3.rs	2026-12-22 22:21:16.928946552 +0000
+@@ -7,6 +7,25 @@
+ 
+ const WINF: i16 = 16000;
+ 
++/// Number of entries of the -bvcache table (least recently used entry replaced).
++const BVSLOTS: usize = 8;
++
++/// One entry of the -bvcache table: the exact inputs of w_prep_bv and wc_prep, and their results.
++pub struct BvSlot {
++    pub used: bool,
++    pub stamp: u64,
++    pub nm: usize,
++    pub kk: usize,
++    pub ob: [u64; GWKMAX],
++    /// per site i: x, y, z, cov, st (the w_x/w_y/w_z/w_cov/w_st lanes of i)
++    pub site: [[i32; 5]; 64],
++    /// per site i: the six flag bits of w_f (bit u = w_f[u][i])
++    pub flg: [u8; 64],
++    pub bv: Vec<V16>,
++    pub lc: [[i32; GWKN]; 3],
++    pub hc: [[i32; GWKN]; 3],
++}
++
+ /// Loop state of wit_genuine (see wg_step).
+ pub struct WgState {
+     pub i: i32,
+@@ -92,6 +111,11 @@
+     pub msk: [u64; PW],
+     pub keep: [u64; PW],
+     pub ksz: [i32; PW],
++    /// -bvcache table (empty unless -bvcache), the slot of the current call and whether it hit.
++    pub bvk: Vec<BvSlot>,
++    pub w_slot: usize,
++    pub w_slot_hit: bool,
++    pub bv_clock: u64,
+ }
+ 
+ impl Gw {
+@@ -158,6 +182,10 @@
+             msk: [0; PW],
+             keep: [0; PW],
+             ksz: [0; PW],
++            bvk: Vec::new(),
++            w_slot: usize::MAX,
++            w_slot_hit: false,
++            bv_clock: 0,
+         }
+     }
+ }
+@@ -314,8 +342,141 @@
+         acc
+     }
+ 
+-    /// C++: w_prepBv with -w3nb 4 (site-to-site table D, Held-Karp table B over obligation subsets).
+-    /// Lanes are int16 in 4 chunks of 16, as the AVX2 vectors of the C++ (no value ever exceeds 16200).
++    /// The five key values of site i in a -bvcache entry.
++    fn site5(&self, i: usize) -> [i32; 5] {
++        [
++            self.gw.w_x[i >> 4][i & 15] as i32,
++            self.gw.w_y[i >> 4][i & 15] as i32,
++            self.gw.w_z[i >> 4][i & 15] as i32,
++            self.gw.w_cov[i] as i32,
++            self.gw.w_st[i],
++        ]
++    }
++
++    /// The six flag bits of site i (bit u = w_f[u] at site i).
++    fn site_flg(&self, i: usize) -> u8 {
++        let mut b = 0u8;
++        let mut u = 0;
++        while u < 6 {
++            b |= (self.gw.w_f[u][i >> 4][i & 15] as u8) << u;
++            u += 1;
++        }
++        b
++    }
++
++    /// Whether the -bvcache entry sl holds the exact inputs of the current call: w_m, w_k, the obligation
++    /// masks w_ob, and per site the coordinates, coverage, start cost and flag bits (these are all the
++    /// inputs that w_prep_bv and wc_prep read, the flags standing for the cells and the occupancy).
++    fn bv_key_eq(&self, sl: usize) -> bool {
++        let g = &self.gw;
++        let s = &g.bvk[sl];
++        let mut eq = s.used && s.nm == g.w_m && s.kk == g.w_k;
++        let mut j = 0;
++        while eq && j < g.w_k {
++            eq = s.ob[j] == g.w_ob[j];
++            j += 1;
++        }
++        let mut i = 0;
++        while eq && i < g.w_m {
++            eq = s.site[i] == self.site5(i) && s.flg[i] == self.site_flg(i);
++            i += 1;
++        }
++        eq
++    }
++
++    /// Stores the current inputs (the key only) in the -bvcache entry sl.
++    fn bv_key_write(&mut self, sl: usize) {
++        let mut j = 0;
++        while j < self.gw.w_k {
++            self.gw.bvk[sl].ob[j] = self.gw.w_ob[j];
++            j += 1;
++        }
++        let mut i = 0;
++        while i < self.gw.w_m {
++            let v = self.site5(i);
++            let f = self.site_flg(i);
++            self.gw.bvk[sl].site[i] = v;
++            self.gw.bvk[sl].flg[i] = f;
++            i += 1;
++        }
++        self.gw.bvk[sl].nm = self.gw.w_m;
++        self.gw.bvk[sl].kk = self.gw.w_k;
++        self.gw.bvk[sl].used = true;
++    }
++
++    /// Looks the current inputs up in the -bvcache table: w_slot becomes the entry that holds them (w_slot_hit),
++    /// or else the least recently used entry, which is invalidated here and refilled by w_prep_bv (its B rows,
++    /// swapped in) and bv_store (its key and the wc tables). A call that returns early leaves it invalid.
++    fn bv_lookup(&mut self) {
++        self.gw.bv_clock += 1;
++        self.st.bvcalls += 1;
++        let mut found = usize::MAX;
++        let mut sl = 0;
++        while sl < BVSLOTS {
++            if found == usize::MAX && self.bv_key_eq(sl) {
++                found = sl;
++            }
++            sl += 1;
++        }
++        let mut slot = found;
++        let hit = found != usize::MAX;
++        if !hit {
++            let mut v = 0;
++            let mut q = 1;
++            while q < BVSLOTS {
++                if self.gw.bvk[q].stamp < self.gw.bvk[v].stamp {
++                    v = q;
++                }
++                q += 1;
++            }
++            slot = v;
++            self.gw.bvk[v].used = false;
++        } else {
++            self.st.bvhits += 1;
++        }
++        self.gw.bvk[slot].stamp = self.gw.bv_clock;
++        self.gw.w_slot = slot;
++        self.gw.w_slot_hit = hit;
++    }
++
++    /// -bvcache miss, end of wc_prep: the key and the wc tables of the current inputs go into the entry w_slot
++    /// (its B rows were swapped in by w_prep_bv).
++    fn bv_store(&mut self) {
++        let sl = self.gw.w_slot;
++        self.bv_key_write(sl);
++        let full = self.gw.w_full as usize;
++        let mut s = 0;
++        while s <= full {
++            self.gw.bvk[sl].lc[0][s] = self.gw.wc_l[0][s];
++            self.gw.bvk[sl].lc[1][s] = self.gw.wc_l[1][s];
++            self.gw.bvk[sl].lc[2][s] = self.gw.wc_l[2][s];
++            self.gw.bvk[sl].hc[0][s] = self.gw.wc_h[0][s];
++            self.gw.bvk[sl].hc[1][s] = self.gw.wc_h[1][s];
++            self.gw.bvk[sl].hc[2][s] = self.gw.wc_h[2][s];
++            s += 1;
++        }
++    }
++
++    /// The B rows the readers use: entry w_slot with -bvcache in a call with obligations, else the live table.
++    #[inline(always)]
++    fn bv_tab(&self) -> &Vec<V16> {
++        if self.c.bvcache && self.gw.w_hdp {
++            &self.gw.bvk[self.gw.w_slot].bv
++        } else {
++            &self.gw.w_bv
++        }
++    }
++
++    /// The wc tables wc_pass uses: entry w_slot with -bvcache when it is set, else the live tables.
++    #[inline(always)]
++    fn wc_tabs(&self) -> (&[[i32; GWKN]; 3], &[[i32; GWKN]; 3]) {
++        if self.c.bvcache && self.gw.w_slot != usize::MAX {
++            (&self.gw.bvk[self.gw.w_slot].lc, &self.gw.bvk[self.gw.w_slot].hc)
++        } else {
++            (&self.gw.wc_l, &self.gw.wc_h)
++        }
++    }
++
+     fn w_prep_bv(&mut self) {
+         let w_m = self.gw.w_m;
+         let full = self.gw.w_full as usize;
+@@ -325,12 +486,21 @@
+         let mp = nv << 4;
+         self.prep_pad(w_m, mp);
+         self.prep_flags(w_m);
+-        self.prep_d(w_m, nv);
+         self.prep_b0(w_m);
+-        let mut s = 1;
+-        while s <= full {
+-            self.gw.w_bv[s] = self.bv_row(s, w_m, nv);
+-            s += 1;
++        if self.c.bvcache {
++            self.bv_lookup();
++        }
++        if !(self.c.bvcache && self.gw.w_slot_hit) {
++            self.prep_d(w_m, nv);
++            let mut s = 1;
++            while s <= full {
++                self.gw.w_bv[s] = self.bv_row(s, w_m, nv);
++                s += 1;
++            }
++            if self.c.bvcache {
++                let sl = self.gw.w_slot;
++                std::mem::swap(&mut self.gw.w_bv, &mut self.gw.bvk[sl].bv);
++            }
+         }
+         let mut rem = 1;
+         while rem <= full {
+@@ -346,7 +516,7 @@
+         while j < self.gw.w_m {
+             let cj = self.gw.w_cov[j] as usize;
+             if cj & rem != 0 {
+-                row[j >> 4][j & 15] = self.gw.w_bv[rem & !cj][j >> 4][j & 15];
++                row[j >> 4][j & 15] = self.bv_tab()[rem & !cj][j >> 4][j & 15];
+             }
+             j += 1;
+         }
+@@ -571,8 +741,11 @@
+         self.gw.wc_h[2][rem] = imax(self.gw.wc_h[2][r0], self.gw.wc_bmn[2][o]);
+     }
+ 
+-    /// C++: wc_prep (per axis and set of unvisited obligations: least largest / greatest smallest site coordinate).
+     fn wc_prep(&mut self) {
++        let full = self.gw.w_full as usize;
++        if self.c.bvcache && self.gw.w_slot_hit {
++            return;
++        }
+         let mut o = 0;
+         while o < self.gw.w_k {
+             self.wc_box(o);
+@@ -585,10 +758,13 @@
+         self.gw.wc_l[2][0] = 100;
+         self.gw.wc_h[2][0] = -100;
+         let mut rem = 1usize;
+-        while rem <= self.gw.w_full as usize {
++        while rem <= full {
+             self.wc_entry(rem);
+             rem += 1;
+         }
++        if self.c.bvcache && self.gw.w_slot != usize::MAX {
++            self.bv_store();
++        }
+     }
+ 
+     /// C++: wc_pass with -walkc 2 (the per-axis step-count test of a walk step).
+@@ -597,10 +773,11 @@
+         let ay = ((a2 >> 5) & 31) as i32;
+         let az = ((a2 >> 10) & 31) as i32;
+         let g = &self.gw;
++        let (wl, wh) = self.wc_tabs();
+         let rem = (g.w_full & !m2) as usize & (GWKN - 1);
+-        let mut fx = self.cnt[0] + ax + trav(cx(r), g.w_tx, imin(imin(cx(r), g.w_tx), g.wc_l[0][rem]), imax(imax(cx(r), g.w_tx), g.wc_h[0][rem]));
+-        let mut fy = self.cnt[1] + ay + trav(cy(r), g.w_ty, imin(imin(cy(r), g.w_ty), g.wc_l[1][rem]), imax(imax(cy(r), g.w_ty), g.wc_h[1][rem]));
+-        let mut fz = self.cnt[2] + az + trav(cz(r), g.w_tz, imin(imin(cz(r), g.w_tz), g.wc_l[2][rem]), imax(imax(cz(r), g.w_tz), g.wc_h[2][rem]));
++        let mut fx = self.cnt[0] + ax + trav(cx(r), g.w_tx, imin(imin(cx(r), g.w_tx), wl[0][rem]), imax(imax(cx(r), g.w_tx), wh[0][rem]));
++        let mut fy = self.cnt[1] + ay + trav(cy(r), g.w_ty, imin(imin(cy(r), g.w_ty), wl[1][rem]), imax(imax(cy(r), g.w_ty), wh[1][rem]));
++        let mut fz = self.cnt[2] + az + trav(cz(r), g.w_tz, imin(imin(cz(r), g.w_tz), wl[2][rem]), imax(imax(cz(r), g.w_tz), wh[2][rem]));
+         if fx < self.aot_l[0] {
+             fx = self.aot_l[0];
+         }
+@@ -1263,6 +1440,8 @@
+     fn gw_finish(&mut self, r1: i32, tt: usize, kk: usize, raypend: bool) -> bool {
+         self.gw.w_states = 0;
+         self.gw.w_hins = 0;
++        self.gw.w_slot = usize::MAX;
++        self.gw.w_slot_hit = false;
+         self.gw.w_hdp = kk >= 2;
+         if self.gw.w_hdp {
+             self.w_prep_bv();
+@@ -1329,6 +1508,24 @@
+             self.gw.ghh = vec![0u64; GHC >> 1];
+             self.gw.gct = vec![XE { ep: 0, key: 0, dm: 0 }; GHC];
+         }
++        if self.c.bvcache && self.gw.bvk.is_empty() {
++            let mut q = 0;
++            while q < BVSLOTS {
++                self.gw.bvk.push(BvSlot {
++                    used: false,
++                    stamp: 0,
++                    nm: 0,
++                    kk: 0,
++                    ob: [0; GWKMAX],
++                    site: [[0; 5]; 64],
++                    flg: [0; 64],
++                    bv: vec![[[0; 16]; 4]; GWKN],
++                    lc: [[0; GWKN]; 3],
++                    hc: [[0; GWKN]; 3],
++                });
++                q += 1;
++            }
++        }
+         self.st.w3calls += 1;
+         let tt = (self.nh + self.nt) as usize;
+         if self.c.w3inc >= 2 && self.c.aot && self.gw.cand_t == tt as i32 {
+diff -ruN a/src/main.rs b/src/main.rs
+--- a/src/main.rs	2026-12-22 22:09:08.000000000 +0000
++++ b/src/main.rs	2026-12-22 22:21:03.230482184 +0000
+@@ -187,6 +187,7 @@
+             "-gwv" => gwv = arg_i(args, &mut i)?,
+             "-gwlim" => c.gwlim = arg_i(args, &mut i)? as u64,
+             "-gwk" => c.gwk = arg_i(args, &mut i)? as usize,
++            "-bvcache" => c.bvcache = true,
+             _ => return Err(format!("unknown option {} (u2rs: option not supported, see README)", a)),
+         }
+         i += 1;
+diff -ruN a/src/search.rs b/src/search.rs
+--- a/src/search.rs	2026-12-22 22:09:08.000000000 +0000
++++ b/src/search.rs	2026-12-22 22:21:16.929335554 +0000
+@@ -64,6 +64,9 @@
+     pub w3over: u64,
+     pub w3overray: u64,
+     pub w3states: u64,
++    /// -bvcache: w_prep_bv calls and the calls whose exact inputs were already in the cache.
++    pub bvcalls: u64,
++    pub bvhits: u64,
+     pub w3ray: u64,
+     pub w3r: [[u64; 5]; MAXN + 1],
+     /// KHIST: histogram of the non-dominated obligation count before the cap (0..=20, 21 = more).
+@@ -75,7 +78,7 @@
+         Stats {
+             ntest: 0, nodes: 0, closed: 0, cand: 0, surv: 0, bfs_over: 0, giveup: 0, taudec: 0, tauob: 0,
+             tauleaf: 0, w3calls: 0, w3wit: 0, w3wit2: 0, w3d1: 0, w3dead: 0, w3full: 0, w3fullray: 0,
+-            w3over: 0, w3overray: 0, w3states: 0, w3ray: 0, w3r: [[0; 5]; MAXN + 1], kh: [0; 22],
++            w3over: 0, w3overray: 0, w3states: 0, bvcalls: 0, bvhits: 0, w3ray: 0, w3r: [[0; 5]; MAXN + 1], kh: [0; 22],
+         }
+     }
+     /// C++: Stats::add.
+@@ -100,6 +103,8 @@
+         self.w3over += o.w3over;
+         self.w3overray += o.w3overray;
+         self.w3states += o.w3states;
++        self.bvcalls += o.bvcalls;
++        self.bvhits += o.bvhits;
+         self.w3ray += o.w3ray;
+         let mut q0 = 0;
+         while q0 < 22 {

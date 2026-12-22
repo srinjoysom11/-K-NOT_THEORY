@@ -121,3 +121,9 @@ The gain grows with N (crossover about N = 36). Next: K = 9 and wider walk windo
 - Paired N = 48 sample (20 spread tasks, window 30), first timing at load about 2.3: K = 7 M = 2: 273 s; K = 8 M = 2:
   285 s; K = 9 M = 2: 335 s; against K = 6 baseline 1650 s: **6.0x / 5.8x / 4.9x**, identical words (sha 7e828de0).
   Equal-load re-timing and a complete N = 36 check are running.
+
+## 2026-12-22: reuse walk subset tables across calls (`-bvcache`, patch against 842bc10b^)
+- Exact key: w_m, kk, obligation masks, per-site coordinates, cover bits, entry distance, six free-neighbour flags.
+  Hit rate with an 8-entry LRU: 22% (N = 32 complete), 70% (heavy N = 48 task).
+- Output identical in all 12 comparisons. CPU: -16% on the heavy N = 48 task at K = 8 (-8% at K = 10), no change on
+  the other samples or on complete N = 32. Parked: small, and the patch predates -gwsel (needs porting).
