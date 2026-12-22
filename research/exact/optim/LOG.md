@@ -96,3 +96,11 @@ One entry per experiment: date, idea, prediction, what was run, numbers, verdict
   N = 32 complete: 15 to 40% slower for K >= 7 (subset-table build dominates).
 - Next: a spread sample at N = 48 (running), complete runs at N = 34 and 36 for knot types, crossover N, and a cheaper
   table build so that K = 10 pays.
+
+### -gwk 8 vs 6, paired spread samples (`-perm affine-phi-v1`, same task list), user CPU
+| N | sample | K = 6 | K = 8 | speedup | nodes | output |
+|---|---|---|---|---|---|---|
+| 36 | complete | 580 s | 577 s | 1.0x | 83.9M -> 71.4M | 4 classes, missing 0 extra 0 |
+| 44 | 40 tasks of 311,643 | 43.9 s | 13.8 s | 3.2x | 3.96M -> 1.28M | 3 classes, same |
+| 48 | 20 tasks of 324,710 | 2084 s | 520 s | **4.0x** | 210.6M -> 29.9M | 99 words, identical sha256 |
+The gain grows with N (crossover about N = 36). Next: K = 9 and wider walk windows on top (running).
