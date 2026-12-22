@@ -34,3 +34,28 @@ One entry per experiment: date, idea, prediction, what was run, numbers, verdict
 - For 2-bridge targets: no essential Conway sphere (an essential one would lift to an incompressible torus in the
   double branched cover, a lens space). So every 4-crossed mid-plane has a rational-tangle side, given primeness. This
   is the hook for idea 5.
+
+## 2026-12-22: plane statistics on target witnesses and N = 44 words (`tools/planes.py`)
+- Budget c_a >= 4 s_a - 4: no violation in 193,041 N = 44 words, min40, min44, or any prime witness (only the
+  composites 3_1#4_1, 3_1#5_1, 4_1#4_1 violate it, as expected).
+- Witness span sums s_x + s_y + s_z: 9 to 14 (mostly 12, 13).
+- Trunk claim (3-bridge => a mid-plane crossed >= 6 times on every axis): holds on all 11 prime 3-bridge witnesses
+  (8_5, 8_10, 8_15..8_21, 9_42, 9_47; bridge numbers from KnotInfo 2026.12.16). Fails on the 3-bridge composites
+  (out of scope). Minimal 6-crossing polygons (min40, 2-bridge): all 546 have every plane crossed <= 4 times; the
+  2-bridge witnesses 7_5, 8_6, 8_8, 8_12, 8_14 have a 6-crossed plane. So "2-bridge => trunk 4 in every axis" is false
+  for polygons.
+- Level-sweep state estimate (crossing positions x pairings, best axis, worst plane): targets at L = 50 at most
+  2.66e6 states per level, L = 52 (8_17, 8_18) 8.9e6; N = 44 words: median 3.2e4, max 2.66e6. Best-axis max k:
+  4 (73%), 6 (27%), 8 (46 words of 193k). This does not count the extra state a sweep needs (length used, level
+  contents for local rules), so it is a lower bound, but it is small enough to keep idea 1 alive.
+
+## 2026-12-22: symmetry check of the output (`tools/sym.py`, idea 7)
+- Words / classes under the 48 cube symmetries (mirrors allowed: a mirror has the same length): rcFull N = 30:
+  46 / 18 (2.6); N = 32: 221 / 127 (1.7); rcMain N = 30: 2782 / 836 (3.3). Re-rooting and reversal are already
+  factored out (no two words are rotations or reversals of each other).
+- Already broken: axis order (c_z <= c_y <= c_x in `child_count_ok`), x-mirror (`tau`). Not broken: y- and
+  z-reflections, permutations of axes with equal counts.
+- Idea for breaking them compatibly with the psi normal form: corner flips preserve every per-plane crossing count,
+  so "the z crossing profile is lexicographically <= its reverse" (same for y) is compatible with Lemma 2. But the
+  profile is known only at the end, so it prunes at the leaves, not in the tree. Ceiling at most about 2.6x and
+  probably far less. Parked unless an early-decidable invariant turns up.
