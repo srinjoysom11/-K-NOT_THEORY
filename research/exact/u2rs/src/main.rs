@@ -41,6 +41,7 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
             // later options override. rcAotp and rcPlaneAotp have no u2rs counterpart.
             "--preset" => {
                 let mut full = false;
+                let mut fast = false;
                 i += 1;
                 if i >= args.len() {
                     return Err("missing option value".to_string());
@@ -51,7 +52,13 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
                     // every prune of the C++ production runs, plus the composed-move library (-lib). Soundness:
                     // -prime/-stair/-plane4/-aotp assume the knot is prime (Lemma 3, PlaneHyp); see speedup/README.md.
                     "rcFull" => full = true,
-                    other => return Err(format!("unknown --preset {:?} (rcMain, rcPlane or rcFull)", other)),
+                    // rcFull plus a stronger walk: keep up to 7 obligations, chosen spread out (-gwsel 2), and run
+                    // the walk up to r1 = N/2 + 6. Same relaxation, only stronger (research/exact/optim/LOG.md).
+                    "rcFast" => {
+                        full = true;
+                        fast = true;
+                    }
+                    other => return Err(format!("unknown --preset {:?} (rcMain, rcPlane, rcFull or rcFast)", other)),
                 }
                 c.mstonly = true;
                 c.reduce = false;
@@ -71,6 +78,11 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
                 c.walk = true;
                 c.walk_lo = 8;
                 c.walk_hi = c.n / 2 + 2;
+                if fast {
+                    c.walk_hi = c.n / 2 + 6;
+                    c.gwk = 7;
+                    c.gwsel = 2;
+                }
                 gwv = 1;
                 walkc = 2;
                 w3ent = 2;

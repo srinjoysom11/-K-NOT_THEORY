@@ -127,3 +127,16 @@ The gain grows with N (crossover about N = 36). Next: K = 9 and wider walk windo
   Hit rate with an 8-entry LRU: 22% (N = 32 complete), 70% (heavy N = 48 task).
 - Output identical in all 12 comparisons. CPU: -16% on the heavy N = 48 task at K = 8 (-8% at K = 10), no change on
   the other samples or on complete N = 32. Parked: small, and the patch predates -gwsel (needs porting).
+
+## 2026-12-22: `--preset rcFast` = rcFull + `-gwk 7 -gwsel 2 -walk 8 N/2+6`  **5.7x over rcFull at N = 48**
+Paired N = 48 sample (`-perm affine-phi-v1 -range 0 20`), all variants run at the same time, user CPU:
+| variant | CPU | nodes | vs rcFull |
+|---|---|---|---|
+| rcFull (K = 6) | 1485 s | 210.6M | 1.0x |
+| K = 8, gwsel 2, window 30 | 274 s | 17.9M | 5.4x |
+| **K = 7, gwsel 2, window 30 (rcFast)** | **262 s** | 20.5M | **5.7x** |
+Output words identical (sha 7e828de0). Complete N = 36: rcFast 424 s vs rcFull 580 s (1.37x), same 4 knot classes,
+1844 counted words. Against the released rcMain: rcFull is 4.5x at N = 36, so rcFast is roughly 25x at N = 48
+(product of measured factors; not measured directly). rcFast output = the explicit flags, byte for byte (N = 28, 30).
+Soundness: same relaxation as rcFull with more (and differently chosen) obligations kept, which only strengthens the
+walk bound; no new assumption.
