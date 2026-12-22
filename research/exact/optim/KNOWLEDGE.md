@@ -55,3 +55,8 @@ Figures are from one loaded 4-core VM. "Confirmed" = complete runs; everything f
 - Invariants (determinant, Alexander polynomial mod p) accumulated along the walk in a transfer-matrix or
   meet-in-the-middle scheme, to discard families of completions at once.
 - Arcs of up to 18 edges in a half-space are unknotted: constraints on how the complexity can be distributed.
+
+`-onemax` on top of `rcFull` (P=1), measured 2026-12-22 in Rust. With the prime rule it adds something only when an axis spans exactly two levels.
+Complete runs, same words: N=28 -3.5 % nodes, N=30 -0.8 %, N=32 -1.3 %; CPU change within noise. N=44, 80 identical tasks, rule on below the
+split: -0.003 % nodes. N=48, 2 tasks: no node changed. Not worth porting for prime campaigns. Trap: applied above the split it changes
+the prefix list, so the same `-range` means different tasks (this first looked like a 36 % gain).
