@@ -16,3 +16,21 @@ One entry per experiment: date, idea, prediction, what was run, numbers, verdict
 - Verdict: dead. Manhattan distance is already almost as good as the true distance in the free region the walk explores, so the polygon already placed rarely blocks the way. This also makes an incremental or shared BFS pointless, since there is almost nothing to share.
 - Unexplained: node counts differ very slightly (N = 32: 5,012,728 vs 5,012,571) with identical words; probably witness reuse. Not investigated.
 - Patch: `attempts/w3bfs_obstacle_distance.patch`.
+
+## 2026-12-22: literature check of the trunk rule (idea 2)
+- Ozawa, "Waist and trunk of knots" (arXiv 0905.4340), Theorem 1.7: if K is **meridionally small** then
+  trunk(K) = 2 bridge(K). trunk(K) = min over Morse positions of the most points a regular level meets. The general
+  claim "bridge >= 3 implies trunk >= 6" is NOT proved in Ozawa, Davies-Zupan (1608.00019) or Blair-Ozawa
+  (1709.07123). Read on ar5iv; journal numbering may differ.
+- Transfer to lattice polygons (my argument, to be checked): perturb each level z = k by putting every local-maximum
+  run's peak at k - 2e, every local-minimum run's trough at k + 2e and the through-runs at k. Then every regular level
+  meets the polygon in at most max(crossings of the mid-planes k - 1/2, k + 1/2) points. So the most crossed mid-plane
+  along each axis is crossed at least trunk(K) times.
+- Consequence: for a meridionally small 3-bridge target, every polygon has, along **each** axis, a mid-plane crossed
+  at least 6 times. Which targets qualify still needs checking: bridge number, and meridional smallness (small knots
+  are meridionally small; Montesinos knots of length 3 are small, Oertel 1984, to verify).
+- Limitation: it helps only the 3-bridge targets (8_5, 8_10, 8_16, 9_47 at N = 48 if the bridge numbers are right).
+  The 2-bridge majority needs its own rule, otherwise the split cannot give 5x.
+- For 2-bridge targets: no essential Conway sphere (an essential one would lift to an incompressible torus in the
+  double branched cover, a lens space). So every 4-crossed mid-plane has a rational-tangle side, given primeness. This
+  is the hook for idea 5.
