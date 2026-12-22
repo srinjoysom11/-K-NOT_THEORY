@@ -113,3 +113,11 @@ The gain grows with N (crossover about N = 36). Next: K = 9 and wider walk windo
   checks) is about half of all instructions; next: reuse tables across calls (agent H), choose which obligations to
   keep (agent I).
 - Released rcMain vs rcFull, complete N = 36: 2612 s vs 580 s (4.5x), same 4 knot classes.
+
+## 2026-12-22: which obligations the walk keeps (`-gwsel M`, default 0 = fewest sites)  **LEAD**
+- Any subset of the pending obligations is a sound relaxation, so the choice only affects strength and speed.
+- M = 2 (greedy spread: start from the obligation whose nearest site needs the longest detour, then repeatedly add the
+  one whose nearest-to-path site is farthest from those taken) is best. Word sets identical to M = 0 at N = 30, 32.
+- Paired N = 48 sample (20 spread tasks, window 30), first timing at load about 2.3: K = 7 M = 2: 273 s; K = 8 M = 2:
+  285 s; K = 9 M = 2: 335 s; against K = 6 baseline 1650 s: **6.0x / 5.8x / 4.9x**, identical words (sha 7e828de0).
+  Equal-load re-timing and a complete N = 36 check are running.

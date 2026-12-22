@@ -187,6 +187,7 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
             "-gwv" => gwv = arg_i(args, &mut i)?,
             "-gwlim" => c.gwlim = arg_i(args, &mut i)? as u64,
             "-gwk" => c.gwk = arg_i(args, &mut i)? as usize,
+            "-gwsel" => c.gwsel = arg_i(args, &mut i)? as i32,
             _ => return Err(format!("unknown option {} (u2rs: option not supported, see README)", a)),
         }
         i += 1;
@@ -211,6 +212,9 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
     }
     if c.gwk < 1 || c.gwk > GWKMAX {
         return Err(format!("-gwk K needs 1 <= K <= {}", GWKMAX));
+    }
+    if c.gwsel < 0 || c.gwsel > 3 {
+        return Err("-gwsel M needs 0 <= M <= 3".to_string());
     }
     if c.hkk > 8 {
         return Err("-hk K needs K <= 8".to_string());

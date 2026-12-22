@@ -92,6 +92,11 @@ pub struct Gw {
     pub msk: [u64; PW],
     pub keep: [u64; PW],
     pub ksz: [i32; PW],
+    /// -gwsel: per kept obligation c(o) (min over its sites of mdist(hd,s)+mdist(s,tl)), its nearest-to-path site,
+    /// and its Manhattan distance to the nearest-to-path sites already taken (gw_select).
+    pub kc: [i32; PW],
+    pub kns: [i32; PW],
+    pub kdm: [i32; PW],
 }
 
 impl Gw {
@@ -158,6 +163,9 @@ impl Gw {
             msk: [0; PW],
             keep: [0; PW],
             ksz: [0; PW],
+            kc: [0; PW],
+            kns: [0; PW],
+            kdm: [0; PW],
         }
     }
 }
@@ -1105,14 +1113,119 @@ impl Search {
         }
         self.st.kh[if kk > 21 { 21 } else { kk }] += 1;
         if kk > self.c.gwk {
-            let mut a = 1;
-            while a < kk {
-                self.gw_insert_keep(a);
-                a += 1;
+            if self.c.gwsel == 0 {
+                let mut a = 1;
+                while a < kk {
+                    self.gw_insert_keep(a);
+                    a += 1;
+                }
+            } else {
+                self.gw_select(kk);
             }
             kk = self.c.gwk;
         }
         kk
+    }
+
+    /// -gwsel M (M >= 1): chooses which gwk of the kk obligations in keep[0..kk] are kept, and puts them first.
+    /// 1: largest c(o); 2: greedy spread (the largest c(o) first, then the largest minimum Manhattan distance of the
+    /// nearest-to-path site to the sites already taken); 3: gwk/2 fewest sites, then largest c(o).
+    /// Ties go to the larger c(o), then to fewer sites. Only the choice changes; every choice is a sound relaxation.
+    fn gw_select(&mut self, kk: usize) {
+        self.gw_keysel(kk);
+        let sel = self.c.gwsel;
+        let mut pos = 0;
+        if sel == 3 {
+            self.gw_sort_ksz(kk);
+            pos = self.c.gwk / 2;
+        }
+        while pos < self.c.gwk {
+            let b = self.gw_best(pos, kk);
+            self.gw_swap(pos, b);
+            if sel == 2 {
+                self.gw_dm_upd(pos + 1, kk, pos);
+            }
+            pos += 1;
+        }
+    }
+
+    /// Insertion sort of keep[0..kk] by size (the -gwsel 3 first half).
+    fn gw_sort_ksz(&mut self, kk: usize) {
+        let mut a = 1;
+        while a < kk {
+            self.gw_insert_keep(a);
+            a += 1;
+        }
+    }
+
+    /// Sets kc, kns (the nearest-to-path site) for keep[0..kk] and resets kdm (no site taken yet).
+    fn gw_keysel(&mut self, kk: usize) {
+        let mut j = 0;
+        while j < kk {
+            let (c, s) = self.gw_site_c(self.gw.keep[j]);
+            self.gw.kc[j] = c;
+            self.gw.kns[j] = s;
+            self.gw.kdm[j] = 1 << 20;
+            j += 1;
+        }
+    }
+
+    /// c(o) = min over the sites s of the obligation mask b of mdist(hd,s) + mdist(s,tl), and the minimising site.
+    /// Ties go to the lowest site index.
+    fn gw_site_c(&self, b: u64) -> (i32, i32) {
+        let mut x = b;
+        let mut best = 1 << 20;
+        let mut bs = 0;
+        while x != 0 {
+            let i = x.trailing_zeros() as usize;
+            x &= x - 1;
+            let s = self.gw.cell_c[i];
+            let d = mdist(self.hd, s) + mdist(s, self.tl);
+            if d < best {
+                best = d;
+                bs = s;
+            }
+        }
+        (best, bs)
+    }
+
+    /// Index of the best entry of keep[from..kk]: largest kdm, then largest kc, then fewest sites (first on ties).
+    fn gw_best(&self, from: usize, kk: usize) -> usize {
+        let mut best = from;
+        let mut j = from + 1;
+        while j < kk {
+            let g = &self.gw;
+            let better = g.kdm[j] > g.kdm[best]
+                || (g.kdm[j] == g.kdm[best] && (g.kc[j] > g.kc[best] || (g.kc[j] == g.kc[best] && g.ksz[j] < g.ksz[best])));
+            if better {
+                best = j;
+            }
+            j += 1;
+        }
+        best
+    }
+
+    /// Exchanges the entries a and b of keep, ksz, kc, kns and kdm.
+    fn gw_swap(&mut self, a: usize, b: usize) {
+        let g = &mut self.gw;
+        g.keep.swap(a, b);
+        g.ksz.swap(a, b);
+        g.kc.swap(a, b);
+        g.kns.swap(a, b);
+        g.kdm.swap(a, b);
+    }
+
+    /// kdm[j] = min(kdm[j], Manhattan distance of the nearest-to-path sites of j and of the entry t), j in from..kk.
+    fn gw_dm_upd(&mut self, from: usize, kk: usize, t: usize) {
+        let st = self.gw.kns[t];
+        let mut j = from;
+        while j < kk {
+            let d = mdist(self.gw.kns[j], st);
+            if d < self.gw.kdm[j] {
+                self.gw.kdm[j] = d;
+            }
+            j += 1;
+        }
     }
 
     /// -w3ent 2: usable entry cells of Tl and the cells two steps before Tl. Returns true if there is no
