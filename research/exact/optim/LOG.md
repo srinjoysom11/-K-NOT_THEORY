@@ -83,3 +83,16 @@ One entry per experiment: date, idea, prediction, what was run, numbers, verdict
 - My first rule for B (flat +2 debt when no plane has 6 yet) was unsound: a plane at 5 crossings mid-search with
   1 owed needs no extra. It lost classes at every N. The agent used x = min over planes of max(0, 6 - c - owed).
 - Verdict: dead. The plane debt is not where the doomed subtrees die, so tightening it by 2 buys little.
+
+## 2026-12-22: raise the walk's obligation cap (`-gwk K`, default 6 = old behaviour)  **LEAD**
+- Before the cap, the number of non-dominated obligations per walk call at N = 48 is mostly 7 to 9 (mode 8, max 17);
+  91% of calls were truncated to 6. At N = 32, 68% of calls have <= 6, so the cap rarely matters there.
+- Change: obligation bits moved out of `cinf` into a per-cell u16 `cobl`; subset tables sized 1 << 10; keys widened.
+  `-gwk 6` is byte-identical to the old binary (N = 28, 30: same stdout, same nodes).
+- Same word lists (md5) for K = 6, 7, 8, 10 at N = 28, 30, 32: keeping more obligations is the same relaxation, stronger.
+- N = 48 task list is unchanged by the flag (324,710 tasks, same prefix nodes), so -range samples are paired.
+- CPU (single runs, noise about 10 to 25%): N = 48 heavy task 200000: K=6 112 s, K=7 37 s, **K=8 9 to 13 s**, K=10 15 to
+  20 s (nodes 11.4M -> 0.81M at K=8). N = 48 light 1000..1002: 6.5 -> 4.9 s. N = 44 150000..150010: 2.1 -> 1.8 s.
+  N = 32 complete: 15 to 40% slower for K >= 7 (subset-table build dominates).
+- Next: a spread sample at N = 48 (running), complete runs at N = 34 and 36 for knot types, crossover N, and a cheaper
+  table build so that K = 10 pays.

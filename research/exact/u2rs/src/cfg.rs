@@ -10,6 +10,9 @@ pub const PW: usize = 4 * MAXN; // length of an obligation list
 pub const NONE: i32 = 1 << 20;
 pub const GHC: usize = 1 << 15;
 pub const GWKU: usize = 6;
+/// Largest obligation cap -gwk K (the obligation subsets are indexed by 1 << GWKMAX entries).
+pub const GWKMAX: usize = 10;
+pub const GWKN: usize = 1 << GWKMAX;
 /// Up to 64 int16 lanes in 4 chunks of 16 (the C++ v16s vectors).
 pub type V16 = [[i16; 16]; 4];
 
@@ -190,6 +193,8 @@ pub struct Cfg {
     pub walk_lo: i32,
     pub walk_hi: i32,
     pub gwlim: u64,
+    /// -gwk K: the number of obligations the GW3 walk keeps per call (default GWKU; at most GWKMAX).
+    pub gwk: usize,
     pub pre1: bool,
     pub w3inc: i32,
     /// -lib: the composed-move obligations of libtab.rs (a least polygon visits a cell of every set of the arcs
@@ -232,6 +237,7 @@ impl Cfg {
             walk_lo: 0,
             walk_hi: -1,
             gwlim: 100000,
+            gwk: GWKU,
             pre1: false,
             w3inc: 0,
             lib: false,

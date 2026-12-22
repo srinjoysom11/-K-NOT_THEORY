@@ -1,0 +1,329 @@
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/cfg.rs /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/cfg.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/cfg.rs	2026-12-22 11:43:24.403338613 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/cfg.rs	2026-12-22 20:36:55.181199383 +0000
+@@ -10,6 +10,9 @@
+ pub const NONE: i32 = 1 << 20;
+ pub const GHC: usize = 1 << 15;
+ pub const GWKU: usize = 6;
++/// Largest obligation cap -gwk K (the obligation subsets are indexed by 1 << GWKMAX entries).
++pub const GWKMAX: usize = 10;
++pub const GWKN: usize = 1 << GWKMAX;
+ /// Up to 64 int16 lanes in 4 chunks of 16 (the C++ v16s vectors).
+ pub type V16 = [[i16; 16]; 4];
+ 
+@@ -190,6 +193,8 @@
+     pub walk_lo: i32,
+     pub walk_hi: i32,
+     pub gwlim: u64,
++    /// -gwk K: the number of obligations the GW3 walk keeps per call (default GWKU; at most GWKMAX).
++    pub gwk: usize,
+     pub pre1: bool,
+     pub w3inc: i32,
+     /// -lib: the composed-move obligations of libtab.rs (a least polygon visits a cell of every set of the arcs
+@@ -232,6 +237,7 @@
+             walk_lo: 0,
+             walk_hi: -1,
+             gwlim: 100000,
++            gwk: GWKU,
+             pre1: false,
+             w3inc: 0,
+             lib: false,
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/driver.rs /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/driver.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/driver.rs	2026-12-22 11:43:24.404005166 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/driver.rs	2026-12-22 20:35:26.403112906 +0000
+@@ -457,6 +457,17 @@
+             r += 1;
+         }
+     }
++    if cfg.walk {
++        let mut kh = String::from("KHIST");
++        let mut q = 0;
++        while q < 22 {
++            let lab = if q == 21 { ">20".to_string() } else { q.to_string() };
++            kh += &format!(" {}={}", lab, total.kh[q]);
++            q += 1;
++        }
++        err += &kh;
++        err += "\n";
++    }
+     if cfg.w3inc != 0 {
+         err += &format!(
+             "w3inc witness_reused={} deadfirst_pruned={} w3fast_big_reruns=0 witness_before_setup={} repaired=0\n",
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/gw3.rs /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/gw3.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/gw3.rs	2026-12-22 11:43:24.406592582 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/gw3.rs	2026-12-22 20:36:55.183870883 +0000
+@@ -44,8 +44,8 @@
+     pub w_z: V16,
+     pub w_cell: [i32; 64],
+     pub w_st: [i32; 64],
+-    pub w_cov: [u8; 64],
+-    pub w_ob: [u64; 6],
++    pub w_cov: [u16; 64],
++    pub w_ob: [u64; GWKMAX],
+     pub w_states: u64,
+     pub w_hins: i32,
+     pub w_cins: i32,
+@@ -54,7 +54,7 @@
+     pub w_d: Vec<V16>,
+     pub w_bv: Vec<V16>,
+     pub w_br: Vec<V16>,
+-    pub w_brok: [bool; 64],
++    pub w_brok: [bool; GWKN],
+     pub w_f: [V16; 6],
+     pub w_ne: usize,
+     pub w_ex: [i16; 16],
+@@ -65,11 +65,11 @@
+     pub w_fy: [[i16; 16]; 2],
+     pub w_fz: [[i16; 16]; 2],
+     pub w_f2: [i32; 30],
+-    pub wc_l: [[i32; 64]; 3],
+-    pub wc_h: [[i32; 64]; 3],
++    pub wc_l: [[i32; GWKN]; 3],
++    pub wc_h: [[i32; GWKN]; 3],
+     /// per axis and obligation: least / greatest site coordinate (wc_prep)
+-    pub wc_bmn: [[i32; 8]; 3],
+-    pub wc_bmx: [[i32; 8]; 3],
++    pub wc_bmn: [[i32; GWKMAX]; 3],
++    pub wc_bmx: [[i32; GWKMAX]; 3],
+     pub wg_ep: Vec<u32>,
+     pub wg_epc: u32,
+     pub wi_c: Vec<[i32; XN]>,
+@@ -113,16 +113,16 @@
+             w_cell: [0; 64],
+             w_st: [0; 64],
+             w_cov: [0; 64],
+-            w_ob: [0; 6],
++            w_ob: [0; GWKMAX],
+             w_states: 0,
+             w_hins: 0,
+             w_cins: 0,
+             w_hdp: false,
+             w_nv: 0,
+             w_d: vec![[[0; 16]; 4]; 64],
+-            w_bv: vec![[[0; 16]; 4]; 64],
+-            w_br: vec![[[0; 16]; 4]; 64],
+-            w_brok: [false; 64],
++            w_bv: vec![[[0; 16]; 4]; GWKN],
++            w_br: vec![[[0; 16]; 4]; GWKN],
++            w_brok: [false; GWKN],
+             w_f: [[[0; 16]; 4]; 6],
+             w_ne: 0,
+             w_ex: [1000; 16],
+@@ -133,10 +133,10 @@
+             w_fy: [[0; 16]; 2],
+             w_fz: [[0; 16]; 2],
+             w_f2: [0; 30],
+-            wc_l: [[0; 64]; 3],
+-            wc_h: [[0; 64]; 3],
+-            wc_bmn: [[0; 8]; 3],
+-            wc_bmx: [[0; 8]; 3],
++            wc_l: [[0; GWKN]; 3],
++            wc_h: [[0; GWKN]; 3],
++            wc_bmn: [[0; GWKMAX]; 3],
++            wc_bmx: [[0; GWKMAX]; 3],
+             wg_ep: Vec::new(),
+             wg_epc: 0,
+             wi_c: vec![[0; XN]; XN],
+@@ -478,7 +478,7 @@
+ 
+     /// C++: w_hc (heuristic with a per-call cache).
+     fn w_hc(&mut self, r: i32, m2: u32) -> i32 {
+-        let key = (r as u32) * 64 + m2;
++        let key = ((r as u32) << GWKMAX) + m2;
+         let mut hsh = (key.wrapping_mul(2654435761u32) >> 18) as usize;
+         let ep = (self.gw.gh_ep & 0xffffff) as u64;
+         loop {
+@@ -501,8 +501,8 @@
+     }
+ 
+     /// C++: w3c_memo (memo of the least step-count vector per state).
+-    fn w3c_memo(&mut self, key: u32, a: u32) -> bool {
+-        let mut hsh = (key.wrapping_mul(2654435761u32) >> 17) as usize;
++    fn w3c_memo(&mut self, key: u64, a: u32) -> bool {
++        let mut hsh = (key.wrapping_mul(0x9E37_79B9_7F4A_7C15u64) >> 49) as usize;
+         loop {
+             let e = self.gw.gct[hsh];
+             if e.ep != self.gw.gh_ep {
+@@ -597,7 +597,7 @@
+         let ay = ((a2 >> 5) & 31) as i32;
+         let az = ((a2 >> 10) & 31) as i32;
+         let g = &self.gw;
+-        let rem = (g.w_full & !m2) as usize & 63;
++        let rem = (g.w_full & !m2) as usize & (GWKN - 1);
+         let mut fx = self.cnt[0] + ax + trav(cx(r), g.w_tx, imin(imin(cx(r), g.w_tx), g.wc_l[0][rem]), imax(imax(cx(r), g.w_tx), g.wc_h[0][rem]));
+         let mut fy = self.cnt[1] + ay + trav(cy(r), g.w_ty, imin(imin(cy(r), g.w_ty), g.wc_l[1][rem]), imax(imax(cy(r), g.w_ty), g.wc_h[1][rem]));
+         let mut fz = self.cnt[2] + az + trav(cz(r), g.w_tz, imin(imin(cz(r), g.w_tz), g.wc_l[2][rem]), imax(imax(cz(r), g.w_tz), g.wc_h[2][rem]));
+@@ -656,13 +656,13 @@
+                 } else {
+                     let ci = self.cinf[r as usize];
+                     if ci & 0x80 == 0 {
+-                        let m2 = mask | ci as u32;
++                        let m2 = mask | self.cobl[r as usize] as u32;
+                         let h = self.w_hc(r, m2);
+                         if d as i32 + 1 + h <= self.gw.w_r {
+                             let a2 = a + (1u32 << (5 * (k >> 1)));
+                             if self.wc_pass(r, m2, a2, d as i32 + 1) {
+                                 let lk = (if l1 < 6 { l1 } else { 0 }) * 6 + k;
+-                                let key = (((r as u32) * 37 + lk as u32 + 1) << 6) | m2;
++                                let key = ((((r as u64) * 37 + lk as u64 + 1)) << GWKMAX) | m2 as u64;
+                                 if self.w3c_memo(key, a2) {
+                                     // insertion sort by h (stable)
+                                     let mut b = c as i32 - 1;
+@@ -874,7 +874,7 @@
+             } else if r == self.tl || (self.cinf[r as usize] & 0x80) != 0 {
+                 st.res = 0;
+             } else {
+-                let m2 = st.mask | self.cinf[r as usize] as u32;
++                let m2 = st.mask | self.cobl[r as usize] as u32;
+                 if st.i + self.w_hc(r, m2) > self.gw.w_r {
+                     st.res = 0;
+                 } else {
+@@ -915,6 +915,7 @@
+         while i < self.gw.w_ncl {
+             let c = self.gw.w_cl[i] as usize;
+             self.cinf[c] &= 0x80;
++            self.cobl[c] = 0;
+             i += 1;
+         }
+         self.gw.w_ncl = 0;
+@@ -1088,7 +1089,7 @@
+         dom
+     }
+ 
+-    /// Drops the dominated obligations (a superset of another one's sites is weaker), keeps at most GWKU
++    /// Drops the dominated obligations (a superset of another one's sites is weaker), keeps at most gwk (-gwk K, default GWKU)
+     /// of them, the smallest first. Returns their number. Part of gwalk3_body, split out for Aeneas.
+     fn gw_dominate(&mut self, k: usize) -> usize {
+         let mut kk = 0usize;
+@@ -1102,13 +1103,14 @@
+             }
+             j += 1;
+         }
+-        if kk > GWKU {
++        self.st.kh[if kk > 21 { 21 } else { kk }] += 1;
++        if kk > self.c.gwk {
+             let mut a = 1;
+             while a < kk {
+                 self.gw_insert_keep(a);
+                 a += 1;
+             }
+-            kk = GWKU;
++            kk = self.c.gwk;
+         }
+         kk
+     }
+@@ -1217,11 +1219,11 @@
+         let mut i = 0;
+         while i < m {
+             if (used >> i) & 1 != 0 {
+-                let mut c = 0u32;
++                let mut c = 0u16;
+                 let mut j = 0;
+                 while j < kk {
+                     if (self.gw.keep[j] >> i) & 1 != 0 {
+-                        c |= 1u32 << j;
++                        c |= 1u16 << j;
+                     }
+                     j += 1;
+                 }
+@@ -1233,9 +1235,9 @@
+                 self.gw.w_z[wm >> 4][wm & 15] = cz(s) as i16;
+                 self.gw.w_cell[wm] = s;
+                 self.gw.w_st[wm] = self.ent_dist(cx(s), cy(s), cz(s));
+-                self.gw.w_cov[wm] = c as u8;
++                self.gw.w_cov[wm] = c;
+                 self.gw.w_m += 1;
+-                self.cinf[s as usize] |= c as u8;
++                self.cobl[s as usize] |= c;
+                 let nc = self.gw.w_ncl;
+                 self.gw.w_cl[nc] = s;
+                 self.gw.w_ncl += 1;
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/main.rs /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/main.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/main.rs	2026-12-22 11:43:24.406592582 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/main.rs	2026-12-22 20:36:58.032618398 +0000
+@@ -4,7 +4,7 @@
+ 
+ mod driver;
+ 
+-use u2rs::cfg::Cfg;
++use u2rs::cfg::{Cfg, GWKMAX};
+ 
+ fn arg_i(args: &Vec<String>, i: &mut usize) -> Result<i64, String> {
+     *i += 1;
+@@ -186,6 +186,7 @@
+             "-walkc" => walkc = arg_i(args, &mut i)?,
+             "-gwv" => gwv = arg_i(args, &mut i)?,
+             "-gwlim" => c.gwlim = arg_i(args, &mut i)? as u64,
++            "-gwk" => c.gwk = arg_i(args, &mut i)? as usize,
+             _ => return Err(format!("unknown option {} (u2rs: option not supported, see README)", a)),
+         }
+         i += 1;
+@@ -208,6 +209,9 @@
+     if !c.walk && (c.w3inc != 0) {
+         // C++ prints the w3inc line whenever W3INC is set; keep that behaviour
+     }
++    if c.gwk < 1 || c.gwk > GWKMAX {
++        return Err(format!("-gwk K needs 1 <= K <= {}", GWKMAX));
++    }
+     if c.hkk > 8 {
+         return Err("-hk K needs K <= 8".to_string());
+     }
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/search.rs /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/search.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/search.rs	2026-12-22 11:43:24.406592582 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hE/u2rs/src/search.rs	2026-12-22 20:36:55.182490821 +0000
+@@ -66,6 +66,8 @@
+     pub w3states: u64,
+     pub w3ray: u64,
+     pub w3r: [[u64; 5]; MAXN + 1],
++    /// KHIST: histogram of the non-dominated obligation count before the cap (0..=20, 21 = more).
++    pub kh: [u64; 22],
+ }
+ 
+ impl Stats {
+@@ -73,7 +75,7 @@
+         Stats {
+             ntest: 0, nodes: 0, closed: 0, cand: 0, surv: 0, bfs_over: 0, giveup: 0, taudec: 0, tauob: 0,
+             tauleaf: 0, w3calls: 0, w3wit: 0, w3wit2: 0, w3d1: 0, w3dead: 0, w3full: 0, w3fullray: 0,
+-            w3over: 0, w3overray: 0, w3states: 0, w3ray: 0, w3r: [[0; 5]; MAXN + 1],
++            w3over: 0, w3overray: 0, w3states: 0, w3ray: 0, w3r: [[0; 5]; MAXN + 1], kh: [0; 22],
+         }
+     }
+     /// C++: Stats::add.
+@@ -99,6 +101,11 @@
+         self.w3overray += o.w3overray;
+         self.w3states += o.w3states;
+         self.w3ray += o.w3ray;
++        let mut q0 = 0;
++        while q0 < 22 {
++            self.kh[q0] += o.kh[q0];
++            q0 += 1;
++        }
+         let mut r = 0;
+         while r <= MAXN {
+             let mut q = 0;
+@@ -118,7 +125,7 @@
+ #[derive(Clone, Copy)]
+ pub struct XE {
+     pub ep: u32,
+-    pub key: u32,
++    pub key: u64,
+     pub dm: u32,
+ }
+ 
+@@ -127,6 +134,8 @@
+     pub allowed: Vec<u8>,
+     pub occ: Vec<u8>,
+     pub cinf: Vec<u8>,
++    /// Per cell: the GW3 obligations (bit j) that the cell covers (set by gw_sites, cleared by gwalk3).
++    pub cobl: Vec<u16>,
+     pub pb: [i32; 2 * MAXN + 10],
+     pub lb: [i32; 2 * MAXN + 10],
+     pub nh: i32, // H: head steps
+@@ -241,6 +250,7 @@
+             allowed,
+             occ: vec![0u8; NS],
+             cinf,
++            cobl: vec![0u16; NS],
+             pb: [0; 2 * MAXN + 10],
+             lb: [0; 2 * MAXN + 10],
+             nh: 0,

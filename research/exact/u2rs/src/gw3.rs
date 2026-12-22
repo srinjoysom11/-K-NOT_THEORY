@@ -44,8 +44,8 @@ pub struct Gw {
     pub w_z: V16,
     pub w_cell: [i32; 64],
     pub w_st: [i32; 64],
-    pub w_cov: [u8; 64],
-    pub w_ob: [u64; 6],
+    pub w_cov: [u16; 64],
+    pub w_ob: [u64; GWKMAX],
     pub w_states: u64,
     pub w_hins: i32,
     pub w_cins: i32,
@@ -54,7 +54,7 @@ pub struct Gw {
     pub w_d: Vec<V16>,
     pub w_bv: Vec<V16>,
     pub w_br: Vec<V16>,
-    pub w_brok: [bool; 64],
+    pub w_brok: [bool; GWKN],
     pub w_f: [V16; 6],
     pub w_ne: usize,
     pub w_ex: [i16; 16],
@@ -65,11 +65,11 @@ pub struct Gw {
     pub w_fy: [[i16; 16]; 2],
     pub w_fz: [[i16; 16]; 2],
     pub w_f2: [i32; 30],
-    pub wc_l: [[i32; 64]; 3],
-    pub wc_h: [[i32; 64]; 3],
+    pub wc_l: [[i32; GWKN]; 3],
+    pub wc_h: [[i32; GWKN]; 3],
     /// per axis and obligation: least / greatest site coordinate (wc_prep)
-    pub wc_bmn: [[i32; 8]; 3],
-    pub wc_bmx: [[i32; 8]; 3],
+    pub wc_bmn: [[i32; GWKMAX]; 3],
+    pub wc_bmx: [[i32; GWKMAX]; 3],
     pub wg_ep: Vec<u32>,
     pub wg_epc: u32,
     pub wi_c: Vec<[i32; XN]>,
@@ -113,16 +113,16 @@ impl Gw {
             w_cell: [0; 64],
             w_st: [0; 64],
             w_cov: [0; 64],
-            w_ob: [0; 6],
+            w_ob: [0; GWKMAX],
             w_states: 0,
             w_hins: 0,
             w_cins: 0,
             w_hdp: false,
             w_nv: 0,
             w_d: vec![[[0; 16]; 4]; 64],
-            w_bv: vec![[[0; 16]; 4]; 64],
-            w_br: vec![[[0; 16]; 4]; 64],
-            w_brok: [false; 64],
+            w_bv: vec![[[0; 16]; 4]; GWKN],
+            w_br: vec![[[0; 16]; 4]; GWKN],
+            w_brok: [false; GWKN],
             w_f: [[[0; 16]; 4]; 6],
             w_ne: 0,
             w_ex: [1000; 16],
@@ -133,10 +133,10 @@ impl Gw {
             w_fy: [[0; 16]; 2],
             w_fz: [[0; 16]; 2],
             w_f2: [0; 30],
-            wc_l: [[0; 64]; 3],
-            wc_h: [[0; 64]; 3],
-            wc_bmn: [[0; 8]; 3],
-            wc_bmx: [[0; 8]; 3],
+            wc_l: [[0; GWKN]; 3],
+            wc_h: [[0; GWKN]; 3],
+            wc_bmn: [[0; GWKMAX]; 3],
+            wc_bmx: [[0; GWKMAX]; 3],
             wg_ep: Vec::new(),
             wg_epc: 0,
             wi_c: vec![[0; XN]; XN],
@@ -478,7 +478,7 @@ impl Search {
 
     /// C++: w_hc (heuristic with a per-call cache).
     fn w_hc(&mut self, r: i32, m2: u32) -> i32 {
-        let key = (r as u32) * 64 + m2;
+        let key = ((r as u32) << GWKMAX) + m2;
         let mut hsh = (key.wrapping_mul(2654435761u32) >> 18) as usize;
         let ep = (self.gw.gh_ep & 0xffffff) as u64;
         loop {
@@ -501,8 +501,8 @@ impl Search {
     }
 
     /// C++: w3c_memo (memo of the least step-count vector per state).
-    fn w3c_memo(&mut self, key: u32, a: u32) -> bool {
-        let mut hsh = (key.wrapping_mul(2654435761u32) >> 17) as usize;
+    fn w3c_memo(&mut self, key: u64, a: u32) -> bool {
+        let mut hsh = (key.wrapping_mul(0x9E37_79B9_7F4A_7C15u64) >> 49) as usize;
         loop {
             let e = self.gw.gct[hsh];
             if e.ep != self.gw.gh_ep {
@@ -597,7 +597,7 @@ impl Search {
         let ay = ((a2 >> 5) & 31) as i32;
         let az = ((a2 >> 10) & 31) as i32;
         let g = &self.gw;
-        let rem = (g.w_full & !m2) as usize & 63;
+        let rem = (g.w_full & !m2) as usize & (GWKN - 1);
         let mut fx = self.cnt[0] + ax + trav(cx(r), g.w_tx, imin(imin(cx(r), g.w_tx), g.wc_l[0][rem]), imax(imax(cx(r), g.w_tx), g.wc_h[0][rem]));
         let mut fy = self.cnt[1] + ay + trav(cy(r), g.w_ty, imin(imin(cy(r), g.w_ty), g.wc_l[1][rem]), imax(imax(cy(r), g.w_ty), g.wc_h[1][rem]));
         let mut fz = self.cnt[2] + az + trav(cz(r), g.w_tz, imin(imin(cz(r), g.w_tz), g.wc_l[2][rem]), imax(imax(cz(r), g.w_tz), g.wc_h[2][rem]));
@@ -656,13 +656,13 @@ impl Search {
                 } else {
                     let ci = self.cinf[r as usize];
                     if ci & 0x80 == 0 {
-                        let m2 = mask | ci as u32;
+                        let m2 = mask | self.cobl[r as usize] as u32;
                         let h = self.w_hc(r, m2);
                         if d as i32 + 1 + h <= self.gw.w_r {
                             let a2 = a + (1u32 << (5 * (k >> 1)));
                             if self.wc_pass(r, m2, a2, d as i32 + 1) {
                                 let lk = (if l1 < 6 { l1 } else { 0 }) * 6 + k;
-                                let key = (((r as u32) * 37 + lk as u32 + 1) << 6) | m2;
+                                let key = ((((r as u64) * 37 + lk as u64 + 1)) << GWKMAX) | m2 as u64;
                                 if self.w3c_memo(key, a2) {
                                     // insertion sort by h (stable)
                                     let mut b = c as i32 - 1;
@@ -874,7 +874,7 @@ impl Search {
             } else if r == self.tl || (self.cinf[r as usize] & 0x80) != 0 {
                 st.res = 0;
             } else {
-                let m2 = st.mask | self.cinf[r as usize] as u32;
+                let m2 = st.mask | self.cobl[r as usize] as u32;
                 if st.i + self.w_hc(r, m2) > self.gw.w_r {
                     st.res = 0;
                 } else {
@@ -915,6 +915,7 @@ impl Search {
         while i < self.gw.w_ncl {
             let c = self.gw.w_cl[i] as usize;
             self.cinf[c] &= 0x80;
+            self.cobl[c] = 0;
             i += 1;
         }
         self.gw.w_ncl = 0;
@@ -1088,7 +1089,7 @@ impl Search {
         dom
     }
 
-    /// Drops the dominated obligations (a superset of another one's sites is weaker), keeps at most GWKU
+    /// Drops the dominated obligations (a superset of another one's sites is weaker), keeps at most gwk (-gwk K, default GWKU)
     /// of them, the smallest first. Returns their number. Part of gwalk3_body, split out for Aeneas.
     fn gw_dominate(&mut self, k: usize) -> usize {
         let mut kk = 0usize;
@@ -1102,13 +1103,14 @@ impl Search {
             }
             j += 1;
         }
-        if kk > GWKU {
+        self.st.kh[if kk > 21 { 21 } else { kk }] += 1;
+        if kk > self.c.gwk {
             let mut a = 1;
             while a < kk {
                 self.gw_insert_keep(a);
                 a += 1;
             }
-            kk = GWKU;
+            kk = self.c.gwk;
         }
         kk
     }
@@ -1217,11 +1219,11 @@ impl Search {
         let mut i = 0;
         while i < m {
             if (used >> i) & 1 != 0 {
-                let mut c = 0u32;
+                let mut c = 0u16;
                 let mut j = 0;
                 while j < kk {
                     if (self.gw.keep[j] >> i) & 1 != 0 {
-                        c |= 1u32 << j;
+                        c |= 1u16 << j;
                     }
                     j += 1;
                 }
@@ -1233,9 +1235,9 @@ impl Search {
                 self.gw.w_z[wm >> 4][wm & 15] = cz(s) as i16;
                 self.gw.w_cell[wm] = s;
                 self.gw.w_st[wm] = self.ent_dist(cx(s), cy(s), cz(s));
-                self.gw.w_cov[wm] = c as u8;
+                self.gw.w_cov[wm] = c;
                 self.gw.w_m += 1;
-                self.cinf[s as usize] |= c as u8;
+                self.cobl[s as usize] |= c;
                 let nc = self.gw.w_ncl;
                 self.gw.w_cl[nc] = s;
                 self.gw.w_ncl += 1;

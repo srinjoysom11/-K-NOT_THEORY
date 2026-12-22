@@ -4,7 +4,7 @@
 
 mod driver;
 
-use u2rs::cfg::Cfg;
+use u2rs::cfg::{Cfg, GWKMAX};
 
 fn arg_i(args: &Vec<String>, i: &mut usize) -> Result<i64, String> {
     *i += 1;
@@ -186,6 +186,7 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
             "-walkc" => walkc = arg_i(args, &mut i)?,
             "-gwv" => gwv = arg_i(args, &mut i)?,
             "-gwlim" => c.gwlim = arg_i(args, &mut i)? as u64,
+            "-gwk" => c.gwk = arg_i(args, &mut i)? as usize,
             _ => return Err(format!("unknown option {} (u2rs: option not supported, see README)", a)),
         }
         i += 1;
@@ -207,6 +208,9 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
     }
     if !c.walk && (c.w3inc != 0) {
         // C++ prints the w3inc line whenever W3INC is set; keep that behaviour
+    }
+    if c.gwk < 1 || c.gwk > GWKMAX {
+        return Err(format!("-gwk K needs 1 <= K <= {}", GWKMAX));
     }
     if c.hkk > 8 {
         return Err("-hk K needs K <= 8".to_string());
