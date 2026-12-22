@@ -1,0 +1,162 @@
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/cfg.rs u2rs/src/cfg.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/cfg.rs	2026-12-22 11:43:24.403338613 +0000
++++ u2rs/src/cfg.rs	2026-12-22 20:19:41.351048578 +0000
+@@ -195,6 +195,8 @@
+     /// -lib: the composed-move obligations of libtab.rs (a least polygon visits a cell of every set of the arcs
+     /// it contains; speedup/Reduce.lean).
+     pub lib: bool,
++    /// -w3bfs: obstacle-aware (BFS) distance to Tl in the walk heuristics (gw3.rs gw_bfs).
++    pub w3bfs: bool,
+ }
+ 
+ impl Cfg {
+@@ -235,6 +237,7 @@
+             pre1: false,
+             w3inc: 0,
+             lib: false,
++            w3bfs: false,
+         }
+     }
+ }
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/gw3.rs u2rs/src/gw3.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/gw3.rs	2026-12-22 11:43:24.406592582 +0000
++++ u2rs/src/gw3.rs	2026-12-22 20:19:50.481933106 +0000
+@@ -92,6 +92,11 @@
+     pub msk: [u64; PW],
+     pub keep: [u64; PW],
+     pub ksz: [i32; PW],
++    /// -w3bfs: BFS distance to Tl (valid where bd_ep == bd_epoch), reused queue bq.
++    pub bd: Vec<i32>,
++    pub bd_ep: Vec<u32>,
++    pub bd_epoch: u32,
++    pub bq: Vec<i32>,
+ }
+ 
+ impl Gw {
+@@ -158,6 +163,10 @@
+             msk: [0; PW],
+             keep: [0; PW],
+             ksz: [0; PW],
++            bd: Vec::new(),
++            bd_ep: Vec::new(),
++            bd_epoch: 0,
++            bq: Vec::new(),
+         }
+     }
+ }
+@@ -354,9 +363,82 @@
+         self.gw.w_brok[rem] = true;
+     }
+ 
+-    /// C++: ent_dist with -w3ent 2 (distance to Tl through a usable entry cell).
++    /// C++: ent_dist with -w3ent 2, and with -w3bfs the max of it and the BFS distance of the cell.
+     #[inline(always)]
+     fn ent_dist(&self, x: i32, y: i32, z: i32) -> i32 {
++        let h = self.ent_dist0(x, y, z);
++        if self.c.w3bfs {
++            let p = (x + 32) + ((y + 32) << 6) + ((z + 3) << 12);
++            imax(h, self.bd_at(p))
++        } else {
++            h
++        }
++    }
++
++    /// BFS distance of cell p to Tl (WINF if the BFS did not reach it in this call).
++    #[inline(always)]
++    fn bd_at(&self, p: i32) -> i32 {
++        let pu = p as usize;
++        if self.gw.bd_ep[pu] == self.gw.bd_epoch {
++            self.gw.bd[pu]
++        } else {
++            WINF as i32
++        }
++    }
++
++    /// -w3bfs: least number of steps from each cell to Tl through free cells. Sources are the usable entry cells
++    /// of Tl (distance 1); a cell v is entered from u if v is free or hd, v != Tl and mdist(hd,v)+mdist(v,Tl) <= r1
++    /// (every walk of length <= r1 from hd to Tl lies in that region). Hence a lower bound on the steps still needed.
++    fn gw_bfs(&mut self, t1: i32) {
++        if self.gw.bd.is_empty() {
++            self.gw.bd = vec![0i32; NS];
++            self.gw.bd_ep = vec![0u32; NS];
++            self.gw.bq = Vec::with_capacity(NS);
++        }
++        self.gw.bd_epoch = self.gw.bd_epoch.wrapping_add(1);
++        if self.gw.bd_epoch == 0 {
++            self.gw.bd_ep.fill(0);
++            self.gw.bd_epoch = 1;
++        }
++        let ep = self.gw.bd_epoch;
++        let (hd, tl, r1) = (self.hd, self.tl, self.gw.w_r);
++        self.gw.bq.clear();
++        let mut kq = 0i32;
++        while kq < 6 {
++            if !(t1 >= 0 && kq == (t1 ^ 1)) {
++                let c = tl - DELTA[kq as usize];
++                if (c == hd || (self.cinf[c as usize] & 0x80) == 0) && self.gw.bd_ep[c as usize] != ep {
++                    self.gw.bd_ep[c as usize] = ep;
++                    self.gw.bd[c as usize] = 1;
++                    self.gw.bq.push(c);
++                }
++            }
++            kq += 1;
++        }
++        let mut head = 0usize;
++        while head < self.gw.bq.len() {
++            let u = self.gw.bq[head];
++            head += 1;
++            let du = self.gw.bd[u as usize];
++            let mut k = 0usize;
++            while k < 6 {
++                let v = u + DELTA[k];
++                if v >= 0 && (v as usize) < NS && v != tl && self.gw.bd_ep[v as usize] != ep {
++                    let free = v == hd || (self.cinf[v as usize] & 0x80) == 0;
++                    if free && mdist(hd, v) + mdist(v, tl) <= r1 {
++                        self.gw.bd_ep[v as usize] = ep;
++                        self.gw.bd[v as usize] = du + 1;
++                        self.gw.bq.push(v);
++                    }
++                }
++                k += 1;
++            }
++        }
++    }
++
++    /// C++: ent_dist with -w3ent 2 (distance to Tl through a usable entry cell).
++    #[inline(always)]
++    fn ent_dist0(&self, x: i32, y: i32, z: i32) -> i32 {
+         let g = &self.gw;
+         let xq = x as i16;
+         let yq = y as i16;
+@@ -443,6 +525,9 @@
+         let y = cy(q);
+         let z = cz(q);
+         let mut h = (x - self.gw.w_tx).abs() + (y - self.gw.w_ty).abs() + (z - self.gw.w_tz).abs();
++        if self.c.w3bfs {
++            h = imax(h, self.bd_at(q));
++        }
+         if mask == self.gw.w_full {
+             return h;
+         }
+@@ -1367,6 +1452,10 @@
+         if self.gw_entries() {
+             return true;
+         }
++        if self.c.w3bfs {
++            let t1 = if self.nt >= 2 { self.lt(-self.nt + 1) } else { -1 };
++            self.gw_bfs(t1);
++        }
+         self.gw_sites(m, kk, used);
+         self.gw_finish(r1, tt, kk, raypend)
+     }
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/main.rs u2rs/src/main.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/main.rs	2026-12-22 11:43:24.406592582 +0000
++++ u2rs/src/main.rs	2026-12-22 20:19:41.351247112 +0000
+@@ -182,6 +182,7 @@
+             "-w3ent" => w3ent = arg_i(args, &mut i)?,
+             "-w3inc" => c.w3inc = arg_i(args, &mut i)? as i32,
+             "-pre1" => c.pre1 = true,
++            "-w3bfs" => c.w3bfs = true,
+             "-lib" => c.lib = true,
+             "-walkc" => walkc = arg_i(args, &mut i)?,
+             "-gwv" => gwv = arg_i(args, &mut i)?,

@@ -40,7 +40,7 @@ At N = 48 the open targets are 8_1, 8_2, 8_4, 8_6, 8_8, 8_9, 8_11, 8_13, 8_14 (2
   bridge number, and check how many nodes each class's rule would cut at the first walk depth, using a cheap
   prototype that only checks the budgets. If neither class loses at least 3x nodes, the split cannot pay.
 
-### 3. Obstacle-aware distances in the walk, amortised  [bound]  (running: Haiku agent h1)
+### 3. Obstacle-aware distances in the walk, amortised  [bound]  **DEAD 2026-12-22** (states -1 to 4%, CPU 2x worse; see LOG.md)
 Manhattan distance ignores the polygon already placed. A BFS from the tail end through free cells is a valid lower
 bound for every descendant that only extends the head (cells only become occupied), so one BFS can serve all
 children and grandchildren on the same side.
@@ -89,7 +89,7 @@ whose current projection crossings + an upper bound from the gap is below 8.
 
 ## Running now
 - Walk-window sweep at N = 44 and 48 (where the walk starts); results go to `LOG.md`.
-- Haiku agent h1: idea 3's kill test.
+- Nothing else yet; ideas 1 and 2 are next.
 
 ## Rules for working through this list
 Kill tests first, in parallel. Record every result in `LOG.md` (prediction, numbers, verdict), even dead ones.
