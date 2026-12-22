@@ -104,3 +104,12 @@ One entry per experiment: date, idea, prediction, what was run, numbers, verdict
 | 44 | 40 tasks of 311,643 | 43.9 s | 13.8 s | 3.2x | 3.96M -> 1.28M | 3 classes, same |
 | 48 | 20 tasks of 324,710 | 2084 s | 520 s | **4.0x** | 210.6M -> 29.9M | 99 words, identical sha256 |
 The gain grows with N (crossover about N = 36). Next: K = 9 and wider walk windows on top (running).
+
+### Re-timing under equal, light load (2026-12-22), N = 48, same 20 spread tasks
+- K = 6 baseline 1650 s; K = 8: 387 s (4.26x); K = 8 with `-walk 8 30`: 373 s (4.42x); identical words (sha 7e828de0).
+- Earlier figures (2084 s baseline, 5.06x) were inflated by a heavier load on the baseline run. Window 32/34 vs 30 differ
+  only by noise (same nodes). K = 9: no better than K = 8; K = 9 + window 30: 485 s under heavy load (nodes 18.5M).
+- Profile of the heavy task at K = 8, window 30: walk setup (subset tables `bv_row`/`min_chunk`, `wc_entry`, bounds
+  checks) is about half of all instructions; next: reuse tables across calls (agent H), choose which obligations to
+  keep (agent I).
+- Released rcMain vs rcFull, complete N = 36: 2612 s vs 580 s (4.5x), same 4 knot classes.
