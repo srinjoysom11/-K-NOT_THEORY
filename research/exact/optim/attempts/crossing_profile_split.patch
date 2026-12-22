@@ -1,0 +1,151 @@
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/cfg.rs /tmp/claude-0/s/007451722107/scratchpad/hF/u2rs/src/cfg.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/cfg.rs	2026-12-22 11:43:24.403338613 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hF/u2rs/src/cfg.rs	2026-12-22 20:45:55.135639416 +0000
+@@ -195,6 +195,12 @@
+     /// -lib: the composed-move obligations of libtab.rs (a least polygon visits a cell of every set of the arcs
+     /// it contains; speedup/Reduce.lean).
+     pub lib: bool,
++    /// -kcap4 (class A): every plane ends with at most 4 crossings; needs -prime.
++    pub kcap4: bool,
++    /// -kneed6 (class B): some plane ends with at least 6 crossings; needs -prime.
++    pub kneed6: bool,
++    /// diagnostic only: the constant rule (x = 2 if no plane has crs >= 6), to test it against the sound rule.
++    pub kneed6c: bool,
+ }
+ 
+ impl Cfg {
+@@ -235,6 +241,9 @@
+             pre1: false,
+             w3inc: 0,
+             lib: false,
++            kcap4: false,
++            kneed6: false,
++            kneed6c: false,
+         }
+     }
+ }
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/main.rs /tmp/claude-0/s/007451722107/scratchpad/hF/u2rs/src/main.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/main.rs	2026-12-22 11:43:24.406592582 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hF/u2rs/src/main.rs	2026-12-22 20:45:55.135881388 +0000
+@@ -183,6 +183,9 @@
+             "-w3inc" => c.w3inc = arg_i(args, &mut i)? as i32,
+             "-pre1" => c.pre1 = true,
+             "-lib" => c.lib = true,
++            "-kcap4" => c.kcap4 = true,
++            "-kneed6" => c.kneed6 = true,
++            "-kneed6c" => { c.kneed6 = true; c.kneed6c = true; }
+             "-walkc" => walkc = arg_i(args, &mut i)?,
+             "-gwv" => gwv = arg_i(args, &mut i)?,
+             "-gwlim" => c.gwlim = arg_i(args, &mut i)? as u64,
+@@ -196,6 +199,9 @@
+     if !c.mstonly {
+         return Err("u2rs requires -mstonly".to_string());
+     }
++    if (c.kcap4 || c.kneed6) && !c.prime {
++        return Err("-kcap4 / -kneed6 need -prime (or --preset rcFull)".to_string());
++    }
+     if c.adapt != 0 && c.adapt != 1 {
+         return Err("u2rs supports -adapt 0 and 1 only".to_string());
+     }
+diff -ru /home/user/chai314/wt-research/research/exact/u2rs/src/search.rs /tmp/claude-0/s/007451722107/scratchpad/hF/u2rs/src/search.rs
+--- /home/user/chai314/wt-research/research/exact/u2rs/src/search.rs	2026-12-22 11:43:24.406592582 +0000
++++ /tmp/claude-0/s/007451722107/scratchpad/hF/u2rs/src/search.rs	2026-12-22 20:45:55.136449149 +0000
+@@ -346,6 +346,54 @@
+         t
+     }
+ 
++    /// -kneed6 (class B) extra debt. For a plane p of axis a with count c and owed requirement q = owed_plane,
++    /// a final count >= 6 needs at least max(6 - c, q) future crossings on p, while cdef counts only q. So the
++    /// extra over cdef is max(0, 6 - c - q); the plane that ends >= 6 is one of the planes of the box, so the
++    /// extra is the minimum of that over them. Every future step adds one crossing to one plane, so the sum
++    /// of cdef and this minimum is still a lower bound on the remaining steps.
++    pub fn kneed_x(&self) -> i32 {
++        if !self.c.kneed6 {
++            return 0;
++        }
++        if self.c.kneed6c {
++            for a in 0..3usize {
++                let mn = imin(self.cmn[a], self.nlo[a]);
++                let mx = imax(self.cmx[a], self.nhi[a]);
++                let mut p = mn;
++                while p < mx {
++                    if self.crs[a][(p + 32) as usize] >= 6 {
++                        return 0;
++                    }
++                    p += 1;
++                }
++            }
++            return 2;
++        }
++        let mut best = 6;
++        for a in 0..3usize {
++            let mn = imin(self.cmn[a], self.nlo[a]);
++            let mx = imax(self.cmx[a], self.nhi[a]);
++            let mut p = mn;
++            while p < mx {
++                let c = self.crs[a][(p + 32) as usize];
++                let e = 6 - c - self.owed_plane(a, p, mn, mx);
++                if e <= 0 {
++                    return 0;
++                }
++                if e < best {
++                    best = e;
++                }
++                p += 1;
++            }
++        }
++        best
++    }
++
++    /// The lower bound on the remaining steps: cdef sum plus the -kneed6 extra.
++    pub fn sum_def(&self) -> i32 {
++        self.cdef[0] + self.cdef[1] + self.cdef[2] + self.kneed_x()
++    }
++
+     /// C++: plane_step. Returns the saved (smn, smx, sdef, pl).
+     pub fn plane_step(&mut self, a: usize, d: i32, from: i32) -> (i32, i32, i32, usize) {
+         let c = coord(a as i32, from);
+@@ -1567,7 +1615,7 @@
+                                     self.nhi[2] = 1;
+                                 }
+                                 self.cdef[2] = self.owed(2);
+-                                if self.cdef[0] + self.cdef[1] + self.cdef[2] > r1 {
++                                if self.sum_def() > r1 {
+                                     return (false, nn);
+                                 }
+                             }
+@@ -2124,7 +2172,7 @@
+         let mut saved = (0, 0, 0, 0usize);
+         if self.c.prime {
+             saved = self.plane_step((c >> 1) as usize, c, hp);
+-            if self.cdef[0] + self.cdef[1] + self.cdef[2] > 0 {
++            if (self.c.kcap4 && self.crs[(c >> 1) as usize][saved.3] >= 5) || self.sum_def() > 0 {
+                 self.plane_undo((c >> 1) as usize, saved.0, saved.1, saved.2, saved.3);
+                 return;
+             }
+@@ -2302,10 +2350,15 @@
+             sv.smx = p.1;
+             sv.sdef = p.2;
+             sv.pl = p.3;
++            if self.c.kcap4 && self.crs[au][sv.pl] >= 5 {
++                self.plane_undo(au, sv.smn, sv.smx, sv.sdef, sv.pl);
++                sv.ok = false;
++                return sv;
++            }
+             if self.c.stair {
+                 sv.ss = self.stair_step(side as usize, au, d, from);
+             }
+-            if self.cdef[0] + self.cdef[1] + self.cdef[2] > r - 1 {
++            if self.sum_def() > r - 1 {
+                 if self.c.stair {
+                     self.stair_undo(side as usize, au, &sv.ss);
+                 }
+@@ -2405,7 +2458,7 @@
+                     self.cdef[b] = self.owed(b);
+                     b += 1;
+                 }
+-                if self.cdef[0] + self.cdef[1] + self.cdef[2] > r - 1 {
++                if self.sum_def() > r - 1 {
+                     ok = false;
+                 }
+             }

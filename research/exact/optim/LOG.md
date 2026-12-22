@@ -73,3 +73,13 @@ One entry per experiment: date, idea, prediction, what was run, numbers, verdict
   choice (`-adapt 1`) at n = 28. Half of 18.5M (the chosen end) is about the same as 9.5M, so even a perfect end
   choice performs as many tests as the cheap one. The 4.4x to 5.7x "fewer nodes" counts only passing children.
   A cheap predictor of that choice cannot save tests either. Dead.
+
+## 2026-12-22: crossing-profile split (class A: every plane <= 4 crossings; class B: some plane >= 6)
+- Prediction: an exact partition where both halves are much cheaper than the whole (class B pays 2 more steps of
+  debt), giving a factor growing with N.
+- Result (`attempts/crossing_profile_split.patch`): union of A and B keeps every knot class (missing 0 at
+  N = 28, 30, 32), but plain / (A + B) is 0.49 to 0.65 in CPU and 0.53 to 0.54 in nodes, flat in N, and 0.51 to 0.53
+  on the N = 48 samples. A alone prunes 1 to 2% of nodes, B 10 to 15%.
+- My first rule for B (flat +2 debt when no plane has 6 yet) was unsound: a plane at 5 crossings mid-search with
+  1 owed needs no extra. It lost classes at every N. The agent used x = min over planes of max(0, 6 - c - owed).
+- Verdict: dead. The plane debt is not where the doomed subtrees die, so tightening it by 2 buys little.
