@@ -1,0 +1,42 @@
+# Paired benchmark of the composed-move library (-lib): rcFast with and without it, same tasks, same runner.
+name: bench-lib
+on:
+  push:
+    branches: [claude/bench-lib]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        N: [44, 48, 50]
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: research/exact/u2rs
+        run: RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release --locked
+      - name: Run both variants
+        working-directory: research/exact/u2rs
+        env:
+          N: ${{ matrix.N }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          case "$N" in 44) K=200 ;; 48) K=40 ;; *) K=24 ;; esac
+          lo=$((SHARD * K)); hi=$((lo + K))
+          # alternate which variant runs first, so that runner drift does not favour one side
+          if [ $((SHARD % 2)) = 0 ]; then order="lib nolib"; else order="nolib lib"; fi
+          mkdir -p out
+          TIMEFORMAT=%U
+          for v in $order; do
+            extra=""; [ "$v" = nolib ] && extra="-nolib"
+            { time ./target/release/u2rs "$N" --preset rcFast $extra -threads 1 -perm affine-phi-v1 -range "$lo" "$hi" > "out/$v.words" 2> "out/$v.err"; } 2> "out/$v.cpu"
+            echo "BENCH N=$N shard=$SHARD tasks=$lo..$hi variant=$v cpu=$(cat out/$v.cpu) $(grep RANGE out/$v.err | grep -oE 'nodes=[0-9]+' | head -1) words=$(wc -l < out/$v.words)" | tee -a out/summary.txt
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-lib-N${{ matrix.N }}-s${{ matrix.shard }}
+          path: research/exact/u2rs/out/

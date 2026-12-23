@@ -195,6 +195,7 @@ fn parse(args: &Vec<String>) -> Result<(Cfg, driver::RunOpts), String> {
             "-w3inc" => c.w3inc = arg_i(args, &mut i)? as i32,
             "-pre1" => c.pre1 = true,
             "-lib" => c.lib = true,
+            "-nolib" => c.lib = false,
             "-selfc" => c.selfc = true,
             "-walkc" => walkc = arg_i(args, &mut i)?,
             "-gwv" => gwv = arg_i(args, &mut i)?,
