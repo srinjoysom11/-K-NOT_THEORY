@@ -45,7 +45,7 @@
 \newcommand{\Z}{\mathbb{Z}}
 \definecolor{knotink}{RGB}{20,52,120}
 
-\title{Minimal lattice lengths of thirty-seven prime knots}
+\title{Minimal lattice lengths of thirty-seven prime knots:\\ a verified reduction to a finite computation}
 \author{Chaitanya Chhabra\thanks{Co-first authors with equal contributions. The order of the two names
 alternates from page to page.} \and Srinjoy Som\footnotemark[1]}
 \date{}
@@ -55,25 +55,27 @@ alternates from page to page.} \and Srinjoy Som\footnotemark[1]}
 
 \begin{abstract}
 Tie a knot out of unit sticks that run along the edges of the cubic lattice $\Z^3$. How few sticks will do?
-We give the answer for thirty-seven prime knots, from the trefoil ($24$) to $8_{18}$ ($52$). Upper bounds are
-polygons one can hold in one's hand; the difficulty is to show that nothing shorter works. We prove that one
-suitably chosen shortest polygon of a prime knot obeys a long list of local and planar rules, search every
-closed walk obeying them, and show that no walk found is the knot in question. The search is the program that
-actually runs, written in Rust; its translation into the Lean~4 proof assistant is proved to miss no prime knot.
-The theorem is conditional on a finite computation, stated precisely below, which is only partly carried out at
-the time of this draft.
+For thirty-seven prime knots, from the trefoil ($24$) to $8_{18}$ ($52$), we reduce this question to a finite
+computation. Polygons of the lengths in our table are known~\cite{Sch09}; the difficulty is to show that nothing
+shorter works. We prove that one suitably chosen shortest polygon of a prime knot obeys a list of local and
+planar rules, search every closed walk obeying them, and test that no walk found is the knot in question. The
+search is the program that actually runs, written in Rust; its translation into the Lean~4 proof assistant is
+proved to miss no prime knot. The computation is under way and not complete, so the lower bounds are stated
+here conditionally on it.
 \end{abstract}
 
 \begin{figure}[h]
 \centering
 \input{figs/gallery.tex}
-\caption{Four of the thirty-seven record holders, drawn from the words in the repository. Darker means nearer.}
+\caption{Four lattice polygons realising the lengths of \cref{tab:knots}, drawn from the words in the repository.
+Darker means nearer.}
 \label{fig:gallery}
 \end{figure}
 
 \section{Introduction}\label{sec:intro}
 The \emph{minimal lattice length} $\Len(K)$ of a knot type $K$ is the least number of unit steps of a
-self-avoiding closed lattice walk of that type. Physicists meet it in lattice models of ring polymers, and
+self-avoiding closed lattice walk of that type. The upper bounds used throughout are those of Scharein et
+al.~\cite{Sch09}; our subject is the lower bounds. Physicists meet it in lattice models of ring polymers, and
 topologists as one of the plainest measures of complexity~\cite{Diao93,Sch09,JvRR11}. Diao proved
 $\Len(3_1)=24$~\cite{Diao93}. The values $30$ for $4_1$ and $34$ for $5_1$ were reported
 in~\cite{Sch09}, and $\Len(5_2)=36$ was proved in~\cite{CS52}.
@@ -88,12 +90,12 @@ $\mathrm{H}(n)$ be the statement: \emph{the search at length $n$ runs to complet
 fails the colour test of each listed $K$ with $L_K>n$.}
 
 \begin{theorem}[Main theorem, conditional]\label{thm:main}
-Assume $\mathrm{H}(n)$ for every even $n$ with $8\le n\le 50$. Then $\Len(K)=L_K$ for each of the
-thirty-seven prime knots $K$ of \cref{tab:knots}, and for their mirror images.
+Let $K$ be one of the thirty-seven prime knots of \cref{tab:knots}, or its mirror image, and assume
+$\mathrm{H}(n)$ for every even $n$ with $8\le n\le L_K-2$. Then $\Len(K)=L_K$.
 \end{theorem}
 
-For a knot with $L_K=L$ only $n\le L-2$ is used, so the lengths are unlocked in order. \Cref{sec:status}
-says which parts of $\mathrm{H}$ exist today.
+So the knots are unlocked in order of length; all of them need $n\le 50$. \Cref{sec:status} says which parts
+of $\mathrm{H}$ exist today.
 
 \section{Knots on the lattice}
 \subsection{Words, moves and types}
@@ -130,25 +132,40 @@ plane with the same ends are isotopic keeping the ends fixed, again through $\De
 moves to $[X,Y]$.
 \end{proof}
 
-\noindent This lemma is the one piece of classical topology that Lean does not check.
+\noindent Lean does not check this lemma, nor the classical facts around it: that $\Delta$-equivalence is
+piecewise linear isotopy, over $\mathbb{Q}$ as over $\mathbb{R}$, and that the listed knots are prime.
 
 \section{One good polygon is enough}\label{sec:normal}
 Among all shortest polygons of $K$ we pick one that sits as low as possible and in a canonical position. Each
 rule below is proved by showing that a polygon breaking it could be changed, without changing its type, into
 one that is shorter or comes earlier in that order.
 
+Write $v_0,\dots,v_{m-1}$ for the vertices of a word $w$ of length $m$, $d_i$ for its $i$-th step, $\bar d$
+for the reverse of the step $d$, and indices modulo $m$. The rules are as follows.
 \begin{enumerate}[leftmargin=*]
-\item \textbf{Corners and curtains.} No step is immediately undone; a corner that could be flipped downwards
-is blocked by the polygon itself; a U-turn whose interior is empty does not occur~\cite{CS52}.
-\item \textbf{Composed moves.} Some short sub-walks can be rearranged by several flips at once, or cranked
-about an axis. A finite table of such replacements is checked by the kernel.
-\item \textbf{Planes.} Count how often the polygon crosses each lattice plane. If an interior plane were
-crossed only twice, \cref{lem:prime} would let one side be straightened, and the polygon improved. This is
-the only place where primeness enters, and it is why composite knots are excluded: at the joint of a
-connected sum a plane \emph{is} crossed twice.
-\item \textbf{Outer planes.} At the two ends of each axis a sharper statement holds: a face consisting of a
-single arc can be pushed in, so among the two outermost levels one is crossed at least four times.
+\item \textbf{Position.} Every vertex $v_i\ne v_0$ is lexicographically above $v_0$ (height first, then $y$,
+then $x$); $d_0<\bar d_{m-1}$ in the order $\word{e}<\word{w}<\word{n}<\word{s}<\word{u}<\word{d}$; the numbers
+of steps along $z$, $y$, $x$ do not decrease in that order.
+\item \textbf{Curtains.} If $d_{i+k+1}=\bar d_i$ and $d_{i+1},\dots,d_{i+k}$ are not parallel to $d_i$, then
+$v_{i+j}-d_i$ is a vertex for some $2\le j\le k$: something blocks the walk from being lowered.
+\item \textbf{Corners.} A corner that turns from $\word{u}$ sideways, sideways into $\word{d}$, from $\word{n}$
+to $\word{e}$ or $\word{w}$, or from there to $\word{s}$, is blocked: the vertex it would flip to is occupied.
+\item \textbf{Cranks.} If $d_i=\word{u}$, then $k$ equal horizontal steps $b$, then $\word{d}$, and $c$ is a
+horizontal step not parallel to $b$, then turning the bar towards $c$ is blocked by some vertex.
+\item \textbf{Faces.} No sub-walk lying in an extreme face of the polygon is longer by four or more than the
+lattice distance between its ends.
+\item \textbf{Irreducibility.} No finite sequence of corner flips and U-turn removals gives a shorter word, or a
+word of the same length that is lower in the order just described. A table of composed moves, checked by the
+kernel, tests this locally.
+\item \textbf{Interior planes.} If the polygon has vertices with a coordinate below $p$ and above $p+1$, then
+at least four of its edges cross the plane at level $p+\tfrac12$.
+\item \textbf{Outer planes.} At either end of an axis along which the polygon has extent at least two, one of
+the two outermost such planes is crossed at least four times, apart from an explicitly described staircase.
 \end{enumerate}
+Each is proved by showing that a polygon breaking it could be changed, without changing its type, into one that
+is shorter or comes earlier in the order. Rule 7 is the only place where primeness enters, and it is why
+composite knots are excluded: at the joint of a connected sum a plane \emph{is} crossed twice. The exact
+statements are \lean{AllRules} and \lean{rcFast\_survivor} in the repository.
 
 \begin{theorem}[Survivor; Lean: \lean{rcFast\_survivor}]\label{thm:survivor}
 Every prime knot has a shortest lattice polygon that is either a unit square (the unknot) or satisfies all the
@@ -162,14 +179,29 @@ contradict one another, so they are proved jointly, for a single well-ordered ch
 The search grows a walk from both ends. A partial walk is abandoned when no completion can obey the rules:
 each plane still owes crossings, each tempting shortcut still needs a vertex to block it, and a relaxed
 ``shortest way to pay all debts'' must fit into the steps that remain. The bound may be cruder than the truth,
-but never more optimistic; every abandoned branch is therefore empty.
+but never more optimistic; every abandoned branch is therefore empty. Concretely it is a depth-first search
+that extends the walk at its head or its tail, keeps the crossings and blocking vertices still owed, and near
+the middle runs a second search for the shortest way to meet them. A task is a choice of the first few steps;
+the tasks at length $n$ are listed by the program, and permuted by a fixed affine map before being handed out.
 
 \subsection{Telling a word from a knot}
 A returned word must be shown not to be $K$. A \emph{quandle colouring} assigns elements of $(\Z/p)^k$ to
 the arcs of a diagram so that at each crossing the outgoing under-arc is determined by the incoming one and
 the over-arc. The number of colourings is a knot invariant (Fox~\cite{Fox62}; Joyce~\cite{Joyce82}), proved
 in Lean for the quandles used here. If a word's count differs from $K$'s, the word is not $K$. For most targets
-$x\triangleright y=tx+(1-t)y$ over $\Z/p$; the pair $p{:}t$ in \cref{tab:knots} names it.
+$x\triangleright y=tx+(1-t)y$ over $\Z/p$; the pair $p{:}t$ in \cref{tab:knots} names it. Two targets need
+$x\triangleright y=Tx+(I-T)y$ on $(\Z/p)^3$, with
+\[
+T_{8_{20}}=\begin{pmatrix}2&1&0\\0&2&1\\0&0&2\end{pmatrix}\ (p=3),\qquad
+T_{8_{10}}=\begin{pmatrix}3&1&0\\0&3&1\\0&0&3\end{pmatrix}\ (p=7).
+\]
+That these counts are what $K$ allows is checked on the diagrams of a reference polygon of $K$, along six
+directions, in all $48$ lattice positions and both orientations; this is a finite computation.
+
+\paragraph{Collisions.} A colouring count does not determine a knot: up to ten crossings several knots share all
+of a target's counts (for instance $8_{15}$ and $9_{10}$). This cannot make the theorem false. If the search
+returned such a knot, its word would fail no test, $\mathrm{H}(n)$ would be false, and the run would report the
+word. No returned word has passed a test in the runs recorded so far (\cref{sec:status}).
 
 \subsection{Proving the program, not a model of it}
 The Rust source is translated into Lean by Aeneas~\cite{Aeneas22}, and the theorems speak about that
@@ -183,16 +215,26 @@ theorem lower_bound_of_search (P) (hP : PlanePrime P)
 \end{lstlisting}
 In words: if at every even length below $L$ the search, split into ranges of tasks that cover all of them,
 ran to the end and returned no word of type $K$, then $K$ has no polygon shorter than $L$. It uses only
-Lean's three standard axioms~\cite{Lean4}, with no \lean{sorry} and no \lean{native\_decide}. About
-$65\,000$ lines of proof connect the program to the mathematics.
+Lean's three standard axioms~\cite{Lean4}, with no \lean{sorry} and no \lean{native\_decide}. (The hypothesis
+\lean{hnt} says that $K$ is not the unknot.) The proof about the program and its link to the mathematics take
+about $65\,000$ lines of Lean, not counting the mathematics itself or generated files.
 
 \begin{notconvinced}
-What remains outside the proof is short enough to list. (i) \Cref{lem:prime}, and the fact that the listed
-knots are prime. (ii) The translator and a few hand-written models of library functions. (iii) That the binary
-that ran was built from the proved source, and that the record of runs is true. (iv) That no integer
-overflowed: release builds wrap silently; the random audit is to re-run sampled ranges with overflow checks
-on. (v) That the upper-bound polygons are the knots named; for this we rely on~\cite{Sch09}.
+What remains outside the proof is this. (i) \Cref{lem:prime}, the classical facts noted after it, and the
+upper bounds~\cite{Sch09}. (ii) The translator and a few hand-written models of library functions. (iii) The
+colour test on returned words is run by a second compiled Lean program; its source carries a proof that a
+passing answer implies the separation condition, but no single theorem joins its printed output to the one
+above. (iv) That the binaries that ran were built from the proved source, and that the record of runs is true:
+each range of tasks is accepted from one attested run, and the record holds word counts and hashes, not the
+words. (v) That no integer overflowed: release builds wrap silently. A random audit is to re-run sampled
+ranges with overflow checks on; sampling cannot exclude an overflow elsewhere. (vi) Lean holds no example of a
+run that returns, so formally it has not shown that $\mathrm{H}$ can hold; the real runs do return, tens of
+thousands of words at a time.
 \end{notconvinced}
+
+\paragraph{Data.}\sloppy{} Source, proofs and run records: \url{https://github.com/chai314/-K-NOT_THEORY}, search source
+at commit \lean{a5a24329}, records on branch \lean{vol/ledger}. The SHA-256 of the search binary begins
+\lean{b89f6773}, that of the test program \lean{7abeaa44}.
 
 \section{Where the computation stands}\label{sec:status}
 The work at length $n$ is cut into independent tasks and shared among volunteers' free GitHub runners, with a
@@ -204,19 +246,21 @@ random audit. \Cref{tab:status} is the honest state of $\mathrm{H}$ for the prog
 \toprule
 $n$ & tasks & state\\
 \midrule
-$8$--$34$ & & to be run (at $8$--$14$ with a shorter walk bound)\\
+$8$--$34$ & & to be run with this program (at $8$--$14$ with a shorter walk bound)\\
 $36$ & $5\,832$ & run once; all $33$ targets with $L_K>36$ separated\\
 $38$--$46$ & $21\,435$--$22\,699$ & to be run\\
-$48$ & $324\,710$ & to be run; an older program finished ($2.75\times10^{12}$ nodes), not covered\\
-$50$ & $326\,566$ & under way: $174\,532$ tasks done on 24 December 2026\\
+$48$ & $324\,710$ & to be run; an older program finished, no word passed a test; not covered\\
+$50$ & $326\,566$ & under way: $174\,532$ tasks done on 24 December 2026, no word passed a test\\
 \bottomrule
 \end{tabular}
 \caption{The computation behind \cref{thm:main}.}
 \label{tab:status}
 \end{table}
 
-\noindent Cost grows about four- to five-fold per two steps. Proving $54$ would be some days of the present
-fleet; each further pair of steps multiplies that.
+\noindent Cost grows roughly four- to five-fold per two steps: measured at $n=30,32,34$ ($29$, $116$, $453$
+seconds with an earlier program), and $4.7\times10^{7}$ search nodes at $n=36$ against $2.75\times10^{12}$ at
+$n=48$ for an older, weaker one. Results with the tail-tracking option switched off are not covered by the
+theorem and none is used.
 
 \section{The table}
 \begin{table}[h]
@@ -224,8 +268,8 @@ fleet; each further pair of steps multiplies that.
 \footnotesize
 \input{figs/table.tex}
 \caption{$\Len(K)$ for thirty-seven prime knots, conditional as in \cref{thm:main}. The third column lists the
-colour tests, $p{:}t$ for the Alexander quandle over $\Z/p$, and $p^{3}{:}$J for a three-dimensional one with
-a Jordan block. Marks: (a) proved by Diao~\cite{Diao93}; (b) reported in~\cite{Sch09}; (c) proved
+colour tests, $p{:}t$ for the Alexander quandle over $\Z/p$, and $p^{3}{:}$J for the matrices of
+\cref{sec:search}. Marks: (a) proved by Diao~\cite{Diao93}; (b) stated as minimal in~\cite{Sch09}; (c) proved
 in~\cite{CS52}. For the others we are not aware of an earlier proof.}
 \label{tab:knots}
 \end{table}
