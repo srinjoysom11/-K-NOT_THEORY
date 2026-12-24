@@ -1,0 +1,87 @@
+\begin{thebibliography}{10}
+
+\bibitem{BZ}
+Gerhard Burde and Heiner Zieschang.
+\newblock {\em Knots}, volume~5 of {\em de Gruyter Studies in Mathematics}.
+\newblock de Gruyter, 2nd edition, 2003.
+
+\bibitem{CS52}
+Chaitanya Chhabra and Srinjoy Som.
+\newblock The knot {$5_2$} needs 36 steps on the cubic lattice, 2026.
+\newblock Preprint.
+
+\bibitem{Cli13}
+Nathan Clisby.
+\newblock Calculation of the connective constant for self-avoiding walks via
+  the pivot algorithm.
+\newblock {\em Journal of Physics A: Mathematical and Theoretical},
+  46(24):245001, 2013.
+\newblock \href {https://doi.org/10.1088/1751-8113/46/24/245001}
+  {\path{doi:10.1088/1751-8113/46/24/245001}}.
+
+\bibitem{Lean4}
+Leonardo de~Moura and Sebastian Ullrich.
+\newblock The {L}ean 4 theorem prover and programming language.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer, 2021.
+\newblock \href {https://doi.org/10.1007/978-3-030-79876-5_37}
+  {\path{doi:10.1007/978-3-030-79876-5_37}}.
+
+\bibitem{Diao93}
+Yuanan Diao.
+\newblock Minimal knotted polygons on the cubic lattice.
+\newblock {\em Journal of Knot Theory and Its Ramifications}, 2(4):413--425,
+  1993.
+\newblock \href {https://doi.org/10.1142/S0218216593000234}
+  {\path{doi:10.1142/S0218216593000234}}.
+
+\bibitem{Fox62}
+Ralph~H. Fox.
+\newblock A quick trip through knot theory.
+\newblock In M.~K. Fort, editor, {\em Topology of 3-Manifolds and Related
+  Topics}, pages 120--167. Prentice-Hall, 1962.
+
+\bibitem{Ham61}
+J.~M. Hammersley.
+\newblock The number of polygons on a lattice.
+\newblock {\em Mathematical Proceedings of the Cambridge Philosophical
+  Society}, 57(3):516--523, 1961.
+\newblock \href {https://doi.org/10.1017/S030500410003557X}
+  {\path{doi:10.1017/S030500410003557X}}.
+
+\bibitem{Aeneas22}
+Son Ho and Jonathan Protzenko.
+\newblock Aeneas: {R}ust verification by functional translation.
+\newblock {\em Proceedings of the ACM on Programming Languages}, 6(ICFP), 2022.
+\newblock \href {https://doi.org/10.1145/3547647} {\path{doi:10.1145/3547647}}.
+
+\bibitem{Joyce82}
+David Joyce.
+\newblock A classifying invariant of knots, the knot quandle.
+\newblock {\em Journal of Pure and Applied Algebra}, 23(1):37--65, 1982.
+
+\bibitem{Lic97}
+W.~B.~Raymond Lickorish.
+\newblock {\em An Introduction to Knot Theory}, volume 175 of {\em Graduate
+  Texts in Mathematics}.
+\newblock Springer, 1997.
+
+\bibitem{Sch09}
+Robert Scharein, Kai Ishihara, Javier Arsuaga, Yuanan Diao, Koya Shimokawa, and
+  Mariel Vazquez.
+\newblock Bounds for the minimum step number of knots in the simple cubic
+  lattice.
+\newblock {\em Journal of Physics A: Mathematical and Theoretical},
+  42(47):475006, 2009.
+\newblock \href {https://doi.org/10.1088/1751-8113/42/47/475006}
+  {\path{doi:10.1088/1751-8113/42/47/475006}}.
+
+\bibitem{JvRR11}
+E.~J.~Janse van Rensburg and A.~Rechnitzer.
+\newblock Minimal knotted polygons in cubic lattices.
+\newblock {\em Journal of Statistical Mechanics: Theory and Experiment}, page
+  P09008, 2011.
+\newblock \href {https://doi.org/10.1088/1742-5468/2011/09/P09008}
+  {\path{doi:10.1088/1742-5468/2011/09/P09008}}.
+
+\end{thebibliography}

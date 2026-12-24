@@ -1,0 +1,235 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\newcommand{\AuthorsCS}{Chaitanya Chhabra and Srinjoy Som}
+\newcommand{\AuthorsSC}{Srinjoy Som and Chaitanya Chhabra}
+\newcommand{\AuthorsHere}{\ifodd\value{page}\AuthorsCS\else\AuthorsSC\fi}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\AuthorsHere}
+\fancyhead[R]{\footnotesize Lattice lengths of 37 knots}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[L]{\footnotesize\AuthorsHere}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\usepackage{flafter}
+\usepackage[hidelinks,pdfauthor={Chaitanya Chhabra and Srinjoy Som},pdftitle={Minimal lattice lengths of thirty-seven prime knots}]{hyperref}
+\usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,
+  literate={∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {≤}{{$\le$}}1 {≠}{{$\neq$}}1 {→}{{$\to$}}1 {¬}{{$\neg$}}1}
+\emergencystretch=1.5em
+\setlength{\parskip}{0.3em}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newenvironment{notconvinced}{\par\emph{Not convinced?} }{\par}
+\newcommand{\Len}{\operatorname{Len}}
+\newcommand{\word}[1]{\texttt{#1}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\Z}{\mathbb{Z}}
+\definecolor{knotink}{RGB}{20,52,120}
+
+\title{Minimal lattice lengths of thirty-seven prime knots}
+\author{Chaitanya Chhabra\thanks{Co-first authors with equal contributions. The order of the two names
+alternates from page to page.} \and Srinjoy Som\footnotemark[1]}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Tie a knot out of unit sticks that run along the edges of the cubic lattice $\Z^3$. How few sticks will do?
+We give the answer for thirty-seven prime knots, from the trefoil ($24$) to $8_{18}$ ($52$). Upper bounds are
+polygons one can hold in one's hand; the difficulty is to show that nothing shorter works. We prove that one
+suitably chosen shortest polygon of a prime knot obeys a long list of local and planar rules, search every
+closed walk obeying them, and show that no walk found is the knot in question. The search is the program that
+actually runs, written in Rust; its translation into the Lean~4 proof assistant is proved to miss no prime knot.
+The theorem is conditional on a finite computation, stated precisely below, which is only partly carried out at
+the time of this draft.
+\end{abstract}
+
+\begin{figure}[h]
+\centering
+\input{figs/gallery.tex}
+\caption{Four of the thirty-seven record holders, drawn from the words in the repository. Darker means nearer.}
+\label{fig:gallery}
+\end{figure}
+
+\section{Introduction}\label{sec:intro}
+The \emph{minimal lattice length} $\Len(K)$ of a knot type $K$ is the least number of unit steps of a
+self-avoiding closed lattice walk of that type. Physicists meet it in lattice models of ring polymers, and
+topologists as one of the plainest measures of complexity~\cite{Diao93,Sch09,JvRR11}. Diao proved
+$\Len(3_1)=24$~\cite{Diao93}. The values $30$ for $4_1$ and $34$ for $5_1$ were reported
+in~\cite{Sch09}, and $\Len(5_2)=36$ was proved in~\cite{CS52}.
+
+Lower bounds are hard for a simple reason: the number of closed lattice walks of length $n$ grows like
+$\mu^{n}$ with $\mu\approx 4.684$~\cite{Ham61,Cli13}. Nobody lists them all for $n=50$. The idea is to list
+far fewer: it is enough to find \emph{one} shortest polygon of each knot, so we may demand that it be as
+well-behaved as we please, provided we prove that a well-behaved one exists.
+
+\paragraph{The computational hypothesis.} For a knot $K$ let $L_K$ be the number in \cref{tab:knots}. Let
+$\mathrm{H}(n)$ be the statement: \emph{the search at length $n$ runs to completion, and every word it returns
+fails the colour test of each listed $K$ with $L_K>n$.}
+
+\begin{theorem}[Main theorem, conditional]\label{thm:main}
+Assume $\mathrm{H}(n)$ for every even $n$ with $8\le n\le 50$. Then $\Len(K)=L_K$ for each of the
+thirty-seven prime knots $K$ of \cref{tab:knots}, and for their mirror images.
+\end{theorem}
+
+For a knot with $L_K=L$ only $n\le L-2$ is used, so the lengths are unlocked in order. \Cref{sec:status}
+says which parts of $\mathrm{H}$ exist today.
+
+\section{Knots on the lattice}
+\subsection{Words, moves and types}
+The six steps $\pm x,\pm y,\pm z$ are written $\word{e},\word{w},\word{n},\word{s},\word{u},\word{d}$. A word
+is a \emph{lattice polygon} if its walk closes up and visits no vertex twice. Lengths are even, by parity.
+Two space polygons are \emph{equivalent} if one is carried to the other by finitely many
+\emph{$\Delta$-moves}: replace an edge $[a,b]$ of the polygon by the two edges $[a,c]$, $[c,b]$, or undo this,
+whenever the triangle $abc$ meets the polygon in $[a,b]$ only~\cite[Ch.~1]{BZ}. This is piecewise linear
+isotopy~\cite[Ch.~1]{BZ}. We work with rational vertices; a small perturbation shows that nothing is lost.
+The type of a word also counts its images under the $48$ symmetries of the lattice, so a knot and its mirror
+image are not told apart: they need the same number of steps.
+
+\subsection{Primeness, seen by a plane}
+A knot is \emph{prime} if it is not the unknot and every sphere meeting it transversely in two points bounds,
+on one side, a ball that meets it in an unknotted arc~\cite[Ch.~2]{Lic97}. The pruning needs much less.
+
+\begin{definition}[Plane-prime]
+$K$ is \emph{plane-prime} if, whenever a polygon of type $K$ (or its mirror) meets a horizontal plane $z=h$ in
+exactly two vertices $X,Y$, with one arc above and one below, one of the two arcs can be moved to the segment
+$XY$ by $\Delta$-moves inside its closed half-space, keeping $X$ and $Y$ fixed.
+\end{definition}
+
+\begin{lemma}\label{lem:prime}
+Every prime knot is plane-prime.
+\end{lemma}
+\begin{proof}
+The plane together with the point at infinity is a sphere in $S^3$ meeting the polygon transversely at $X$
+and $Y$, because the arcs lie strictly on opposite sides. By primeness one side, say the closed upper
+half-space $B$, meets the knot in an unknotted arc $\alpha$. So there is a piecewise linear disc $D\subset B$,
+meeting the plane in an arc $\gamma$ from $X$ to $Y$, with $\partial D=\alpha\cup\gamma$ and $\gamma$ away
+from infinity. Collapsing $D$ one triangle at a time moves $\alpha$ to $\gamma$ by $\Delta$-moves in $B$. Now
+$\gamma$ is a simple arc in a plane that contains no other point of the knot arc; any two simple arcs in the
+plane with the same ends are isotopic keeping the ends fixed, again through $\Delta$-moves. Hence $\alpha$
+moves to $[X,Y]$.
+\end{proof}
+
+\noindent This lemma is the one piece of classical topology that Lean does not check.
+
+\section{One good polygon is enough}\label{sec:normal}
+Among all shortest polygons of $K$ we pick one that sits as low as possible and in a canonical position. Each
+rule below is proved by showing that a polygon breaking it could be changed, without changing its type, into
+one that is shorter or comes earlier in that order.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Corners and curtains.} No step is immediately undone; a corner that could be flipped downwards
+is blocked by the polygon itself; a U-turn whose interior is empty does not occur~\cite{CS52}.
+\item \textbf{Composed moves.} Some short sub-walks can be rearranged by several flips at once, or cranked
+about an axis. A finite table of such replacements is checked by the kernel.
+\item \textbf{Planes.} Count how often the polygon crosses each lattice plane. If an interior plane were
+crossed only twice, \cref{lem:prime} would let one side be straightened, and the polygon improved. This is
+the only place where primeness enters, and it is why composite knots are excluded: at the joint of a
+connected sum a plane \emph{is} crossed twice.
+\item \textbf{Outer planes.} At the two ends of each axis a sharper statement holds: a face consisting of a
+single arc can be pushed in, so among the two outermost levels one is crossed at least four times.
+\end{enumerate}
+
+\begin{theorem}[Survivor; Lean: \lean{rcFast\_survivor}]\label{thm:survivor}
+Every prime knot has a shortest lattice polygon that is either a unit square (the unknot) or satisfies all the
+rules at once.
+\end{theorem}
+
+The words ``at once'' carry the weight. Each rule alone is easy; rules obtained from different orderings can
+contradict one another, so they are proved jointly, for a single well-ordered choice.
+
+\section{The search, and why it can be trusted}\label{sec:search}
+The search grows a walk from both ends. A partial walk is abandoned when no completion can obey the rules:
+each plane still owes crossings, each tempting shortcut still needs a vertex to block it, and a relaxed
+``shortest way to pay all debts'' must fit into the steps that remain. The bound may be cruder than the truth,
+but never more optimistic; every abandoned branch is therefore empty.
+
+\subsection{Telling a word from a knot}
+A returned word must be shown not to be $K$. A \emph{quandle colouring} assigns elements of $(\Z/p)^k$ to
+the arcs of a diagram so that at each crossing the outgoing under-arc is determined by the incoming one and
+the over-arc. The number of colourings is a knot invariant (Fox~\cite{Fox62}; Joyce~\cite{Joyce82}), proved
+in Lean for the quandles used here. If a word's count differs from $K$'s, the word is not $K$. For most targets
+$x\triangleright y=tx+(1-t)y$ over $\Z/p$; the pair $p{:}t$ in \cref{tab:knots} names it.
+
+\subsection{Proving the program, not a model of it}
+The Rust source is translated into Lean by Aeneas~\cite{Aeneas22}, and the theorems speak about that
+translation. The final statement reads:
+\begin{lstlisting}
+theorem lower_bound_of_search (P) (hP : PlanePrime P)
+    (hnt : ∀ u, KnotType P u → u.length ≠ 4) (L : Nat) (hL : L ≤ 54)
+    (H : ∀ n, 8 ≤ n → n < L → n % 2 = 0 →
+         ∃ F : FinishedRange n (fun w => ¬ KnotType P w), F.L ≠ []) :
+    ∀ u, KnotType P u → L ≤ u.length
+\end{lstlisting}
+In words: if at every even length below $L$ the search, split into ranges of tasks that cover all of them,
+ran to the end and returned no word of type $K$, then $K$ has no polygon shorter than $L$. It uses only
+Lean's three standard axioms~\cite{Lean4}, with no \lean{sorry} and no \lean{native\_decide}. About
+$65\,000$ lines of proof connect the program to the mathematics.
+
+\begin{notconvinced}
+What remains outside the proof is short enough to list. (i) \Cref{lem:prime}, and the fact that the listed
+knots are prime. (ii) The translator and a few hand-written models of library functions. (iii) That the binary
+that ran was built from the proved source, and that the record of runs is true. (iv) That no integer
+overflowed: release builds wrap silently; the random audit is to re-run sampled ranges with overflow checks
+on. (v) That the upper-bound polygons are the knots named; for this we rely on~\cite{Sch09}.
+\end{notconvinced}
+
+\section{Where the computation stands}\label{sec:status}
+The work at length $n$ is cut into independent tasks and shared among volunteers' free GitHub runners, with a
+random audit. \Cref{tab:status} is the honest state of $\mathrm{H}$ for the program that the theorem is about.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lrl@{}}
+\toprule
+$n$ & tasks & state\\
+\midrule
+$8$--$34$ & & to be run (at $8$--$14$ with a shorter walk bound)\\
+$36$ & $5\,832$ & run once; all $33$ targets with $L_K>36$ separated\\
+$38$--$46$ & $21\,435$--$22\,699$ & to be run\\
+$48$ & $324\,710$ & to be run; an older program finished ($2.75\times10^{12}$ nodes), not covered\\
+$50$ & $326\,566$ & to be run\\
+\bottomrule
+\end{tabular}
+\caption{The computation behind \cref{thm:main}.}
+\label{tab:status}
+\end{table}
+
+\noindent Cost grows about four- to five-fold per two steps. Proving $54$ would be some days of the present
+fleet; each further pair of steps multiplies that.
+
+\section{The table}
+\begin{table}[h]
+\centering
+\footnotesize
+\input{figs/table.tex}
+\caption{$\Len(K)$ for thirty-seven prime knots, conditional as in \cref{thm:main}. The third column lists the
+colour tests, $p{:}t$ for the Alexander quandle over $\Z/p$, and $p^{3}{:}$J for a three-dimensional one with
+a Jordan block. Marks: (a) proved by Diao~\cite{Diao93}; (b) reported in~\cite{Sch09}; (c) proved
+in~\cite{CS52}. For the others we are not aware of an earlier proof.}
+\label{tab:knots}
+\end{table}
+
+\bibliographystyle{plainurl}
+\bibliography{lengths}
+\end{document}
