@@ -1,0 +1,8 @@
+part=30/64 L=23 W=1 minsum=24 uturns=0 walks_ending_on_level0=234024150 tested=234024150 one_bridge=224333253 printed=9690897
+maxima along x: 0:0 1:176655598 2:55496264 3:1871123 4:1165 5:0 6:0 7:0
+maxima along y: 0:265726 1:27484572 2:136573948 3:68470308 4:1229596 5:0 6:0 7:0
+maxima along z: 0:0 1:168930795 2:63302591 3:1790697 4:67 5:0 6:0 7:0
+words=9690897 bad=0 certified_unknot=9690868 unresolved=29 flip_searches=90298728 limit=200000
+final_length 4: 9690868
+final_length 26: 29
+seconds=1112 host=github-actions arcslab.cpp=aec2462582fa2588 commit=99bc52896a066cf71598665d197d5b2b80e2b4ec
