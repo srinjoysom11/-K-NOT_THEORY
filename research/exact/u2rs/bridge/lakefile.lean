@@ -44,3 +44,7 @@ lean_lib MathPathX where
 @[default_target]
 lean_lib Bridge where
   globs := #[.andSubmodules `Bridge]
+
+-- per-target reference checks: tens of CPU-hours in all, built on GitHub Actions, not by default
+lean_lib RefOK where
+  globs := #[.submodules `RefOK]
