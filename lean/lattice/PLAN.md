@@ -12,7 +12,8 @@ theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
 `IsotopyExtensionThm` (Edwards, Kirby) and `DynnikovPrasolovThm` are published. `Link`, `Link.Equiv` and `arcIndex` are
 those of `Ropelength`. `Closed n` is a closed self-avoiding lattice polygon with `n` edges, `C.link` is its link, and
 `IsUnknot K` says that `K` is isotopic to the boundary of a unit square (`Lattice/Knot.lean`). `hQ` is our own lemma,
-still open; the goal is to remove it.
+still open; the goal is to remove it. It now follows from one smaller statement, `Cut.Doubles` (see "The cut curve"):
+`Cut.lattice_bound_of_doubles` is the target with `Doubles` in place of `hQ`.
 
 Without it, `three_bound` gives `3 alpha(K) <= n` from the published theorems alone.
 
@@ -31,6 +32,47 @@ Without it, `three_bound` gives `3 alpha(K) <= n` from the published theorems al
 | unit squares are unknotted; `open_moves` (`lem:uturn`, Empty-Box); `flip_shortens` | `Shorter.lean` |
 | all joints cost at most `n/2 + turning4/4` (`sum_jointCost_le`) | `Joints.lean` |
 | the builder with all corners sharp: `6 alpha <= n + corners` (`six_alpha_le`) | `Sharp*.lean` |
+| a front bound with points repaired by lifting (`front_bound_lift`) | `Lift.lean` |
+| the cut curve as a `Front`; its joints cost at most `jointCost` (`open_curve_of`) | `CutCurve.lean` to `CutEnd.lean` |
+| the cut curve has the knot type of the polygon, file 10 Lemma 1 (`Cut.shape`) | `CutPoly.lean` to `CutDone.lean` |
+
+## The cut curve: what is left (`Cut.Doubles`, `CutEnd.lean`)
+
+`Doubles P` is our own statement, NOT proved and not tested numerically. It asks for offsets `o` of the joints (one per
+joint, `|o| <= 1/100`, of period `N`), a size `δ <= 1/100`, and for each `i < 4` two finite sets `WR i`, `WL i` of
+double points to lift, such that every other double point of `front P o δ .. i` has the right order in both structures,
+the lifted ones are isolated, and `sum_i (|WR i| + |WL i|) <= 4 * sum of the costs of the full chains`. If it fails for
+a polygon, this says nothing against `OpenCurve` itself: it may be the drawing or the choice that is wrong.
+
+How this drawing differs from Sections 2 to 4 of file 10:
+- piece `j` is the straight segment between its two face points, with a turn of size `δ` at each end; it leaves the face
+  in the direction of the joint: across the face, or along it when both pieces are in one cube;
+- at a U-turn the sense is fixed by the drawing (`sense`: the arms must not cross at the face), so a joint turns by at
+  most a half-turn (`turn_joint`);
+- the curve is not moved between the two structures: one shadow serves both, so there is no writhe term.
+
+Proof intended for `Doubles` (on paper, not in Lean): (1) offsets ordered face by face by the levels of the joints (the
+sign is forced by the chains; then a small perturbation removes triple points); (2) along a chain the side from which
+the next piece enters each shared face is switched at one cell, which gives the only crossing of the chain;
+(3) away from chains the order is right by `below_of_perp`, `below_of_sense` and the margins; (4) where all cells of
+a chain are wrong for a constant, one point is lifted. `Chain.Crosses` was compared with the planar picture in all
+end-cell configurations by a script (not in the repository).
+
+## Where `six_alpha_le` differs from Section 3 of `arc_index/arc_index_bound.tex`
+
+(The section of the proof of `6 alpha <= L + C`: "Sticks, joints and heights" to "Proof of the first theorem".)
+- The tex changes the heights of the curve to admissible `H` in `Z/2` and proves that the type is kept
+  (`lem:type`). Lean leaves the curve at the lattice levels (its type is Lemma 1, by scaling the offsets to 0) and
+  rounds only the two lift heights: `kR = ceil(c + z - a)` with `c = (2i+1)/8`. The four constants `c` take the place
+  of the four pairs `(p, g)`.
+- The tex computes framings (`lem:twist`, `cor:fr`) with the writhe, which cancels. Lean never mentions the writhe: it
+  goes through `Ropelength.arcIndex_le`, and the bound is half the total of the jumps of `kR` and `kL`.
+- The check of admissibility (`lem:adm`) becomes: at every double point of the drawing the order of the levels is the
+  order of both lifts (`Sharp.meet`, `SharpFront.lean`). The drawing has rounded corners, and a reversal is two quarter
+  turns and a short connector at the middle level `(zin + zout)/2`, not a jog at a chosen height.
+- The average (`lem:avg`) is an identity of ceilings (`quarter_sum`).
+- The statement is for `Polygon n`, which excludes spurs (`lem:uturn`) and also Empty-Box words; the tex needs only
+  the first. A shortest polygon has neither, so `three_bound` is for every closed polygon.
 
 The all-sharp builder: cells and data (`Sharp.lean`, `SharpMeet.lean`, `SharpPieces.lean`), all double points
 (`SharpCross.lean`, `SharpArc.lean`, theorem `meet`), heights (`SharpFront.lean`), Lemma 1 (`SharpIso.lean`,

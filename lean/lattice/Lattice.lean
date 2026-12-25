@@ -7,6 +7,7 @@ import Lattice.Shorter
 import Lattice.Sense
 import Lattice.Front
 import Lattice.SharpEnd
+import Lattice.CutDone
 
 #print axioms Lattice.lemma6
 #print axioms Lattice.lemma6'
@@ -53,3 +54,9 @@ import Lattice.SharpEnd
 #print axioms Lattice.three_bound
 #print axioms Lattice.polygon_bound
 #print axioms Lattice.lattice_bound
+#print axioms Lattice.Front.front_bound_lift
+#print axioms Lattice.Cut.turn_joint
+#print axioms Lattice.Cut.open_curve_of
+#print axioms Lattice.Cut.shape
+#print axioms Lattice.Cut.open_curve_of_doubles
+#print axioms Lattice.Cut.lattice_bound_of_doubles
