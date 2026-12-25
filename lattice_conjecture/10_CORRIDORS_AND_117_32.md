@@ -36,22 +36,25 @@ Give a piece of level m and direction phi in xi_R the unique height congruent to
 **Lemma 3.** At a joint with level difference D and turn t the mean cost (|D_R - t| + |D_L + t|)/2 is max(|D|/2, |t|).
 *Proof.* D_R - t is a difference of two integers of the form ceil(c + x) - ceil(c + y) with x - y = D/2 - t. It takes only the two integers next to D/2 - t and has this mean, so the mean of its absolute value is |D/2 - t|. The same holds for D_L + t with D/2 + t. Half the sum is max(|D|/2, |t|). QED
 
-Two pieces that meet at a side turn by at most 1/2. At a reversal choose the side of the turn, the same for both structures, with |t| <= 1.
+Two pieces that meet at a side turn by at most 1/2. If one or several reversals lie between two pieces, all their vertical segments stand over one point, and we treat them as one joint. (Several in a row have the same sense, because a vertical edge, a horizontal edge and the opposite vertical edge do not occur.) There t is the turn seen from above, |t| <= 1, and |D| >= 2, so the cost is |D|/2.
 Give every vertical edge the amount 1/2: a T gives 1/4 to each of its two joints, a V gives l/4 to each, a reversal l/2 to its joint. Joints with a V or a reversal cost no more than they receive (l >= 2). What the other joints cost beyond this is the *turning excess*:
 
 | joint | received | excess |
 |---|---|---|
 | H, H | 0 | abs(t) |
 | H, T | 1/4 | max(0, abs(t) - 1/4) |
-| T, T, both up or both down | 1/2 | max(0, abs(t) - 1/2) |
-| T, T, opposite sense (equal levels) | 1/2 | abs(t) - 1/2 |
+| T, T (always both up or both down) | 1/2 | max(0, abs(t) - 1/2) |
 
 Let T_z be the sum of the excesses. The mean cost of all joints is at most E_z/2 + T_z, where E_z is the number of vertical edges.
 
 ## 4. Wrong orders
 In the projection of Q many pieces overlap. Move the points p(e) sideways by small amounts along the face. At one projected side the edges have different levels. Only edges with levels k, k+1 belong to pieces with g < 2, together with levels k, k+2 when level k+1 is empty at this side (then a T is involved). So the relative position of any two such neighbours in the stack can be chosen freely, independently for each side. The two edges of a reversal must keep the same position; this is allowed, because between their levels the side is empty.
 
-These choices may depend on c and on the structure: two choices are joined by a small isotopy of Q during which the horizontal framing moves continuously, so its linking number (the writhe term of `lem:general`) is the same.
+These choices may depend on c and on the structure. `lem:general` uses f_R = w + ½ sum |D_R - t| and f_L = w - ½ sum |D_L + t| with the same writhe w and the same turns t. Let two choices have writhes w, w' and turns t, t'.
+- A small shift changes the turns by small amounts, except that a turn close to 1 at a reversal can jump to a turn close to -1. If there is no jump, the two diagrams are joined by a regular homotopy with only second and third Reidemeister moves, because Q stays embedded. So w = w'.
+- At a jump at a reversal that goes up, w - t/2 stays the same: move the directions of the two pieces past each other and let the heights follow continuously. This is an isotopy of Legendrian curves (the two pieces have a level difference of at least 2, so their order is right), and its framing number w + ½(D_R - t) + ... does not change, nor does D_R. So the jump of w is the jump of t/2. Because D_R - t >= 0 and D_L + t >= 0 for both values of t (|D|/2 >= 1 >= |t|), the difference f_R - f_L is the same as if both structures used the same t. If the reversal goes down, change the signs.
+
+So the formula for f_R - f_L holds with one common t, up to errors that vanish with the shift.
 
 If two pieces cross and their heights are in the wrong order, lift the upper one by 1 on a short segment at the crossing. By `lem:general` this costs 1 (in that structure, already halved). So
 
@@ -64,6 +67,10 @@ If two pieces cross and their heights are in the wrong order, lift the upper one
 *Proof.* Compare the windows. Both heights lie in the common part of the windows exactly if they lie in I. QED
 
 *Pieces without a common side* cross only if both are straight, at a right angle. By (c) this is not wrong.
+
+*Reversals.* If t reverses over a site v, it has no piece there. Another strand s that comes through the same side has a piece in v, but t is only a point there. So the order of s and t at this side is free, and a chain that ends in this way needs no crossing. The two edges of t at this side have the same position; both conditions on s (below) and on another strand (above) can be met. The two parts of t that leave the reversal together have a level difference of at least 2 at first, so their crossing, if they need one, is put there.
+
+*No closed chains.* A chain that never ends would pair every piece i of P with a piece f(i) over it, along the whole polygon. If f(i) = i + n (mod the number of edges), the level of edge i + n is above that of edge i for every i, but both have the same sum over i, a contradiction. If f(i) = n - i, then f(f(i)) = i, so i would lie both below and above f(i), a contradiction.
 
 *Pieces with common sides.* Let s (lower) and t (upper) run together. Cut their common way at every site where g >= 2. A maximal part is a *chain*. If the strands have to change sides along a chain, one crossing is enough, and it can be put into any cell of the chain, including the two end cells.
 - If the chain ends at a cell with g >= 2, or if the strands separate in a cell that has a T, put the crossing there. It is not wrong.
@@ -125,13 +132,15 @@ Add over the three axes: 3 alpha <= L/2 + T + F, with T, F the sums of the exces
 An earlier run of `adv.py` reported an underpaid pair. The conflict was at the cut end of the random word, where payments cannot be read. Such chains are now left out.
 
 ## 7. What a referee should attack
+The author went through the proof a second time, step by step (25 December 2026). The first version did not treat strands that meet a reversal, closed chains, consecutive reversals, or the jump of the turn at a reversal. These are now in Sections 3 and 4. The constant did not change. This is not an independent review.
 1. "These choices may depend on c and on the structure" (Section 4). If this is rejected, a chain without T still has cost 1/4, but further kinds of chains may cost something.
 2. The claim that the orders at different sides are independent, with edge levels k, k+1, k+2.
-3. Lemma 1 at a T next to a T of opposite sense, and at reversals.
+3. The jump at reversals in Section 4, and Lemma 1 at reversals.
 4. Lemma 5: distinctness of payments.
 
 ## 8. How far this goes, and what we learned on the way to 4
 - **Ceiling of this rule: 15/4.** Without the payments of T pieces the linear program gives 3.75, stopped by words like `eddd`. Turning alone gives exactly 4 (`eennuuss`). So fixed diagonal corners cannot give slope 4. (floating-point linear programs)
+- **A flatter rule does not help** (`corridors/flat_rule.py`). Cut a corner a,a,b,b from site to site instead of midpoint to midpoint, with its own payments, alone or mixed with the rule above. The value stays 3.75 without T payments (blocked by `dedd`, `eddd`) and 3.65625 with them (blocked by `eesdds`).
 - **Corridors.** The proof allows any curve inside the cubes, not only midpoints. With free positions on the faces the forced turning is almost 0: at most 0.0174 per edge over all repeating words up to length 8, instead of 1/4 (`corr.py`, grid of positions, so an upper bound). **The whole problem of slope 4 is the price of wrong crossings.**
 - **On real polygons wrong crossings are rare.** For the rule above they add up to 82 on all 249 polygons, against payments of 1690. The proved cost is at most 0.2408 L on each of them, below L/4.
 - **Payments that see only one strand are too pessimistic.** `pr.py`/`opt.py` choose positions and payments together by alternating linear programs (local optima, no proof). They stay near 3.4 to 3.6, also for the single word `een`. The dual solution shows why: it puts different upper strands over neighbouring sites that could not be there at the same time.
