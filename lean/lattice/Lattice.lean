@@ -2,6 +2,7 @@ import Lattice.Arithmetic
 import Lattice.ChainExamples
 import Lattice.CellSym
 import Lattice.PolygonExample
+import Lattice.Target
 
 #print axioms Lattice.lemma6
 #print axioms Lattice.lemma6'
@@ -29,3 +30,7 @@ import Lattice.PolygonExample
 #print axioms Lattice.Polygon.below_unique
 #print axioms Lattice.Polygon.straight_crossing
 #print axioms Lattice.Polygon.example14_full
+#print axioms Lattice.Polygon.sum_jointCost_le
+#print axioms Lattice.Closed.link
+#print axioms Lattice.polygon_bound
+#print axioms Lattice.lattice_bound
