@@ -1,6 +1,7 @@
 import Lattice.Arithmetic
 import Lattice.ChainExamples
 import Lattice.CellSym
+import Lattice.PolygonExample
 
 #print axioms Lattice.lemma6
 #print axioms Lattice.lemma6'
@@ -18,3 +19,13 @@ import Lattice.CellSym
 #print axioms Lattice.Cells.payAbove_planar
 #print axioms Lattice.Cells.payAbove_reverse
 #print axioms Lattice.chain7_wrong
+#print axioms Lattice.word_chains
+#print axioms Lattice.Polygon.polygon_chains
+#print axioms Lattice.Polygon.chain_cover
+#print axioms Lattice.Polygon.chain_ends
+#print axioms Lattice.Polygon.exists_not_above
+#print axioms Lattice.Polygon.lemma2
+#print axioms Lattice.Polygon.above_unique
+#print axioms Lattice.Polygon.below_unique
+#print axioms Lattice.Polygon.straight_crossing
+#print axioms Lattice.Polygon.example14_full

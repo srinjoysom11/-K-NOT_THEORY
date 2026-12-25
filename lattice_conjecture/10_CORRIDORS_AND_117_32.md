@@ -70,7 +70,7 @@ If two pieces cross and their heights are in the wrong order, lift the upper one
 
 *Reversals.* If t reverses over a site v, it has no piece there. Another strand s that comes through the same side has a piece in v, but t is only a point there. So the order of s and t at this side is free, and a chain that ends in this way needs no crossing. The two edges of t at this side have the same position; both conditions on s (below) and on another strand (above) can be met. The two parts of t that leave the reversal together have a level difference of at least 2 at first, so their crossing, if they need one, is put there.
 
-*No closed chains.* A chain that never ends would pair every piece i of P with a piece f(i) over it, along the whole polygon. If f(i) = i + n (mod the number of edges), the level of edge i + n is above that of edge i for every i, but both have the same sum over i, a contradiction. If f(i) = n - i, then f(f(i)) = i, so i would lie both below and above f(i), a contradiction.
+*No closed chains.* A chain that never ends would pair every cell i of P with a cell f(i) over it, along the whole polygon, where f(i) = i + n or f(i) = n - i (mod the number of cells). Every f(i) has a higher level than i. But f is a bijection of the cells, so both levels have the same sum over i, a contradiction.
 
 *Pieces with common sides.* Let s (lower) and t (upper) run together. Cut their common way at every site where g >= 2. A maximal part is a *chain*. If the strands have to change sides along a chain, one crossing is enough, and it can be put into any cell of the chain, including the two end cells.
 - If the chain ends at a cell with g >= 2, or if the strands separate in a cell that has a T, put the crossing there. It is not wrong.
