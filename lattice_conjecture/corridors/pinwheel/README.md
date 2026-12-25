@@ -6,3 +6,4 @@ Pinwheel hunt (see `../../13_SHARP_OR_CUT.md`, Section 6). Needs `pip install py
 - `equal_flips.py` : lowest cost reached from the three stored packings by flips that keep the length.
 - `nf.cpp`, `desc.cpp` (compile in this folder with -O3, run with STACK=1 STRICT=1): moves to lower cost at equal length, once and repeated. `desc 4 200000 < violators_204.txt`.
 - `samp.py` : random pinwheel packings with few edges. `curt.py` : curtains of a packing.
+- `tight.cpp seed secs perPack`, `breed.cpp seed secs perRun`, `breed2.cpp` (same, no closed loops, env LO = least cell side): tighten tangles at fixed type, then least X. Results in `bred_tangles.txt`.
