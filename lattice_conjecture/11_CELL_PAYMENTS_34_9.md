@@ -105,11 +105,26 @@ A first version of this program gave 3.43 at 0, 0. It fixed the place of the cro
 
 *Only the corners that are long on both sides* (shift t2 only at a, a, b, b): for n = 1 the values are 3.429 for t2 = 0.02, 0.125, 0.25, 0.375 and 3.185 for t2 = 0.5, against 3.818 without a shift. To repeat it, change `side` in `shift_gen.cpp` and `ofs` in `shift_lp.py` so that t2 needs two equal edges after the corner.
 
-**How bad can a real packing be? (estimate by hand, not checked)** Let F count only wrong crossings that really occur. The program allows every strand its worst neighbours at once.
-- Layers of staircases e,e,n,n between layers of straight strands: T + F = 3/16 per edge, below 1/4.
-- If every straight strand could have such a staircase on all four sides, T + F would be about 0.27 to 0.29 per edge. This would give a value of about 3.8 to 3.9 for this cutting rule. We do not know if there is room for it.
+## 7. A precise target for slope 4
+Let F' be the mean number of wrong crossings that really occur, instead of the payments F. T is the turning excess, C the number of corners. File 10, Section 4, proves 3 alpha <= L/2 + T + F'.
 
-So payments that see three strands may improve 34/9, but this cutting rule alone may not reach 4.
+**Target (open).** T + F' + C/6 <= L/3 for every shortest polygon.
+
+*It implies 4 alpha <= L.* Take 3/4 of alpha <= (L/2 + T + F')/3 and 1/4 of alpha <= (L + C)/6:
+alpha <= L/8 + (T + F')/4 + L/24 + C/24 = L/6 + (T + F' + C/6)/4 <= L/6 + L/12 = L/4.
+With an additional constant c on the right side of the target we get 4 alpha <= L + c.
+
+**The share 1/4 of the first theorem cannot be smaller.** `corridors/packing_3_11.py` builds a periodic packing of infinite strands and computes its cost by brute force:
+- straight strands along x at all (y, z) with y, z even;
+- staircases e,e,n,n in the planes z odd and e,e,u,u in the planes y odd, so that every straight strand has a staircase on all four sides.
+
+The strands are disjoint. Per 11 edges, T = 2, F' = 1, C = 4. So the cutting rule alone gives at most 3/(1/2 + 3/11) = 3.882 there, and it needs a share of at least 1/4 of the first theorem to reach 4. The target holds there with equality: 2 + 1 + 4/6 = 11/3.
+The flat staircase e,e,n,n,u,u,s,s also gives equality, with T = 1/4 and C = 1/2 per edge, and it does not allow a larger share than 1/4. So if the target is true, the mix 3/4, 1/4 is the only one for this rule.
+(A periodic packing is not a knot. It shows what an argument that looks only at bounded pieces can give.)
+
+**Test.** `corridors/target_four.py`: no violation on the 249 stored polygons; the least room L/3 - T - F' - C/6 is 1, at a polygon of 9_1 with L = 54. F' is 0 on the tightest ones, so this tests the turning much more than the crossings. Dense packings are the harder test and have not been searched.
+
+**Why payments between two strands are not enough.** They give 34/9. In the target every strand may use its own room: a straight strand has 1/3 per edge, and a chain over 3 of its cells costs 1/4. The proof must use that the same cell cannot be loaded from many sides by strands that have no room themselves.
 
 **Next.** Both tight chains need a long straight strand and a jog next to it. Ideas that keep the midpoints:
 1. Use three strands. Can the packings that the dual solution asks for (`cell_dual.py`) exist? A strand that jogs over a straight strand in most of its cells needs many parallel straight strands at the same level. If this forces other words, the bound improves.
