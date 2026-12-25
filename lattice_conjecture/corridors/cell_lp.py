@@ -46,6 +46,7 @@ def chains(K):
             out.append((tuple(s)+(D(p+1),),tuple(t)+(D(p),),True))
             rec(s+[D(p)],t+[D(p)],p,p,n+1);rec(s+[D(p+1)],t+[D(p+1)],p,p+1,n+1)
             rec(s+[5,D(p),D(p-1)],t+[D(p),5,D(p-1)],p-1,p-1,n+2)
+            rec(s+[D(p+1),4,D(p+1)],t+[4,D(p+1),D(p+1)],p+1,p+1,n+2)
         else:rec(s+[D(p)],t+[D(p)],p,p,n+1)
     rec([D(1),D(0)],[D(0),D(0)],0,0,1)
     return [c for c in out if okl(c[0]) and okl(c[1])]

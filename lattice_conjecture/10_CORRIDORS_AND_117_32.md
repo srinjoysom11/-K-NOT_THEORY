@@ -93,7 +93,7 @@ Payments in units 1/116 (so 1/4 = 29), for each side (above, below) separately:
 (*) Only if the turns of the strand near this T go in one direction, as in the proof. The end that pays decides the side: lower end = payment to above, upper end = payment to below. In the straight case the piece at the other end must be H; in the bent case too.
 
 *Proof, no T in the chain.* All cells have the same I, of length 1/2. It contains exactly two multiples of 1/4, theta (an axis) and a neighbour, theta' (a diagonal). So the mean cost is at most 1/4: at an end cell the directions differ by 1/4, and both must lie in I. At an end cell the directions differ, so one strand is straight and one is bent, and u has the larger one.
-So the same strand is straight at both ends, and the other is bent at both ends. All straight pieces have the direction theta, so the common edges are b^{j1}, a, b^{j2}, a, ..., b^{jk} with single edges a, b in direction theta.
+So the same strand is straight at both ends, and the other is bent at both ends. All straight pieces have the direction theta, so the common edges are b^{j1}, a, b^{j2}, a, ..., b^{jk}, where b has direction theta and each a is a single edge perpendicular to b.
 - k = 1, m = j1: the strand that is bent at the ends has a, b^m, a. The other is straight over m + 1 sites in a run of m + 2 edges. Sum: 2·9 + 11, 3·9 + 2, or at least 4·9. All are >= 29.
 - k >= 2: both strands have b, a, b, which gives 22. The first group gives 11 more if j1 = 1, and at least 2·9 from the strand that is straight at the end if j1 >= 2. Sum >= 29.
 

@@ -1,0 +1,18 @@
+name = "lattice"
+version = "0.1.0"
+defaultTargets = ["Lattice"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.25.0"
+
+[[require]]
+name = "ropelength"
+path = "../ropelength"
+
+[[lean_lib]]
+name = "Lattice"

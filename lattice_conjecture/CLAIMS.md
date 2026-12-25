@@ -9,4 +9,4 @@ Fill in the result when you stop, also if it failed. A claim without news for 7 
 | C5, C16 | research/arc-index-conjecture | 2026-12-25 | done, needs a referee | gap of 18/5 closed; 117 alpha <= 32 L, two-sided payments; `10_CORRIDORS_AND_117_32.md` |
 | C6 (strip payments) | research/arc-index-conjecture | 2026-12-25 | working | aim: slope 4 |
 | C5 (cell payments) | research/arc-index-conjecture | 2026-12-25 | done, needs a referee | 34 alpha <= 9 L; `11_CELL_PAYMENTS_34_9.md`; the same file lists the ideas that failed |
-| Lean for 34/9 | research/arc-index-conjecture, lean/lattice | 2026-12-25 | working | finite checks first, then the geometry |
+| Lean for 34/9 | research/arc-index-conjecture, lean/lattice | 2026-12-25 | working | done: the finite checks (`lemma6`, `lemma6'`, `lemma_words`) and the final arithmetic; `bound_34_9_of` still assumes 3a <= L/2+T+F and 6a <= L+C. Open: Lemmas 3, 4, 5' and all of the geometry |

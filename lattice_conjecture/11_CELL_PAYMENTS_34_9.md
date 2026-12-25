@@ -28,12 +28,26 @@ The table gives the payment to **above**, in units of 1/120. It is the same for 
 *What the chains are.* By file 10, Section 4, a chain costs at most 1/4, and nothing unless the following holds, up to these symmetries: rotations and reflections of the plane, and the half-turn about a horizontal axis together with reversing the travel (this exchanges the lower strand s and the upper strand t). All of them preserve the payments.
 There is an axis direction p. In the first cell s goes from p+ to p and t from p to p, where p+ is the direction a quarter turn (90 degrees) to the left of p.
 Then the common directions in the cells are p.p, p.p+ or p+.p. After each p+ the next edge is p, because p+.p+ is not in the interval.
-It can happen that s goes straight on along p with one step down, at a cell v, and t turns from p to p-, with one step down, at the next cell; there is one edge between them. After that p- takes the place of p, by the table of intervals in file 10.
-(The quarter that was called theta there is p. If theta is a diagonal, the half-turn above exchanges the roles.)
+A step of the levels takes two neighbouring cells v, v' with one edge between them (file 10, Section 4). There are two kinds, and a chain can contain both:
+- *Down:* s goes straight on along p with one step down at v, and t turns from p to p- with one step down at v'. After that p- takes the place of p.
+- *Up:* t turns from p to p+ with one step up at v, and s goes straight on along p+ with one step up at v'. After that p+ takes the place of p.
+
+*Why.* Let theta be the direction p.p, and [a, a+1/2) the interval in a cell with two pieces H, so theta lies in [a, a+1/4), because theta and theta + 1/4 are both in the interval at the first cell. The intervals are
+
+| | v | v' | after |
+|---|---|---|---|
+| down | [a, a+1/4) | [a-1/4, a) | [a-1/2, a) |
+| up | [a+1/4, a+1/2) | [a+1/2, a+3/4) | [a+1/2, a+1) |
+
+Each interval at v, v' contains one multiple of 1/4: theta, theta - 1/4 (down) and theta + 1/4, theta + 1/2 (up). After the step the new interval contains theta - 1/2 and theta - 1/4, or theta + 1/2 and theta + 3/4, so theta - 1/2 or theta + 1/2 takes the place of theta.
+(If theta is a diagonal, the half-turn above exchanges the roles of s and t.) The first cell alone shows that a chain costs at most 1/4.
+
 In the last cell the last common edge is p; then t goes on along p and s turns to p+.
 *Why the last cell is as stated.* s has the larger direction there, both directions lie in the interval, and the interval contains only the directions p.p and p.p+ (or p+.p).
 
-*The check.* `corridors/check_cells.py`, Part A, lists all chains of this form with at most 6 cells and all beginnings of longer ones with 6 cells (a step down counts two cells). It takes for each strand the least payment over all possible edges before and after. The least sum is 30. Payments are not negative, so longer chains are paid for by their beginnings. QED
+*The check.* `corridors/check_cells.py`, Part A, lists all chains of this form with at most 6 cells and all beginnings of longer ones with 6 cells (a step down counts two cells). It takes for each strand the least payment over all possible edges before and after. The least sum is 30, also with 7, 8 and 9 cells. Payments are not negative, so longer chains are paid for by their beginnings. QED
+
+*Correction (25 December 2026).* The first version of this file and of `check_cells.py` listed only steps down. Reading a chain backwards turns steps up into steps down, but a chain can have both; the smallest has 7 cells: s = `nedesseuen`, t = `eeedssueee`. The agent that formalizes the proof in Lean found this. With the steps up the least sum is still 30, so the table and the bound did not change.
 
 *No payment is used twice.* A cell has at most one piece with g < 2 above it and at most one below it (file 10, Section 4), and a cell with its neighbour above lies in one chain only.
 
@@ -55,12 +69,14 @@ Let T be the turning excess of file 10 and F the sum of all payments over both s
 | 49628 random | 1253 | -1/60 |
 | 70414 aimed at steps down | 595 | -1/30 |
 
+`corridors/brute_chains.py` goes through all pairs of strands up to 10 cells with all steps up and down, without using the list of chains. The least payment is 30.
+
 ## 6. The rule tester, and what it says about the way to 4
 `cell_lp.py K r` takes the cutting rule, lists all chains with up to K cells, and finds the best payments that depend on r edges on each side of a cell. It needs a few seconds. `cell_dual.py` prints the words that block the value together.
 
-- **34/9 is the limit of this cutting rule with this kind of payment.** r = 1 gives 58/17 = 3.41; r = 2 and r = 3 both give 34/9; K = 5 to 10 makes no difference. (floating point)
+- **34/9 is the limit of this cutting rule with this kind of payment.** r = 1 gives 3.418, r = 2 gives 34/9, also for K = 9, with steps up and down. r = 3 gave 34/9 when only steps down were listed; more chains cannot raise it, and the table for r = 2 pays for all of them. (floating point)
 - **Chains with steps down do not matter any more.** Only two kinds of chains are tight: a straight strand against a, b, a and against a, b, b, a.
-- `chain_payments.py`: repairing only the first loss gives 15/4, the ceiling of payments by groups.
+- `chain_payments.py`: repairing only the first loss gives 15/4, the ceiling of payments by groups. (It lists only steps down, so 15/4 is not established by it. The theorem above makes it unnecessary.)
 
 What did not help:
 | Idea | Result | Script |

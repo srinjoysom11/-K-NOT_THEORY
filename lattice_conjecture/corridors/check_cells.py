@@ -31,6 +31,7 @@ def chains(n):
             out.append((s+(D(p+1),),t+(D(p),)))
             rec(s+(D(p),),t+(D(p),),p,p,k+1);rec(s+(D(p+1),),t+(D(p+1),),p,p+1,k+1)
             rec(s+(5,D(p),D(p-1)),t+(D(p),5,D(p-1)),p-1,p-1,k+2)
+            rec(s+(D(p+1),4,D(p+1)),t+(4,D(p+1),D(p+1)),p+1,p+1,k+2)
         else:rec(s+(D(p),),t+(D(p),),p,p,k+1)
     rec((D(1),D(0)),(D(0),D(0)),0,0,1)
     return [c for c in out if ok(c[0]) and ok(c[1])]
@@ -82,5 +83,5 @@ def partB():
     assert all(d[b]>=d[a]+c for a,b,c in E)
     print(len(ix),'words of 6 edges,',len(E),'words of 7 edges, rounds',r,', largest potential',max(d),': claim HOLDS')
 if __name__=='__main__':
-    assert max(partA(n) for n in(4,5,6,7))>=30
+    assert max(partA(n) for n in(4,5,6,7,8,9))>=30
     partB()
