@@ -70,4 +70,23 @@ What did not help:
 | lambda < 1/2 | not run. By hand: perpendicular strands start to conflict, at a cost of 4 mu for a straight strand against a gain of mu, for lambda = 1/2 - mu | |
 | Flat corners a, a, b, b | see file 10, Section 8 | `flat_rule.py` |
 
-**Next.** The two tight chains cross at an angle of 45 degrees because the curve goes through midpoints of faces. If the curve is moved off the midpoint, a jog crosses a straight strand more steeply and turns less. For a, a, b, a, a a constant slope of 1/3 would lower the turning from 1/2 to about 0.20 and the conflict from 1/4 to about 0.10.
+**Moving the curve off the midpoints: tried, does not help.** The two tight chains cross at 45 degrees because the curve goes through midpoints of faces. The hope was that a shifted curve crosses more steeply and turns less.
+`shift_gen.cpp` and `shift_lp.py` test this. An edge followed by a corner is shifted towards the corner, by t2 after a straight edge and by t1 after a single vertical edge. The program finds the conflicts from the geometry alone, for all pairs of strands that share at most n faces, so its values are optimistic (longer chains are left out).
+
+| n | t1, t2 | value |
+|---|---|---|
+| 2 | 0, 0 | 3.7778 (the same as the theorem, found without the theory of chains) |
+| 2 | 0.1, 0 | 3.00 |
+| 1 | 0, 0 | 3.818 |
+| 1 | 0.05 to 0.15, 0 | 3.818 |
+| 1 | 0.25, 0 | 3.791 |
+| 1 | 0, 0.04 | 3.286 |
+| 1 | 0, 0.167 / 0.25 / 0.5 | 3.341 / 3.397 / 3.191 |
+| 1 | 0, -0.04 | 3.273 |
+
+Already a very small shift is bad. *Why:* at the midpoints, strands that lie over each other coincide, and we may choose their order freely for each c. After a shift the order is given, and many pairs are forced to cross at small angles. So the midpoint is a special point, and small changes of it cannot work.
+A first version of this program gave 3.43 at 0, 0. It fixed the place of the crossing before c was known. The proof lets it depend on c, and this matters.
+
+**Next.** Both tight chains need a long straight strand and a jog next to it. Ideas that keep the midpoints:
+1. Use three strands. Can the packings that the dual solution asks for (`cell_dual.py`) exist? A strand that jogs over a straight strand in most of its cells needs many parallel straight strands at the same level. If this forces other words, the bound improves.
+2. Let the choice of the curve depend on the place (for example on the parity of the site), because strands over the same site know the same place. The strands then still coincide.
