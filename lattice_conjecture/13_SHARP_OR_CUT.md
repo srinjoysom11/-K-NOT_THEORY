@@ -2,6 +2,9 @@
 
 **Status.** The best bound with a written proof is still 34/9 (file 11). This file has a new construction, argued by hand, and one inequality, tested by computer. **If both are proved, then 4 alpha(K) <= Len(K) for every nontrivial knot.** The conjecture has + 4 on top; this file says nothing about that constant.
 
+
+**Read Section 6 first (2026-12-25):** Conjectures S and S' are false for strands that only obey the short-word and one-flip lemmas. They are open for shortest polygons.
+
 ## 1. The construction
 Fix an axis (a *view*). As in file 10, a cell is a site of the plane where the polygon enters by one side and leaves by another, with a vertical run of l edges between. A cell *turns* if the two horizontal edges are perpendicular. For every turning cell with l = 0 or 1 choose freely, in each view:
 - **cut** (the rule of files 10 and 11): one piece between the midpoints of the two sides, in a diagonal direction, at level k + d/2;
@@ -85,3 +88,31 @@ For the full rule the blocking strand can be the single word e,e,e,n,e,e,s repea
 **Next.**
 1. Corners cut because of a third strand: show that the strand that forces the cut has room to pay.
 2. Enumerate all ways to place such neighbours on the four sides of a straight piece of three edges, and use the joint list in the program in place of four independent sides.
+
+## 6. Pinwheels: Conjectures S and S' need shortest strands
+**Slack.** Multiply the cost of all wrong crossings by a factor. Payments between two strands reach slope 4 only for a factor up to 0.75 (chains up to 7 cells, payments that see 3 edges). In the random searches the inequality held at 1.05 and 1.15 (19 runs) and failed at 1.25. A proof needs 1. Payments by whole 2x2x2 blocks, with one class per edge or site, give no gain (`corridors/pinwheel/win.py`).
+
+**The obstruction is real.** What limits the payments is a straight piece a,a,a with a jog a',b,a' over its middle edge on all four sides. By hand this is a *pinwheel*: the four jogs turn the same way round, and they fill all 18 sites of the 2x3x3 box. A SAT solver finds repeating packings in which every a,a,a has its four jogs and every jog has a straight piece on both sides.
+
+**These packings break the inequality.** Torus 4x4x4, sites numbered (x*4+y)*4+z:
+`eennwwwddeeesswwwdde` from 0, `esswss` from 1, `ennwnn` from 3, `euuwuu` from 4, `eddwdd` from 12. 44 edges, X = 12, allowed 11. **The best choice of sharp and cut also gives 12.** All strands are infinite, all words pass the rules for short words, and no single flip gives a short-cut. The largest excess seen is 2 on 88 edges.
+
+So Conjectures S and S' are **false for strands that only obey the lemmas we have proved**. My earlier 58 searches missed this: they are random, and such packings are rare.
+
+**But they are not shortest.** The packing above gets shorter in 6 moves (flips, and one step that first makes it longer). So S and S' are still open for shortest polygons, and *a proof must use shortening moves of several steps*. This is new: the proof of 34/9 uses only short words.
+
+**How large are the moves?** One packing (4x4x8, 92 edges, X = 24, allowed 23: `eeunnuwwwnneeeuuwwwnneeeuuwwwsseeeunnuwwwsse` from 0, `esuwusesuwusesuwunenuwus` from 1, `esuwusesuwunenuwusesuwus` from 3) did not shorten when all moves were kept in a 4x4x4 box (8 places tried, 10 seconds each), and did in a 5x5x5 box, with patterns of 80 to 100 edges and empty sites. A larger box or a longer search could give smaller patterns; I have not shown that they are needed.
+
+**Hunt for a jammed one** (`corridors/pinwheel/run_hunt.py`; only packings in which all pinwheel contacts are used):
+
+| Torus | At most | Result |
+|---|---|---|
+| 4x4x4 | 47 edges | none left after 12 rounds, a complete search |
+| 4x4x8 | 95 edges | 33 rounds so far, every packing found gets shorter; not finished |
+| 6x6x6 | 111 edges | 26 rounds so far, every packing found gets shorter; not finished |
+
+No jammed packing that breaks the inequality is known. One would refute S and S' for infinite strands.
+
+**What this means for the plan.**
+1. The two-strand target 42/11 (Section 5) is below the 3/(1/2 + 24/88) = 3.88 that the pinwheel packings above allow, so they do not rule it out.
+2. Slope 4 by this curve needs a list of shortening patterns, found and checked by computer, that removes every pinwheel packing that breaks the inequality. Whether a finite list is enough is not known.
