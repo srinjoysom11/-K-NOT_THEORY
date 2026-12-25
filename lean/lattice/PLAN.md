@@ -38,36 +38,61 @@ piece, a vertical piece or a rest. No writhe appears. Nothing from `Track.lean` 
 smooth thick link), but `Track.cells` in `Assemble.lean` is the model for how to fill in the fields. A frame may have
 any axis as `v`, so the three views need no rotation of the link.
 
-## Open (2): `OpenCorners` (`thm:main`, `6 alpha <= L + C`). Medium to large.
+## Same sense (done, `Sense.lean`)
 
-Sticks, joints, the heights `H^{p,g}` of `arc_index_bound.tex`, Section 3, with the jogs of `fig:shift`; one `Cells`
-pair; average over the four choices. No crossing has to be repaired. It can reuse the cell builder of (3), so write it
-after the builder. The alternative is to cite nothing and prove it: it is our own theorem.
+`below_of_sense`: pieces with levels at least 1 apart are in the right order in one structure for every `c`, namely the
+one opposite to the sign of the angle between them. `below_of_perp`: perpendicular pieces, in both structures.
+`Chain.same_sense`: if the two end cells of a chain turn the same way (`Chain.Crosses`), one structure sees neither end
+cell wrong, hence is never `WrongAll`. Inner cells: separate the equal directions in the same sense (`height_perturb`,
+margin 1/8 for `c = (2j+1)/8`, then `below_of_sense`). So one shadow serves both structures and no writhe is needed.
+This is for the cut drawing only, see "Mixtures".
 
-## Open (3): `OpenCurve` (the curve `Q`). Large.
+## Design of the builder (not yet written in Lean)
 
-```
-alpha <= sum_c jointCost (P.rot A) c + sum_{x in fulls} cost x      (for each axis A)
-```
+### A. `front_bound`: no lattice, no crossings, no cut or sharp
 
-No `c` in the statement. Proof:
+Data: a closed cyclic list of pieces `j < N`. Each piece is a smooth planar arc `g_j : [0,1] -> C` with
+`g_j' = r_j dir(a_j)`, `r_j > 0` (a turn is a piece, or part of one), a smooth height `z_j` of the straight link, and two
+integers `kR_j, kL_j`. The lifts are `hR = a_j + kR_j`, `hL = -(a_j + kL_j)`. Between pieces there is a joint: a
+vertical segment over `g_j(1) = g_{j+1}(0)`, with `z, hR, hL` affine, and `a_j(1) = a_{j+1}(0)` (mod 2).
 
-1. Take `c_j = (2j+1)/8`, `j = 0..3`, and bound `alpha` by the mean over `j`. All nominal heights are multiples of 1/8
-   away from ties, so for perturbed directions (error < 1/8) the integers `h - phi` do not change and each `X` is an
-   exact integer. No limit is needed.
-2. Four-point form of Lemma 3 (easy), and `Chain.cost` = number of bad `(j, structure)` over 4 (`volume_badSet`, done).
-3. Shadow: move `p(e)` along its face by `delta * o(e)`. A reversal becomes a short piece along the face, at a level
-   between, with two turns of about 1/2. So no turn comes near 1.
-4. For each `j`, choose the offsets: each chain swaps sides in one cell that is not wrong, if there is one.
-5. **Claim to check** (on paper so far): in a chain that must cross, all crossings have the same sense (at both ends and
-   inside), so one of the two structures is never wrong. Then the choice in step 4 does not depend on the structure,
-   one shadow serves `R` and `L`, and the writhe argument of file 10, Section 4, is not needed.
-6. Which pieces in one square meet, as a function of the offsets (planar geometry of segments).
-7. A chain that is wrong in every cell: lift the upper strand by 1 on a short part (`X = +1, -1`, cost 1).
-8. Lemma 1: `HasType P.closed.link` for the curve `(c, z)` (`RegularFamily`, see `Poly.iso`).
-9. The `Cells` instance. `Cells.simple`: at a common shadow point the order of `(1-t) z + t h` does not depend on `t`
-   (uses `lemma4a`, `lemma2`, step 4). Note `Cells.vert`: where the shadow turns at rest, `z` must not be constant.
-10. Count `X` and apply `arcIndex_le`.
+Hypotheses: `HasType K` for the curve `(g, z)`; and for both lifts: two points with the same shadow are on one joint, or
+are the same point, or `(z x - z y)(h x - h y) > 0`.
 
-**Riskiest:** steps 4 to 6 with 9: that one choice of offsets gives exactly the predicted crossings at all sides at
-once, including free ends, reversals and several strands in one square.
+Conclusion: `alpha(K) <= 1/2 * sum_j (|kR_{j+1} - kR_j| + |kL_{j+1} - kL_j|)`.
+
+Proof: two `Cells` instances with `P = 2N` (even cells move, odd cells are `Vert` or `Rest`), `b = a`, `q = 0`, then
+`arcIndex_le`. `X` is 0 on moving cells and the jump of `k` on a joint. A lift at a wrong crossing is not a special case:
+it is two more joints with jumps `+1, -1`. About 300 lines.
+
+### B. The lattice drawing, per view and per `c_j = (2j+1)/8`
+
+The only free data: an offset `o(e)` for each horizontal edge (where the curve goes through its face),
+`sharp : Cell' -> Bool`, and the crossings to lift. Pieces of a cell:
+
+| cell | pieces | level | direction |
+|---|---|---|---|
+| reversal | none | | |
+| cut (and every straight cell, every cell with `len >= 2`) | side point to side point | `k + d/2` | `qdir` |
+| sharp (turning, `len <= 1`) | two legs, joint at the corner | `k`, then `k + d` | incoming, outgoing edge |
+
+A sharp leg is the line through the side point along its edge, so the offsets determine it; no further data.
+Turns are short arcs, at the sides and at corners. `kR, kL` are read from `height`.
+
+Cost: all sharp gives `6 alpha <= n + corners` (`OpenCorners`): a sharp `T` cell costs 1/2, which is its vertical edge;
+a sharp `H` cell costs 1/2 for one corner; other joints cost `|D|/2`. All cut gives `OpenCurve`.
+
+Work: (i) which pieces meet, as a function of the offsets; (ii) the order at each meeting: perpendicular
+(`below_of_perp`), one chain (`same_sense`, `below_of_sense`), or levels 2 apart (`lemma4a`); (iii) Lemma 1
+(`HasType` for `(g, z)`). This is the long part, probably a few thousand lines. Do all cut first. All sharp adds little,
+since all its legs are parallel to the axes.
+
+### Mixtures
+
+The builder allows any `sharp`; the count does not. Take a turning cell where both strands turn the same way, one sharp,
+one cut. The sharp one runs through the site, so it is outside the diagonal there. If it enters or leaves on the inner
+side, it meets the diagonal near that side at angle 1/4, which can be wrong (levels 1 apart). If it does both, there are
+two crossings of opposite sense, one for each structure. So the order at the sides is no longer free: in a mixed cell the
+sharp strand has to be the outer one, or it pays. A mixed rule needs its own strand model and finite computation.
+
+Two sharp strands cross only at right angles, since parallel legs have different offsets: confirmed.
