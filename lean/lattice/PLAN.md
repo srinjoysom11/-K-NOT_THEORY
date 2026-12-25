@@ -146,3 +146,14 @@ two crossings of opposite sense, one for each structure. So the order at the sid
 sharp strand has to be the outer one, or it pays. A mixed rule needs its own strand model and finite computation.
 
 Two sharp strands cross only at right angles, since parallel legs have different offsets: confirmed.
+
+## Numerical test of `Cut.Doubles`: the statement is false as written (tests/)
+
+`Doubles` asks for one offset vector `o` for all four phases `i`. That is false: on the word
+`dnnwwwwsseeenuuwwdddennuusssee` (n = 30, vertical axis z) `sum cost = 0`, but a chain of two cells needs its one
+crossing in one of the two cells, and one cell is wrong at phase i = 2, the other at i = 3 (`tests/common_offset.py`).
+File 10, Section 4, lets the offsets depend on `c`. With `o` chosen per phase every clause passes
+(`tests/doubles_test.py`). So the statement to prove is `∀ i < 4, ∃ o δ WR WL ...` with the same total count.
+`bound` then also needs: the joint term `|ΔkR| + |ΔkL|` of one phase does not depend on `o` (the turn at a reversal
+joint can flip between +1 and -1 with `o`; the term stays the same). Tested numerically, not yet proved.
+`OpenCurve` and files 10, 11 are not affected.
