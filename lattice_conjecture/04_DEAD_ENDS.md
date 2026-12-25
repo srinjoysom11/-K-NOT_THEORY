@@ -16,11 +16,15 @@ Read this before you start. "Revive if" says what would make the idea worth anot
 | Free offsets for vertex types on body diagonals | linear program stays at 1/3 | computed, words of 3 to 5 edges | longer words, unlikely |
 | Shape-dependent payments in halving | no better than 29/9 | computed for 5 values | a finer rule, small gain at best |
 | Squeezing by another factor | 1/2 is best | computed for 13 values | - |
-| Mixing halving and axis bound | `dseendwssednwwsdennw` stops it at 10/3 | exact | a third bound that is good at this word |
+| Mixing halving and axis bound | `dseendwssednwwsdennw` stops it at 10/3 | exact | **revived by Empty-Box Shortcut Lemma**: `dseendwssednwwsdennw` contains 4 copies of forbidden `enuws` (see `09_NEON_FINDINGS_AND_LEADS.md`) |
 | Halving in general | 60/17 = 3.529 even with free straight steps | computed, 5-edge words | keep some corners uncut, or heights that depend on the step type |
 | Connected sums for "+4" | a join saves too little | arithmetic | - |
 | "Some shortest polygon has C <= L/2" | not reached for 4 knots | search only | longer search; or use a weaker density, see C4 |
 | Random search for counterexamples | walks get stuck; organised patterns are not found | method too weak | seed the search with coils, staircases and weaves |
+| Unsmoothed face diagonals (1,1,0) | scale 1/3 is conflict-free, but 6-diagonal average gives 9 alpha <= 2L + 2C (weaker than 6 alpha <= L + C due to Jensen's \|t\| barrier) | proved | smooth first or decouple H+ != H- |
+| Local corner-flip discharging for C/L < 1 | parallel packed `enu` staircases fill Z^3 with C = L, zero valid flips, zero `a,b,-a`, zero empty-box shortcuts | proved obstruction | any proof of C <= rho L must use global knottedness |
+| Pure smooth ropelength bounds | R(3_1)/alpha(3_1) ~ 3.274 < 4 | proved ceiling < 4 | charge S^2-averaged smoothed curve against L^1 length L instead of Euclidean length (`09_NEON_FINDINGS_AND_LEADS.md` §3.4) |
+| Independent reversal signs t+ != t- in master inequality | breaks writhe wr(D) cancellation between xi+ and xi- (falsely gives 3 < 5 on 3_1) | proved bug to avoid | always share one fixed planar diagram D (or shared t) |
 
 ## Lessons
 1. **Write the proof out.** Notes with "the crossing can be made where..." hid the gap in 18/5.

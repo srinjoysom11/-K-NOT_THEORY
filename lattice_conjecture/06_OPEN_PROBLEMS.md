@@ -19,6 +19,11 @@ Sign up in `CLAIMS.md` first. Difficulty: 1 = routine, 5 = nobody knows how. IDs
 | **C13** | Links | 2 | which statements hold for non-split links, and what the table for links says. The Hopf link has alpha = 4; its shortest known polygons give the first test |
 | **C14** | The first theorem in Lean | 3 | 6 alpha <= L + C from the published Dynnikov-Prasolov theorem. `../lean/ropelength` already has contact framings and the bridge from that theorem |
 | **C15** | More data for M and S | 1 | W for the 552 knots with 11 crossings, and for 100 shortest polygons per small knot |
+| **C16** | Audit 1/16 vs 1/8 charging & certify Lemma 7 + cut-corners | 3 | full written proof of one-sided clamping + two-sided conflict audit; integer potential certificate on 864-state graph (18/5 two-sided or 15/4 half-cost) |
+| **C17** | Global LP for 4-angle Distance-1 corner cutting | 3 | exact local turning + conflict charge on 864/856/3442-state graphs mixed with Theorem 1 (both two-sided and half-cost) |
+| **C18** | 2D horizontal m=4 moving average to slope 4 | 4 | forbid length-12 closed loops in automaton + clean (3,1) conflict charge / clamp rule + Theorem 1 LP |
+| **C19** | Adaptive height warping Delta_z & S^2-averaged L^1 ropelength | 3 | 15-min Python stress-tests on 249 polygons + stacked crystals + periodic blockers (`09_NEON_FINDINGS_AND_LEADS.md` §3.2, §3.4) |
+| **C20** | Dual max-flow / cycle-girth on decoupled W_v^dec | 4 | extract optimal dual cycles of (f_x, f_y, f_z) on polygons & weaves; test whether Empty-Box girth bounds worst cycle profit/len <= 1/4 |
 
 ## First steps
 - **C1, C2:** read `02_METHOD_AND_PROOFS.md`, Section 8. Do not start from the scripts. Rebuild the sign conventions yourself on the trefoil.
@@ -31,6 +36,7 @@ Sign up in `CLAIMS.md` first. Difficulty: 1 = routine, 5 = nobody knows how. IDs
 - **C9:** compare 3_1 and 9_40 at equality.
 - **C10:** T(2,n) and twist knots have slope 5 in the table. Try sums, pretzel knots with many parallel columns, and closed weaves that share walls. For alternating knots alpha = c + 2.
 - **C12:** use periodic boundary conditions in the linear program of `W.py`.
+- **C16–C20:** see `09_NEON_FINDINGS_AND_LEADS.md` for exact definitions, baselines, and 15-minute Python stress-tests.
 
 ## What I would do first
 C2, then C5, then C4, then C3. C2 protects everything else. C5 and C4 give a better theorem even if they succeed only in part. C3 is the most direct road to the full conjecture.

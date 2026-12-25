@@ -21,7 +21,7 @@ Show that a shortest polygon has min(W_x, W_y, W_z) <= L/4 - 1.
 6 alpha <= L + C is strong when C is small. Show that every knot has a shortest polygon with C <= rho L; the slope is 6/(1 + rho).
 - **For it:** worst density in the data is 0.519 after a search; any rho below 0.862 improves the theorem.
 - **Tool:** a corner flip keeps L. A staircase `enen` becomes `eenn` if the site is free, and saves two corners. A polygon where no flip saves corners is locally blocked: each staircase corner has another strand at the flip site. **Count those blocking strands** (idea).
-- **Difficulty:** in a dense polygon most flips are blocked.
+- **Difficulty:** in a dense polygon most flips are blocked. **Update (`09_NEON_FINDINGS_AND_LEADS.md` §4):** parallel packed `enu` staircases fill $\mathbb{Z}^3$ with $C = L$, zero valid flips, zero `a,b,-a`, and zero empty-box shortcuts, proving that **no purely local corner-flip / packing argument** can give $\rho < 1$; any proof of $C \le \rho L$ must use global knottedness.
 - **First step:** take the shortest polygon with least C and list the possible neighbourhoods of a run `e n e n`. Each blocked flip site is a vertex of P. Double counting may give a density below 0.862. Even 0.85 would be a new theorem.
 
 ## Road 3: pairs of strands
@@ -33,6 +33,7 @@ Cut corners, let strands choose directions, but charge each conflict to the **pa
 
 ## Road 4: Rule 2, whole staircases
 One direction for each monotone staircase: turning at most 0.2125 per edge up to period 10. In uniform layers conflicts cost at most 1/8.
+- **Update (`09_NEON_FINDINGS_AND_LEADS.md` §1.A):** the previous worst word `enuwwdswuu` (`0.2125 L`) is now **forbidden** by the Empty-Box Shortcut Lemma ($k = 7$ Empty-Prism `enuwwds`). Re-test Rule 2 turning on the 856-state graph.
 - **Difficulty:** 0.2125 + 0.125 > 0.25, so one must show that both cannot be large at one place.
 - **First step:** extend the turning bound to all words with an automaton. That alone is a clean lemma.
 
@@ -51,3 +52,10 @@ Needed after slope 4, or together with it. Facts:
 - 6 alpha + 6 <= L + C has equality at 3_1 and 9_40, so a proof must be exact at two quite different polygons. Their words are in `data/min_L_plus_C.txt`. Study what their optimal heights have in common.
 - It cannot be found axis by axis for all polygons, but the example against it is an unknot. For knotted P each axis may still have a slack of 1 (then 3 alpha + 3 <= (L + C)/2). **Unchecked: compute min over the four choices of heights, not the mean, for knotted polygons.**
 - Natural source of the constant: the top and bottom levels of P, where a joint has no strand above it. Each of the 6 extreme planes of P would have to save 1 in L + C (idea).
+
+## New leads from Neon (`09_NEON_FINDINGS_AND_LEADS.md`)
+- **Empty-Box Shortcut Lemma (`PROVED`):** forbids `enuws` ($k=5$, Lemma 7) and 12/14 chord-1 words at $k=7$; collapses clamped cut-corners turning to $1/4$ (slope 4) and kills historical coil, Rule 2, and halving+axis (`dseendwssednwwsdennw`) blockers.
+- **Lead 1 (Pure 4-Angle Distance-1 Corner Cutting):** cuts `a,a,b,b` corners at distance 1, flattening `nnee` with only 4 angles (zero $\Delta k \ge 2$ conflicts; slopes 4.13–4.60 on 10/11 hard knots even at full conflict cost 1.0).
+- **Lead 2 (2D Horizontal $m=4$ Moving Average, $z \in \mathbb{Z}$ exact):** preserves $\Delta z \in \mathbb{Z}_{\ge 1}$, hits `slope_T = 4.124` unclamped on 856 states, and `4.17–4.65` total on all 11 hard knots.
+- **Lead 3 (Decoupled $H_+ \ne H_-$ & Dual Max-Flow):** beats Jensen's $|t|$ barrier; hits exact $\alpha(K)$ on all 3 axes for 10 hard knots and stays $\le 0.167 L$ on dense $4\times 4\times 4$ weaves.
+- **Five out-of-the-box ideas (`IDEA`):** monotone Legendrian front projections, density-adaptive height warping $\Delta_z$, dual max-flow / cycle-girth coupling all 3 axes, $S^2$-averaged ropelength charged against $L^1$ length $L$, and direct polyhedral open-book / grid-diagram compression. See `09_NEON_FINDINGS_AND_LEADS.md` §3 for 15-minute Python stress-tests.

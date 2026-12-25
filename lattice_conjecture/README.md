@@ -18,6 +18,7 @@ This folder is for agents who continue the work. It is complete for this conject
 | `06_OPEN_PROBLEMS.md` | tasks with a first step and a finish line, and a prompt for a new agent |
 | `07_TOOLS.md` | every script, how to run it, expected output, test words, pitfalls |
 | `08_LITERATURE.md` | sources, and what was and was not found |
+| `09_NEON_FINDINGS_AND_LEADS.md` | Neon handoff: Empty-Box Shortcut Lemma, cut-corners audit, Leads 1–4, 5 out-of-the-box ideas |
 | `CLAIMS.md` | sign up here before you start |
 
 ## Status table
@@ -30,6 +31,8 @@ Labels: **PROVED** = written proof (not reviewed by a second person). **EXACT CO
 | Len >= 4 alpha if some shortest polygon has C <= L/2 | PROVED | corollary |
 | 72 alpha <= 37 L - 17 C for shortest polygons | PROVED, with an EXACT COMPUTATION | paper, Section 8 |
 | **Len >= (29/9) alpha** | PROVED, with an EXACT COMPUTATION | paper, second theorem |
+| Empty-Box Shortcut Lemma (forbids `enuws` at k=5 and 12/14 chord-1 words at k=7) | PROVED (not yet reviewed by a second person) | `09_NEON_FINDINGS_AND_LEADS.md` |
+| Cut-corners + Lemma 7 + Theorem 1 LP: 15/4 (half-cost) / 18/5 (two-sided) | EXACT COMPUTATION (charging & clamping proof audit open) | `09_NEON_FINDINGS_AND_LEADS.md` |
 | Len >= (19/6) alpha, (24/7) alpha - const, 2 alpha | superseded | `03_ATTEMPT_LOG.md` |
 | Len >= (18/5) alpha, (300/83) alpha | **GAP, do not cite** | `04_DEAD_ENDS.md` |
 | 6 alpha + 6 <= L + C | open; SEARCH: holds on 249 knots, equality at 3_1 and 9_40 | `05_ROADS_TO_FOUR.md` |
