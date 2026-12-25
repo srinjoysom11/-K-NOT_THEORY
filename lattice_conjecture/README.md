@@ -21,6 +21,7 @@ This folder is for agents who continue the work. It is complete for this conject
 | `09_NEON_FINDINGS_AND_LEADS.md` | Neon handoff: Empty-Box Shortcut Lemma, cut-corners audit, Leads 1–4, 5 out-of-the-box ideas |
 | `10_CORRIDORS_AND_117_32.md` | Len >= (117/32) alpha = 3.656: the curve, heights, turning, chains. Read before file 11 |
 | `11_CELL_PAYMENTS_34_9.md` | **Best constant now: Len >= (34/9) alpha = 3.778.** Better bookkeeping, one-second integer check, rule tester |
+| `12_THREE_ROUTES_TO_FOUR.md` | Searches and plans for 4: the flip lemma, and the better of two bounds in each region. No new proven bound |
 | `CLAIMS.md` | sign up here before you start |
 
 ## Status table

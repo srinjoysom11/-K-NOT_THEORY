@@ -121,7 +121,7 @@ What this does not say: we do not know if a shortest polygon of a knot can conta
 
 **On real knots** (`corridors/target_four.py`) the inequality T + F' + C/6 <= L/3 has no violation on the 249 table polygons, nor on the 270 of the 1295 stored polygons that have no a,b,-a and no box word. So it may hold for shortest polygons, but a proof must use more about them than we know.
 
-**What is needed for 4:** a cutting rule that gains on A (staircases around a straight strand), or new shortening lemmas that forbid B, or a bound that replaces Theorem 1 where there are many corners.
+**What is needed for 4** (continued in `12_THREE_ROUTES_TO_FOUR.md`): a cutting rule that gains on A (staircases around a straight strand), or new shortening lemmas that forbid B, or a bound that replaces Theorem 1 where there are many corners.
 
 **Next.** Both tight chains need a long straight strand and a jog next to it. Ideas that keep the midpoints:
 1. Use three strands. Can the packings that the dual solution asks for (`cell_dual.py`) exist? A strand that jogs over a straight strand in most of its cells needs many parallel straight strands at the same level. If this forces other words, the bound improves.
