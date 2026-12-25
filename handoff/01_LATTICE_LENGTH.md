@@ -1,5 +1,7 @@
 # Lattice length and arc index
 
+> **Full handoff for this conjecture:** folder `lattice_conjecture/` on branch `research/arc-index-conjecture`. It replaces this short page and problems L1 to L5, and sign-ups for them go into its own `CLAIMS.md`.
+
 Target: Len(K) >= 4 alpha(K) + 4 for nontrivial knots. Best proved: Len(K) >= (29/9) alpha(K), 29/9 = 3.222.
 Full account with all details: `arc_index/WORKING_NOTES.md` (Sections 1 to 18). This file is the short version.
 
