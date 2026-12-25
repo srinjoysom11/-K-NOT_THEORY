@@ -103,6 +103,14 @@ What did not help:
 Already a very small shift is bad. *Why:* at the midpoints, strands that lie over each other coincide, and we may choose their order freely for each c. After a shift the order is given, and many pairs are forced to cross at small angles. So the midpoint is a special point, and small changes of it cannot work.
 A first version of this program gave 3.43 at 0, 0. It fixed the place of the crossing before c was known. The proof lets it depend on c, and this matters.
 
+*Only the corners that are long on both sides* (shift t2 only at a, a, b, b): for n = 1 the values are 3.429 for t2 = 0.02, 0.125, 0.25, 0.375 and 3.185 for t2 = 0.5, against 3.818 without a shift. To repeat it, change `side` in `shift_gen.cpp` and `ofs` in `shift_lp.py` so that t2 needs two equal edges after the corner.
+
+**How bad can a real packing be? (estimate by hand, not checked)** Let F count only wrong crossings that really occur. The program allows every strand its worst neighbours at once.
+- Layers of staircases e,e,n,n between layers of straight strands: T + F = 3/16 per edge, below 1/4.
+- If every straight strand could have such a staircase on all four sides, T + F would be about 0.27 to 0.29 per edge. This would give a value of about 3.8 to 3.9 for this cutting rule. We do not know if there is room for it.
+
+So payments that see three strands may improve 34/9, but this cutting rule alone may not reach 4.
+
 **Next.** Both tight chains need a long straight strand and a jog next to it. Ideas that keep the midpoints:
 1. Use three strands. Can the packings that the dual solution asks for (`cell_dual.py`) exist? A strand that jogs over a straight strand in most of its cells needs many parallel straight strands at the same level. If this forces other words, the bound improves.
 2. Let the choice of the curve depend on the place (for example on the parity of the site), because strands over the same site know the same place. The strands then still coincide.
