@@ -24,11 +24,16 @@ N = 56 is roughly five times N = 54: an estimated 400,000 core-hours, about two 
 N = 48.  A bound of 58 (10 targets) needs every even length from 8 to 56 tested against them.
 Six knots of length 54, five of length 56 and one of length 58 are left out: no linear quandle separates them from a shorter knot.
 
-**The account is on Cloudflare's Free plan.**  Limits per invocation, read on 24 Dec 2026 from Cloudflare's D1 and
-Workers limits pages: 50 external subrequests, 1,000 D1 queries (a `batch()` counts as one), 10 ms CPU.  A pass that
-starts 5 runs was measured at up to 83 D1 queries and 23 fetches plus about 3 per fork with `min_commit` (about 38),
-so fetches would pass 50 at roughly 9 forks.  CPU time is not measured: after deploying, check the Worker's logs for
-"exceeded CPU" or "Too many subrequests".
+**The account is on Cloudflare's Free plan.**  Limits, read on 25 Dec 2026 from Cloudflare's pages.  Per invocation: 50
+external subrequests, 1,000 D1 queries (a `batch()` counts as one), 10 ms CPU.  Per day, reset at 00:00 UTC: 100,000 Worker
+requests, 5 million D1 rows read, 100,000 D1 rows written.  On 25 Dec the written rows ran out at 09:30 UTC: a claim cost
+7 of them, because it set columns that are in five indexes.  Now it costs 2 to 3, one VM claims for its four cores, and
+claims grow longer as the day's budget is used (`controller/lib/quota.mjs`).  Simulated day with 12 forks: 37,000 written
+rows, 1.2 million read, 26,000 requests; with the build of 24 Dec 364,000 written.  The Worker keeps its own count
+(`usage` in the settings on `/admin`); it starts at zero on the day it is deployed.  CPU time is not measured.
+
+**Deploy the Worker first, then merge** (`vol-run.yml` changed; the new Worker serves runs of the old one).  The Worker
+migrates the database itself (drops `idx_assignments_run_id`).
 
 ## What the additions are
 | Part | What changes |

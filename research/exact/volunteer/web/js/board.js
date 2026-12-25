@@ -11,7 +11,7 @@ import { Director } from './director.js';
 import { boards, commentary } from './talk.js';
 
 const $ = id => document.getElementById(id);
-const POLL_MS = 15 * 1000;
+const POLL_MS = 60 * 1000;      // every poll is a request of the Worker's 100,000 a day; its answer is a minute old at most
 const LEDGER_POLL_MS = 3 * 60 * 1000;
 const PATIENCE = 4;               // failed polls in a row before the page gives up on the last answer
 const CAMP_ID = /^[A-Za-z0-9-]{1,40}$/;
@@ -259,6 +259,11 @@ async function pollControl() {
 drawSteps(); drawMine();
 await pollControl();
 const visible = () => document.visibilityState !== 'hidden';
-setInterval(() => { if (visible()) pollControl(); }, POLL_MS);
+// The controller says how long its answer holds (poll_s).  After ten minutes without a move on the page it is asked a
+// quarter as often: a tab left open all day must not use up the daily requests that the forks need.
+let lastMove = Date.now(), lastPoll = Date.now();
+for (const e of ['pointermove', 'keydown', 'scroll', 'touchstart']) addEventListener(e, () => { lastMove = Date.now(); }, { passive: true });
+const waitMs = () => Math.max(POLL_MS, (control?.poll_s || 0) * 1000) * (Date.now() - lastMove > 10 * 60 * 1000 ? 4 : 1);
+setInterval(() => { if (visible() && Date.now() - lastPoll >= waitMs()) { lastPoll = Date.now(); pollControl(); } }, 15 * 1000);
 setInterval(async () => { if (visible()) { await pollLedgers(); drawAll(); } }, LEDGER_POLL_MS);
-document.addEventListener('visibilitychange', async () => { if (visible()) { await pollControl(); await pollLedgers(); drawAll(); } });
+document.addEventListener('visibilitychange', async () => { if (visible() && Date.now() - lastPoll >= POLL_MS) { lastPoll = Date.now(); await pollControl(); await pollLedgers(); drawAll(); } });

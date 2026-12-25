@@ -92,12 +92,78 @@ const intOr = (v, lo, hi) => {
 };
 return { enc: enc, dec: dec, ID_RE: ID_RE, REPO_RE: REPO_RE, CAMPAIGN_ID_RE: CAMPAIGN_ID_RE, CORS: CORS, ADMIN_HEADERS: ADMIN_HEADERS, now: now, iso: iso, json: json, b64urlToBytes: b64urlToBytes, bytesToB64url: bytesToB64url, hex: hex, hexToBytes: hexToBytes, randomId: randomId, sha256Hex: sha256Hex, sameSecret: sameSecret, timingSafeEq: timingSafeEq, readCookie: readCookie, intOr: intOr };
 })();
+// --- lib/quota.mjs ---
+const __m_lib_quota = (() => {
+// The daily limits of Cloudflare's Free plan and what the Worker does to stay below them (Layer 1: pure).
+// Read on 2026-12-25 from developers.cloudflare.com (workers/platform/limits, d1/platform/pricing).  They reset at 00:00 UTC.
+// Beyond them D1 refuses every query, or Cloudflare every request (error 1027, status 429), until the reset.
+
+const DAILY = { w: 100_000, r: 5_000_000, q: 100_000 };      // D1 rows written, D1 rows read, Worker requests
+const TARGET = 0.4;                                          // the part of a day's limit that claims may lead to
+const CLAIM_COST = { w: 3, r: 100, q: 1.5 };                        // measured 2.6, 25 and 1; rounded up
+const HORIZON_S = 6 * 3600;
+
+const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
+
+/** The day's usage from its settings row: {w, r, q}, zeros on a new day. */
+function usageOf(value, ms) {
+  let u = null;
+  try { u = JSON.parse(value || 'null'); } catch { u = null; }
+  return u?.d === dayOf(ms) ? { w: Number(u.w) || 0, r: Number(u.r) || 0, q: Number(u.q) || 0 } : { w: 0, r: 0, q: 0 };
+}
+
+const pressure = u => Math.max(...Object.keys(DAILY).map(k => u[k] / DAILY[k]));
+
+/**
+ * How long a claim must last (seconds) so that `claimers` of them spend, in the next six hours, no more than what is
+ * left of TARGET of each limit.  Each hour then takes at most a sixth of the rest, so the end of a campaign may use
+ * short claims, and the day still never gets to TARGET.  Once it is used up by something else, a claim lasts as long as
+ * the run, which is a few claims per VM and day.
+ */
+function minClaimSecs(u, claimers, ms) {
+  const left = Math.min(HORIZON_S, 86400 - Math.floor(ms / 1000) % 86400);
+  let secs = 0;
+  for (const k of Object.keys(DAILY)) {
+    const budget = TARGET * DAILY[k] - u[k];
+    secs = Math.max(secs, budget > 0 ? claimers * left * CLAIM_COST[k] / budget : Infinity);
+  }
+  return secs;
+}
+return { DAILY: DAILY, TARGET: TARGET, dayOf: dayOf, usageOf: usageOf, pressure: pressure, minClaimSecs: minClaimSecs };
+})();
+// --- infra/net.mjs ---
+const __m_infra_net = (() => {
+// Outgoing requests, counted (Layer 1).
+//
+// Cloudflare's Free plan allows 50 external requests per invocation; the 51st fails, and so would whatever it was
+// needed for.  worker.mjs gives each invocation its own counter (env.FETCHES).  Work that can wait looks at
+// fetchesLeft() first and is left for the next invocation (scheduler.mjs, pass_more).
+
+const MAX_FETCHES = 50;
+// GitHub answers a renamed repository with a redirect, which counts as well
+const REDIRECT_MARGIN = 4;
+
+const newInvocation = env => ({ ...env, FETCHES: { used: 0 }, USED: { w: 0, r: 0 } });
+
+const fetchesLeft = env => (env.FETCHES ? MAX_FETCHES - REDIRECT_MARGIN - env.FETCHES.used : Infinity);
+
+async function request(env, url, init) {
+  if (fetchesLeft(env) < 1) throw new Error('no outgoing request left in this invocation');
+  if (env.FETCHES) env.FETCHES.used++;
+  return fetch(url, init);
+}
+return { MAX_FETCHES: MAX_FETCHES, newInvocation: newInvocation, fetchesLeft: fetchesLeft, request: request };
+})();
 // --- infra/db.mjs ---
 const __m_infra_db = (() => {
 const CAMPAIGN_ID_RE = __m_lib_util.CAMPAIGN_ID_RE;
 const iso = __m_lib_util.iso;
 const now = __m_lib_util.now;
+const dayOf = __m_lib_quota.dayOf;
+const request = __m_infra_net.request;
 // D1 database helpers, settings, event logging, alerts, and assignment completion (Layer 2).
+
+
 
 
 // draining: nothing is left to claim, the last tasks of the run are ending.  The fork can already get its next run.
@@ -116,15 +182,26 @@ const ALERT_KINDS = new Set(['error', 'expired', 'paused', 'refused', 'needs_syn
 const ALERT_GAP_MS = 15 * 60 * 1000;
 
 const q = (env, sql, ...args) => env.DB.prepare(sql).bind(...args);
-const one = (env, sql, ...args) => q(env, sql, ...args).first();
+
+/** Add the rows that D1 bills for a result to the counter of this invocation (infra/net.mjs). */
+function count(env, res) {
+  if (env.USED) for (const r of Array.isArray(res) ? res : [res]) {
+    env.USED.w += r?.meta?.rows_written || 0;
+    env.USED.r += r?.meta?.rows_read || 0;
+  }
+  return res;
+}
+const batch = async (env, stmts) => count(env, await env.DB.batch(stmts));
+const run = async (env, sql, args) => count(env, await q(env, sql, ...args).all());
+const one = async (env, sql, ...args) => (await run(env, sql, args)).results?.[0] ?? null;
 const rows = async (env, sql, ...args) => {
-  const res = await q(env, sql, ...args).all();
+  const res = await run(env, sql, args);
   if (res?.meta?.rows_read > 500) {
     console.warn(`D1 high scan: ${res.meta.rows_read} rows_read on ${String(sql).slice(0, 100)}`);
   }
   return res.results || [];
 };
-const exec = (env, sql, ...args) => q(env, sql, ...args).run();
+const exec = async (env, sql, ...args) => count(env, await q(env, sql, ...args).run());
 
 let indexedDbs = new WeakSet();
 
@@ -133,7 +210,7 @@ function resetDbCaches() {
 }
 
 // Raise this when ensureIndexes changes, so that it runs once more.
-const DB_VERSION = '2';
+const DB_VERSION = '3';
 
 /** Bring an existing database up to date (idempotent).  An isolate that finds the version in place does one read. */
 async function ensureIndexes(env) {
@@ -143,14 +220,14 @@ async function ensureIndexes(env) {
   } catch { /* old database */ }
   let ok = true;
   try {
-    await env.DB.batch([
+    await batch(env, [
       q(env, 'CREATE INDEX IF NOT EXISTS idx_assignments_campaign_created ON assignments(campaign, created DESC)'),
       q(env, 'CREATE INDEX IF NOT EXISTS idx_assignments_campaign_state ON assignments(campaign, state)'),
       q(env, 'CREATE INDEX IF NOT EXISTS idx_assignments_created ON assignments(created DESC)'),
       q(env, 'CREATE INDEX IF NOT EXISTS idx_assignments_repo_created ON assignments(repo, created DESC)'),
       q(env, 'CREATE INDEX IF NOT EXISTS idx_assignments_state_created ON assignments(state, created)'),
       q(env, 'CREATE INDEX IF NOT EXISTS idx_assignments_state_finished ON assignments(state, finished)'),
-      q(env, 'CREATE INDEX IF NOT EXISTS idx_assignments_run_id ON assignments(run_id)'),
+      q(env, 'DROP INDEX IF EXISTS idx_assignments_run_id'),      // nothing looks a run up by it
       q(env, 'CREATE INDEX IF NOT EXISTS idx_live_wus_assignment ON live_wus(assignment)'),
       q(env, 'DROP INDEX IF EXISTS idx_progress_state_updated'),
       q(env, 'CREATE INDEX IF NOT EXISTS idx_progress_asg_state ON progress(assignment, state)'),
@@ -184,7 +261,7 @@ async function ensureIndexes(env) {
   }
   // The old rule was one live assignment per fork.  A run that drains or is being collected no longer blocks its fork.
   try {
-    await env.DB.batch([
+    await batch(env, [
       q(env, `CREATE UNIQUE INDEX IF NOT EXISTS one_active_assignment_per_fork ON assignments(repo) WHERE state IN (${ACTIVE_SQL})`),
       q(env, 'DROP INDEX IF EXISTS one_live_assignment_per_fork'),
     ]);
@@ -226,6 +303,19 @@ async function casSetting(env, k, transform, maxRetries = 8) {
   return null;
 }
 
+const FLUSH_ONE_IN = 20;
+
+/** Add this invocation to the day's usage.  One in twenty does, for twenty: the count itself must cost next to nothing. */
+async function recordUsage(env) {
+  if (!env.USED || Math.random() * FLUSH_ONE_IN >= 1) return;
+  const d = dayOf(now(env)), n = FLUSH_ONE_IN;
+  const add = [env.USED.w * n, env.USED.r * n, n];
+  await exec(env, `INSERT INTO settings (k, v) VALUES ('usage', json_object('d', ?, 'w', ?, 'r', ?, 'q', ?))
+    ON CONFLICT(k) DO UPDATE SET v = CASE WHEN json_extract(v, '$.d') = ?
+      THEN json_object('d', ?, 'w', json_extract(v, '$.w') + ?, 'r', json_extract(v, '$.r') + ?, 'q', json_extract(v, '$.q') + ?)
+      ELSE excluded.v END`, d, ...add, d, d, ...add);
+}
+
 function campaignUrls(env, settings) {
   const id = settings && CAMPAIGN_ID_RE.test(settings.campaign || '') ? settings.campaign : null;
   if (!id) return { campaignUrl: env.CAMPAIGN_URL, statusUrl: env.STATUS_URL };
@@ -245,7 +335,7 @@ async function alert(env, kind, detail, force = false) {
     return false;
   }
   const text = `PanDMONium ${kind}: ${String(detail).slice(0, 300)}` + (held ? ` (and ${held} more ${kind} since the last alert)` : '');
-  const r = await fetch(env.ALERT_WEBHOOK, {
+  const r = await request(env, env.ALERT_WEBHOOK, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ content: text, text }),
@@ -277,7 +367,7 @@ async function log(env, kind, detail) {
 
 /** Close an assignment and immediately free its live_wus, collecting, and progress rows. */
 async function finish(env, id, state, outcome, extra = []) {
-  await env.DB.batch([
+  await batch(env, [
     q(env, `UPDATE assignments SET state = ?, outcome = ?, finished = ? WHERE id = ? AND state IN (${LIVE_SQL})`, state, JSON.stringify(outcome || {}), iso(now(env)), id),
     q(env, 'DELETE FROM live_wus WHERE assignment = ?', id),
     q(env, 'DELETE FROM collecting WHERE assignment = ?', id),
@@ -285,7 +375,7 @@ async function finish(env, id, state, outcome, extra = []) {
     ...extra,
   ]);
 }
-return { ACTIVE: ACTIVE, CLAIMABLE: CLAIMABLE, LIVE: LIVE, ACTIVE_SQL: ACTIVE_SQL, CLAIMABLE_SQL: CLAIMABLE_SQL, LIVE_SQL: LIVE_SQL, MAX_DEADLINE_HOURS: MAX_DEADLINE_HOURS, DEFAULT_INTERVAL_MIN: DEFAULT_INTERVAL_MIN, PRUNE_AFTER_MS: PRUNE_AFTER_MS, PRUNE_EVERY_MS: PRUNE_EVERY_MS, ALERT_KINDS: ALERT_KINDS, ALERT_GAP_MS: ALERT_GAP_MS, q: q, one: one, rows: rows, exec: exec, resetDbCaches: resetDbCaches, ensureIndexes: ensureIndexes, getSettings: getSettings, setSetting: setSetting, casSetting: casSetting, campaignUrls: campaignUrls, alert: alert, noteAuditMismatches: noteAuditMismatches, log: log, finish: finish };
+return { ACTIVE: ACTIVE, CLAIMABLE: CLAIMABLE, LIVE: LIVE, ACTIVE_SQL: ACTIVE_SQL, CLAIMABLE_SQL: CLAIMABLE_SQL, LIVE_SQL: LIVE_SQL, MAX_DEADLINE_HOURS: MAX_DEADLINE_HOURS, DEFAULT_INTERVAL_MIN: DEFAULT_INTERVAL_MIN, PRUNE_AFTER_MS: PRUNE_AFTER_MS, PRUNE_EVERY_MS: PRUNE_EVERY_MS, ALERT_KINDS: ALERT_KINDS, ALERT_GAP_MS: ALERT_GAP_MS, q: q, batch: batch, one: one, rows: rows, exec: exec, resetDbCaches: resetDbCaches, ensureIndexes: ensureIndexes, getSettings: getSettings, setSetting: setSetting, casSetting: casSetting, recordUsage: recordUsage, campaignUrls: campaignUrls, alert: alert, noteAuditMismatches: noteAuditMismatches, log: log, finish: finish };
 })();
 // --- lib/intervals.mjs ---
 const __m_lib_intervals = (() => {
@@ -436,7 +526,7 @@ const takeRanges = __m_lib_intervals.takeRanges;
 // An assignment's `wus` lists its task ranges in the order they are handed out: the first `claim_cursor` tasks
 // have been given to its VMs, the rest wait.  Waiting tasks of a run that claims may be moved to another run.  A run
 // whose cursor is 0 either has not started or works through its whole slice without claiming, so it keeps its slice.
-// A lane is one claimer: a core of a VM (vol-run.yml), or a whole VM of an older vol-run.yml.
+// A claimer is a VM (vol-run.yml), which shares its tasks between its cores.  In an older vol-run.yml it is one core.
 
 
 const VMS_PER_RUN = 20;
@@ -508,17 +598,20 @@ function vmRate(live) {
 }
 
 /**
- * How much a lane gets: {n, limit}.  Guided self-scheduling: half of an even share of everything that waits, so
- * claims shrink towards the end of a campaign and all lanes finish together.  `rate` is in tasks per lane-second.
+ * How much a claimer gets: {n, limit}.  Guided self-scheduling: half of an even share of everything that waits, so
+ * claims shrink towards the end of a campaign and all finish together, but no shorter than `minSecs`, which the daily
+ * limits of Cloudflare ask for (lib/quota.mjs).  `rate` is in tasks per second of one claimer.
  * `limit` is the time after which the lane stops and gives back what it has not done, so a wrong guess of the
  * speed or a heavy task costs nothing but another claim.
  */
-function claimSize({ waiting, lanes, rate = null, left = Infinity }) {
-  const L = Math.max(1, lanes);
+function claimSize({ waiting, claimers, rate = null, left = Infinity, minSecs = 0 }) {
+  const L = Math.max(1, claimers);
   if (!(rate > 0)) return { n: Math.max(1, Math.ceil(waiting / (8 * L))), limit: Math.max(1, Math.min(FIRST_CLAIM_LIMIT_S, left)) };
   const fairS = waiting / (2 * L) / rate;
-  const secs = Math.max(1, Math.min(MAX_CLAIM_S, left, Math.max(MIN_CLAIM_S, fairS)));
-  return { n: Math.max(1, Math.round(secs * rate)), limit: Math.max(1, Math.ceil(Math.min(1.5 * secs, left))) };
+  const secs = Math.max(1, Math.min(left, Math.max(minSecs, MIN_CLAIM_S, Math.min(MAX_CLAIM_S, fairS))));
+  // the budget is spent: half as much again as the estimate, so that the VM need not come back before its end
+  const more = minSecs >= left ? 1.5 : 1;
+  return { n: Math.max(1, Math.round(secs * rate * more)), limit: Math.max(1, Math.ceil(Math.min(1.5 * secs, left))) };
 }
 
 /**
@@ -560,7 +653,9 @@ const collectable = __m_lib_alloc.collectable;
 const exec = __m_infra_db.exec;
 const log = __m_infra_db.log;
 const one = __m_infra_db.one;
+const request = __m_infra_net.request;
 // GitHub App JWT, installation tokens, API client, and fork/run operations (Layer 2).
+
 
 
 
@@ -616,8 +711,8 @@ async function appJwt(env) {
   return `${head}.${body}.${bytesToB64url(new Uint8Array(sig))}`;
 }
 
-async function gh(method, path, token, body) {
-  const r = await fetch(API + path, {
+async function gh(env, method, path, token, body) {
+  const r = await request(env, API + path, {
     method,
     headers: {
       Accept: 'application/vnd.github+json',
@@ -647,7 +742,7 @@ async function gh(method, path, token, body) {
 async function installationToken(env, id) {
   const hit = tokenCache.get(id);
   if (hit && hit.exp - TOKEN_MARGIN_MS > now(env)) return hit.token;
-  const r = await gh('POST', `/app/installations/${id}/access_tokens`, await appJwt(env));
+  const r = await gh(env, 'POST', `/app/installations/${id}/access_tokens`, await appJwt(env));
   if (r.status !== 201 || !r.data?.token) throw new Error(`installation token for ${id}: status ${r.status}`);
   tokenCache.set(id, { token: r.data.token, exp: Date.parse(r.data.expires_at) });
   return r.data.token;
@@ -655,7 +750,7 @@ async function installationToken(env, id) {
 
 async function ownToken(env) {
   if (ownInstallation === null) {
-    const r = await gh('GET', `/repos/${env.REPO}/installation`, await appJwt(env));
+    const r = await gh(env, 'GET', `/repos/${env.REPO}/installation`, await appJwt(env));
     if (r.status !== 200 || !r.data?.id) throw new Error(`the App is not installed on ${env.REPO}: status ${r.status}`);
     ownInstallation = r.data.id;
   }
@@ -669,7 +764,7 @@ async function getJson(url, env) {
       const [, owner, repo, ref, path] = m;
       try {
         const tok = await ownToken(env);
-        const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`, {
+        const r = await request(env, `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`, {
           headers: {
             Authorization: `Bearer ${tok}`,
             Accept: 'application/vnd.github.raw+json',
@@ -681,14 +776,14 @@ async function getJson(url, env) {
       } catch { /* fall back to raw.githubusercontent.com */ }
     }
   }
-  const r = await fetch(url, { headers: { 'User-Agent': 'pandmonium-controller' } });
+  const r = await request(env, url, { headers: { 'User-Agent': 'pandmonium-controller' } });
   if (!r.ok) throw new Error(`${url}: status ${r.status}`);
   return r.json();
 }
 
 async function checkFork(env, installationId, fullName) {
   if (!REPO_RE.test(fullName || '')) return { ok: false, why: 'bad repository name' };
-  const r = await gh('GET', `/repos/${fullName}`, await installationToken(env, installationId));
+  const r = await gh(env, 'GET', `/repos/${fullName}`, await installationToken(env, installationId));
   if (r.status !== 200 || !r.data) return { ok: false, why: `cannot read it (status ${r.status})` };
   const d = r.data;
   const isMainRepo = String(d.full_name).toLowerCase() === String(env.REPO).toLowerCase();
@@ -706,12 +801,12 @@ async function forkCurrent(env, f, minCommit) {
   if (!/^[0-9a-f]{40}$/.test(minCommit || '')) return true;
   try {
     const branch = encodeURIComponent(f.default_branch || 'main');
-    const r = await gh('GET', `/repos/${f.repo}/compare/${minCommit}...${branch}`, await installationToken(env, f.installation_id));
+    const r = await gh(env, 'GET', `/repos/${f.repo}/compare/${minCommit}...${branch}`, await installationToken(env, f.installation_id));
     if (r.status !== 200) return null;
     if (!(r.data?.status === 'ahead' || r.data?.status === 'identical')) return false;
     if (String(f.repo).toLowerCase() === String(env.REPO).toLowerCase()) return true;
     const owner = f.repo.split('/')[0];
-    const m = await gh('GET', `/repos/${env.REPO}/compare/main...${encodeURIComponent(owner)}:${branch}`, await ownToken(env));
+    const m = await gh(env, 'GET', `/repos/${env.REPO}/compare/main...${encodeURIComponent(owner)}:${branch}`, await ownToken(env));
     if (m.status !== 200) return true;
     return m.data?.status === 'behind' || m.data?.status === 'identical' ? true : 'own';
   } catch { return null; }
@@ -719,7 +814,7 @@ async function forkCurrent(env, f, minCommit) {
 
 async function ownerPaused(env, f) {
   try {
-    const r = await gh('GET', `/repos/${f.repo}/actions/workflows/vol-run.yml`, await installationToken(env, f.installation_id));
+    const r = await gh(env, 'GET', `/repos/${f.repo}/actions/workflows/vol-run.yml`, await installationToken(env, f.installation_id));
     if (r.status !== 200) return null;
     return r.data?.state === 'disabled_manually';
   } catch { return null; }
@@ -730,7 +825,7 @@ async function syncFork(env, f) {
     return { ok: true, skipped: true };
   }
   try {
-    const r = await gh('POST', `/repos/${f.repo}/merge-upstream`, await installationToken(env, f.installation_id),
+    const r = await gh(env, 'POST', `/repos/${f.repo}/merge-upstream`, await installationToken(env, f.installation_id),
       { branch: f.default_branch || 'main' });
     return { ok: r.status === 200, status: r.status, message: String(r.data?.message || '') };
   } catch (e) {
@@ -742,7 +837,7 @@ async function cancelRun(env, a) {
   if (!a.run_id) return;
   try {
     const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
-    if (f) await gh('POST', `/repos/${a.repo}/actions/runs/${a.run_id}/cancel`, await installationToken(env, f.installation_id));
+    if (f) await gh(env, 'POST', `/repos/${a.repo}/actions/runs/${a.run_id}/cancel`, await installationToken(env, f.installation_id));
   } catch { /* run may be gone already */ }
 }
 
@@ -752,12 +847,12 @@ async function ensureOwnFork(env) {
     const existing = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', env.REPO);
     if (existing) return;
     if (ownInstallation === null) {
-      const ir = await gh('GET', `/repos/${env.REPO}/installation`, await appJwt(env));
+      const ir = await gh(env, 'GET', `/repos/${env.REPO}/installation`, await appJwt(env));
       if (ir.status !== 200 || !ir.data?.id) return;
       ownInstallation = ir.data.id;
     }
     const tok = await installationToken(env, ownInstallation);
-    const rr = await gh('GET', `/repos/${env.REPO}`, tok);
+    const rr = await gh(env, 'GET', `/repos/${env.REPO}`, tok);
     if (rr.status !== 200 || !rr.data?.full_name || rr.data.private !== false) return;
     const t = iso(now(env));
     const repo = rr.data.full_name;
@@ -779,7 +874,7 @@ function collectInputs(a, runId) {
 
 async function dispatchCollect(env, a, runId) {
   try {
-    const r = await gh('POST', `/repos/${env.REPO}/actions/workflows/vol-collect.yml/dispatches`, await ownToken(env),
+    const r = await gh(env, 'POST', `/repos/${env.REPO}/actions/workflows/vol-collect.yml/dispatches`, await ownToken(env),
       { ref: 'main', inputs: collectInputs(a, runId) });
     return r.status;
   } catch { return 0; }
@@ -796,7 +891,9 @@ const now = __m_lib_util.now;
 const readCookie = __m_lib_util.readCookie;
 const sha256Hex = __m_lib_util.sha256Hex;
 const timingSafeEq = __m_lib_util.timingSafeEq;
+const request = __m_infra_net.request;
 // Webhook HMAC, GitHub OIDC, Cloudflare Access JWT, and ADMIN_TOKEN auth (Layer 2).
+
 
 
 const OIDC_ISSUER = 'https://token.actions.githubusercontent.com';
@@ -827,7 +924,7 @@ async function jwks(env, force) {
   if (!force && jwksCache.keys && t - jwksCache.t < JWKS_TTL_MS) return jwksCache.keys;
   if (force && jwksCache.keys && t - jwksCache.tried < JWKS_FORCE_GAP_MS) return jwksCache.keys;
   jwksCache.tried = t;
-  const r = await fetch(JWKS_URL, { headers: { 'User-Agent': 'pandmonium-controller' } });
+  const r = await request(env, JWKS_URL, { headers: { 'User-Agent': 'pandmonium-controller' } });
   if (!r.ok) throw new Error(`jwks status ${r.status}`);
   jwksCache = { t, tried: t, keys: (await r.json()).keys || [] };
   return jwksCache.keys;
@@ -864,7 +961,7 @@ async function teamKeys(env, force) {
   if (!force && same && t - accessKeys.t < JWKS_TTL_MS) return accessKeys.keys;
   if (force && same && t - accessKeys.tried < JWKS_FORCE_GAP_MS) return accessKeys.keys;
   accessKeys = { ...accessKeys, tried: t };
-  const r = await fetch(`https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`);
+  const r = await request(env, `https://${team}.cloudflareaccess.com/cdn-cgi/access/certs`);
   if (!r.ok) throw new Error(`access certs: status ${r.status}`);
   accessKeys = { team, t, tried: t, keys: (await r.json()).keys || [] };
   return accessKeys.keys;
@@ -1031,17 +1128,20 @@ const parseRanges = __m_lib_intervals.parseRanges;
 const rangeLen = __m_lib_intervals.rangeLen;
 const freeRanges = __m_lib_alloc.freeRanges;
 const readRow = __m_lib_alloc.readRow;
+const usageOf = __m_lib_quota.usageOf;
 const LIVE_SQL = __m_infra_db.LIVE_SQL;
 const campaignUrls = __m_infra_db.campaignUrls;
 const casSetting = __m_infra_db.casSetting;
+const batch = __m_infra_db.batch;
 const q = __m_infra_db.q;
 const setSetting = __m_infra_db.setSetting;
 const getJson = __m_infra_github.getJson;
 // The task pool of a range campaign (Layer 3): one consistent read of who holds what, and atomic changes of it.
 //
 // No lock is held.  Every change of which run holds which task goes through moveStatements(): the first statement of
-// the batch replaces a random token (settings `alloc:<campaign>`) that was read together with the rows, and the others
+// the batch replaces a random token (settings `alloc:<campaign>`, with the number of free tasks) that was read together with the rows, and the others
 // act only if it did.  Of two passes that planned from the same rows, one therefore changes nothing and plans again.
+
 
 
 
@@ -1068,21 +1168,23 @@ const parse = (s, dflt) => { try { return JSON.parse(s) ?? dflt; } catch { retur
 
 /** Live runs, settings and one lane record of a campaign, read in one transaction. */
 async function snapshot(env, campaign, assignment = '', lane = -1) {
-  const keys = ['alloc', 'pool', 'accepted_ranges', 'ledger_seen'].map(k => `${k}:${campaign}`);
-  const [rs, ss, ls] = await env.DB.batch([
+  const keys = ['alloc', 'accepted_ranges', 'ledger_seen'].map(k => `${k}:${campaign}`);
+  const [rs, ss, ls] = await batch(env, [
     q(env, `SELECT id, repo, state, wus, claim_cursor, tasks_done, cpu_secs, requests, created FROM assignments
             WHERE campaign = ? AND state IN (${LIVE_SQL})`, campaign),
-    q(env, 'SELECT k, v FROM settings WHERE k IN (?, ?, ?, ?, ?)', 'paused', ...keys),
+    q(env, 'SELECT k, v FROM settings WHERE k IN (?, ?, ?, ?, ?, ?, ?)', 'usage', 'paused', 'pass_more', 'pass_again', ...keys),
     q(env, 'SELECT status FROM jobs WHERE assignment = ? AND job_id = ?', assignment, lane),
   ]);
   const set = Object.fromEntries(ss.results.map(x => [x.k, x.v]));
   return {
     live: rs.results.map(readRow),
     paused: set.paused === '1',
+    usage: usageOf(set.usage, now(env)),
+    passNoted: Boolean(set.pass_more || set.pass_again),
     alloc: set[keys[0]] ?? null,
-    pool: Number(set[keys[1]]) || 0,       // free tasks at the last look; only sizes depend on it
-    accepted: parseRanges(parse(set[keys[2]], [])),
-    seen: parse(set[keys[3]], null),
+    pool: Number(String(set[keys[0]] ?? '').split(':')[1]) || 0,       // free tasks at the last look; only sizes depend on it
+    accepted: parseRanges(parse(set[keys[1]], [])),
+    seen: parse(set[keys[2]], null),
     lane: ls.results[0]?.status ?? null,
   };
 }
@@ -1125,15 +1227,11 @@ async function trimAccepted(env, campaign, st) {
  * `poolLeft` is the number of tasks that stay free (null: unchanged).
  */
 function moveStatements(env, campaign, snap, victim, poolLeft) {
-  const key = `alloc:${campaign}`, token = randomId();
+  const key = `alloc:${campaign}`, token = `${randomId()}:${poolLeft ?? snap.pool}`;
   const mine = ['EXISTS (SELECT 1 FROM settings WHERE k = ? AND v = ?)', key, token];
   const stmts = [snap.alloc === null
     ? q(env, 'INSERT OR IGNORE INTO settings (k, v) VALUES (?, ?)', key, token)
     : q(env, 'UPDATE settings SET v = ? WHERE k = ? AND v = ?', token, key, snap.alloc)];
-  if (poolLeft !== null) {
-    stmts.push(q(env, `INSERT INTO settings (k, v) SELECT ?, ? WHERE ${mine[0]} ON CONFLICT(k) DO UPDATE SET v = excluded.v`,
-      `pool:${campaign}`, String(poolLeft), key, token));
-  }
   if (!victim) return { stmts, when: mine };
   // tasks below `keep` stay where they are, so claims of the victim that go no further are not disturbed
   stmts.push(q(env, `UPDATE assignments SET wus = ? WHERE id = ? AND wus = ? AND COALESCE(claim_cursor, 0) <= ? AND ${mine[0]}`,
@@ -1179,6 +1277,7 @@ const getSettings = __m_infra_db.getSettings;
 const log = __m_infra_db.log;
 const noteAuditMismatches = __m_infra_db.noteAuditMismatches;
 const one = __m_infra_db.one;
+const batch = __m_infra_db.batch;
 const q = __m_infra_db.q;
 const rows = __m_infra_db.rows;
 const setSetting = __m_infra_db.setSetting;
@@ -1191,12 +1290,14 @@ const gh = __m_infra_github.gh;
 const installationToken = __m_infra_github.installationToken;
 const ownerPaused = __m_infra_github.ownerPaused;
 const syncFork = __m_infra_github.syncFork;
+const fetchesLeft = __m_infra_net.fetchesLeft;
 const campaignStatus = __m_handlers_pool.campaignStatus;
 const freeNow = __m_handlers_pool.freeNow;
 const moveStatements = __m_handlers_pool.moveStatements;
 const snapshot = __m_handlers_pool.snapshot;
 const trimAccepted = __m_handlers_pool.trimAccepted;
 // Scheduler, stuck-state recovery, collect queue management, and D1 pruning (Layer 3).
+
 
 
 
@@ -1218,6 +1319,13 @@ const RANGE_DEADLINE_HOURS = 8;
 const MAX_ENDING_RUNS = 2;      // draining or collecting runs of a fork that do not keep it from a new one
 const LANES_PER_VM = 4;
 const PLAN_TRIES = 6;
+// One invocation has 50 outgoing requests (infra/net.mjs).  Serving a fork takes up to 8: a token, is it paused, two
+// comparisons, a sync, the dispatch and its repetition, an alert.  Forks that do not fit are served by the next invocation.
+const FORK_FETCHES = 8;
+const PASS_LOCK_MS = 60 * 1000;
+const RECOVER_PER_PASS = 3;     // recovery comes first in a pass, and must leave requests for the forks (1 for an event)
+const POLLS_PER_PASS = 4;
+const RECHECK_COMPLETE_MS = 6 * 3600 * 1000;
 
 /** Start vol-collect for an assignment whose `collecting` row still shows `seen` starts.  If GitHub does not take the
  *  request, the row waits in the queue again: the signed result stays there, and it is hours of work. */
@@ -1270,7 +1378,7 @@ async function runCompleted(env, a, run) {
     try {
       const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
       if (f) {
-        const ar = await gh('GET', `/repos/${a.repo}/actions/runs/${run.id}/artifacts?name=result&per_page=10`,
+        const ar = await gh(env, 'GET', `/repos/${a.repo}/actions/runs/${run.id}/artifacts?name=result&per_page=10`,
           await installationToken(env, f.installation_id));
         if (ar.status === 200 && Array.isArray(ar.data?.artifacts)) {
           const totalCount = Number.isInteger(ar.data.total_count) ? ar.data.total_count : ar.data.artifacts.length;
@@ -1285,7 +1393,7 @@ async function runCompleted(env, a, run) {
       return;
     }
   }
-  await env.DB.batch([
+  await batch(env, [
     q(env, `UPDATE assignments SET state = 'collecting' WHERE id = ? AND state IN (${CLAIMABLE_SQL})`, a.id),
     q(env, `INSERT OR IGNORE INTO collecting (assignment, since, dispatches) VALUES (?, ?, 0)`, a.id, iso(now(env))),
   ]);
@@ -1303,11 +1411,30 @@ async function partCosts(env, campaign) {
     .map(x => [x.R, x.s]);
 }
 
+/** Ask GitHub about a run.  True if it is over and was dealt with, false if it still runs, null if there is no answer. */
+async function collectIfOver(env, a) {
+  try {
+    const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
+    if (!f) return false;
+    const r = await gh(env, 'GET', `/repos/${a.repo}/actions/runs/${a.run_id}`, await installationToken(env, f.installation_id));
+    if (r.status === 404) {
+      await finish(env, a.id, 'failed', { reason: 'the run is gone' });
+      await log(env, 'run', `${a.repo}: run ${a.run_id} is gone`);
+      return true;
+    }
+    if (r.status !== 200) return null;
+    if (r.data?.status !== 'completed') return false;
+    await runCompleted(env, a, { id: a.run_id, conclusion: r.data.conclusion });
+    return true;
+  } catch { return null; }      // tried again at the next pass
+}
+
 /** Recover what lost webhooks and failed calls left behind.  `poll`: also ask GitHub about each long run. */
 async function unstick(env, t, poll = true) {
   const stuck = iso(t - STUCK_MS);
   for (const a of await rows(env, `SELECT id, repo, run_id FROM assignments WHERE state = 'dispatched' AND created < ?
-      AND NOT EXISTS (SELECT 1 FROM assignments b WHERE b.repo = assignments.repo AND b.id != assignments.id AND b.state = 'draining')`, stuck)) {
+      AND NOT EXISTS (SELECT 1 FROM assignments b WHERE b.repo = assignments.repo AND b.id != assignments.id AND b.state = 'draining')
+      ORDER BY created LIMIT ?`, stuck, poll ? RECOVER_PER_PASS : 1)) {
     // (while an earlier run of the fork drains, its VMs may still hold the 20 places)
     await finish(env, a.id, 'expired', { reason: 'the run did not start' });
     await exec(env, `UPDATE forks SET state = 'paused', suspended_reason = ?, updated = ? WHERE lower(repo) = lower(?) AND state = 'active'`,
@@ -1315,18 +1442,15 @@ async function unstick(env, t, poll = true) {
     await log(env, 'expired', `${a.repo}: assignment ${a.id.slice(0, 8)} did not start within 30 minutes`);
     await cancelRun(env, a);
   }
-  if (poll) for (const a of await rows(env, `SELECT id, campaign, repo, wus, run_id FROM assignments WHERE state IN ('running', 'draining') AND run_id IS NOT NULL AND created < ?`, stuck)) {
-    try {
-      const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
-      if (!f) continue;
-      const r = await gh('GET', `/repos/${a.repo}/actions/runs/${a.run_id}`, await installationToken(env, f.installation_id));
-      if (r.status === 404) {
-        await finish(env, a.id, 'failed', { reason: 'the run is gone' });
-        await log(env, 'run', `${a.repo}: run ${a.run_id} is gone`);
-      } else if (r.status === 200 && r.data?.status === 'completed') {
-        await runCompleted(env, a, { id: a.run_id, conclusion: r.data.conclusion });
-      }
-    } catch { /* tried again at the next pass */ }
+  // only for a webhook that got lost: a few runs in each pass, in turn
+  // (all that are over first: a run ends within 5.7 hours)
+  const old = poll ? await rows(env, `SELECT id, campaign, repo, run_id, created FROM assignments
+    WHERE state IN ('running', 'draining') AND run_id IS NOT NULL AND created < ? ORDER BY id`, stuck) : [];
+  const late = old.filter(a => t - Date.parse(a.created) > 5.8 * 3600 * 1000);
+  for (const a of late) { if (fetchesLeft(env) < 32) break; await collectIfOver(env, a); }
+  const turn = old.length > POLLS_PER_PASS ? Math.floor(t / (15 * 60 * 1000)) * POLLS_PER_PASS % old.length : 0;
+  for (const a of late.length ? [] : [...old.slice(turn), ...old.slice(0, turn)].slice(0, POLLS_PER_PASS)) {
+    await collectIfOver(env, a);
   }
   const rowsC = await rows(env, `SELECT a.id, a.campaign, a.repo, a.wus, a.claim_cursor, a.state, a.run_id, a.created, c.since, c.dispatches FROM assignments a
                                  LEFT JOIN collecting c ON c.assignment = a.id WHERE a.state = 'collecting'`);
@@ -1375,7 +1499,7 @@ async function prune(env) {
   stmts.push(q(env, `DELETE FROM assignments
     WHERE state NOT IN (${LIVE_SQL}) AND finished IS NOT NULL AND finished < ?
       AND id NOT IN (SELECT id FROM assignments ORDER BY created DESC LIMIT 100)`, asgCutoff));
-  await env.DB.batch(stmts);
+  await batch(env, stmts);
   if (oldRows.length) {
     const nextWatermark = oldRows[oldRows.length - 1].finished;
     if (nextWatermark && nextWatermark > watermark) {
@@ -1386,20 +1510,25 @@ async function prune(env) {
   return { skipped: false };
 }
 
-/** The first campaign of the queue (settings.queue) that has work for another run, or null. */
+/** {id, st}: the first campaign of the queue (settings.queue) that has work for another run, or null. */
 async function nextInQueue(env, set) {
+  const t = now(env);
   for (const id of String(set.queue || '').split(',').filter(Boolean)) {
+    // a complete campaign is looked at again now and then, in case rows were taken out of its ledger
+    if (t - Date.parse(set[`complete:${id}`] || '') < RECHECK_COMPLETE_MS) continue;
     let st;
+    if (fetchesLeft(env) < 2) return null;
     try { st = await campaignStatus(env, id, 0); }
     catch (e) { await log(env, 'error', `scheduler: queued campaign ${id}: ${e.message}`); continue; }
     if (st.open === false) continue;
     if (st.mode !== 'range') {
-      if ((st.need0 || []).length) return id;
+      if ((st.need0 || []).length) return { id, st };
       continue;
     }
+    if (st.complete) await setSetting(env, `complete:${id}`, iso(t));
     if (!(st.remaining || []).length) continue;
     const snap = await snapshot(env, id);
-    if (freeRanges(st.remaining, snap.accepted, snap.live).length || worthJoining(snap.live)) return id;
+    if (freeRanges(st.remaining, snap.accepted, snap.live).length || worthJoining(snap.live)) return { id, st };
   }
   return null;
 }
@@ -1407,7 +1536,11 @@ async function nextInQueue(env, set) {
 /** Close what is overdue and recover what is stuck.  Runs while the scheduler is paused too. */
 async function housekeeping(env, t, poll) {
   // a collecting assignment has its own limits (unstick)
-  for (const a of await rows(env, `SELECT id, repo, run_id FROM assignments WHERE state IN (${CLAIMABLE_SQL}) AND deadline < ?`, iso(t))) {
+  for (const a of await rows(env, `SELECT id, campaign, repo, run_id FROM assignments WHERE state IN (${CLAIMABLE_SQL}) AND deadline < ?
+      ORDER BY deadline LIMIT ?`, iso(t), poll ? RECOVER_PER_PASS : 1)) {
+    // Its webhook may have been lost, for example because the database refused queries until midnight: then the
+    // signed result is there, and is collected late rather than thrown away.
+    if (a.run_id && await collectIfOver(env, a) !== false) continue;
     await finish(env, a.id, 'expired', { reason: 'deadline passed' });
     await log(env, 'expired', `${a.repo}: assignment ${a.id.slice(0, 8)} passed its deadline`);
     await cancelRun(env, a);
@@ -1439,7 +1572,7 @@ async function newRangeRun(env, c, st, f, maxVms, hours, reasons) {
     const made = { id: randomId(), wus: tokens(plan.taken), tasks: rangeLen(plan.taken) };
     const move = moveStatements(env, c.id, snap, plan.victim, plan.victim ? 0 : nFree - made.tasks);
     try {
-      const res = await env.DB.batch([
+      const res = await batch(env, [
         ...move.stmts,
         q(env, `INSERT INTO assignments (id, campaign, repo, wus, state, created, deadline, attempts, requests)
           SELECT ?, ?, ?, ?, 'dispatched', ?, ?, 1, 0 WHERE ${move.when[0]}`,
@@ -1455,14 +1588,45 @@ async function newRangeRun(env, c, st, f, maxVms, hours, reasons) {
   return null;
 }
 
+/**
+ * One pass of the scheduler.  Passes for an event or the cron run one at a time: a second one only leaves a note
+ * (pass_again).  A pass that has no requests left for more forks notes which it has seen (pass_more).  The next
+ * invocation that comes along goes on: a claim, a run that starts, a webhook, or the cron (continuePass).
+ */
 async function schedule(env, opts = {}) {
+  if (!opts.cron && !opts.event) return pass(env, opts);
+  const lock = `${now(env) + PASS_LOCK_MS}:${randomId()}`;
+  const got = await exec(env, `INSERT INTO settings (k, v) VALUES ('pass_lock', ?)
+    ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE CAST(settings.v AS INTEGER) < ?`, lock, now(env));
+  if (!got.meta?.changes) {
+    await exec(env, `INSERT OR IGNORE INTO settings (k, v) VALUES ('pass_again', '1')`);
+    return { assigned: 0, skipped: 'another pass is running' };
+  }
+  try { return await pass(env, opts); }
+  finally { await exec(env, `DELETE FROM settings WHERE k = 'pass_lock' AND v = ?`, lock); }
+}
+
+/** Go on with a pass that was cut short, if there is one.  `noted`: the caller has seen one of the notes. */
+async function continuePass(env, ctx, noted = false) {
+  if (!ctx?.waitUntil) return;
+  if (!noted && !await one(env, `SELECT k FROM settings WHERE k IN ('pass_more', 'pass_again') LIMIT 1`)) return;
+  ctx.waitUntil(schedule(env, { event: true }));
+}
+
+async function pass(env, opts) {
   const set = await getSettings(env);
   const t = now(env);
   if ((opts.cron || opts.event) && set.paused === '1') {
     await housekeeping(env, t, !opts.event);
     return { assigned: 0, skipped: 'paused' };
   }
-  if (opts.cron) {
+  const noted = Boolean(set.pass_more || set.pass_again);
+  let seen = new Set();       // the forks this round has asked GitHub about
+  if ((opts.cron || opts.event) && noted) {
+    try { seen = new Set(JSON.parse(set.pass_more || '[]')); } catch { /* start again */ }
+    await exec(env, 'DELETE FROM settings WHERE k = ?', set.pass_more ? 'pass_more' : 'pass_again');
+  }
+  if (opts.cron && !noted) {
     const every = Math.max(5, Number(set.interval_min) || DEFAULT_INTERVAL_MIN);
     const last = Date.parse(String(set.last_pass || '').split(' ')[0]);
     if (Number.isFinite(last) && t - last < every * 60 * 1000 - 30 * 1000) return { assigned: 0, skipped: 'interval' };
@@ -1471,18 +1635,23 @@ async function schedule(env, opts = {}) {
   await housekeeping(env, t, !opts.event);
   // With a queue, each pass serves the first campaign that has work, so no fork waits for the last runs of a
   // shorter length, and tasks of a failed run are picked up again.
+  let next = null;
   if (!opts.campaign && !opts.dry && set.queue) {
-    const next = await nextInQueue(env, set);
-    if (next && next !== set.campaign) {
-      await setSetting(env, 'campaign', next);
-      await log(env, 'campaign', `queue: now serving ${next}`);
-      set.campaign = next;
+    next = await nextInQueue(env, set);
+    if (next && next.id !== set.campaign) {
+      await setSetting(env, 'campaign', next.id);
+      await log(env, 'campaign', `queue: now serving ${next.id}`);
+      set.campaign = next.id;
     }
   }
   const { campaignUrl, statusUrl } = campaignUrls(env, opts.campaign ? { campaign: opts.campaign } : set);
   let c, st;
-  try { [c, st] = await Promise.all([getJson(campaignUrl, env), getJson(statusUrl, env)]); }
-  catch (e) { await log(env, 'error', `scheduler: ${e.message}`); return { assigned: 0, error: e.message }; }
+  try { [c, st] = await Promise.all([getJson(campaignUrl, env), next ? next.st : getJson(statusUrl, env)]); }
+  catch (e) {
+    if (fetchesLeft(env) < 1) { await setSetting(env, 'pass_again', '1'); return { assigned: 0, skipped: 'no request left in this pass' }; }
+    await log(env, 'error', `scheduler: ${e.message}`);
+    return { assigned: 0, error: e.message };
+  }
   if (!opts.dry && await noteAuditMismatches(env, c.id, st.audit_mismatches, set)) return { assigned: 0, skipped: 'paused' };
   // in range mode need0 and need1 are always empty: the ledger says when every task is done
   const allSettled = st.mode === 'range'
@@ -1524,7 +1693,14 @@ async function schedule(env, opts = {}) {
 
   const readTaken = async () => new Set((await rows(env, 'SELECT wu FROM live_wus WHERE campaign = ?', c.id)).map(x => x.wu));
   let taken = isRange ? new Set() : await readTaken();
-  if (isRange) await trimAccepted(env, c.id, st);
+  if (isRange) {
+    await trimAccepted(env, c.id, st);
+    const snap = await snapshot(env, c.id);
+    const free = await freeNow(env, c.id, snap, st);
+    if (forks.length && free && !free.length && !worthJoining(snap.live)) {      // do not ask GitHub about every fork
+      return { assigned: 0, reasons: forks.map(f => `${f.repo}: no open tasks left`) };
+    }
+  }
 
   let costs = null;
   const useStride = !isRange && !opts.only && !opts.dry && !(Array.isArray(opts.wus) && opts.wus.length);
@@ -1538,6 +1714,7 @@ async function schedule(env, opts = {}) {
   let remForks = useStride ? forks.length : 1;
 
   for (const f of forks) {
+    if (seen.has(f.repo)) continue;
     if (opts.only && f.repo.toLowerCase() !== String(opts.only).toLowerCase()) continue;
     const strideNow = useStride ? Math.max(1, remForks) : 1;
     if (useStride && remForks > 0) remForks--;
@@ -1553,6 +1730,12 @@ async function schedule(env, opts = {}) {
       } catch { /* ignore malformed backoff */ }
     }
 
+    if (fetchesLeft(env) < FORK_FETCHES) {
+      reasons.push(`${f.repo} and the forks after it are served by the next pass`);
+      if (!opts.only && !opts.dry) await setSetting(env, 'pass_more', JSON.stringify([...seen]));
+      break;
+    }
+    seen.add(f.repo);
     const off = await ownerPaused(env, f);
     if (off === true) {
       if (f.state !== 'owner_paused') {
@@ -1639,7 +1822,7 @@ async function schedule(env, opts = {}) {
             for (const w of chunk) args.push(c.id, w, id);
             liveStmts.push(q(env, `INSERT INTO live_wus (campaign, wu, assignment) VALUES ${vals}`, ...args));
           }
-          await env.DB.batch([
+          await batch(env, [
             q(env, `INSERT INTO assignments (id, campaign, repo, wus, state, created, deadline, attempts, requests) VALUES (?, ?, ?, ?, 'dispatched', ?, ?, 1, 0)`,
               id, c.id, f.repo, JSON.stringify(wus), created, iso(now(env) + r.deadline_hours * 3600 * 1000)),
             ...liveStmts,
@@ -1665,7 +1848,7 @@ async function schedule(env, opts = {}) {
     const inputs = { assignment: made.id, campaign: c.id, wus: made.wus.join(','), controller: env.CONTROLLER_URL, ...(order ? { order } : {}) };
     const send = async () => {
       try {
-        return await gh('POST', `/repos/${f.repo}/actions/workflows/vol-run.yml/dispatches`, await installationToken(env, f.installation_id),
+        return await gh(env, 'POST', `/repos/${f.repo}/actions/workflows/vol-run.yml/dispatches`, await installationToken(env, f.installation_id),
           { ref: f.default_branch || 'main', inputs });
       } catch (e) { return { status: 0, data: { message: e.message }, retryAfterMs: 0 }; }
     };
@@ -1706,7 +1889,7 @@ async function schedule(env, opts = {}) {
   }
   return { assigned, reasons };
 }
-return { PAUSE_RETRY_MS: PAUSE_RETRY_MS, ACTIONS_RETRY_MS: ACTIONS_RETRY_MS, COLLECT_RETRY_MS: COLLECT_RETRY_MS, MAX_COLLECT_DISPATCHES: MAX_COLLECT_DISPATCHES, MAX_COLLECT_IN_FLIGHT: MAX_COLLECT_IN_FLIGHT, STUCK_MS: STUCK_MS, COLLECT_ERROR_RETRY_MS: COLLECT_ERROR_RETRY_MS, MAX_COLLECT_AGE_MS: MAX_COLLECT_AGE_MS, RANGE_DEADLINE_HOURS: RANGE_DEADLINE_HOURS, drainCollectQueue: drainCollectQueue, retryCollect: retryCollect, runCompleted: runCompleted, unstick: unstick, prune: prune, nextInQueue: nextInQueue, schedule: schedule };
+return { PAUSE_RETRY_MS: PAUSE_RETRY_MS, ACTIONS_RETRY_MS: ACTIONS_RETRY_MS, COLLECT_RETRY_MS: COLLECT_RETRY_MS, MAX_COLLECT_DISPATCHES: MAX_COLLECT_DISPATCHES, MAX_COLLECT_IN_FLIGHT: MAX_COLLECT_IN_FLIGHT, STUCK_MS: STUCK_MS, COLLECT_ERROR_RETRY_MS: COLLECT_ERROR_RETRY_MS, MAX_COLLECT_AGE_MS: MAX_COLLECT_AGE_MS, RANGE_DEADLINE_HOURS: RANGE_DEADLINE_HOURS, drainCollectQueue: drainCollectQueue, retryCollect: retryCollect, runCompleted: runCompleted, unstick: unstick, prune: prune, nextInQueue: nextInQueue, schedule: schedule, continuePass: continuePass };
 })();
 // --- handlers/webhooks.mjs ---
 const __m_handlers_webhooks = (() => {
@@ -1720,6 +1903,7 @@ const exec = __m_infra_db.exec;
 const finish = __m_infra_db.finish;
 const log = __m_infra_db.log;
 const one = __m_infra_db.one;
+const batch = __m_infra_db.batch;
 const q = __m_infra_db.q;
 const rows = __m_infra_db.rows;
 const setSetting = __m_infra_db.setSetting;
@@ -1727,9 +1911,12 @@ const WORKFLOW_PATH = __m_infra_github.WORKFLOW_PATH;
 const checkFork = __m_infra_github.checkFork;
 const syncFork = __m_infra_github.syncFork;
 const signatureOk = __m_infra_auth.signatureOk;
+const fetchesLeft = __m_infra_net.fetchesLeft;
+const continuePass = __m_handlers_scheduler.continuePass;
 const runCompleted = __m_handlers_scheduler.runCompleted;
 const schedule = __m_handlers_scheduler.schedule;
 // GitHub App webhook handler (Layer 3).
+
 
 
 
@@ -1742,13 +1929,16 @@ const LAST_WEBHOOK_GAP_MS = 60 * 1000;
 async function registerInstallation(env, installationId, fullNames) {
   const t = iso(now(env));
   let chosen = (await one(env, 'SELECT repo FROM forks WHERE installation_id = ? AND state != ?', installationId, 'removed'))?.repo || null;
-  for (const name of fullNames) {
+  // an installation can cover all repositories of an account: look at the one with our name first
+  const ours = n => String(n).split('/')[1]?.toLowerCase() === String(env.REPO).split('/')[1]?.toLowerCase();
+  for (const name of [...fullNames.filter(ours), ...fullNames.filter(n => !ours(n))]) {
     if (chosen) { await log(env, 'ignored', `${name}: the installation already serves ${chosen}`); continue; }
+    if (fetchesLeft(env) < 2) { await log(env, 'ignored', `${name} and the repositories after it: too many to look at`); break; }
     const c = await checkFork(env, installationId, name);
     if (!c.ok) { await log(env, 'ignored', `${name}: ${c.why}`); continue; }
     const old = await one(env, 'SELECT installation_id, state FROM forks WHERE repo = ?', c.info.repo);
     const state = old && old.state === 'suspended' ? 'suspended' : 'active';
-    await env.DB.batch([
+    await batch(env, [
       q(env, 'DELETE FROM forks WHERE repo = ? AND installation_id != ?', c.info.repo, installationId),
       q(env, `INSERT INTO forks (installation_id, repo, owner, state, created, default_branch, updated) VALUES (?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT(installation_id) DO UPDATE SET repo = excluded.repo, owner = excluded.owner, state = excluded.state,
@@ -1821,6 +2011,7 @@ async function onWorkflowRun(env, p, ctx) {
   if (!a || !LIVE.includes(a.state) || !Number.isInteger(run.id)) return;
   if (a.state === 'collecting') return;
   await exec(env, 'UPDATE assignments SET run_id = ? WHERE id = ?', run.id, a.id);
+  if (p.action !== 'completed') await continuePass(env, ctx);      // GitHub says `requested` seconds after a dispatch
   if (p.action === 'in_progress') {
     await exec(env, `UPDATE assignments SET state = 'running' WHERE id = ? AND state = 'dispatched'`, a.id);
   } else if (p.action === 'completed') {
@@ -1848,6 +2039,7 @@ async function onPushMain(env) {
   let synced = 0, failed = 0;
   for (const f of list) {
     if (String(f.repo).toLowerCase() === String(env.REPO || '').toLowerCase()) continue;
+    if (fetchesLeft(env) < 3) break;      // a fork that is behind is synced before it gets work
     const sr = await syncFork(env, f);
     if (sr.ok) {
       synced++;
@@ -1970,6 +2162,7 @@ const getSettings = __m_infra_db.getSettings;
 const log = __m_infra_db.log;
 const noteAuditMismatches = __m_infra_db.noteAuditMismatches;
 const one = __m_infra_db.one;
+const batch = __m_infra_db.batch;
 const q = __m_infra_db.q;
 const setSetting = __m_infra_db.setSetting;
 const WORKFLOW_PATH = __m_infra_github.WORKFLOW_PATH;
@@ -1977,10 +2170,13 @@ const verifyOidc = __m_infra_auth.verifyOidc;
 const freeNow = __m_handlers_pool.freeNow;
 const moveStatements = __m_handlers_pool.moveStatements;
 const snapshot = __m_handlers_pool.snapshot;
-const retryCollect = __m_handlers_scheduler.retryCollect;
+const minClaimSecs = __m_lib_quota.minClaimSecs;
+const continuePass = __m_handlers_scheduler.continuePass;
 const drainCollectQueue = __m_handlers_scheduler.drainCollectQueue;
+const retryCollect = __m_handlers_scheduler.retryCollect;
 const schedule = __m_handlers_scheduler.schedule;
 // POST /progress, POST /claim (OIDC from fork VMs), and POST /collected (bearer token from vol-collect) (Layer 3).
+
 
 
 
@@ -2034,32 +2230,51 @@ async function priorRate(env, campaign) {
 }
 
 /**
- * POST /claim: the next tasks for one lane of a run.
+ * POST /claim: the next tasks for one claimer of a run.
  *
- *   {assignment, lane, nonce, lanes, left, undone, stop, done_tasks, done_nodes, done_secs}
+ *   {assignment, lane, nonce, vm, lanes, left, undone, stop, vm_done, done_tasks, done_nodes, done_secs}
  *
- * lane    number of the lane in the run; nonce: new for each request, the same when it is sent again.  The answer to
- *         a lane's last request is kept (table jobs), so an answer that got lost is given again.
- * lanes   lanes per VM; left: seconds until the lane stops
- * undone  tasks of the lane's last answer that it has not run.  They wait again and may go to any run.
- * stop    the lane takes nothing more
+ * lane    number of the claimer in the run; nonce: new for each request, the same when it is sent again.  The answer
+ *         to its last request is kept (table jobs), so an answer that got lost is given again.
+ * vm      true: the claimer is a VM; otherwise it is one of the `lanes` cores of a VM (an older vol-run.yml)
+ * left    seconds until the claimer stops
+ * undone  tasks it was given and will not run.  They wait again and may go to any run.
+ * stop    it takes nothing more; vm_done: the VM has ended
  *
  * Answer: {ok, ranges, tasks, remaining, done, limit, wait}.  limit: seconds after which the lane should come back
  * even if tasks are left.  wait: nothing now, ask again in so many seconds.  An older vol-run.yml sends {assignment,
  * want} instead and needs only ranges and done.
+ *
+ * 503 with unchanged: true means that the database refused before anything was changed: the claimer still holds what it
+ * would have given back, and may go on with it.
  */
 async function claim(request, env, ctx) {
+  const step = { wrote: false };
+  try { return await claimOnce(request, env, ctx, step); }
+  catch (e) {
+    console.error('claim:', e && e.message);
+    const refused = /D1_ERROR|limit|quota|exceeded/i.test(String(e?.message));      // a refused batch changes nothing
+    if (step.wrote && !refused) throw e;
+    return json({ error: 'try again later', unchanged: true }, 503, { 'Retry-After': '300' });
+  }
+}
+
+async function claimOnce(request, env, ctx, step) {
   const auth = await verifyVmRequest(request, env, CLAIMABLE);
   if (auth.err) return auth.err;
   const { a, b, runId } = auth;
   if (!readRow(a).total) return json({ error: 'not a range assignment' }, 400);
   const nonce = Number.isInteger(b.lane) && b.lane >= 0 && b.lane < 1024 && NONCE_RE.test(String(b.nonce)) ? b.nonce : null;
   const lane = nonce ? b.lane : -1;
-  const perVm = nonce ? Math.min(64, Math.max(1, int0(b.lanes))) : 1;
+  const perVm = nonce && b.vm !== true ? Math.min(64, Math.max(1, int0(b.lanes))) : 1;
   const left = nonce && Number.isFinite(b.left) ? Math.max(1, b.left) : Infinity;
   const report = [int0(b.done_tasks), int0(b.done_nodes), secs3(b.done_secs)];
-  const COUNT = `tasks_done = COALESCE(tasks_done, 0) + ?, nodes_done = COALESCE(nodes_done, 0) + ?,
-        cpu_secs = COALESCE(cpu_secs, 0) + ?, requests = requests + 1, run_id = COALESCE(run_id, ?)`;
+  const COUNT = `${b.vm_done === true ? 'vms_done = COALESCE(vms_done, 0) + 1, ' : ''}tasks_done = COALESCE(tasks_done, 0) + ?, nodes_done = COALESCE(nodes_done, 0) + ?,
+        cpu_secs = COALESCE(cpu_secs, 0) + ?, requests = requests + 1`;
+
+  // D1 bills a row for every index that has a column of the SET list, changed or not.  A column with an index (state,
+  // run_id) is therefore set only when it changes: with both of them in it a claim cost 7 written rows instead of 2.
+  if (runId && !a.run_id) await exec(env, 'UPDATE assignments SET run_id = ? WHERE id = ? AND run_id IS NULL', runId, a.id);
 
   for (let attempt = 0; attempt < CLAIM_TRIES; attempt++) {
     if (attempt) await pause(env, 20 + Math.random() * 60 * Math.min(attempt, 5));
@@ -2067,13 +2282,15 @@ async function claim(request, env, ctx) {
     const me = snap.live.find(r => r.id === a.id);
     if (!me || !CLAIMABLE.includes(me.state)) return json({ error: 'assignment is not live' }, 409);
     if ((Number(me.requests) || 0) >= MAX_REQUESTS_PER_ASSIGNMENT) return json({ error: 'rate limit' }, 429);
+    if (snap.passNoted && !attempt) await continuePass(env, ctx, true);
     let last = null;
     try { last = nonce && snap.lane ? JSON.parse(snap.lane) : null; } catch { last = null; }
     if (last?.nonce === nonce && nonce) return json(last.answer);
 
-    // what the lane gives back: only tasks of its own last answer
+    // what it gives back: only tasks that are out to it
+    const out = parseRanges(last?.out || last?.answer?.ranges || []);
     let undone = nonce && Array.isArray(b.undone) ? parseRanges(b.undone.slice(0, 256)) : [];
-    if (undone.length && (subtractRanges(undone, last?.answer?.ranges || []).length || subtractRanges(undone, me.given).length)) undone = [];
+    if (undone.length && (subtractRanges(undone, out).length || subtractRanges(undone, me.given).length)) undone = [];
     let ivs = me.ivs, cursor = me.cursor;
     if (undone.length) {
       const given = subtractRanges(me.given, undone);
@@ -2083,19 +2300,23 @@ async function claim(request, env, ctx) {
     const own = me.total - cursor;
 
     const runs = Math.max(1, snap.live.filter(r => ACTIVE.includes(r.state)).length);
-    const lanes = runs * VMS_PER_RUN * perVm;
+    const claimers = runs * VMS_PER_RUN * perVm;
     const waiting = own + waitingElsewhere(snap.live, a.id) + snap.pool;
     const speed = vmRate([me]) || vmRate(snap.live) || await priorRate(env, a.campaign);
-    const size = claimSize({ waiting, lanes, rate: speed ? speed / perVm : null, left });
+    const size = claimSize({
+      waiting, claimers, rate: speed ? speed / perVm : null, left, minSecs: minClaimSecs(snap.usage, claimers, now(env)),
+    });
+    const stillOut = answer => tokens(parseRanges([...subtractRanges(out, undone), ...answer.ranges]));
     const want = nonce ? size.n : int0(b.want) > 0 ? Math.min(int0(b.want), size.n) : size.n;
 
     // the usual case, one statement: many lanes do this at the same time without disturbing each other
     if (own > 0 && !undone.length && !b.stop) {
       const n = Math.min(want, own);
+      step.wrote = true;
       const r = await one(env, `UPDATE assignments SET claim_cursor = COALESCE(claim_cursor, 0) + ?,
-          state = CASE WHEN state = 'dispatched' THEN 'running' ELSE state END, ${COUNT}
+          ${me.state === 'dispatched' ? "state = 'running', " : ''}${COUNT}
         WHERE id = ? AND state IN (${CLAIMABLE_SQL}) AND wus = ? AND COALESCE(claim_cursor, 0) + ? <= ? AND requests < ?
-        RETURNING claim_cursor`, n, ...report, runId, a.id, me.wus, n, me.total, MAX_REQUESTS_PER_ASSIGNMENT);
+        RETURNING claim_cursor`, n, ...report, a.id, me.wus, n, me.total, MAX_REQUESTS_PER_ASSIGNMENT);
       if (!r) continue;
       const answer = {
         ok: true, ranges: tokens(sliceOrdered(me.ivs, r.claim_cursor - n, r.claim_cursor)), tasks: n,
@@ -2103,7 +2324,7 @@ async function claim(request, env, ctx) {
       };
       if (nonce) {
         await exec(env, `INSERT INTO jobs (assignment, job_id, status) VALUES (?, ?, ?)
-          ON CONFLICT(assignment, job_id) DO UPDATE SET status = excluded.status`, a.id, lane, JSON.stringify({ nonce, answer }));
+          ON CONFLICT(assignment, job_id) DO UPDATE SET status = excluded.status`, a.id, lane, JSON.stringify({ nonce, answer, out: stillOut(answer) }));
       }
       return json(answer);
     }
@@ -2136,7 +2357,7 @@ async function claim(request, env, ctx) {
     // The lane's record is written first and names this request, so the row changes for no other request.  (Two lanes
     // can plan the very same change; a condition on the changed row itself would let both of them believe they made it.)
     let when = move.when;
-    const record = JSON.stringify({ nonce, answer });
+    const record = JSON.stringify({ nonce, answer, out: stillOut(answer) });
     const stmts = [...move.stmts];
     if (nonce) {
       stmts.push(q(env, `INSERT INTO jobs (assignment, job_id, status) SELECT ?, ?, ?
@@ -2148,10 +2369,11 @@ async function claim(request, env, ctx) {
         a.id, me.state, me.wus, me.cursor, MAX_REQUESTS_PER_ASSIGNMENT, ...move.when.slice(1)));
       when = ['EXISTS (SELECT 1 FROM jobs WHERE assignment = ? AND job_id = ? AND status = ?)', a.id, lane, record];
     }
-    stmts.push(q(env, `UPDATE assignments SET wus = ?, claim_cursor = ?, state = ?, ${COUNT}
+    stmts.push(q(env, `UPDATE assignments SET wus = ?, claim_cursor = ?, ${state === me.state ? '' : `state = '${state}', `}${COUNT}
       WHERE id = ? AND state = ? AND wus = ? AND COALESCE(claim_cursor, 0) = ? AND requests < ? AND ${when[0]}`,
-      wus, next, state, ...report, runId, a.id, me.state, me.wus, me.cursor, MAX_REQUESTS_PER_ASSIGNMENT, ...when.slice(1)));
-    const res = await env.DB.batch(stmts);
+      wus, next, ...report, a.id, me.state, me.wus, me.cursor, MAX_REQUESTS_PER_ASSIGNMENT, ...when.slice(1)));
+    step.wrote = true;
+    const res = await batch(env, stmts);
     if (!res[res.length - 1].meta.changes) continue;
     // every lane finds nothing now, so the fork can get its next run while the last tasks end
     if (state === 'draining' && me.state !== 'draining' && ctx?.waitUntil) ctx.waitUntil(schedule(env, { event: true }));
@@ -2160,17 +2382,18 @@ async function claim(request, env, ctx) {
   return json({ error: 'contended, retry' }, 503, { 'Retry-After': '1' });
 }
 
-async function progress(request, env) {
+async function progress(request, env, ctx) {
   const auth = await verifyVmRequest(request, env, LIVE);
   if (auth.err) return auth.err;
   const { a, b, runId } = auth;
-  const used = await exec(env, 'UPDATE assignments SET requests = requests + 1, run_id = COALESCE(run_id, ?) WHERE id = ? AND requests < ?', runId, a.id, MAX_REQUESTS_PER_ASSIGNMENT);
+  const used = await exec(env, `UPDATE assignments SET requests = requests + 1${runId && !a.run_id ? `, run_id = ${runId}` : ''} WHERE id = ? AND requests < ?`, a.id, MAX_REQUESTS_PER_ASSIGNMENT);
   if (!used.meta?.changes) return json({ error: 'rate limit' }, 429);
 
   const t = iso(now(env));
   const R = b.R;
   if (b.event === 'built') {
     await exec(env, `UPDATE assignments SET state = 'running' WHERE id = ? AND state = 'dispatched'`, a.id);
+    await continuePass(env, ctx);
     return json({ ok: true, claim_v1: true });
   } else if (b.event === 'vm_done') {
     await exec(env, `UPDATE assignments SET
@@ -2211,7 +2434,7 @@ async function progress(request, env) {
             nodes = COALESCE(excluded.nodes, progress.nodes),
             updated = excluded.updated`, ...args));
       }
-      await env.DB.batch(stmts);
+      await batch(env, stmts);
     }
   } else if (['started', 'done', 'failed'].includes(b.event) && Number.isInteger(R) && R >= 0) {
     const state = b.event === 'started' ? 'running' : b.event;
@@ -2345,7 +2568,10 @@ const getSettings = __m_infra_db.getSettings;
 const one = __m_infra_db.one;
 const rows = __m_infra_db.rows;
 const getJson = __m_infra_github.getJson;
+const pressure = __m_lib_quota.pressure;
+const usageOf = __m_lib_quota.usageOf;
 // Public GET /status, /badge/<owner>.svg, leaderboard, and campaign metadata caching (Layer 3).
+
 
 
 
@@ -2492,7 +2718,12 @@ async function status(env) {
     return { id, state };
   });
   const count = st => out.reduce((n, a) => n + Object.values(a.parts).filter(p => p.state === st).length, 0);
+  // the page asks again after poll_s: when a daily limit of Cloudflare comes near, the page is the first to wait
+  const load = pressure(usageOf(set.usage, now(env)));
+  const poll_s = load > 0.6 ? 900 : load > 0.4 ? 300 : STATUS_CACHE_S;
   return {
+    poll_s,
+    load: Math.round(load * 100) / 100,
     campaign,
     queue,
     info,
@@ -2537,16 +2768,17 @@ async function badge(env, owner) {
 
 async function cachedStatus(request, env, ctx) {
   const t = now(env);
-  const headers = { ...CORS, 'Cache-Control': `public, max-age=${STATUS_CACHE_S}, s-maxage=120, stale-while-revalidate=300` };
-  if (statusMemo && statusMemo.db === env.DB && t - statusMemo.t < STATUS_CACHE_S * 1000) {
-    return new Response(statusMemo.body, { status: 200, headers: { 'Content-Type': 'application/json', ...headers } });
+  const headersFor = s => ({ ...CORS, 'Cache-Control': `public, max-age=${s}, s-maxage=${Math.max(120, s)}, stale-while-revalidate=300` });
+  if (statusMemo && statusMemo.db === env.DB && t - statusMemo.t < statusMemo.s * 1000) {
+    return new Response(statusMemo.body, { status: 200, headers: { 'Content-Type': 'application/json', ...headersFor(statusMemo.s) } });
   }
   const cache = globalThis.caches?.default;
   const key = new Request(new URL('/status', request.url).toString());
   if (cache) { try { const hit = await cache.match(key); if (hit) return hit; } catch { /* no cache */ } }
-  const body = JSON.stringify(await status(env));
-  statusMemo = { t, db: env.DB, body };
-  const res = new Response(body, { status: 200, headers: { 'Content-Type': 'application/json', ...headers } });
+  const data = await status(env);
+  const body = JSON.stringify(data);
+  statusMemo = { t, db: env.DB, body, s: data.poll_s };
+  const res = new Response(body, { status: 200, headers: { 'Content-Type': 'application/json', ...headersFor(data.poll_s) } });
   if (cache) {
     const put = Promise.resolve().then(() => cache.put(key, res.clone())).catch(() => {});
     if (ctx?.waitUntil) ctx.waitUntil(put); else await put;
@@ -2594,7 +2826,7 @@ async function selfCheck(env, origin) {
 
   let app = null;
   try {
-    const r = await gh('GET', '/app', await appJwt(env));
+    const r = await gh(env, 'GET', '/app', await appJwt(env));
     if (r.status === 200) app = r.data;
     add(1, 'App key and App ID', r.status === 200, r.status === 200 ? `signed in as the App "${app.name}" (slug ${app.slug})` : `GitHub answered ${r.status}`,
       'APP_ID must be the App ID on the App page, and APP_PRIVATE_KEY the whole .pem file of a key of that App.');
@@ -2610,14 +2842,14 @@ async function selfCheck(env, origin) {
     add(1, 'App events', lackE.length === 0, lackE.length ? `not subscribed: ${lackE.join(', ')}` : 'workflow_run',
       'App settings > Permissions & events > Subscribe to events: tick Workflow run (leave Workflow job unticked to save D1/Worker quota).');
     try {
-      const r = await gh('GET', '/app/hook/config', await appJwt(env));
+      const r = await gh(env, 'GET', '/app/hook/config', await appJwt(env));
       const want = `${String(env.CONTROLLER_URL).replace(/\/$/, '')}/webhook`;
       const ok = r.status === 200 && r.data?.url === want && r.data?.content_type === 'json' && !!r.data?.secret;
       add(1, 'Webhook settings', ok, r.status === 200 ? `URL ${r.data.url || '(none)'}, content type ${r.data.content_type}, secret ${r.data.secret ? 'set' : 'not set'}` : `GitHub answered ${r.status}`,
         `App settings > General > Webhook: Active, URL ${want}, secret = the WEBHOOK_SECRET of the Worker.`);
     } catch (e) { add(1, 'Webhook settings', null, String(e.message).slice(0, 120)); }
     try {
-      const r = await gh('GET', '/app/hook/deliveries?per_page=10', await appJwt(env));
+      const r = await gh(env, 'GET', '/app/hook/deliveries?per_page=10', await appJwt(env));
       const ds = r.status === 200 && Array.isArray(r.data) ? r.data : [];
       const last = ds[0];
       const ok = !last ? null : last.status_code >= 200 && last.status_code < 300;
@@ -2629,11 +2861,11 @@ async function selfCheck(env, origin) {
   try { own = await ownToken(env); add(1, `App installed on ${env.REPO}`, true, 'an installation token was issued'); }
   catch (e) { add(1, `App installed on ${env.REPO}`, false, String(e.message).slice(0, 120), `Install the App on ${env.REPO} (App page > Install App), "Only select repositories".`); }
   if (own) {
-    const r = await gh('GET', `/repos/${env.REPO}/actions/workflows/vol-collect.yml`, own);
+    const r = await gh(env, 'GET', `/repos/${env.REPO}/actions/workflows/vol-collect.yml`, own);
     add(3, 'vol-collect.yml on main', r.status === 200 && r.data?.state === 'active', r.status === 200 ? `state ${r.data.state}` : `GitHub answered ${r.status}`,
       'The workflow must be on main and enabled (Actions tab).');
     for (const v of ['VOL_APP_ID', 'VOL_CONTROLLER_URL']) {
-      const x = await gh('GET', `/repos/${env.REPO}/actions/variables/${v}`, own);
+      const x = await gh(env, 'GET', `/repos/${env.REPO}/actions/variables/${v}`, own);
       if (x.status === 200) {
         const want = v === 'VOL_APP_ID' ? String(env.APP_ID) : String(env.CONTROLLER_URL).replace(/\/$/, '');
         add(3, `Repository variable ${v}`, String(x.data.value).replace(/\/$/, '') === want, `value ${x.data.value}`, `Set it to ${want}.`);
@@ -2723,7 +2955,7 @@ function matchCiWorkflow(path) {
 async function fetchCiRuns(env) {
   try {
     const tok = await ownToken(env);
-    const r = await gh('GET', `/repos/${env.REPO}/actions/runs?per_page=15`, tok);
+    const r = await gh(env, 'GET', `/repos/${env.REPO}/actions/runs?per_page=15`, tok);
     if (r.status !== 200 || !Array.isArray(r.data?.workflow_runs)) return [];
     const matched = [];
     for (const run of r.data.workflow_runs) {
@@ -2750,7 +2982,7 @@ async function fetchCiRuns(env) {
       if (item.status === 'completed' || inspected >= 3) continue;
       inspected++;
       try {
-        const jr = await gh('GET', `/repos/${env.REPO}/actions/runs/${item.id}/jobs?per_page=10`, tok);
+        const jr = await gh(env, 'GET', `/repos/${env.REPO}/actions/runs/${item.id}/jobs?per_page=10`, tok);
         if (jr.status === 200 && Array.isArray(jr.data?.jobs) && jr.data.jobs.length) {
           const job = jr.data.jobs.find(j => j.status === 'in_progress') || jr.data.jobs[0];
           item.job_name = job.name || null;
@@ -2936,7 +3168,7 @@ async function state(env) {
       const iid = forkIdMap.get(String(a.repo).toLowerCase());
       if (!iid) continue;
       try {
-        const jr = await gh('GET', `/repos/${a.repo}/actions/runs/${a.run_id}/jobs?per_page=30`, await installationToken(env, iid));
+        const jr = await gh(env, 'GET', `/repos/${a.repo}/actions/runs/${a.run_id}/jobs?per_page=30`, await installationToken(env, iid));
         if (jr.status === 200 && Array.isArray(jr.data?.jobs)) {
           const jobs = { queued: 0, in_progress: 0, completed: 0 };
           for (const j of jr.data.jobs) {
@@ -2971,7 +3203,7 @@ async function state(env) {
 
 async function campaigns(env) {
   const tok = await ownToken(env);
-  const r = await gh('GET', `/repos/${env.REPO}/contents/research/exact/volunteer/campaigns?ref=vol/ledger`, tok);
+  const r = await gh(env, 'GET', `/repos/${env.REPO}/contents/research/exact/volunteer/campaigns?ref=vol/ledger`, tok);
   if (r.status !== 200 || !Array.isArray(r.data)) return { error: `GitHub answered ${r.status}` };
   const out = [];
   for (const d of r.data.filter(x => x.type === 'dir' && CAMPAIGN_ID_RE.test(x.name))) {
@@ -3020,8 +3252,10 @@ const gh = __m_infra_github.gh;
 const installationToken = __m_infra_github.installationToken;
 const ownToken = __m_infra_github.ownToken;
 const syncFork = __m_infra_github.syncFork;
+const fetchesLeft = __m_infra_net.fetchesLeft;
 const schedule = __m_handlers_scheduler.schedule;
 // /admin/api/command handler (Layer 4).
+
 
 
 
@@ -3032,7 +3266,7 @@ const DRYRUN_CAMPAIGN = 'DRYRUN-N24';
 
 async function mainSha(env) {
   try {
-    const r = await gh('GET', `/repos/${env.REPO}/commits/main`, await ownToken(env));
+    const r = await gh(env, 'GET', `/repos/${env.REPO}/commits/main`, await ownToken(env));
     return r.status === 200 && /^[0-9a-f]{40}$/.test(r.data?.sha || '') ? r.data.sha : null;
   } catch { return null; }
 }
@@ -3129,7 +3363,7 @@ async function command(env, who, body) {
       } else if (body.action === 'check') {
         const c = await checkFork(env, f.installation_id, f.repo);
         if (!c.ok) return { ok: false, detail: c.why };
-        const w = await gh('GET', `/repos/${f.repo}/actions/workflows/vol-run.yml`, await installationToken(env, f.installation_id));
+        const w = await gh(env, 'GET', `/repos/${f.repo}/actions/workflows/vol-run.yml`, await installationToken(env, f.installation_id));
         let minCommit = null;
         try { minCommit = (await getJson(campaignUrls(env, await getSettings(env)).campaignUrl, env)).runner?.min_commit; } catch { /* not checked */ }
         const full = await one(env, 'SELECT installation_id, repo, default_branch FROM forks WHERE installation_id = ?', f.installation_id);
@@ -3164,14 +3398,14 @@ async function command(env, who, body) {
       const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
       if (body.action === 'cancel') {
         if (!LIVE.includes(a.state)) return { error: `the assignment is ${a.state}` };
-        if (a.run_id && f) { try { await gh('POST', `/repos/${a.repo}/actions/runs/${a.run_id}/cancel`, await installationToken(env, f.installation_id)); } catch { /* gone */ } }
+        if (a.run_id && f) { try { await gh(env, 'POST', `/repos/${a.repo}/actions/runs/${a.run_id}/cancel`, await installationToken(env, f.installation_id)); } catch { /* gone */ } }
         await finish(env, a.id, 'failed', { reason: 'cancelled by the operator' });
         await say(`cancelled assignment ${a.id.slice(0, 8)} of ${a.repo}`);
         return { ok: true };
       }
       if (body.action === 'recollect') {
         if (!a.run_id) return { error: 'the assignment has no run yet' };
-        const r = await gh('POST', `/repos/${env.REPO}/actions/workflows/vol-collect.yml/dispatches`, await ownToken(env),
+        const r = await gh(env, 'POST', `/repos/${env.REPO}/actions/workflows/vol-collect.yml/dispatches`, await ownToken(env),
           { ref: 'main', inputs: collectInputs(a, a.run_id) });
         await say(`collect again: assignment ${a.id.slice(0, 8)} of ${a.repo}: status ${r.status}`);
         return r.status === 204 ? { ok: true } : { error: `GitHub answered ${r.status}` };
@@ -3185,7 +3419,7 @@ async function command(env, who, body) {
     }
     case 'redeliver': {
       if (!/^\d{1,20}$/.test(String(body.id || ''))) return { error: 'bad delivery id' };
-      const r = await gh('POST', `/app/hook/deliveries/${body.id}/attempts`, await appJwt(env));
+      const r = await gh(env, 'POST', `/app/hook/deliveries/${body.id}/attempts`, await appJwt(env));
       await say(`redelivered webhook ${body.id}: status ${r.status}`);
       return r.status === 202 ? { ok: true, detail: 'GitHub is sending it again' } : { error: `GitHub answered ${r.status}` };
     }
@@ -3206,7 +3440,7 @@ async function command(env, who, body) {
       }
       const text = JSON.stringify(spec);
       if (text.length > 3000) return { error: 'spec too long' };
-      const r = await gh('POST', `/repos/${env.REPO}/actions/workflows/vol-campaign.yml/dispatches`, await ownToken(env), { ref: 'main', inputs: { spec: text } });
+      const r = await gh(env, 'POST', `/repos/${env.REPO}/actions/workflows/vol-campaign.yml/dispatches`, await ownToken(env), { ref: 'main', inputs: { spec: text } });
       if (r.status === 204) {
         await setSetting(env, 'pending_ci', JSON.stringify({ workflow: 'vol-campaign', campaign: spec.id, at: iso(now(env)) }));
       }
@@ -3235,7 +3469,7 @@ async function command(env, who, body) {
       if (!forceRebuild) {
         try {
           const tok = await ownToken(env);
-          const cr = await gh('GET', `/repos/${env.REPO}/contents/research/exact/volunteer/campaigns/${encodeURIComponent(id)}/campaign.json?ref=vol/ledger`, tok);
+          const cr = await gh(env, 'GET', `/repos/${env.REPO}/contents/research/exact/volunteer/campaigns/${encodeURIComponent(id)}/campaign.json?ref=vol/ledger`, tok);
           if (cr.status === 200 && cr.data?.content) {
             existing = JSON.parse(atob(String(cr.data.content).replace(/\s+/g, '')));
           }
@@ -3256,7 +3490,7 @@ async function command(env, who, body) {
         };
       }
       const create_spec = JSON.stringify({ id, N, P, wu_size, assignment_wus, mode: body.mode === 'wu' ? 'wu' : 'range' });
-      const r = await gh('POST', `/repos/${env.REPO}/actions/workflows/vol-build.yml/dispatches`, await ownToken(env),
+      const r = await gh(env, 'POST', `/repos/${env.REPO}/actions/workflows/vol-build.yml/dispatches`, await ownToken(env),
         { ref: 'main', inputs: { source_commit: '', pin_campaigns: '', create_spec } });
       if (r.status === 204) {
         await setSetting(env, 'pending_ci', JSON.stringify({ workflow: 'vol-build', campaign: id, at: iso(now(env)) }));
@@ -3271,17 +3505,19 @@ async function command(env, who, body) {
       const live = await rows(env, `SELECT id, repo, run_id, state FROM assignments WHERE state IN (${LIVE_SQL})`);
       let cancelled = 0;
       for (const a of live) {
+        if (a.run_id && fetchesLeft(env) < 2) break;      // the others stay live, so that a second press cancels them
         if (a.run_id) {
           try {
             const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
-            if (f) await gh('POST', `/repos/${a.repo}/actions/runs/${a.run_id}/cancel`, await installationToken(env, f.installation_id));
+            if (f) await gh(env, 'POST', `/repos/${a.repo}/actions/runs/${a.run_id}/cancel`, await installationToken(env, f.installation_id));
           } catch { /* dead/deleted fork must not block cancelling the rest */ }
         }
         await finish(env, a.id, 'failed', { reason: 'cancelled by operator (cancel all)' });
         cancelled++;
       }
-      await say(`cancel-all: paused scheduler and cancelled ${cancelled} active assignment(s)`);
-      return { ok: true, cancelled, detail: `Paused scheduler and cancelled ${cancelled} active assignment(s).` };
+      const rest = live.length - cancelled;
+      await say(`cancel-all: paused scheduler and cancelled ${cancelled} active assignment(s)${rest ? `, ${rest} left` : ''}`);
+      return { ok: true, cancelled, detail: `Paused scheduler and cancelled ${cancelled} active assignment(s).${rest ? ` ${rest} are left: press the button again.` : ''}` };
     }
     case 'dryrun': {
       if (!REPO_RE.test(body.repo || '')) return { error: 'bad repository' };
@@ -4492,7 +4728,7 @@ async function admin(request, env) {
     if (route === 'check') return json({ checks: await selfCheck(env, url.origin) }, 200, ADMIN_HEADERS);
     if (route === 'campaigns') return json(await campaigns(env), 200, ADMIN_HEADERS);
     if (route === 'deliveries') {
-      const r = await gh('GET', '/app/hook/deliveries?per_page=50', await appJwt(env));
+      const r = await gh(env, 'GET', '/app/hook/deliveries?per_page=50', await appJwt(env));
       if (r.status !== 200 || !Array.isArray(r.data)) return json({ error: `GitHub answered ${r.status}` }, 200, ADMIN_HEADERS);
       return json({ deliveries: r.data.map(d => ({ id: d.id, at: d.delivered_at, event: d.event, action: d.action, code: d.status_code, redelivery: d.redelivery })) }, 200, ADMIN_HEADERS);
     }
@@ -4511,7 +4747,9 @@ const __m_worker = (() => {
 const CORS = __m_lib_util.CORS;
 const json = __m_lib_util.json;
 const ensureIndexes = __m_infra_db.ensureIndexes;
+const recordUsage = __m_infra_db.recordUsage;
 const resetDbCaches = __m_infra_db.resetDbCaches;
+const newInvocation = __m_infra_net.newInvocation;
 const resetGithubCaches = __m_infra_github.resetGithubCaches;
 const resetAuthCaches = __m_infra_auth.resetAuthCaches;
 const prune = __m_handlers_scheduler.prune;
@@ -4549,6 +4787,7 @@ const resetAdminCaches = __m_admin_index.resetAdminCaches;
 
 
 
+
 function resetCaches() {
   resetDbCaches();
   resetPoolCaches();
@@ -4558,36 +4797,47 @@ function resetCaches() {
   resetAdminCaches();
 }
 
-const __default = {
-  async fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url);
-    try {
-      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-      if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-        await ensureIndexes(env);
-        return await admin(request, env);
-      }
-      if (pathname === '/status' && request.method === 'GET') {
-        return await cachedStatus(request, env, ctx);
-      }
-      const b = /^\/badge\/([A-Za-z0-9-]{1,39})\.svg$/.exec(pathname);
-      if (b && request.method === 'GET') return await badge(env, b[1]);
-      if (request.method !== 'POST') return json({ error: 'not found' }, 404);
-      if (pathname === '/webhook') { await ensureIndexes(env); return await webhook(request, env, ctx); }
-      if (pathname === '/progress') { await ensureIndexes(env); return await progress(request, env); }
-      if (pathname === '/claim') { await ensureIndexes(env); return await claim(request, env, ctx); }
-      if (pathname === '/collected') { await ensureIndexes(env); return await collected(request, env, ctx); }
-      return json({ error: 'not found' }, 404);
-    } catch (e) {
-      console.error('controller error:', e && e.message);
-      return json({ error: 'internal error' }, 500);
+async function answer(request, env, ctx) {
+  const { pathname } = new URL(request.url);
+  try {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      await ensureIndexes(env);
+      return await admin(request, env);
     }
+    if (pathname === '/status' && request.method === 'GET') {
+      return await cachedStatus(request, env, ctx);
+    }
+    const b = /^\/badge\/([A-Za-z0-9-]{1,39})\.svg$/.exec(pathname);
+    if (b && request.method === 'GET') return await badge(env, b[1]);
+    if (request.method !== 'POST') return json({ error: 'not found' }, 404);
+    if (pathname === '/webhook') { await ensureIndexes(env); return await webhook(request, env, ctx); }
+    if (pathname === '/progress') { await ensureIndexes(env); return await progress(request, env, ctx); }
+    if (pathname === '/claim') { await ensureIndexes(env); return await claim(request, env, ctx); }
+    if (pathname === '/collected') { await ensureIndexes(env); return await collected(request, env, ctx); }
+    return json({ error: 'not found' }, 404);
+  } catch (e) {
+    console.error('controller error:', e && e.message);
+    return json({ error: 'internal error' }, 500);
+  }
+}
+
+const __default = {
+  async fetch(request, bindings, ctx) {
+    const env = newInvocation(bindings);
+    // counted when all is done, also what goes on after the answer
+    const after = [];
+    const own = ctx?.waitUntil ? { waitUntil: p => { after.push(p); ctx.waitUntil(p); } } : ctx;
+    try { return await answer(request, env, own); }
+    finally { ctx?.waitUntil?.((async () => { while (after.length) await Promise.allSettled(after.splice(0)); await recordUsage(env); })().catch(() => {})); }
   },
-  async scheduled(_event, env, ctx) {
+  async scheduled(_event, bindings, ctx) {
+    const env = newInvocation(bindings);
     ctx.waitUntil((async () => {
       await ensureIndexes(env);
       try { await prune(env); } catch (e) { console.error('prune failed:', e && e.message); }
       await schedule(env, { cron: true });
+      try { await recordUsage(env); } catch { /* the database refuses */ }
     })());
   },
 };

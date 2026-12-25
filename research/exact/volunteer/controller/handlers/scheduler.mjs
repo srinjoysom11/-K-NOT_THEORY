@@ -9,11 +9,12 @@ import {
 } from '../lib/sizing.mjs';
 import {
   ACTIVE_SQL, CLAIMABLE_SQL, DEFAULT_INTERVAL_MIN, LIVE_SQL, MAX_DEADLINE_HOURS, PRUNE_AFTER_MS, PRUNE_EVERY_MS,
-  campaignUrls, exec, finish, getSettings, log, noteAuditMismatches, one, q, rows, setSetting,
+  campaignUrls, exec, finish, getSettings, log, noteAuditMismatches, one, batch, q, rows, setSetting,
 } from '../infra/db.mjs';
 import {
   cancelRun, dispatchCollect, ensureOwnFork, forkCurrent, getJson, gh, installationToken, ownerPaused, syncFork,
 } from '../infra/github.mjs';
+import { fetchesLeft } from '../infra/net.mjs';
 import { campaignStatus, freeNow, moveStatements, snapshot, trimAccepted } from './pool.mjs';
 
 export const PAUSE_RETRY_MS = 6 * 3600 * 1000;
@@ -29,6 +30,13 @@ export const RANGE_DEADLINE_HOURS = 8;
 const MAX_ENDING_RUNS = 2;      // draining or collecting runs of a fork that do not keep it from a new one
 const LANES_PER_VM = 4;
 const PLAN_TRIES = 6;
+// One invocation has 50 outgoing requests (infra/net.mjs).  Serving a fork takes up to 8: a token, is it paused, two
+// comparisons, a sync, the dispatch and its repetition, an alert.  Forks that do not fit are served by the next invocation.
+const FORK_FETCHES = 8;
+const PASS_LOCK_MS = 60 * 1000;
+const RECOVER_PER_PASS = 3;     // recovery comes first in a pass, and must leave requests for the forks (1 for an event)
+const POLLS_PER_PASS = 4;
+const RECHECK_COMPLETE_MS = 6 * 3600 * 1000;
 
 /** Start vol-collect for an assignment whose `collecting` row still shows `seen` starts.  If GitHub does not take the
  *  request, the row waits in the queue again: the signed result stays there, and it is hours of work. */
@@ -81,7 +89,7 @@ export async function runCompleted(env, a, run) {
     try {
       const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
       if (f) {
-        const ar = await gh('GET', `/repos/${a.repo}/actions/runs/${run.id}/artifacts?name=result&per_page=10`,
+        const ar = await gh(env, 'GET', `/repos/${a.repo}/actions/runs/${run.id}/artifacts?name=result&per_page=10`,
           await installationToken(env, f.installation_id));
         if (ar.status === 200 && Array.isArray(ar.data?.artifacts)) {
           const totalCount = Number.isInteger(ar.data.total_count) ? ar.data.total_count : ar.data.artifacts.length;
@@ -96,7 +104,7 @@ export async function runCompleted(env, a, run) {
       return;
     }
   }
-  await env.DB.batch([
+  await batch(env, [
     q(env, `UPDATE assignments SET state = 'collecting' WHERE id = ? AND state IN (${CLAIMABLE_SQL})`, a.id),
     q(env, `INSERT OR IGNORE INTO collecting (assignment, since, dispatches) VALUES (?, ?, 0)`, a.id, iso(now(env))),
   ]);
@@ -114,11 +122,30 @@ async function partCosts(env, campaign) {
     .map(x => [x.R, x.s]);
 }
 
+/** Ask GitHub about a run.  True if it is over and was dealt with, false if it still runs, null if there is no answer. */
+async function collectIfOver(env, a) {
+  try {
+    const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
+    if (!f) return false;
+    const r = await gh(env, 'GET', `/repos/${a.repo}/actions/runs/${a.run_id}`, await installationToken(env, f.installation_id));
+    if (r.status === 404) {
+      await finish(env, a.id, 'failed', { reason: 'the run is gone' });
+      await log(env, 'run', `${a.repo}: run ${a.run_id} is gone`);
+      return true;
+    }
+    if (r.status !== 200) return null;
+    if (r.data?.status !== 'completed') return false;
+    await runCompleted(env, a, { id: a.run_id, conclusion: r.data.conclusion });
+    return true;
+  } catch { return null; }      // tried again at the next pass
+}
+
 /** Recover what lost webhooks and failed calls left behind.  `poll`: also ask GitHub about each long run. */
 export async function unstick(env, t, poll = true) {
   const stuck = iso(t - STUCK_MS);
   for (const a of await rows(env, `SELECT id, repo, run_id FROM assignments WHERE state = 'dispatched' AND created < ?
-      AND NOT EXISTS (SELECT 1 FROM assignments b WHERE b.repo = assignments.repo AND b.id != assignments.id AND b.state = 'draining')`, stuck)) {
+      AND NOT EXISTS (SELECT 1 FROM assignments b WHERE b.repo = assignments.repo AND b.id != assignments.id AND b.state = 'draining')
+      ORDER BY created LIMIT ?`, stuck, poll ? RECOVER_PER_PASS : 1)) {
     // (while an earlier run of the fork drains, its VMs may still hold the 20 places)
     await finish(env, a.id, 'expired', { reason: 'the run did not start' });
     await exec(env, `UPDATE forks SET state = 'paused', suspended_reason = ?, updated = ? WHERE lower(repo) = lower(?) AND state = 'active'`,
@@ -126,18 +153,15 @@ export async function unstick(env, t, poll = true) {
     await log(env, 'expired', `${a.repo}: assignment ${a.id.slice(0, 8)} did not start within 30 minutes`);
     await cancelRun(env, a);
   }
-  if (poll) for (const a of await rows(env, `SELECT id, campaign, repo, wus, run_id FROM assignments WHERE state IN ('running', 'draining') AND run_id IS NOT NULL AND created < ?`, stuck)) {
-    try {
-      const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
-      if (!f) continue;
-      const r = await gh('GET', `/repos/${a.repo}/actions/runs/${a.run_id}`, await installationToken(env, f.installation_id));
-      if (r.status === 404) {
-        await finish(env, a.id, 'failed', { reason: 'the run is gone' });
-        await log(env, 'run', `${a.repo}: run ${a.run_id} is gone`);
-      } else if (r.status === 200 && r.data?.status === 'completed') {
-        await runCompleted(env, a, { id: a.run_id, conclusion: r.data.conclusion });
-      }
-    } catch { /* tried again at the next pass */ }
+  // only for a webhook that got lost: a few runs in each pass, in turn
+  // (all that are over first: a run ends within 5.7 hours)
+  const old = poll ? await rows(env, `SELECT id, campaign, repo, run_id, created FROM assignments
+    WHERE state IN ('running', 'draining') AND run_id IS NOT NULL AND created < ? ORDER BY id`, stuck) : [];
+  const late = old.filter(a => t - Date.parse(a.created) > 5.8 * 3600 * 1000);
+  for (const a of late) { if (fetchesLeft(env) < 32) break; await collectIfOver(env, a); }
+  const turn = old.length > POLLS_PER_PASS ? Math.floor(t / (15 * 60 * 1000)) * POLLS_PER_PASS % old.length : 0;
+  for (const a of late.length ? [] : [...old.slice(turn), ...old.slice(0, turn)].slice(0, POLLS_PER_PASS)) {
+    await collectIfOver(env, a);
   }
   const rowsC = await rows(env, `SELECT a.id, a.campaign, a.repo, a.wus, a.claim_cursor, a.state, a.run_id, a.created, c.since, c.dispatches FROM assignments a
                                  LEFT JOIN collecting c ON c.assignment = a.id WHERE a.state = 'collecting'`);
@@ -186,7 +210,7 @@ export async function prune(env) {
   stmts.push(q(env, `DELETE FROM assignments
     WHERE state NOT IN (${LIVE_SQL}) AND finished IS NOT NULL AND finished < ?
       AND id NOT IN (SELECT id FROM assignments ORDER BY created DESC LIMIT 100)`, asgCutoff));
-  await env.DB.batch(stmts);
+  await batch(env, stmts);
   if (oldRows.length) {
     const nextWatermark = oldRows[oldRows.length - 1].finished;
     if (nextWatermark && nextWatermark > watermark) {
@@ -197,20 +221,25 @@ export async function prune(env) {
   return { skipped: false };
 }
 
-/** The first campaign of the queue (settings.queue) that has work for another run, or null. */
+/** {id, st}: the first campaign of the queue (settings.queue) that has work for another run, or null. */
 export async function nextInQueue(env, set) {
+  const t = now(env);
   for (const id of String(set.queue || '').split(',').filter(Boolean)) {
+    // a complete campaign is looked at again now and then, in case rows were taken out of its ledger
+    if (t - Date.parse(set[`complete:${id}`] || '') < RECHECK_COMPLETE_MS) continue;
     let st;
+    if (fetchesLeft(env) < 2) return null;
     try { st = await campaignStatus(env, id, 0); }
     catch (e) { await log(env, 'error', `scheduler: queued campaign ${id}: ${e.message}`); continue; }
     if (st.open === false) continue;
     if (st.mode !== 'range') {
-      if ((st.need0 || []).length) return id;
+      if ((st.need0 || []).length) return { id, st };
       continue;
     }
+    if (st.complete) await setSetting(env, `complete:${id}`, iso(t));
     if (!(st.remaining || []).length) continue;
     const snap = await snapshot(env, id);
-    if (freeRanges(st.remaining, snap.accepted, snap.live).length || worthJoining(snap.live)) return id;
+    if (freeRanges(st.remaining, snap.accepted, snap.live).length || worthJoining(snap.live)) return { id, st };
   }
   return null;
 }
@@ -218,7 +247,11 @@ export async function nextInQueue(env, set) {
 /** Close what is overdue and recover what is stuck.  Runs while the scheduler is paused too. */
 async function housekeeping(env, t, poll) {
   // a collecting assignment has its own limits (unstick)
-  for (const a of await rows(env, `SELECT id, repo, run_id FROM assignments WHERE state IN (${CLAIMABLE_SQL}) AND deadline < ?`, iso(t))) {
+  for (const a of await rows(env, `SELECT id, campaign, repo, run_id FROM assignments WHERE state IN (${CLAIMABLE_SQL}) AND deadline < ?
+      ORDER BY deadline LIMIT ?`, iso(t), poll ? RECOVER_PER_PASS : 1)) {
+    // Its webhook may have been lost, for example because the database refused queries until midnight: then the
+    // signed result is there, and is collected late rather than thrown away.
+    if (a.run_id && await collectIfOver(env, a) !== false) continue;
     await finish(env, a.id, 'expired', { reason: 'deadline passed' });
     await log(env, 'expired', `${a.repo}: assignment ${a.id.slice(0, 8)} passed its deadline`);
     await cancelRun(env, a);
@@ -250,7 +283,7 @@ async function newRangeRun(env, c, st, f, maxVms, hours, reasons) {
     const made = { id: randomId(), wus: tokens(plan.taken), tasks: rangeLen(plan.taken) };
     const move = moveStatements(env, c.id, snap, plan.victim, plan.victim ? 0 : nFree - made.tasks);
     try {
-      const res = await env.DB.batch([
+      const res = await batch(env, [
         ...move.stmts,
         q(env, `INSERT INTO assignments (id, campaign, repo, wus, state, created, deadline, attempts, requests)
           SELECT ?, ?, ?, ?, 'dispatched', ?, ?, 1, 0 WHERE ${move.when[0]}`,
@@ -266,14 +299,45 @@ async function newRangeRun(env, c, st, f, maxVms, hours, reasons) {
   return null;
 }
 
+/**
+ * One pass of the scheduler.  Passes for an event or the cron run one at a time: a second one only leaves a note
+ * (pass_again).  A pass that has no requests left for more forks notes which it has seen (pass_more).  The next
+ * invocation that comes along goes on: a claim, a run that starts, a webhook, or the cron (continuePass).
+ */
 export async function schedule(env, opts = {}) {
+  if (!opts.cron && !opts.event) return pass(env, opts);
+  const lock = `${now(env) + PASS_LOCK_MS}:${randomId()}`;
+  const got = await exec(env, `INSERT INTO settings (k, v) VALUES ('pass_lock', ?)
+    ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE CAST(settings.v AS INTEGER) < ?`, lock, now(env));
+  if (!got.meta?.changes) {
+    await exec(env, `INSERT OR IGNORE INTO settings (k, v) VALUES ('pass_again', '1')`);
+    return { assigned: 0, skipped: 'another pass is running' };
+  }
+  try { return await pass(env, opts); }
+  finally { await exec(env, `DELETE FROM settings WHERE k = 'pass_lock' AND v = ?`, lock); }
+}
+
+/** Go on with a pass that was cut short, if there is one.  `noted`: the caller has seen one of the notes. */
+export async function continuePass(env, ctx, noted = false) {
+  if (!ctx?.waitUntil) return;
+  if (!noted && !await one(env, `SELECT k FROM settings WHERE k IN ('pass_more', 'pass_again') LIMIT 1`)) return;
+  ctx.waitUntil(schedule(env, { event: true }));
+}
+
+async function pass(env, opts) {
   const set = await getSettings(env);
   const t = now(env);
   if ((opts.cron || opts.event) && set.paused === '1') {
     await housekeeping(env, t, !opts.event);
     return { assigned: 0, skipped: 'paused' };
   }
-  if (opts.cron) {
+  const noted = Boolean(set.pass_more || set.pass_again);
+  let seen = new Set();       // the forks this round has asked GitHub about
+  if ((opts.cron || opts.event) && noted) {
+    try { seen = new Set(JSON.parse(set.pass_more || '[]')); } catch { /* start again */ }
+    await exec(env, 'DELETE FROM settings WHERE k = ?', set.pass_more ? 'pass_more' : 'pass_again');
+  }
+  if (opts.cron && !noted) {
     const every = Math.max(5, Number(set.interval_min) || DEFAULT_INTERVAL_MIN);
     const last = Date.parse(String(set.last_pass || '').split(' ')[0]);
     if (Number.isFinite(last) && t - last < every * 60 * 1000 - 30 * 1000) return { assigned: 0, skipped: 'interval' };
@@ -282,18 +346,23 @@ export async function schedule(env, opts = {}) {
   await housekeeping(env, t, !opts.event);
   // With a queue, each pass serves the first campaign that has work, so no fork waits for the last runs of a
   // shorter length, and tasks of a failed run are picked up again.
+  let next = null;
   if (!opts.campaign && !opts.dry && set.queue) {
-    const next = await nextInQueue(env, set);
-    if (next && next !== set.campaign) {
-      await setSetting(env, 'campaign', next);
-      await log(env, 'campaign', `queue: now serving ${next}`);
-      set.campaign = next;
+    next = await nextInQueue(env, set);
+    if (next && next.id !== set.campaign) {
+      await setSetting(env, 'campaign', next.id);
+      await log(env, 'campaign', `queue: now serving ${next.id}`);
+      set.campaign = next.id;
     }
   }
   const { campaignUrl, statusUrl } = campaignUrls(env, opts.campaign ? { campaign: opts.campaign } : set);
   let c, st;
-  try { [c, st] = await Promise.all([getJson(campaignUrl, env), getJson(statusUrl, env)]); }
-  catch (e) { await log(env, 'error', `scheduler: ${e.message}`); return { assigned: 0, error: e.message }; }
+  try { [c, st] = await Promise.all([getJson(campaignUrl, env), next ? next.st : getJson(statusUrl, env)]); }
+  catch (e) {
+    if (fetchesLeft(env) < 1) { await setSetting(env, 'pass_again', '1'); return { assigned: 0, skipped: 'no request left in this pass' }; }
+    await log(env, 'error', `scheduler: ${e.message}`);
+    return { assigned: 0, error: e.message };
+  }
   if (!opts.dry && await noteAuditMismatches(env, c.id, st.audit_mismatches, set)) return { assigned: 0, skipped: 'paused' };
   // in range mode need0 and need1 are always empty: the ledger says when every task is done
   const allSettled = st.mode === 'range'
@@ -335,7 +404,14 @@ export async function schedule(env, opts = {}) {
 
   const readTaken = async () => new Set((await rows(env, 'SELECT wu FROM live_wus WHERE campaign = ?', c.id)).map(x => x.wu));
   let taken = isRange ? new Set() : await readTaken();
-  if (isRange) await trimAccepted(env, c.id, st);
+  if (isRange) {
+    await trimAccepted(env, c.id, st);
+    const snap = await snapshot(env, c.id);
+    const free = await freeNow(env, c.id, snap, st);
+    if (forks.length && free && !free.length && !worthJoining(snap.live)) {      // do not ask GitHub about every fork
+      return { assigned: 0, reasons: forks.map(f => `${f.repo}: no open tasks left`) };
+    }
+  }
 
   let costs = null;
   const useStride = !isRange && !opts.only && !opts.dry && !(Array.isArray(opts.wus) && opts.wus.length);
@@ -349,6 +425,7 @@ export async function schedule(env, opts = {}) {
   let remForks = useStride ? forks.length : 1;
 
   for (const f of forks) {
+    if (seen.has(f.repo)) continue;
     if (opts.only && f.repo.toLowerCase() !== String(opts.only).toLowerCase()) continue;
     const strideNow = useStride ? Math.max(1, remForks) : 1;
     if (useStride && remForks > 0) remForks--;
@@ -364,6 +441,12 @@ export async function schedule(env, opts = {}) {
       } catch { /* ignore malformed backoff */ }
     }
 
+    if (fetchesLeft(env) < FORK_FETCHES) {
+      reasons.push(`${f.repo} and the forks after it are served by the next pass`);
+      if (!opts.only && !opts.dry) await setSetting(env, 'pass_more', JSON.stringify([...seen]));
+      break;
+    }
+    seen.add(f.repo);
     const off = await ownerPaused(env, f);
     if (off === true) {
       if (f.state !== 'owner_paused') {
@@ -450,7 +533,7 @@ export async function schedule(env, opts = {}) {
             for (const w of chunk) args.push(c.id, w, id);
             liveStmts.push(q(env, `INSERT INTO live_wus (campaign, wu, assignment) VALUES ${vals}`, ...args));
           }
-          await env.DB.batch([
+          await batch(env, [
             q(env, `INSERT INTO assignments (id, campaign, repo, wus, state, created, deadline, attempts, requests) VALUES (?, ?, ?, ?, 'dispatched', ?, ?, 1, 0)`,
               id, c.id, f.repo, JSON.stringify(wus), created, iso(now(env) + r.deadline_hours * 3600 * 1000)),
             ...liveStmts,
@@ -476,7 +559,7 @@ export async function schedule(env, opts = {}) {
     const inputs = { assignment: made.id, campaign: c.id, wus: made.wus.join(','), controller: env.CONTROLLER_URL, ...(order ? { order } : {}) };
     const send = async () => {
       try {
-        return await gh('POST', `/repos/${f.repo}/actions/workflows/vol-run.yml/dispatches`, await installationToken(env, f.installation_id),
+        return await gh(env, 'POST', `/repos/${f.repo}/actions/workflows/vol-run.yml/dispatches`, await installationToken(env, f.installation_id),
           { ref: f.default_branch || 'main', inputs });
       } catch (e) { return { status: 0, data: { message: e.message }, retryAfterMs: 0 }; }
     };
