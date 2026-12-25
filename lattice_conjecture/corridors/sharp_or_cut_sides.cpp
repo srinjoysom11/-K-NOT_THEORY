@@ -43,7 +43,7 @@ void walk(int x,int y,int z,string w,int len){int v=id(x,y,z);string L="ewnsud";
 
 // Hybrid: in each view every turning cell with run<=1 is cut (one diagonal piece) or sharp (two pieces). Cost T+F of a view for given choices, and descent.
 struct Ce2{int in,out,l,del,vlo,vhi,nx,pv;bool turn;};
-struct View{vector<Ce2>ce;vector<int>at;int A,B1,B2;struct Ch{vector<array<int,3>>c;/*s,t,(zs,zt packed)*/vector<int>zs,zt;int e;};vector<Ch>ch;vector<u8>u;vector<vector<int>>inc;};
+struct View{vector<Ce2>ce;vector<int>at;int A,B1,B2;struct Ch{bool sf=0,ef=0;vector<array<int,3>>c;/*s,t,(zs,zt packed)*/vector<int>zs,zt;int e;};vector<Ch>ch;vector<u8>u;vector<vector<int>>inc;};
 int qdir2(const View&V,int p,int h){int x=VX[p][V.B1]+VX[h][V.B1],y=VX[p][V.B2]+VX[h][V.B2];return ANGQ(x,y);}
 void build(View&V,int A){auto&ce=V.ce;auto&at=V.at;V.A=A;V.B1=(A+1)%3;V.B2=(A+2)%3;int up=2*A;ce.clear();at.assign(n,-1);V.ch.clear();
   for(size_t c=0;c+1<cs.size();c++){int a=cs[c],L=cs[c+1]-a,h=-1;for(int i=0;i<L;i++)if(dr[a+i]>>1!=A){h=i;break;}if(h<0)continue;int first=ce.size(),i=h;
@@ -52,14 +52,33 @@ void build(View&V,int A){auto&ce=V.ce;auto&at=V.at;V.A=A;V.B1=(A+1)%3;V.B2=(A+2)
   int K=ce.size();V.u.assign(K,0);V.inc.assign(K,{});
   auto above=[&](int c){auto&x=ce[c];if(x.l>1)return -1;int d=at[nb[x.vhi][up]];if(d<0||ce[d].l+x.l>1)return -1;return d;};
   for(int c=0;c<K;c++){int d=above(c);if(d<0||d==c)continue;for(int e=0;e<2;e++){auto fi=[&](int q){return e?ce[q].in:(ce[q].out^1);};auto fo=[&](int q){return e?ce[q].out:(ce[q].in^1);};
-    if(ce[c].in==fi(d)||ce[c].out!=fo(d))continue;View::Ch H;H.e=e;int s=c,t=d,zs=0,zt;{int sl=max(0,ce[s].del),td=e?ce[t].del:-ce[t].del;zt=sl+1-min(0,td);}bool full=0;int guard=0;
-    while(guard++<200){H.c.push_back({s,t,0});H.zs.push_back(zs);H.zt.push_back(zt);if(ce[s].out!=fo(t)){full=1;break;}zs+=ce[s].del;zt+=e?ce[t].del:-ce[t].del;s=ce[s].nx;t=e?ce[t].nx:ce[t].pv;if(above(s)!=t)break;}
-    if(full){int k=V.ch.size();V.ch.push_back(H);for(auto&q:H.c){V.inc[q[0]].push_back(k);V.inc[q[1]].push_back(k);}}}}}
+    bool cin=ce[c].in==fi(d),cout_=ce[c].out==fo(d);if(!cin&&!cout_)continue;if(cin&&above(ce[c].pv)==(e?ce[d].pv:ce[d].nx))continue;View::Ch H;H.e=e;H.sf=cin;int s=c,t=d,zs=0,zt;{int sl=max(0,ce[s].del),td=e?ce[t].del:-ce[t].del;zt=sl+1-min(0,td);}bool full=0;int guard=0;
+    while(guard++<200){H.c.push_back({s,t,0});H.zs.push_back(zs);H.zt.push_back(zt);if(ce[s].out!=fo(t)){full=1;break;}zs+=ce[s].del;zt+=e?ce[t].del:-ce[t].del;s=ce[s].nx;t=e?ce[t].nx:ce[t].pv;if(above(s)!=t)break;}H.ef=!full;
+    if(guard<200){int k=V.ch.size();V.ch.push_back(H);for(auto&q:H.c){V.inc[q[0]].push_back(k);V.inc[q[1]].push_back(k);}}}}}
 // pieces of a cell: (direction, twice the level relative to entry), travel direction e
 int segs(const View&V,int c,int e,int z,int*q,int*M){auto&x=V.ce[c];int p=e?x.in:(x.out^1),h=e?x.out:(x.in^1),d=e?x.del:-x.del;if(x.turn&&V.u[c]){q[0]=qdir2(V,p,p)%4;M[0]=2*z;q[1]=qdir2(V,h,h)%4;M[1]=2*(z+d);return 2;}q[0]=qdir2(V,p,h)%4;M[0]=2*z+d;return 1;}
-double chain(const View&V,const View::Ch&H){bool ok[2][4];memset(ok,1,sizeof ok);for(size_t i=0;i<H.c.size();i++){int qs[2],Ms[2],qt[2],Mt[2];int a=segs(V,H.c[i][0],1,H.zs[i],qs,Ms),b=segs(V,H.c[i][1],H.e,H.zt[i],qt,Mt);
-   for(int x=0;x<a;x++)for(int y=0;y<b;y++)for(int g=0;g<2;g++)for(int k=0;k<4;k++){int si=g?-1:1,hs=Ms[x]+k+(((si*qs[x]-Ms[x]-k)%4)+4)%4,ht=Mt[y]+k+(((si*qt[y]-Mt[y]-k)%4)+4)%4;if(ht>hs)ok[g][k]=0;}}
-  double r=0;for(int g=0;g<2;g++)for(int k=0;k<4;k++)r+=ok[g][k]/4.;return r;}
+int tv(const View&V,int p,int h){int c=VX[p][V.B1]*VX[h][V.B2]-VX[p][V.B2]*VX[h][V.B1];return c;} // 1 left, -1 right, 0 straight
+bool wr(int g,int k,int qs,int Ms,int qt,int Mt){int si=g?-1:1,hs=Ms+k+(((si*qs-Ms-k)%4)+4)%4,ht=Mt+k+(((si*qt-Mt-k)%4)+4)%4;return ht<=hs;}
+// State at a common side: s is left of t (in the direction of travel of s). For each phase k: least number of wrong crossings, both structures together.
+double chain(const View&V,const View::Ch&H){double r=0;int N_=H.c.size();for(int k=0;k<4;k++){double D[2]={0,0};if(!H.sf)D[0]=D[1]=0;
+  for(int i=0;i<N_;i++){int c=H.c[i][0],d=H.c[i][1];int qs[2],Ms[2],qt[2],Mt[2];int a=segs(V,c,1,H.zs[i],qs,Ms),b=segs(V,d,H.e,H.zt[i],qt,Mt);auto&x=V.ce[c];auto&y=V.ce[d];int ps=x.in,hs=x.out,pt=H.e?y.in:(y.out^1),ht=H.e?y.out:(y.in^1);int us=tv(V,ps,hs),ut=tv(V,pt,ht);
+   auto w=[&](int p,int q){return wr(0,k,qs[p],Ms[p],qt[q],Mt[q])+wr(1,k,qs[p],Ms[p],qt[q],Mt[q]);};
+   bool ci=ps==pt,co=hs==ht;bool dS=us&&a==1,dT=ut&&b==1; // cut diagonals
+   if(ci&&co){double E[2];
+     if(a==1&&b==1){double x1=w(0,0);for(int o=0;o<2;o++)E[o]=min(D[o],D[!o]+x1);}
+     else if(a==2&&b==2){E[0]=E[1]=min(D[0],D[1]);}
+     else{ // one sharp, one cut: the sharp one is outside at the site
+       int outer=(us>0)?(a==2?0:1):(a==2?1:0); // state in which the sharp strand is outside
+       double w0=a==2?w(0,0):w(0,0),w1=a==2?w(1,0):w(0,1);
+       for(int o=0;o<2;o++)E[o]=min(D[outer],D[!outer]+w0)+(o==outer?0:w1);}
+     D[0]=E[0];D[1]=E[1];
+     // a second, voluntary swap inside the cell is never needed
+   }else{int need=us>ut;double cost; // cells where the strands separate
+     int p=ci?0:a-1,q=ci?0:b-1; // half piece at the common side
+     if(!dS&&!dT)cost=(a==2||b==2)?0:w(0,0); else cost=w(p,q);
+     if(ci){double e=min(D[need],D[!need]+cost);D[0]=D[1]=e;}
+     else{D[need]=0;D[!need]=cost;}}
+  }r+=min(D[0],D[1])/4.;}return r;}
 // excess of joints: inside a sharp cell, and from cell c to the next one
 double inside_(const View&V,int c){auto&x=V.ce[c];if(!(x.turn&&V.u[c]))return 0;return max(0,2-2*x.l)/4.;}
 double joint(const View&V,int c){auto&x=V.ce[c];auto&y=V.ce[x.nx];if(x.l>1&&y.l>1)return 0;auto end=[&](const Ce2&z,int i,bool last,int&run){if(z.l>1||(z.turn&&V.u[i])){run=0;int s=last?z.out:z.in;return qdir2(V,s,s);}run=z.l;return qdir2(V,z.in,z.out);};
