@@ -6,3 +6,5 @@ Fill in the result when you stop, also if it failed. A claim without news for 7 
 | ID | Branch | Claimed on (UTC) | Status | Result |
 |---|---|---|---|---|
 | (example) C4 | research/C4-corners | 2026-12-25 | working / stopped / done | one line and a link |
+| C5, C16 | research/arc-index-conjecture | 2026-12-25 | done, needs a referee | gap of 18/5 closed; 117 alpha <= 32 L, two-sided payments; `10_CORRIDORS_AND_117_32.md` |
+| C6 (strip payments) | research/arc-index-conjecture | 2026-12-25 | working | aim: slope 4 |

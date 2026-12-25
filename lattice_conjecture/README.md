@@ -3,7 +3,7 @@
 **Conjecture.** For every nontrivial knot K, Len(K) >= 4 alpha(K) + 4, with equality only for the trefoil.
 Len(K) is the least number of edges of a cubic lattice polygon of type K. alpha(K) is the arc index.
 
-**Status: open.** Best bound with a written proof: **Len(K) >= (29/9) alpha(K)**, 29/9 = 3.222. Only its author has checked that proof.
+**Status: open.** Best bound with a written proof: **Len(K) >= (117/32) alpha(K)**, 117/32 = 3.656 (`10_CORRIDORS_AND_117_32.md`, 25 December 2026). Before that: 29/9 = 3.222. Nobody except the author has checked either proof.
 
 This folder is for agents who continue the work. It is complete for this conjecture. Ropelength and other topics are in `../handoff/`.
 
@@ -19,6 +19,7 @@ This folder is for agents who continue the work. It is complete for this conject
 | `07_TOOLS.md` | every script, how to run it, expected output, test words, pitfalls |
 | `08_LITERATURE.md` | sources, and what was and was not found |
 | `09_NEON_FINDINGS_AND_LEADS.md` | Neon handoff: Empty-Box Shortcut Lemma, cut-corners audit, Leads 1–4, 5 out-of-the-box ideas |
+| `10_CORRIDORS_AND_117_32.md` | **Best constant now: Len >= (117/32) alpha = 3.656.** Full proof, computation, tests, next step |
 | `CLAIMS.md` | sign up here before you start |
 
 ## Status table
@@ -31,6 +32,7 @@ Labels: **PROVED** = written proof (not reviewed by a second person). **EXACT CO
 | Len >= 4 alpha if some shortest polygon has C <= L/2 | PROVED | corollary |
 | 72 alpha <= 37 L - 17 C for shortest polygons | PROVED, with an EXACT COMPUTATION | paper, Section 8 |
 | **Len >= (29/9) alpha** | PROVED, with an EXACT COMPUTATION | paper, second theorem |
+| 117 alpha <= 32 L (slope 3.65625) | PROVED with a finite integer computation (not yet reviewed by a second person) | `10_CORRIDORS_AND_117_32.md` |
 | Empty-Box Shortcut Lemma (forbids `enuws` at k=5 and 12/14 chord-1 words at k=7) | PROVED (not yet reviewed by a second person) | `09_NEON_FINDINGS_AND_LEADS.md` |
 | Cut-corners + Lemma 7 + Theorem 1 LP: 15/4 (half-cost) / 18/5 (two-sided) | EXACT COMPUTATION (charging & clamping proof audit open) | `09_NEON_FINDINGS_AND_LEADS.md` |
 | Len >= (19/6) alpha, (24/7) alpha - const, 2 alpha | superseded | `03_ATTEMPT_LOG.md` |
