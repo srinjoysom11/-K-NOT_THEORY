@@ -30,6 +30,16 @@ The cost of a chain is the least number of wrong crossings over all choices of t
 
 **The simple rule fails.** "Least turning, and then as many sharp cells as possible" does not look at the neighbours. With the correct cost of mixed cells it breaks the limit by up to 0.06 per edge: on the 4x4x3 torus, strands `nuneddenunnuneddenun` from 0, `eueede` from 1, `eddssddeeuunnuue` from 5, it gives X = 13, while 10.5 is allowed and all cut gives 9. So the choice must depend on the neighbours, or avoid mixed cells.
 
+**The separate rule (current candidate).** In each view:
+1. Choose sharp and cut cells with the least turning T, and among those choices as many sharp cells as possible.
+2. If two turning strands are neighbours over a site (level difference less than 2), have a common side there, and one is sharp and the other cut, make the sharp one cut. Repeat until nothing changes.
+
+In the tests step 2 never changes T. After step 2 a sharp cell shares a side only with straight or sharp neighbours, so every crossing in it is at a right angle and free. In all other cells the crossings are those of all cut. So X is never larger than for all cut, and the 34/9 bound is kept.
+
+**Conjecture S'.** X <= L/4 for the separate rule. It implies Conjecture S, and with Section 1 it gives 4 alpha <= L.
+
+An earlier version of step 2, only for strands that turn together, fails by up to 0.023 per edge (4x3x4 torus, `neusuennwwnneusuenneen` from 0 and `wdndesswwssedndwsswwss` from 1).
+
 ## 3. Tests (all with the corrected cost)
 | Test | Result |
 |---|---|
@@ -37,12 +47,14 @@ The cost of a chain is the least number of wrong crossings over all choices of t
 | All cut, all sharp | give the old T + F' and C/2 on these packings |
 | Search against the best choice (`sharp_or_cut_search.cpp`, 29 runs on tori with sides 3 to 6; excluded: a,b,-a, box words, short cuts in thin boxes, closed strands) | no violation; equality reached in 20 runs |
 | Search against the simple rule | fails, see above |
+| Search against the separate rule (`separate_rule.cpp` with STACK=1 STRICT=1; 58 runs, 14 million evaluations) | no violation; equality reached in 36 runs; T never changed in step 2; never worse than all cut |
+| 273 stored polygons, separate rule | X <= L/4 always, least room 1.5; never below the known arc index |
 | 273 stored polygons of 249 knot types without a,b,-a | best choice: X <= L/4 always (least room 1.5, at the trefoil), and (L/2 + X)/3 is never below the known arc index |
 
 "Best choice" is found by local descent, so it is an upper bound for the true minimum; this is the safe side. The searches do not prove Conjecture S.
 
 ## 4. How to prove it
 1. *Construction.* Write Section 1 in full; in Lean, a cell builder with a free choice per cell.
-2. *A rule.* Find a local rule for sharp and cut cells that uses the neighbour strand. First candidate: start with all cut, and make a corner sharp only where a tight chain of file 11 ends or passes (a straight strand against a,b,b,a).
-3. *Crossings.* List the chains that can still cost under this rule.
+2. *Step 1 is local.* Describe the sharp cells of least turning by a few edges, and show that step 2 does not change T.
+3. *Crossings.* A chain can cost only if it has no sharp cell. So every turning cell in it was cut in step 1, or was made cut in step 2 by a third strand over the same site. The second case is the new difficulty.
 4. *Payments.* Use `cell_lp.py` with the new list. All words with T = L/4 should then be free of payments. If a local payment scheme with total L/4 exists, the proof is a finite check as in file 11.
