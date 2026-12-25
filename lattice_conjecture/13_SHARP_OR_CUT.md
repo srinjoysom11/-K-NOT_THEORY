@@ -109,10 +109,20 @@ So Conjectures S and S' are **false for strands that only obey the lemmas we hav
 |---|---|---|
 | 4x4x4 | 47 edges | none left after 12 rounds, a complete search |
 | 4x4x8 | 95 edges | 33 rounds so far, every packing found gets shorter; not finished |
-| 6x6x6 | 111 edges | 26 rounds so far, every packing found gets shorter; not finished |
+| 6x6x6 | 111 edges | stopped by the time limit after 52 rounds; every packing found gets shorter |
 
 No jammed packing that breaks the inequality is known. One would refute S and S' for infinite strands.
 
 **What this means for the plan.**
 1. The two-strand target 42/11 (Section 5) is below the 3/(1/2 + 24/88) = 3.88 that the pinwheel packings above allow, so they do not rule it out.
 2. Slope 4 by this curve needs a list of shortening patterns, found and checked by computer, that removes every pinwheel packing that breaks the inequality. Whether a finite list is enough is not known.
+
+## 7. The third strand (correction to Section 5, and a first attempt that fails)
+Section 5 left out more than it said. Step 2 can also cut a sharp corner of one strand because of the *other strand of the same pair* (it turns there and is cut). `corridors/sharp_lp_pairs.py` includes these chains: 30 types up to 4 cells and 67 up to 5. The value is still **42/11** (payments that see 3 edges). It is still not a bound.
+
+What is missing are chains in which a corner is cut only because of a third strand u: 19 types up to 4 cells, 44 up to 5. If they are counted like all others, the value falls back to 34/9.
+
+**Tried:** u makes one extra payment, the same least amount from every cell where u may turn without being sharp (`corridors/sharp_lp_third.py`). **No gain:** 34/9 again. The test is crude, because 231 cell classes must all be able to pay.
+
+**Next:** treat s, t, u together. Let s be the strand whose corner is cut. If the chain of s and u costs nothing, what s and u pay on that side is free and can be used for s and t. So only the case that both chains cost is hard. List it.
+
