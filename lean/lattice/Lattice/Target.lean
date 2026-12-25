@@ -1,22 +1,18 @@
-/- The target: `34 alpha(K) <= 9 Len(K)`, proved from the published theorems and from the lemmas of our own paper that
-are still open. The open lemmas are the two `def ... : Prop` below (see `PLAN.md`); they are NOT published
-results. Progress is measured by removing them from `lattice_bound`. The shortening moves are proved
-(`open_moves`, in `Shorter.lean`). -/
+/- **The target:** `34 alpha(K) <= 9 Len(K)`, proved from the published theorems and from one lemma of our own that is
+still open, `def OpenCurve : Prop` (see `PLAN.md`); it is NOT a published result. The other lemmas are proved: the
+shortening moves (`open_moves`, in `Shorter.lean`) and `6 alpha <= L + C` (`six_alpha_le`, in `SharpEnd.lean`).
+Without any open lemma this gives `3 alpha(K) <= Len(K)` (`three_bound`). -/
 import Lattice.Joints
 import Lattice.Knot
 import Lattice.Arithmetic
 import Lattice.Shorter
+import Lattice.SharpEnd
 import Ropelength.IsotopyThm
 import Ropelength.Contact
 
 open Ropelength
 
 namespace Lattice
-
-/-- **Open (2): `thm:main`, `6 alpha <= L + C`** (`arc_index_bound.tex`, Sections 2 to 4). -/
-def OpenCorners : Prop :=
-  IsotopyExtensionThm → DynnikovPrasolovThm → ∀ (n : ℕ) [NeZero n] (P : Polygon n), ¬IsUnknot P.closed.link →
-    6 * (P.closed.link.arcIndex : ℝ) ≤ n + corners P.w
 
 /-- **Open (3): the curve `Q`** (file 10, Sections 2 to 4). Seen along each axis, the arc index is at most the
 mean cost of the joints plus the mean cost of the chains whose strands separate at both ends. -/
@@ -29,10 +25,10 @@ theorem arcIndex_congr {K L : Link} (h : K.Equiv L) : K.arcIndex = L.arcIndex :=
   unfold Link.arcIndex; simp only [h.iff]
 
 /-- the bound for one polygon without the two words -/
-theorem polygon_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm) (h6 : OpenCorners) (hQ : OpenCurve)
+theorem polygon_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm) (hQ : OpenCurve)
     {n : ℕ} [NeZero n] (P : Polygon n) (nt : ¬IsUnknot P.closed.link) :
     34 * (P.closed.link.arcIndex : ℝ) ≤ 9 * n := by
-  refine bound_34_9_of P.w P.locallyAllowed _ ?_ (h6 IE DP n P nt)
+  refine bound_34_9_of P.w P.locallyAllowed _ ?_ (six_alpha_le IE DP P)
   have s := Finset.sum_le_sum fun A (_ : A ∈ (Finset.univ : Finset (Fin 3))) => hQ IE DP n P nt A
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Finset.sum_add_distrib] at s
   have j := P.sum_jointCost_le
@@ -40,12 +36,10 @@ theorem polygon_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm) (h6 
   push_cast at s
   linarith
 
-/-- **The target.** For a nontrivial knot type `K` and every closed lattice polygon of this type with `n` edges,
-`34 alpha(K) <= 9 n`. -/
-theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
-    (h6 : OpenCorners) (hQ : OpenCurve)
-    (K : Link) (nontrivial : ¬IsUnknot K) {n : ℕ} [NeZero n] (C : Closed n) (type : K.Equiv C.link) :
-    34 * K.arcIndex ≤ 9 * n := by
+/-- every closed polygon of a nontrivial type can be replaced by one of the same type, not longer, without spurs
+and Empty-Box words -/
+theorem reduced (IE : IsotopyExtensionThm) (K : Link) (nontrivial : ¬IsUnknot K) {n : ℕ} [NeZero n] (C : Closed n)
+    (type : K.Equiv C.link) : ∃ m : ℕ, ∃ _ : NeZero m, ∃ P : Polygon m, m ≤ n ∧ K.Equiv P.closed.link := by
   classical
   -- a shortest polygon of the type
   have ex : ∃ m : ℕ, ∃ _ : NeZero m, ∃ C' : Closed m, K.Equiv C'.link := ⟨n, inferInstance, C, type⟩
@@ -57,12 +51,35 @@ theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
       C0.w (i+3) = (C0.w i).opp ∧ C0.w (i+4) = (C0.w (i+1)).opp)) := fun h => by
     obtain ⟨m, _, lt, C', e⟩ := open_moves IE _ C0 nt h
     exact Nat.find_min ex lt ⟨inferInstance, C', t0.trans e⟩
-  let P : Polygon (Nat.find ex) := ⟨C0.w, C0.two_lt, C0.closes, C0.simple,
-    fun i h => short (Or.inl ⟨i, h⟩), fun i a b c h => short (Or.inr ⟨i, a, b, c, h.1, h.2⟩)⟩
-  have b := polygon_bound IE DP h6 hQ P nt
-  have e : K.arcIndex = P.closed.link.arcIndex := arcIndex_congr t0
-  rw [e]
-  have b' : 34 * P.closed.link.arcIndex ≤ 9 * Nat.find ex := by exact_mod_cast b
+  exact ⟨Nat.find ex, ne, ⟨C0.w, C0.two_lt, C0.closes, C0.simple,
+    fun i h => short (Or.inl ⟨i, h⟩), fun i a b c h => short (Or.inr ⟨i, a, b, c, h.1, h.2⟩)⟩, le, t0⟩
+
+/-- **Proved, from the published theorems alone:** `3 alpha(K) <= n` for a nontrivial knot type `K` and every closed
+lattice polygon of this type with `n` edges. -/
+theorem three_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
+    (K : Link) (nontrivial : ¬IsUnknot K) {n : ℕ} [NeZero n] (C : Closed n) (type : K.Equiv C.link) :
+    3 * K.arcIndex ≤ n := by
+  obtain ⟨m, _, P, le, t⟩ := reduced IE K nontrivial C type
+  have b := six_alpha_le IE DP P
+  have c : corners P.w ≤ m := by
+    unfold corners
+    refine (Finset.sum_le_sum fun i _ => (show corner (P.w (i+3)) (P.w (i+4)) ≤ 1 by
+      unfold corner; split <;> omega)).trans ?_
+    simp
+  have b' : 6 * P.closed.link.arcIndex ≤ m + corners P.w := by exact_mod_cast b
+  have e : K.arcIndex = P.closed.link.arcIndex := arcIndex_congr t
+  omega
+
+/-- **The target.** For a nontrivial knot type `K` and every closed lattice polygon of this type with `n` edges,
+`34 alpha(K) <= 9 n`. -/
+theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm) (hQ : OpenCurve)
+    (K : Link) (nontrivial : ¬IsUnknot K) {n : ℕ} [NeZero n] (C : Closed n) (type : K.Equiv C.link) :
+    34 * K.arcIndex ≤ 9 * n := by
+  obtain ⟨m, _, P, le, t⟩ := reduced IE K nontrivial C type
+  have nt : ¬IsUnknot P.closed.link := fun u => nontrivial (t.trans u)
+  have b := polygon_bound IE DP hQ P nt
+  have e : K.arcIndex = P.closed.link.arcIndex := arcIndex_congr t
+  have b' : 34 * P.closed.link.arcIndex ≤ 9 * m := by exact_mod_cast b
   omega
 
 end Lattice

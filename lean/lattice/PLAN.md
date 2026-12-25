@@ -4,15 +4,17 @@
 
 ```
 theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
-    (h6 : OpenCorners) (hQ : OpenCurve)
+    (hQ : OpenCurve)
     (K : Link) (nontrivial : ¬IsUnknot K) {n : ℕ} [NeZero n] (C : Closed n) (type : K.Equiv C.link) :
     34 * K.arcIndex ≤ 9 * n
 ```
 
 `IsotopyExtensionThm` (Edwards, Kirby) and `DynnikovPrasolovThm` are published. `Link`, `Link.Equiv` and `arcIndex` are
 those of `Ropelength`. `Closed n` is a closed self-avoiding lattice polygon with `n` edges, `C.link` is its link, and
-`IsUnknot K` says that `K` is isotopic to the boundary of a unit square (`Lattice/Knot.lean`). `h6`, `hQ` are our own
-lemmas, still open. The goal is to remove both.
+`IsUnknot K` says that `K` is isotopic to the boundary of a unit square (`Lattice/Knot.lean`). `hQ` is our own lemma,
+still open; the goal is to remove it.
+
+Without it, `three_bound` gives `3 alpha(K) <= n` from the published theorems alone.
 
 ## Done
 
@@ -28,8 +30,14 @@ lemmas, still open. The goal is to remove both.
 | three sides of a square by one, and back (`face_cut`, `face_grow`); box word by one edge (`box_cut`) | `Cuts.lean` |
 | unit squares are unknotted; `open_moves` (`lem:uturn`, Empty-Box); `flip_shortens` | `Shorter.lean` |
 | all joints cost at most `n/2 + turning4/4` (`sum_jointCost_le`) | `Joints.lean` |
+| the builder with all corners sharp: `6 alpha <= n + corners` (`six_alpha_le`) | `Sharp*.lean` |
 
-## The tool for the two open lemmas: `arcIndex_le` (`ArcBound.lean`)
+The all-sharp builder: cells and data (`Sharp.lean`, `SharpMeet.lean`, `SharpPieces.lean`), all double points
+(`SharpCross.lean`, `SharpArc.lean`, theorem `meet`), heights (`SharpFront.lean`), Lemma 1 (`SharpIso.lean`,
+`SharpReg.lean`), the sum over the three axes (`SharpEnd.lean`). It does not have the `sharp : Cell' -> Bool`
+parameter: corners are sharp in this construction. For Lemma 1 the line offsets, connectors and corner radius are scaled
+from 0 to 1; at 0 the curve is the polygon itself, run through by a monotone function.
+## The tool for the open lemma: `arcIndex_le` (`ArcBound.lean`)
 
 It is `lem:general` in abstract form. Given `R : Cells n M q 1` and `L : Cells n M q (-1)` with the same `P`, `c`
 (shadow), `z` (height) and `b`, both `Smooth`, a `Frame`, and `HasType K R.P (R.fam 0)`:
@@ -65,7 +73,7 @@ Proof: two `Cells` instances with `P = 2N` (even cells move, odd cells are `Vert
 `arcIndex_le`. `X` is 0 on moving cells and the jump of `k` on a joint. A lift at a wrong crossing is not a special case:
 it is two more joints with jumps `+1, -1`.
 
-### B. The lattice drawing, per view and per `c_j = (2j+1)/8`
+### B. The lattice drawing, per view and per `c_j = (2j+1)/8` (all sharp: done; cut: not written)
 
 The only free data: an offset `o(e)` for each horizontal edge (where the curve goes through its face),
 `sharp : Cell' -> Bool`, and the crossings to lift. Pieces of a cell:
@@ -79,7 +87,7 @@ The only free data: an offset `o(e)` for each horizontal edge (where the curve g
 A sharp leg is the line through the side point along its edge, so the offsets determine it; no further data.
 Turns are short arcs, at the sides and at corners. `kR, kL` are read from `height`.
 
-Cost: all sharp gives `6 alpha <= n + corners` (`OpenCorners`): a sharp `T` cell costs 1/2, which is its vertical edge;
+Cost: all sharp gives `6 alpha <= n + corners` (`six_alpha_le`): a sharp `T` cell costs 1/2, which is its vertical edge;
 a sharp `H` cell costs 1/2 for one corner; other joints cost `|D|/2`. All cut gives `OpenCurve`.
 
 Work: (i) which pieces meet, as a function of the offsets; (ii) the order at each meeting: perpendicular
