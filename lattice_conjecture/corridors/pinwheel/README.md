@@ -3,3 +3,4 @@ Pinwheel hunt (see `../../13_SHARP_OR_CUT.md`, Section 6). Needs `pip install py
 - `g++ -O3 -DONE -o rule1 ../separate_rule.cpp` : cost of one packing under the rule.
 - `EMAX=95 python3 run_hunt.py 1000 4,4,8` : packings on a 4x4x8 torus with at most 95 edges in which all pinwheel contacts are used; every one that shortens is forbidden together with all copies of the pattern, until none is left or one does not shorten.
 - `pin.py` : pinwheels in a box, first test. `win.py` : payments by 2x2x2 blocks (no gain). `lam.py` : largest factor on the crossing cost that payments between two strands allow.
+- `equal_flips.py` : lowest cost reached from the three stored packings by flips that keep the length.

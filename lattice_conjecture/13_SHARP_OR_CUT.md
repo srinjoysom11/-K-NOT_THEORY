@@ -108,7 +108,7 @@ So Conjectures S and S' are **false for strands that only obey the lemmas we hav
 | Torus | At most | Result |
 |---|---|---|
 | 4x4x4 | 47 edges | none left after 12 rounds, a complete search |
-| 4x4x8 | 95 edges | 33 rounds so far, every packing found gets shorter; not finished |
+| 4x4x8 | 95 edges | stopped by the time limit after 90 rounds; every packing found gets shorter |
 | 6x6x6 | 111 edges | stopped by the time limit after 52 rounds; every packing found gets shorter |
 
 No jammed packing that breaks the inequality is known. One would refute S and S' for infinite strands.
