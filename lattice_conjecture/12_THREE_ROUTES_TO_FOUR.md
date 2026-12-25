@@ -9,7 +9,7 @@ Slope 4 needs 1/4. File 11 shows two obstacles: packing A (r = 0.258, q = 0.227)
 All searches: simulated annealing on tori with sides 3 to 6, strands that wind around the torus, no a,b,-a, no box word, no path to a neighbouring vertex inside a thin box. T, F', C are computed by `eval`, which gives the known values on packing A. A search without a hit is evidence, not proof.
 
 ## Route 2: new shortening lemmas
-**Flip lemma (argument by hand; Lean in progress).** Let two consecutive edges a, b of the polygon form a corner, and let the opposite vertex of their unit square be free. Replace a, b by b, a. This is an isotopy with the same length. If the new polygon has a word a,b,-a or a box word, it can be shortened. So a shortest polygon has no such corner.
+**Flip lemma (proved in Lean from the isotopy extension theorem: `flip_shortens`, `lean/lattice`).** Let two consecutive edges a, b of the polygon form a corner, and let the opposite vertex of their unit square be free. Replace a, b by b, a. This is an isotopy with the same length. If the new polygon has a word a,b,-a or a box word, it can be shortened. So a shortest polygon has no such corner.
 
 | Search for T + F' + C/6 > L/3 | Result |
 |---|---|
@@ -45,6 +45,6 @@ The search tests min(r, q) for a whole packing. A real polygon also needs parts 
 Argument by hand, for one axis, not a full proof: see A along z. The straight strands lie at even levels, all with direction 0. Between two of them, one above the other, there is a staircase in the plane between, whose piece at the site has direction 0 too. If nothing crosses wrongly, its height must differ from both by a positive integer, so the two straight strands are at least 2 apart. The rule raises heights by 1/2 per level, so they are 1 apart. To make it 2 one has to stretch the staircases that climb; this costs 1 per 11 edges for this axis, and the wrong crossings cost only 1/2. So within the rule, with any choice of integer heights, we see no gain on A. A gain must come from another way to draw the curve; the construction of Theorem 1 is one. This leads back to Route 3.
 
 ## Order of work
-1. Prove the flip lemma (Lean agent).
+1. Done: the flip lemma is proved in Lean.
 2. Try the hybrid curve on packing A next to a strand of type B: compute the real cost of the change.
 3. If the change is cheap, find the local inequality by a linear program as in `cell_lp.py`, with two kinds of cells.

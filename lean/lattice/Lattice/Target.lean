@@ -1,23 +1,17 @@
 /- The target: `34 alpha(K) <= 9 Len(K)`, proved from the published theorems and from the lemmas of our own paper that
-are still open. The open lemmas are the three `def ... : Prop` below (see `PLAN.md`); they are NOT published
-results. Progress is measured by removing them from `lattice_bound`. -/
+are still open. The open lemmas are the two `def ... : Prop` below (see `PLAN.md`); they are NOT published
+results. Progress is measured by removing them from `lattice_bound`. The shortening moves are proved
+(`open_moves`, in `Shorter.lean`). -/
 import Lattice.Joints
 import Lattice.Knot
 import Lattice.Arithmetic
+import Lattice.Shorter
 import Ropelength.IsotopyThm
 import Ropelength.Contact
 
 open Ropelength
 
 namespace Lattice
-
-/-- **Open (1): the two shortening moves** (`lem:uturn` and the Empty-Box lemma). A nontrivial polygon with a
-word `a,b,-a`, or `a,b,c,-a,-b` along three axes, has a shorter polygon of the same type. -/
-def OpenMoves : Prop :=
-  IsotopyExtensionThm → ∀ (n : ℕ) [NeZero n] (C : Closed n), ¬IsUnknot C.link →
-    ((∃ i, C.w (i+2) = (C.w i).opp) ∨ (∃ i, (C.w i).axis ≠ (C.w (i+1)).axis ∧ (C.w (i+2)).axis ≠ (C.w i).axis ∧
-      (C.w (i+2)).axis ≠ (C.w (i+1)).axis ∧ C.w (i+3) = (C.w i).opp ∧ C.w (i+4) = (C.w (i+1)).opp)) →
-    ∃ (m : ℕ) (_ : NeZero m), m < n ∧ ∃ C' : Closed m, C.link.Equiv C'.link
 
 /-- **Open (2): `thm:main`, `6 alpha <= L + C`** (`arc_index_bound.tex`, Sections 2 to 4). -/
 def OpenCorners : Prop :=
@@ -49,7 +43,7 @@ theorem polygon_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm) (h6 
 /-- **The target.** For a nontrivial knot type `K` and every closed lattice polygon of this type with `n` edges,
 `34 alpha(K) <= 9 n`. -/
 theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
-    (h1 : OpenMoves) (h6 : OpenCorners) (hQ : OpenCurve)
+    (h6 : OpenCorners) (hQ : OpenCurve)
     (K : Link) (nontrivial : ¬IsUnknot K) {n : ℕ} [NeZero n] (C : Closed n) (type : K.Equiv C.link) :
     34 * K.arcIndex ≤ 9 * n := by
   classical
@@ -61,7 +55,7 @@ theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
   have short : ¬((∃ i, C0.w (i+2) = (C0.w i).opp) ∨ (∃ i, (C0.w i).axis ≠ (C0.w (i+1)).axis ∧
       (C0.w (i+2)).axis ≠ (C0.w i).axis ∧ (C0.w (i+2)).axis ≠ (C0.w (i+1)).axis ∧
       C0.w (i+3) = (C0.w i).opp ∧ C0.w (i+4) = (C0.w (i+1)).opp)) := fun h => by
-    obtain ⟨m, _, lt, C', e⟩ := h1 IE _ C0 nt h
+    obtain ⟨m, _, lt, C', e⟩ := open_moves IE _ C0 nt h
     exact Nat.find_min ex lt ⟨inferInstance, C', t0.trans e⟩
   let P : Polygon (Nat.find ex) := ⟨C0.w, C0.two_lt, C0.closes, C0.simple,
     fun i h => short (Or.inl ⟨i, h⟩), fun i a b c h => short (Or.inr ⟨i, a, b, c, h.1, h.2⟩)⟩

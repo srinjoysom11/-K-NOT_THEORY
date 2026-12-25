@@ -4,15 +4,15 @@
 
 ```
 theorem lattice_bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm)
-    (h1 : OpenMoves) (h6 : OpenCorners) (hQ : OpenCurve)
+    (h6 : OpenCorners) (hQ : OpenCurve)
     (K : Link) (nontrivial : ¬IsUnknot K) {n : ℕ} [NeZero n] (C : Closed n) (type : K.Equiv C.link) :
     34 * K.arcIndex ≤ 9 * n
 ```
 
 `IsotopyExtensionThm` (Edwards, Kirby) and `DynnikovPrasolovThm` are published. `Link`, `Link.Equiv` and `arcIndex` are
 those of `Ropelength`. `Closed n` is a closed self-avoiding lattice polygon with `n` edges, `C.link` is its link, and
-`IsUnknot K` says that `K` is isotopic to the boundary of a unit square (`Lattice/Knot.lean`). `h1`, `h6`, `hQ` are
-our own lemmas, still open. The goal is to remove all three.
+`IsUnknot K` says that `K` is isotopic to the boundary of a unit square (`Lattice/Knot.lean`). `h6`, `hQ` are our own
+lemmas, still open. The goal is to remove both.
 
 ## Done
 
@@ -22,20 +22,14 @@ our own lemmas, still open. The goal is to remove all three.
 | Lemmas 3, 4, 5' of the model of two strands | `Heights.lean`, `ChainThm.lean` |
 | chains of a polygon, no payment twice (`word_chains`) | `Polygon.lean` to `PolygonBound.lean` |
 | the polygon as a `Link` | `Knot.lean` |
-| a shortest polygon of the type exists and has neither word (from `OpenMoves`) | `Target.lean` |
+| a shortest polygon of the type exists and has neither word | `Target.lean` |
+| isotopy of a moving lattice polyline (`Poly.iso`, `Closed.arc`) | `Poly.lean`, `Moves.lean` |
+| corner flip across a free square (`face_flip`) | `Shorten.lean` |
+| three sides of a square by one, and back (`face_cut`, `face_grow`); box word by one edge (`box_cut`) | `Cuts.lean` |
+| unit squares are unknotted; `open_moves` (`lem:uturn`, Empty-Box); `flip_shortens` | `Shorter.lean` |
 | all joints cost at most `n/2 + turning4/4` (`sum_jointCost_le`) | `Joints.lean` |
 
-## Open (1): `OpenMoves` (`lem:uturn`, Empty-Box). Independent, medium.
-
-1. `a,b,-a` in a polygon that is not the unit square: the fourth side is not an edge; the walk with `b` in place of
-   the three edges is `Closed (n-2)`.
-2. Box word: if `n = 6` the polygon is a hexagon on a cube, isotopic to the square. Otherwise the walk with the sixth
-   edge is `Closed (n-4)`.
-3. Same type: the straight-line family from the three (five) edges to the one edge is embedded at all times.
-   Uses `RegularFamily`, `pieceReg_of_cells`, `isotopyExtension_of_thm` (as `View.bound` in `Final.lean` does).
-   New: the family and the check of `RegularFamily.loc` at the parameter interval that shrinks.
-
-## The tool for (2) and (3): `arcIndex_le` (`ArcBound.lean`)
+## The tool for the two open lemmas: `arcIndex_le` (`ArcBound.lean`)
 
 It is `lem:general` in abstract form. Given `R : Cells n M q 1` and `L : Cells n M q (-1)` with the same `P`, `c`
 (shadow), `z` (height) and `b`, both `Smooth`, a `Frame`, and `HasType K R.P (R.fam 0)`:
@@ -70,7 +64,7 @@ No `c` in the statement. Proof:
    one shadow serves `R` and `L`, and the writhe argument of file 10, Section 4, is not needed.
 6. Which pieces in one square meet, as a function of the offsets (planar geometry of segments).
 7. A chain that is wrong in every cell: lift the upper strand by 1 on a short part (`X = +1, -1`, cost 1).
-8. Lemma 1: `HasType P.closed.link` for the curve `(c, z)` (`RegularFamily`, as in (1)).
+8. Lemma 1: `HasType P.closed.link` for the curve `(c, z)` (`RegularFamily`, see `Poly.iso`).
 9. The `Cells` instance. `Cells.simple`: at a common shadow point the order of `(1-t) z + t h` does not depend on `t`
    (uses `lemma4a`, `lemma2`, step 4). Note `Cells.vert`: where the shadow turns at rest, `z` must not be constant.
 10. Count `X` and apply `arcIndex_le`.

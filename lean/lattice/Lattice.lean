@@ -3,6 +3,7 @@ import Lattice.ChainExamples
 import Lattice.CellSym
 import Lattice.PolygonExample
 import Lattice.Target
+import Lattice.Shorter
 
 #print axioms Lattice.lemma6
 #print axioms Lattice.lemma6'
@@ -32,5 +33,13 @@ import Lattice.Target
 #print axioms Lattice.Polygon.example14_full
 #print axioms Lattice.Polygon.sum_jointCost_le
 #print axioms Lattice.Closed.link
+#print axioms Lattice.Poly.iso
+#print axioms Lattice.Closed.face_flip
+#print axioms Lattice.Closed.face_cut
+#print axioms Lattice.Closed.face_grow
+#print axioms Lattice.Closed.box_cut
+#print axioms Lattice.Closed.quad_unknot
+#print axioms Lattice.open_moves
+#print axioms Lattice.Closed.flip_shortens
 #print axioms Lattice.polygon_bound
 #print axioms Lattice.lattice_bound
