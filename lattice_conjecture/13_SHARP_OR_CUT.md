@@ -58,3 +58,30 @@ An earlier version of step 2, only for strands that turn together, fails by up t
 2. *Step 1 is local.* Describe the sharp cells of least turning by a few edges, and show that step 2 does not change T.
 3. *Crossings.* A chain can cost only if it has no sharp cell. So every turning cell in it was cut in step 1, or was made cut in step 2 by a third strand over the same site. The second case is the new difficulty.
 4. *Payments.* Use `cell_lp.py` with the new list. All words with T = L/4 should then be free of payments. If a local payment scheme with total L/4 exists, the proof is a finite check as in file 11.
+
+## 5. First steps of a proof (nothing here is a proof of a new bound)
+**Step 1 is local.** Call a cell *flat* if its vertical run is 0. In 350,000 random turning cells the result of step 1 depended only on the two neighbour cells, without an exception (`corridors/sharp_local.cpp`). In words:
+- a flat corner is sharp if and only if each neighbour cell is flat and straight, or has run 1 and turns to the same side;
+- a corner with run 1 is sharp unless a neighbour cell is flat and turns to the other side.
+
+To prove this one compares the cost of the joints next to the cell. Not written yet.
+
+**A simpler rule passes too.** In step 1 keep only the corners a,a,b,b sharp (flat, with flat straight cells on both sides), then do step 2. 31 runs: no violation, equality in 22; no violation on the 273 stored polygons (`separate_rule.cpp`, PAT=1 STACK=1 STRICT=1). Step 2 cannot be left out: without it the excess is up to 0.039 per edge.
+
+**Payments between two strands** (`corridors/sharp_lp.py`, floating point). Only chains without a corner that step 1 makes sharp are counted. *Chains with a corner that is cut only because of a third strand are left out, so these numbers are what one could hope for, not bounds.*
+
+| Rule | Payment sees | Chains that can cost | Slope |
+|---|---|---|---|
+| all cut (file 11) | 2 edges each way | 49 (up to 5 cells) | 3.7778 |
+| full rule | 2 edges | 24 (up to 5 cells) | 3.7778 |
+| full rule | 3 edges | 14 and 24 (up to 4 and 5 cells) | **42/11 = 3.8182** |
+| simple rule | 2 and 3 edges | 23 and 49 (up to 4 and 5 cells) | 3.7778 |
+
+Longer chains, up to 7 cells: all cut 3.7778 with 243 chains (2 edges), full rule 42/11 with 86 chains (3 edges), simple rule 3.7778 with 243 chains (3 edges). With only 5 cells all cut gives 3.774, because the program makes a chain that is broken off pay in full.
+For the full rule the blocking strand can be the single word e,e,e,n,e,e,s repeated.
+
+**What blocks 4 now.** One chain carries nearly all the weight: a strand that goes straight for three edges, and above or below it a strand a,b,a or a,b,-a with its middle edge along it. The program lets such a neighbour sit on all four sides of a straight piece, everywhere at once, and every one of them with its least room. The packing searches never find this. So the missing step is a statement about three or more strands: neighbours on different sides of one straight piece get in each other's way, or have room elsewhere.
+
+**Next.**
+1. Corners cut because of a third strand: show that the strand that forces the cut has room to pay.
+2. Enumerate all ways to place such neighbours on the four sides of a straight piece of three edges, and use the joint list in the program in place of four independent sides.

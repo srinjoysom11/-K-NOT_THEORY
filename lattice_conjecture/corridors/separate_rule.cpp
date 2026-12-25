@@ -12,8 +12,11 @@ double ruleview(View&V){int K=V.ce.size();vector<u8>done(K,0);for(int s0=0;s0<K;
    for(int i=0;i<L;i++)V.u[o[i]]=bu[i];}
  return total(V);}
 int TBAD=0,WORSE=0;int STRICT=getenv("STRICT")!=0;
-double stackview(View&V){ruleview(V);auto T=[&]{double r=0;for(size_t c=0;c<V.ce.size();c++)r+=inside_(V,c)+joint(V,c);return r;};double t0=T();
+int PAT=getenv("PAT")?atoi(getenv("PAT")):0;
+void patview(View&V){if(!PAT){ruleview(V);return;}int K=V.ce.size();for(int c=0;c<K;c++){auto&x=V.ce[c];V.u[c]=0;if(!x.turn||x.l>1)continue;int t=tv(V,x.in,x.out);bool g=1;for(int q:{x.pv,x.nx}){auto&z=V.ce[q];int T=z.in==(z.out^1)?2:tv(V,z.in,z.out);if(x.l==0){if(!((z.l==0&&T==0)||(PAT==2&&z.l==1&&T==t)))g=0;}else if(PAT==1||(z.l==0&&T==-t))g=0;}V.u[c]=g;}}
+double stackview(View&V){patview(V);auto T=[&]{double r=0;for(size_t c=0;c<V.ce.size();c++)r+=inside_(V,c)+joint(V,c);return r;};double t0=T();
  // strands that turn together over one site: all sharp or all cut
+ if(getenv("NOSTEP2"))return total(V);
  for(bool go=1;go;){go=0;for(auto&H:V.ch)for(auto&q:H.c){int a=q[0],b=q[1];auto&x=V.ce[a];auto&y=V.ce[b];if(!x.turn||!y.turn||V.u[a]==V.u[b])continue;if(!STRICT){int pt=H.e?y.in:(y.out^1),ht=H.e?y.out:(y.in^1);if(pt!=x.in||ht!=x.out)continue;}V.u[a]=V.u[b]=0;go=1;}}
  if(STRICT){double A_=T();for(auto&H:V.ch)A_+=chain(V,H);auto sv=V.u;fill(V.u.begin(),V.u.end(),0);double C_=total(V);if(A_>C_+1e-9)WORSE++;V.u=sv;}
  if(T()>t0+1e-9)TBAD++;return total(V);}
