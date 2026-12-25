@@ -47,9 +47,9 @@ cell wrong, hence is never `WrongAll`. Inner cells: separate the equal direction
 margin 1/8 for `c = (2j+1)/8`, then `below_of_sense`). So one shadow serves both structures and no writhe is needed.
 This is for the cut drawing only, see "Mixtures".
 
-## Design of the builder (not yet written in Lean)
+## Design of the builder (part A written, part B not)
 
-### A. `front_bound`: no lattice, no crossings, no cut or sharp
+### A. `front_bound` (done, `Front.lean`): no lattice, no crossings, no cut or sharp
 
 Data: a closed cyclic list of pieces `j < N`. Each piece is a smooth planar arc `g_j : [0,1] -> C` with
 `g_j' = r_j dir(a_j)`, `r_j > 0` (a turn is a piece, or part of one), a smooth height `z_j` of the straight link, and two
@@ -63,7 +63,7 @@ Conclusion: `alpha(K) <= 1/2 * sum_j (|kR_{j+1} - kR_j| + |kL_{j+1} - kL_j|)`.
 
 Proof: two `Cells` instances with `P = 2N` (even cells move, odd cells are `Vert` or `Rest`), `b = a`, `q = 0`, then
 `arcIndex_le`. `X` is 0 on moving cells and the jump of `k` on a joint. A lift at a wrong crossing is not a special case:
-it is two more joints with jumps `+1, -1`. About 300 lines.
+it is two more joints with jumps `+1, -1`.
 
 ### B. The lattice drawing, per view and per `c_j = (2j+1)/8`
 

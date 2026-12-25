@@ -5,6 +5,7 @@ import Lattice.PolygonExample
 import Lattice.Target
 import Lattice.Shorter
 import Lattice.Sense
+import Lattice.Front
 
 #print axioms Lattice.lemma6
 #print axioms Lattice.lemma6'
@@ -44,5 +45,6 @@ import Lattice.Sense
 #print axioms Lattice.Closed.flip_shortens
 #print axioms Lattice.below_of_sense
 #print axioms Lattice.Chain.same_sense
+#print axioms Lattice.Front.front_bound
 #print axioms Lattice.polygon_bound
 #print axioms Lattice.lattice_bound
