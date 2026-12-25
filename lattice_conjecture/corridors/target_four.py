@@ -1,4 +1,4 @@
-"""Test of T + F + C/6 <= L/3 with the real wrong crossings F (brute force) on stored polygons. If it held for all shortest polygons, 4 alpha <= Len would follow."""
+"""Test of T + F + C/6 <= L/3 with the real wrong crossings F (brute force) on stored polygons. If it held for all shortest polygons, 4 alpha <= Len would follow. It fails for infinite strands (strand_mix_limit.py)."""
 from ver import *
 def one(a):
     nm,w=a;n=len(w);T=F=0.

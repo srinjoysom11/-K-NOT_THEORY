@@ -105,26 +105,23 @@ A first version of this program gave 3.43 at 0, 0. It fixed the place of the cro
 
 *Only the corners that are long on both sides* (shift t2 only at a, a, b, b): for n = 1 the values are 3.429 for t2 = 0.02, 0.125, 0.25, 0.375 and 3.185 for t2 = 0.5, against 3.818 without a shift. To repeat it, change `side` in `shift_gen.cpp` and `ofs` in `shift_lp.py` so that t2 needs two equal edges after the corner.
 
-## 7. A precise target for slope 4
-Let F' be the mean number of wrong crossings that really occur, instead of the payments F. T is the turning excess, C the number of corners. File 10, Section 4, proves 3 alpha <= L/2 + T + F'.
+## 7. How far can this cutting rule go? (a target for slope 4, withdrawn)
+Let F' be the mean number of wrong crossings that really occur, instead of the payments F. T is the turning excess, C the number of corners. File 10, Section 4, proves 3 alpha <= L/2 + T + F' (the *rule*). Theorem 1 is 6 alpha <= L + C.
 
-**Target (open).** T + F' + C/6 <= L/3 for every shortest polygon.
+**Correction.** An earlier version of this section proposed the target T + F' + C/6 <= L/3 (which would give 4 alpha <= L from 3/4 of the rule and 1/4 of Theorem 1), and said that two examples force the share 1/4. Both are withdrawn:
+- The target fails for infinite strands, already with T and C alone (below).
+- The staircase e,e,n,n,u,u,s,s gives exactly 1/4 in the rule and in Theorem 1, so it is neutral for every share. It forces nothing.
 
-*It implies 4 alpha <= L.* Take 3/4 of alpha <= (L/2 + T + F')/3 and 1/4 of alpha <= (L + C)/6:
-alpha <= L/8 + (T + F')/4 + L/24 + C/24 = L/6 + (T + F' + C/6)/4 <= L/6 + L/12 = L/4.
-With an additional constant c on the right side of the target we get 4 alpha <= L + c.
+**Packing A** (`corridors/packing_3_11.py`): straight strands along x at (y, z) with y, z even; staircases e,e,n,n in the planes z odd and e,e,u,u in the planes y odd. Per 11 edges T = 2, F' = 1, C = 4. The rule alone gives only 3.882 there, so slope 4 needs a share of at least 1/4 of Theorem 1.
 
-**The share 1/4 of the first theorem cannot be smaller.** `corridors/packing_3_11.py` builds a periodic packing of infinite strands and computes its cost by brute force:
-- straight strands along x at all (y, z) with y, z even;
-- staircases e,e,n,n in the planes z odd and e,e,u,u in the planes y odd, so that every straight strand has a staircase on all four sides.
+**Strands B** (`corridors/strand_mix_limit.py`, found by `corridors/dense_search.cpp`): periodic strands with many corners. Example, period 28: `eunednwwddwwndenuesuwwsswwus`, T = 7, C = 22, so T + C/6 - L/3 = 4/3 > 0. It does not meet itself and has no subword that our lemmas shorten (windows up to 11 edges). The rule gives exactly 1/4 there, but Theorem 1 gives 0.298, so no share of Theorem 1 is possible.
 
-The strands are disjoint. Per 11 edges, T = 2, F' = 1, C = 4. So the cutting rule alone gives at most 3/(1/2 + 3/11) = 3.882 there, and it needs a share of at least 1/4 of the first theorem to reach 4. The target holds there with equality: 2 + 1 + 4/6 = 11/3.
-The flat staircase e,e,n,n,u,u,s,s also gives equality, with T = 1/4 and C = 1/2 per edge, and it does not allow a larger share than 1/4. So if the target is true, the mix 3/4, 1/4 is the only one for this rule.
-(A periodic packing is not a knot. It shows what an argument that looks only at bounded pieces can give.)
+**Consequence.** A long curve with about 61% of A and 39% of B gives at most slope 3.927, whatever the shares. So the rule and Theorem 1, used with bounded pieces and our present shortening lemmas, cannot prove more than 3.927. With all words of length 7 allowed (linear program) the limit is about 3.91.
+What this does not say: we do not know if a shortest polygon of a knot can contain long parts like A or B. The conjecture itself is not touched. T, C are exact and agree in three programs; F' for A was computed in two programs.
 
-**Test.** `corridors/target_four.py`: no violation on the 249 stored polygons; the least room L/3 - T - F' - C/6 is 1, at a polygon of 9_1 with L = 54. F' is 0 on the tightest ones, so this tests the turning much more than the crossings. Dense packings are the harder test and have not been searched.
+**On real knots** (`corridors/target_four.py`) the inequality T + F' + C/6 <= L/3 has no violation on the 249 table polygons, nor on the 270 of the 1295 stored polygons that have no a,b,-a and no box word. So it may hold for shortest polygons, but a proof must use more about them than we know.
 
-**Why payments between two strands are not enough.** They give 34/9. In the target every strand may use its own room: a straight strand has 1/3 per edge, and a chain over 3 of its cells costs 1/4. The proof must use that the same cell cannot be loaded from many sides by strands that have no room themselves.
+**What is needed for 4:** a cutting rule that gains on A (staircases around a straight strand), or new shortening lemmas that forbid B, or a bound that replaces Theorem 1 where there are many corners.
 
 **Next.** Both tight chains need a long straight strand and a jog next to it. Ideas that keep the midpoints:
 1. Use three strands. Can the packings that the dual solution asks for (`cell_dual.py`) exist? A strand that jogs over a straight strand in most of its cells needs many parallel straight strands at the same level. If this forces other words, the bound improves.
