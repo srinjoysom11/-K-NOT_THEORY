@@ -1,0 +1,174 @@
+A start 350 5s
+A cycle 0 packings 350 entries 386 fit max 1.0000 mean 0.7119 at 1: 1 19s
+   attack worst (1.0667, '4 4 2 2 eenndnneeu 8 eenndwwssu') above 1: 38
+A cycle 1 packings 375 entries 386 fit max 1.0000 mean 0.7252 at 1: 6 85s
+   attack worst (1.1765, '4 2 5 0 enddddnwwwnuuuunee 2 eeendddnwwwnuuun') above 1: 93
+A cycle 2 packings 415 entries 406 fit max 1.0000 mean 0.7386 at 1: 3 155s
+   attack worst (1.0, '4 4 2 1 wwsssuwwwsswwwdsss 12 uu') above 1: 0
+A cycle 3 packings 416 entries 406 fit max 1.0000 mean 0.7393 at 1: 4 222s
+   attack worst (1.0, '4 4 2 1 nneennnueeenneeedn 24 uu') above 1: 0
+A cycle 4 packings 418 entries 406 fit max 1.0000 mean 0.7405 at 1: 5 303s
+   attack worst (1.0, '4 4 2 1 wwsssuwwwsswwwdsss 12 uu') above 1: 0
+A cycle 5 packings 420 entries 406 fit max 1.0000 mean 0.7415 at 1: 6 373s
+   attack worst (1.0, '4 4 2 1 wwsssuwwwsswwwdsss 12 uu') above 1: 0
+A cycle 6 packings 421 entries 406 fit max 1.0000 mean 0.7421 at 1: 6 441s
+   attack worst (1.0, '2 4 4 1 neuuunnuuuwnnnuunn 2 ee') above 1: 0
+A cycle 7 packings 423 entries 406 fit max 1.0000 mean 0.7432 at 1: 7 510s
+   attack worst (1.0, '4 4 2 1 wwsssuwwwsswwwdsss 12 uu') above 1: 0
+A cycle 8 packings 427 entries 406 fit max 1.0000 mean 0.7451 at 1: 7 587s
+   attack worst (1.0, '4 4 2 1 nneennnueeenneeeun 24 uu') above 1: 0
+A cycle 9 packings 430 entries 406 fit max 1.0000 mean 0.7465 at 1: 8 656s
+   attack worst (1.0, '4 4 2 0 eesseeedssseesssue 2 uu') above 1: 0
+A cycle 10 packings 435 entries 406 fit max 1.0000 mean 0.7491 at 1: 10 728s
+   attack worst (1.0, '4 4 2 1 nneennnueeenneeedn 24 uu') above 1: 0
+A cycle 11 packings 437 entries 406 fit max 1.0000 mean 0.7499 at 1: 10 798s
+   attack worst (1.0, '4 4 2 0 wwwdnnnwwnnndwwwnn 18 uu') above 1: 0
+A cycle 12 packings 440 entries 406 fit max 1.0000 mean 0.7514 at 1: 11 877s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 13 packings 443 entries 406 fit max 1.0000 mean 0.7527 at 1: 1 946s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 14 packings 444 entries 406 fit max 1.0000 mean 0.7531 at 1: 1 1015s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 15 packings 445 entries 406 fit max 1.0000 mean 0.7534 at 1: 1 1084s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 16 packings 447 entries 406 fit max 1.0000 mean 0.7542 at 1: 2 1162s
+   attack worst (1.0, '3 3 2 0 neuesdswuwnd') above 1: 0
+A cycle 17 packings 449 entries 406 fit max 1.0000 mean 0.7553 at 1: 4 1231s
+   attack worst (1.0, '3 3 2 1 edesuswdwnun') above 1: 0
+A cycle 18 packings 455 entries 406 fit max 1.0000 mean 0.7550 at 1: 2 1300s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 19 packings 455 entries 406 fit max 1.0000 mean 0.7550 at 1: 2 1369s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 20 packings 456 entries 406 fit max 1.0000 mean 0.7554 at 1: 2 1446s
+   attack worst (1.0, '3 3 3 2 wwuunnwwuunnwwuunn') above 1: 0
+A cycle 21 packings 459 entries 406 fit max 1.0000 mean 0.7568 at 1: 4 1515s
+   attack worst (1.0, '3 3 3 0 eeuusseeuusseeuuss') above 1: 0
+A cycle 22 packings 460 entries 406 fit max 1.0000 mean 0.7571 at 1: 4 1586s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 23 packings 460 entries 406 fit max 1.0000 mean 0.7571 at 1: 4 1655s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 24 packings 461 entries 406 fit max 1.0000 mean 0.7574 at 1: 4 1734s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 25 packings 461 entries 406 fit max 1.0000 mean 0.7574 at 1: 4 1803s
+   attack worst (1.0, '3 3 3 0 eeuusseeuusseeuuss') above 1: 0
+A cycle 26 packings 464 entries 406 fit max 1.0000 mean 0.7586 at 1: 5 1871s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 27 packings 465 entries 406 fit max 1.0000 mean 0.7590 at 1: 5 1940s
+   attack worst (1.0, '3 3 3 0 eennddeennddeenndd') above 1: 0
+A cycle 28 packings 466 entries 406 fit max 1.0000 mean 0.7595 at 1: 6 2018s
+   attack worst (1.0, '3 3 3 1 euunneeuunneeuunne') above 1: 0
+A cycle 29 packings 468 entries 406 fit max 1.0000 mean 0.7603 at 1: 7 2087s
+   attack worst (1.0, '3 3 3 1 euunneeuunneeuunne') above 1: 0
+A cycle 30 packings 470 entries 406 fit max 1.0000 mean 0.7611 at 1: 8 2157s
+   attack worst (1.0, '3 3 3 1 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 31 packings 471 entries 406 fit max 1.0000 mean 0.7616 at 1: 9 2226s
+   attack worst (1.0, '3 3 3 0 eennddeennddeenndd') above 1: 0
+A cycle 32 packings 472 entries 406 fit max 1.0000 mean 0.7619 at 1: 9 2302s
+   attack worst (1.0, '3 3 3 0 eeddsseeddsseeddss') above 1: 0
+A cycle 33 packings 473 entries 406 fit max 1.0000 mean 0.7623 at 1: 9 2369s
+   attack worst (1.0, '3 3 3 1 euunneeuunneeuunne') above 1: 0
+A cycle 34 packings 474 entries 406 fit max 1.0000 mean 0.7626 at 1: 9 2437s
+   attack worst (1.0, '3 3 3 0 wwnnuuwwnnuuwwnnuu') above 1: 0
+A cycle 35 packings 475 entries 406 fit max 1.0000 mean 0.7631 at 1: 10 2504s
+   attack worst (1.0, '3 3 3 1 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 36 packings 475 entries 406 fit max 1.0000 mean 0.7631 at 1: 10 2580s
+   attack worst (1.0, '3 3 3 2 wwuunnwwuunnwwuunn') above 1: 0
+A cycle 37 packings 476 entries 406 fit max 1.0000 mean 0.7634 at 1: 10 2648s
+   attack worst (1.0, '3 3 3 1 euunneeuunneeuunne') above 1: 0
+A cycle 38 packings 476 entries 406 fit max 1.0000 mean 0.7634 at 1: 10 2716s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+A cycle 39 packings 478 entries 406 fit max 1.0000 mean 0.7640 at 1: 10 2784s
+   attack worst (1.0, '3 3 3 1 euunneeuunneeuunne') above 1: 0
+A cycle 40 packings 478 entries 406 fit max 1.0000 mean 0.7640 at 1: 10 2860s
+   attack worst (1.0, '3 3 3 2 wwuunnwwuunnwwuunn') above 1: 0
+B start 350 5s
+B cycle 0 packings 350 entries 386 fit max 1.0000 mean 0.7100 at 1: 1 11s
+   attack worst (1.1667, '2 4 4 0 uuwnnnwdddwssswu 4 esssedddennneuuu') above 1: 48
+B cycle 1 packings 383 entries 424 fit max 1.0000 mean 0.7178 at 1: 2 75s
+   attack worst (1.0667, '5 2 4 0 uswwddneeu 2 euunwwddse') above 1: 23
+B cycle 2 packings 407 entries 424 fit max 1.0000 mean 0.7353 at 1: 3 141s
+   attack worst (1.0, '2 4 4 2 ee 4 nnuuuwnnnuunnneuuu') above 1: 0
+B cycle 3 packings 412 entries 424 fit max 1.0000 mean 0.7378 at 1: 4 207s
+   attack worst (1.0, '2 4 4 2 ee 4 nnuuuwnnnuunnneuuu') above 1: 0
+B cycle 4 packings 412 entries 424 fit max 1.0000 mean 0.7378 at 1: 4 277s
+   attack worst (1.0, '2 4 4 2 ee 4 nnuuuwnnnuunnneuuu') above 1: 0
+B cycle 5 packings 413 entries 424 fit max 1.0000 mean 0.7382 at 1: 4 340s
+   attack worst (1.0, '2 4 4 1 ee 4 wsssddssswdddssddd') above 1: 0
+B cycle 6 packings 414 entries 424 fit max 1.0000 mean 0.7389 at 1: 5 404s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 7 packings 417 entries 424 fit max 1.0000 mean 0.7405 at 1: 6 468s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+B cycle 8 packings 420 entries 424 fit max 1.0000 mean 0.7418 at 1: 6 537s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 9 packings 422 entries 424 fit max 1.0000 mean 0.7430 at 1: 8 601s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+B cycle 10 packings 424 entries 424 fit max 1.0000 mean 0.7440 at 1: 8 665s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 11 packings 424 entries 424 fit max 1.0000 mean 0.7440 at 1: 8 729s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 12 packings 426 entries 424 fit max 1.0000 mean 0.7450 at 1: 8 800s
+   attack worst (1.0, '2 4 4 1 ee 4 wsssddssswdddssddd') above 1: 0
+B cycle 13 packings 427 entries 424 fit max 1.0000 mean 0.7456 at 1: 9 864s
+   attack worst (1.0, '2 4 4 1 ee 4 wsssddsssedddssddd') above 1: 0
+B cycle 14 packings 428 entries 424 fit max 1.0000 mean 0.7462 at 1: 10 927s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 15 packings 433 entries 424 fit max 1.0000 mean 0.7486 at 1: 10 991s
+   attack worst (1.0, '2 4 4 1 ee 4 wsssddssswdddssddd') above 1: 0
+B cycle 16 packings 435 entries 424 fit max 1.0000 mean 0.7496 at 1: 11 1062s
+   attack worst (1.0, '2 4 4 1 ee 4 esssddssswdddssddd') above 1: 0
+B cycle 17 packings 435 entries 424 fit max 1.0000 mean 0.7496 at 1: 11 1125s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+B cycle 18 packings 436 entries 424 fit max 1.0000 mean 0.7501 at 1: 11 1189s
+   attack worst (1.0, '2 4 4 0 uwsssuussseuuussuu 12 ee') above 1: 0
+B cycle 19 packings 438 entries 424 fit max 1.0000 mean 0.7511 at 1: 12 1253s
+   attack worst (1.0, '2 4 4 1 ee 4 esssddssswdddssddd') above 1: 0
+B cycle 20 packings 443 entries 424 fit max 1.0000 mean 0.7524 at 1: 3 1322s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 21 packings 450 entries 424 fit max 1.0000 mean 0.7552 at 1: 4 1387s
+   attack worst (1.0, '3 2 3 1 wdsdeneusuwn') above 1: 0
+B cycle 22 packings 454 entries 424 fit max 1.0000 mean 0.7541 at 1: 3 1452s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+B cycle 23 packings 458 entries 424 fit max 1.0000 mean 0.7554 at 1: 3 1516s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 24 packings 460 entries 424 fit max 1.0000 mean 0.7561 at 1: 3 1587s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 25 packings 462 entries 424 fit max 1.0000 mean 0.7568 at 1: 3 1652s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 26 packings 463 entries 424 fit max 1.0000 mean 0.7571 at 1: 3 1719s
+   attack worst (1.0, '3 3 3 0 nuuwwnnuuwwnnuuwwn') above 1: 0
+B cycle 27 packings 465 entries 424 fit max 1.0000 mean 0.7579 at 1: 4 1783s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 28 packings 466 entries 424 fit max 1.0000 mean 0.7582 at 1: 4 1854s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 29 packings 467 entries 424 fit max 1.0000 mean 0.7585 at 1: 4 1919s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 30 packings 469 entries 424 fit max 1.0000 mean 0.7592 at 1: 4 1983s
+   attack worst (1.0, '3 3 3 1 wwuusswwuusswwuuss') above 1: 0
+B cycle 31 packings 470 entries 424 fit max 1.0000 mean 0.7597 at 1: 5 2047s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 32 packings 470 entries 424 fit max 1.0000 mean 0.7597 at 1: 5 2118s
+   attack worst (1.0, '3 3 3 1 wwuusswwuusswwuuss') above 1: 0
+B cycle 33 packings 470 entries 424 fit max 1.0000 mean 0.7597 at 1: 5 2182s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 34 packings 471 entries 424 fit max 1.0000 mean 0.7600 at 1: 5 2246s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 35 packings 473 entries 424 fit max 1.0000 mean 0.7607 at 1: 5 2310s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 36 packings 473 entries 424 fit max 1.0000 mean 0.7607 at 1: 5 2379s
+   attack worst (1.0, '3 3 3 0 nneeuunneeuunneeuu') above 1: 0
+B cycle 37 packings 473 entries 424 fit max 1.0000 mean 0.7607 at 1: 5 2443s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 38 packings 473 entries 424 fit max 1.0000 mean 0.7607 at 1: 5 2507s
+   attack worst (1.0, '3 3 3 0 nwwddnnwwddnnwwddn') above 1: 0
+B cycle 39 packings 476 entries 424 fit max 1.0000 mean 0.7620 at 1: 7 2571s
+   attack worst (1.0, '3 3 3 0 nwwddnnwwddnnwwddn') above 1: 0
+B cycle 40 packings 476 entries 424 fit max 1.0000 mean 0.7620 at 1: 7 2639s
+   attack worst (1.0, '3 3 3 2 eeuunneeuunneeuunn') above 1: 0
+B cycle 41 packings 478 entries 424 fit max 1.0000 mean 0.7628 at 1: 7 2703s
+   attack worst (1.0, '3 3 3 0 euunneeuunneeuunne') above 1: 0
+B cycle 42 packings 481 entries 424 fit max 1.0000 mean 0.7640 at 1: 9 2767s
+   attack worst (1.0, '3 3 3 1 wwuunnwwuunnwwuunn') above 1: 0
+B cycle 43 packings 485 entries 424 fit max 1.0000 mean 0.7655 at 1: 10 2833s
+   attack worst (1.0, '3 3 3 0 euunneeuunneeuunne') above 1: 0
+B cycle 44 packings 486 entries 424 fit max 1.0000 mean 0.7659 at 1: 10 2901s
+   attack worst (1.0, '3 3 3 2 eeuusseeuusseeuuss') above 1: 0

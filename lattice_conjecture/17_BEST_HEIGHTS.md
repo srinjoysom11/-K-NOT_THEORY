@@ -439,4 +439,26 @@ Two old tables of Section 14 (cycles 13 and 15) were tried on the 7 violators, w
 | 2 | 358 | 0.889 | 0.963 |
 | 3 | 362 | 0.889 | 0.944 |
 
-This pool did not contain `eeuunn`, which keeps every table at 1 or more. A longer run with it is in progress. The attacks here use small boxes without skew, so the lesson above applies: a table that survives must also be tested on skew cells.
+This pool did not contain `eeuunn`, which keeps every table at 1 or more.
+
+### 22.1 Long training
+With `eeuunn` in the pool, 50 minutes for each table, 2 attackers of 60 s in each cycle (`table_train_log.txt`):
+
+| table | offsets at most | cycles | packings | broken in cycles | after that |
+|---|---|---|---|---|---|
+| A (`table_A.txt`) | 1 | 41 | 478 | 0 and 1 | 39 attacks, none above 1 |
+| B (`table_B.txt`) | 1/2 | 45 | 486 | 0 and 1 | 43 attacks, none above 1 |
+
+The largest value is always `eeuunn`, which is exactly 1. Mean of the fitted packings about 0.76.
+
+### 22.2 Skew cells
+`table_attack.cpp` now handles skew cells (`SKEW=1`; format `L a b c s t u` for the lattice (a,0,0), (s,b,0), (t,u,c)). It gives the seven violators of Section 21.6 the same values in the small skew cell as in the unrolled box. Attack on the tables, 4 runs of 100 s, 50 million evaluations: **largest 0.933** (table A) and 0.929 (table B), nothing above 1. The seven violators have 0.70 to 0.72.
+
+So both tables pass every test so far, for runs of any length, without reversals. This is evidence, not proof.
+
+### 22.3 The statement to prove: every single strand
+Give each strand its joints and **half** of the cost of each of its real crossings. If this is at most 3/4 for each edge of the strand, in every packing, then the packing is below 3L/4. This statement is local: one strand and the strands that cross it.
+
+- Tables A and B were not trained for it. Attack: 1.083 at most.
+- `strand_train.py` trains one table for exactly this. First two cycles: fit 0.941 and 0.977, attack 1.124 and then 1.034. A long run is in progress.
+- If such a table exists, the next step is a complete check: for one strand, the largest cost over all ways to place the neighbours. The neighbours needed are short pieces only, because a crossing depends on one edge of context.
