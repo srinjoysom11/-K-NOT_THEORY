@@ -33,6 +33,7 @@ Read this before you start. "Revive if" says what would make the idea worth anot
 | Heights that react to the crossing neighbour, alone | no gain if all jogs bend the same way as the run ends | argument and small computation | together with three-strand geometry |
 | Collapsing strips of width 2 onto the axis | edges across a slit seem to need 2 arcs in large packings: slope 3 | argument, not a proof | you can put them into one page |
 | Offsets from the pairwise program of file 17, Section 15 | above the limit when strands double back; payments for gap >= 2 were missing | computed | search again in the program of Section 16 |
+| "Only strands that double back break the window rule" | false: 34/33 of the limit without doubling back, next to infinite straight lines (file 17, Section 19) | computed | add a table of offsets |
 
 ## Lessons
 1. **Write the proof out.** Notes with "the crossing can be made where..." hid the gap in 18/5.

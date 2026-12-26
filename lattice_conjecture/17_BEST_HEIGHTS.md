@@ -271,13 +271,22 @@ Theorem 1 says 3 alpha <= (L + C)/2, with C the number of corners (6 alpha <= L 
 | all | 5 | 0.882 | 0.79412, last cuts missing | 3.778 |
 | flat, never turning back | 4 | 0.571 | 11/14 | 3.818 |
 
-So this program finds the proven 34/9 again by another way. The phantom of Section 17 has 4 corners in 7 edges, so (1 + 4/7)/2 = 11/14 as well: the mix cannot remove it. For runs up to 4 the blockers are strands that turn often, such as `enuwwus`, next to runs of three and four. Runs with payments that see 3 edges are in progress.
+So this program finds the proven 34/9 again by another way. The phantom of Section 17 has 4 corners in 7 edges, so (1 + 4/7)/2 = 11/14 as well: the mix cannot remove it. For runs up to 4 the blockers are strands that turn often, such as `enuwwus`, next to runs of three and four. 
+
+**Payments that see 3 edges** (plain window heights, with the mix; both runs hit the time limit of 7000 s and are **not finished**). The value of an unfinished run is a lower limit for lambda, so the slope can only fall from here:
+
+| longest run | rounds | mu | lambda so far | slope so far | with 2 edges |
+|---|---|---|---|---|---|
+| 3 | 208 | 1 | 0.77876 | 3.852 | 3.818 |
+| 4 | 116 | 0.887 | 0.79160 | 3.790 | 3.778 |
+
+In the last 6 rounds the value for runs up to 4 moved by only 0.00001, but thousands of broken cuts remain, the worst by 0.25. If it stays below 27/34 = 0.79412 the gain over 34/9 is at most 0.012, and longer runs and reversals would still have to be added. So the third edge gives little; the geometry of three strands (N1) looks more useful.
 
 **Two more ideas checked.**
 - *Heights that react to the crossing neighbour* (advisor). A jog over a straight run of three costs 1/4, all in one structure: in L if it bends one way, in R if it bends the other way (computed for four kinds of run). Lowering the run gains only for one of the two bends. All jogs of the phantom may bend the other way, so this idea alone leaves 11/14.
 - *Comb collapse* (collapse strips of width 2 onto the axis; one arc for each edge across a slit, so L/6 at first sight). This looks hopeless (an argument, not a proof): to put such an edge into one page it must be swung past all edges deeper in the same slit. In a large packing their number grows with the size, and some of them have a height interval that contains an end of our edge. Then the edge needs 2 arcs, which gives only slope 3.
 
-**Doubling back is what breaks the window rule** (floating point; best crossing cell for each pair; `check_table_on_packings.py` with an empty table on `packings_1016.txt`, the packings of files 13 to 17 put together). 95 of the 1016 packings have no reversal in any view. For all 95 the cost with the window heights is at most 3L/4:
+**Known packings and the window rule. The first conclusion drawn here was wrong, see Section 19** (floating point; best crossing cell for each pair; `check_table_on_packings.py` with an empty table on `packings_1016.txt`, the packings of files 13 to 17 put together). 95 of the 1016 packings have no reversal in any view. For all 95 the cost with the window heights is at most 3L/4:
 
 | longest run | packings | largest cost / (3L/4) |
 |---|---|---|
@@ -288,4 +297,22 @@ So this program finds the proven 34/9 again by another way. The phantom of Secti
 | 5 | 1 | 0.7667 |
 | some strands are infinite straight lines | 44 | 0.9167 |
 
-The program leaves out the cost of infinite straight lines (1/2 for each edge); it is added by hand in the last row. All 204 packings of `violators_204.txt` contain a reversal (checked with a separate short script). So no known packing without reversals speaks against slope 4 with the plain window heights. There the obstacle is only that the program allows packings that do not exist (N1). Better heights (N2) are needed, as far as we know, only near strands that double back. The sample is small and was not made to break this statement.
+The program leaves out the cost of infinite straight lines (1/2 for each edge); it is added by hand in the last row. All 204 packings of `violators_204.txt` contain a reversal (checked with a separate short script). The sample is small and was not made to break the rule. A search made for that purpose did break it (Section 19).
+
+## 19. Attack: the window rule also fails without reversals
+Status: **floating point search. It refutes a conjecture of Section 18; it proves no bound.**
+
+Section 18 first said that only strands that double back break the window rule. `no_reversal_attack.cpp` was written to test this: annealing over packings on small tori in which no strand doubles back in any view, with the largest window cost as the goal. The program agrees with `check_table_on_packings.py` on 92 of the 95 packings above (difference below 0.001, cost of straight lines added). It rejects the other 3, because one of their strands contains a small detour that can be shortened.
+
+| search | time | evaluations | largest cost / (3L/4) |
+|---|---|---|---|
+| infinite straight lines allowed | 4 x 75 s | 64 million | **34/33 = 1.0303** |
+| no infinite straight lines | 3 x 80 s | 155 million | 1.0000 |
+
+- **The conjecture is false.** Example: `2 2 3 0 enddneuu 3 uuu`, 11 edges, cost 34/4 against 33/4. 155 such packings are in `no_reversal_violators.txt`.
+- All of them contain an infinite straight line. A very long straight run looks the same from near by, so long finite runs probably break the rule too (not checked). Without infinite lines the searches stop exactly at 1.
+- So the window rule alone gives at most slope 3/(17/22) = 66/17 = 3.882, with or without reversals. Mixing with Theorem 1 does not help: the example has 6 corners in 11 edges, and (1 + 6/11)/2 = 17/22 as well.
+- These packings are far from shortest: 12 of them, repeated 3 x 3 x 3 times, lost 30 to 36 % of their length by isotopy moves.
+- One table of offsets repairs them: with one more edge of context on each side (r = 1 in the sense of Section 14), fitted to 95 packings with 40 of these among them, the largest cost is 0.762. That is a fit, not a test on unseen packings. With no extra edge nothing is gained.
+
+**What follows.** Splitting the problem into "no reversals: window rule" and "reversals: special heights" does not work for long runs. For runs up to 3 without reversals no known packing breaks the window rule, so N1 may still start with window heights there. For all words N1 has to be combined with a table of offsets.
