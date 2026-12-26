@@ -15,6 +15,9 @@ Every such choice should give an upper bound for alpha(K), one for each of the t
 - **Known knots** (`knots.py`): 16 stored polygons of 3_1, 4_1, 5_1, 5_2, 6_1, 6_2, 6_3, 7_1 with 24 to 60 edges. In **all 48 views the value is exactly alpha(K)**. The window rule gives 5.5 to 14.6 there.
 - *A first version was wrong.* It chose the orders pair by pair, and 3 of 48 views fell below alpha(K). With the consistent orders above this does not happen.
 
+- *Not new:* that best heights give almost exactly alpha(K) was already in file 01, Section 4 (218 of 249 stored polygons, linear programs). New here are the packings below. A larger run of `knots.py` (`knots_log.txt`, 143 or more knots, stopped early) also has no view below alpha(K).
+- *Gap closed:* a strand that only climbs and reverses, such as `euuwuu`, has no pieces in one view. The first program gave no answer; now it counts as a vertical line.
+
 ## 3. Pinwheels
 Values are summed over the three views; slope 4 needs at most 3L/4.
 
@@ -23,7 +26,7 @@ Values are summed over the three views; slope 4 needs at most 3L/4.
 | bad pinwheel, `violators_204.txt` line 11 | 44 | 34 | 33 | **14** |
 | stuck pinwheel, largest charge (0.2457) | 58 | 43.25 | 43.5 | **19.5** |
 
-For the first packing the value is the same when pairs up to level distance 5, 9 and 13 are charged (tested in the first version of the model). For two other bad packings the program found no solution in the time given.
+For the first packing the value is the same when pairs up to level distance 5, 9 and 13 are charged (tested in the first version of the model). For two other bad packings the first program gave no answer (gap in Section 2); one of them was run again and gives 19, allowed 33.
 
 So the pinwheel, which stopped all attempts in file 16, is far from the limit when the heights are good. The Blocker Lemma may be avoidable.
 
@@ -35,3 +38,33 @@ So the pinwheel, which stopped all attempts in file 16, is far from the limit wh
 3. The best solutions often do not climb half a unit per level. In the first packing two views climb a full unit per level.
 
 What is **not** shown: that the best choice costs at most 3L/4 for every shortest polygon. For the known knots it says only alpha(K) <= L/4, which we know from the table.
+
+## 5. Reduction: small errors are free
+**Lemma.** Suppose that for every e > 0 there is a constant C(e) with Len(J) >= (4 - e) alpha(J) - C(e) for all nontrivial knots J. Then Len(K) >= 4 alpha(K) - 8 for every nontrivial knot K.
+*Proof.* Let nK be the sum of n copies of K. Then alpha(nK) = n alpha(K) - 2(n - 1) (Cromwell) and Len(nK) <= n Len(K) (Janse van Rensburg-Promislow 1995, Lemma 1; see file 01, Section 5, for the state of these references). So n Len(K) >= (4 - e)(n alpha(K) - 2n + 2) - C(e). Divide by n and let n go to infinity: Len(K) >= (4 - e)(alpha(K) - 2). This holds for every e > 0, so Len(K) >= 4 alpha(K) - 8. QED
+
+(Idea of the independent advisor, an AI agent; checked by the author. It extends the remark in file 01 from constants to all errors that are small against L.)
+
+**Consequence.** Heights may be chosen box by box. If in every box of side n the heights stay within a fixed distance of one common window rule, the joints between boxes cost at most a constant for each strand that crosses a wall, and with a good position of the walls there are O(L/n) such places. So periodic packings and boxes are the right objects. The gluing itself is **not written out**: orders at the walls must be joined too.
+
+## 6. Good heights stay near the window
+`near_window.py`: slope 1/2 per level is fixed, as in the window rule; each height may leave the window [c + m/2, c + m/2 + 1) by at most d; best phase c for each view. Three views together:
+
+| Packing | L | allowed | window rule, mean over c | d = 0, best c | d = 1/2 | d = 1 |
+|---|---|---|---|---|---|---|
+| bad pinwheel, line 11 | 44 | 33 | 34 | 26 | **14** | 14 |
+| bad pinwheel, line 1 | 44 | 33 | 34 | 24 | **20** | 20 |
+| stuck pinwheel, charge 0.2457 | 58 | 43.5 | 43.25 | 32 | **21** | 21 |
+| six packings at the limit of the window rule | 40 to 52 | 30 to 39 | at the limit | 28 to 35 | 13 to 21 | 10 to 20 |
+| `eeuunn` in parallel, 6x6x6 | 144 | 108 | 108 | 108 | **108** | 108 |
+
+- **A distance of 1/2 gives nearly everything.** So good heights are a local correction of the window rule.
+- **`eeuunn` is a true limit case.** In the 3x3x3 cell the integer program was solved to optimality (`exact_small_cell.py`): the best cost per view is 3 + Z, where Z = 1, 2, 3 is the rise per 3 levels. At slope 1/2 (Z = 3/2) this is 4.5 = L/4 if the formula also holds between integers; the 6x6x6 run agrees (108 = 3L/4). A smaller slope is cheaper there.
+
+> **Target (conjecture H).** For every e > 0 and every large box, a shortest-type tangle has heights within distance 1/2 of the window rule with slope 1/2 (or another fixed distance) whose cost in the three views is at most (3/4 + e) L.
+
+## 7. Ideas that were tested and failed
+- **Stretch some levels** (`stretch_levels.py`): heights rise by 1/2 or 1 between levels, the same everywhere on a level, all periodic choices. On four packings the best choice is 1/2 everywhere, the old rule. So the gain comes from differences between *places*, not levels.
+- **Few crossings** (`crossings.py`): if some view had at most L/4 crossings, alpha <= c + 2 (Bae-Park) would finish. The bad pinwheels have at least 0.45 L crossings in each view, counting only pairs up to level distance 9.
+- Not tested yet: a collapse of strips of width 2 onto the axis without contact geometry; the dual circulations (*ladders*) of the height program.
+

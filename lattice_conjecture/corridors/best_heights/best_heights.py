@@ -11,7 +11,7 @@ def parse(l):
     return N,out
 def view(N,S,A,tl=None,windows=False):
     tl=tl or TL
-    B=((A+1)%3,(A+2)%3);nz=N[A];cells=[];joints=[];vert=0          # cell: (site, zbase, zspan, face_in, zin, face_out, zout, q lift)
+    B=((A+1)%3,(A+2)%3);nz=N[A];cells=[];joints=[];loose=[];vert=0          # cell: (site, zbase, zspan, face_in, zin, face_out, zout, q lift)
     face=lambda d:{(1,0):0,(0,1):1,(-1,0):2,(0,-1):3}[(VX[d][B[0]],VX[d][B[1]])]
     for p,w in S:
         L=len(w);P=[list(p)]
@@ -24,7 +24,8 @@ def view(N,S,A,tl=None,windows=False):
             q0=P[i+1];z0=q0[A];q1=P[j] if not wr else [x+y for x,y in zip(P[j],W)];z1=q1[A];fi=(face(w[i])+2)%4;fo=face(w[j])
             cells.append(dict(site=(q0[B[0]]%N[B[0]],q0[B[1]]%N[B[1]]),fi=fi,fo=fo,zi=z0,zo=z1,rev=fi==fo));
         idx=[k for k in range(first,len(cells)) if not cells[k]['rev']]
-        if not idx:return None
+        if not idx:                                                  # only climbs and reversals: a vertical line at one face
+            vert+=abs(W[A])//nz;loose+=list(range(first,len(cells)));continue
         for a,k in enumerate(idx):
             k2=idx[(a+1)%len(idx)];cnt=(k2-k-1)%m if len(idx)>1 else m-1
             if cnt>1:raise ValueError('double reversal')
@@ -105,13 +106,13 @@ def view(N,S,A,tl=None,windows=False):
                 up=[z for z in Zl if a<z<=a+ZMAX]
                 for b,c_ in itertools.combinations(up,2):
                     x,y,w_=rel(sg,F,a,b),rel(sg,F,b,c_),rel(sg,F,a,c_);con([(w_,1.),(x,-1.),(y,-1.)],-1.);con([(x,1.),(y,1.),(w_,-1.)],0.)
-        for n_,(i,j,_,rv) in enumerate(joints):
+        for n_,rv in [(n_,J_[3]) for n_,J_ in enumerate(joints)]+[(None,q) for q in loose]:
             if rv is None:continue
             c_=cells[rv];x,y,f,s_=fk(c_['site'],c_['fi']);F=(x,y,f);zi,zo=c_['zi'],c_['zo'];l_,h_=min(zi,zo),max(zi,zo)
             o_=rel(sg,F,l_,h_)                                       # exit ahead (ccw in this cell) <=> right turn <=> rb=1
             ahead_is_exit=(zo<zi);pos=ahead_is_exit==(s_==1)          # o_=1: lower ahead in positive sense
-            T=[(o_,1.),(rb[n_],-1. if pos else 1.)];b=0. if pos else 1.
-            con(T,b);con([(q,-e) for q,e in T],-b)
+            T=[(o_,1.),(rb[n_],-1. if pos else 1.)] if n_ is not None else None;b=0. if pos else 1.
+            if n_ is not None:con(T,b);con([(q,-e) for q,e in T],-b)
             for z in ed[F]:
                 for q in range(-ZMAX//nz-2,ZMAX//nz+3):
                     z2=z+q*nz
@@ -127,7 +128,9 @@ def view(N,S,A,tl=None,windows=False):
     def solve(fix,x,tl_):
         l,h=lo.copy(),hi.copy()
         for q in fix:l[q]=h[q]=round(x[q])
-        Q=milp(ob,constraints=con_,bounds=Bounds(l,h),integrality=integ,options=dict(time_limit=tl_,mip_rel_gap=0));return (Q.fun,Q.x) if Q.x is not None else (None,None)
+        Q=milp(ob,constraints=con_,bounds=Bounds(l,h),integrality=integ,options=dict(time_limit=tl_,mip_rel_gap=0));
+        if Q.x is None and os.environ.get('DBG'):print('  no solution: view',A,Q.status,Q.message[:90],flush=True)
+        return (Q.fun,Q.x) if Q.x is not None else (None,None)
     hs=[q for _,S_,k in KV for q in [S_]+list(k.values())];os_=list(od.values())+list(rb.values());best=(1e9,None);first=[]
     rng=np.random.default_rng(A);t0=time.time();it=0
     while time.time()-t0<tl:
@@ -156,4 +159,4 @@ if __name__=='__main__':
     for l in open(f).read().split('\n')[a:b]:
         if not l.strip():continue
         N,S=parse(l);E=sum(len(w) for _,w in S);r=pool.starmap(view,[(N,S,A) for A in range(3)]);U=sum(x[0] for x in r) if all(x and x[0] is not None for x in r) else None;D=0
-        print('E',E,'limit',.75*E,'| best heights',None if U is None else round(U,2),'| window rule',[x[2][0] for x in r],'tries',[x[2][1] for x in r],'shifts',[x[1] for x in r],'| ratio alpha/L',None if U is None else round(U/3/E,4),'|',l[:70],flush=True)
+        print('E',E,'limit',.75*E,'| best heights',None if U is None or U>1e8 else round(U,2),'| per view',[(round(float(x[0]),2),round(float(x[2][0]),2)) if x and x[2][0] is not None else None for x in r],'shifts',[x[1] if x else None for x in r],'| ratio alpha/L',None if U is None else round(U/3/E,4),'|',l[:70],flush=True)
