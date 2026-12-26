@@ -8,6 +8,7 @@ import Lattice.Sense
 import Lattice.Front
 import Lattice.SharpEnd
 import Lattice.CutDone
+import Lattice.CutFinal
 
 #print axioms Lattice.lemma6
 #print axioms Lattice.lemma6'
@@ -60,3 +61,7 @@ import Lattice.CutDone
 #print axioms Lattice.Cut.shape
 #print axioms Lattice.Cut.open_curve_of_doubles
 #print axioms Lattice.Cut.lattice_bound_of_doubles
+#print axioms Lattice.Cut.doubles_true
+#print axioms Lattice.Cut.open_curve
+#print axioms Lattice.Cut.thirty_four
+#print axioms Lattice.Cut.one_hundred_seventeen

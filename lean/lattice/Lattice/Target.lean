@@ -1,7 +1,7 @@
-/- **The target:** `34 alpha(K) <= 9 Len(K)`, proved from the published theorems and from one lemma of our own that is
-still open, `def OpenCurve : Prop` (see `PLAN.md`); it is NOT a published result. The other lemmas are proved: the
-shortening moves (`open_moves`, in `Shorter.lean`) and `6 alpha <= L + C` (`six_alpha_le`, in `SharpEnd.lean`).
-Without any open lemma this gives `3 alpha(K) <= Len(K)` (`three_bound`). -/
+/- **The target:** `34 alpha(K) <= 9 Len(K)`. This file proves it from the published theorems and `def OpenCurve : Prop`,
+a lemma of our own; `OpenCurve` is proved in `CutFinal.lean` (`Cut.open_curve`), and `Cut.thirty_four` is the final
+statement. The other lemmas are the shortening moves (`open_moves`, in `Shorter.lean`) and `6 alpha <= L + C`
+(`six_alpha_le`, in `SharpEnd.lean`); they give `3 alpha(K) <= Len(K)` (`three_bound`) without `OpenCurve`. -/
 import Lattice.Joints
 import Lattice.Knot
 import Lattice.Arithmetic
@@ -14,7 +14,7 @@ open Ropelength
 
 namespace Lattice
 
-/-- **Open (3): the curve `Q`** (file 10, Sections 2 to 4). Seen along each axis, the arc index is at most the
+/-- **The curve `Q`** (file 10, Sections 2 to 4). Seen along each axis, the arc index is at most the
 mean cost of the joints plus the mean cost of the chains whose strands separate at both ends. -/
 def OpenCurve : Prop :=
   IsotopyExtensionThm → DynnikovPrasolovThm → ∀ (n : ℕ) [NeZero n] (P : Polygon n), ¬IsUnknot P.closed.link →

@@ -49,6 +49,18 @@ Take a tangle, shorten it without changing its type, then look for the least X a
 - A first run of `tight.cpp` had a wrong edge counter. Its results were thrown away and are not used here.
 - All results: `corridors/pinwheel/bred_tangles.txt`.
 
+**Again with longer tightening** (`breed3.cpp`, 19 runs, no closed loops): none above 1/4, largest again 0.227 (22 edges, two strands that clasp). 14 of the 19 values fell in the final check, so the quick search for the least X is still weak.
+
+**Are short sequences of moves enough?** (`breed4.cpp`) A finite proof can only use short sequences. The search breeds packings, without closed loops, that no sequence of at most D moves improves:
+
+| D | Runs | Largest X/L found |
+|---|---|---|
+| 1 | 10 | 0.207 |
+| 2 | 10 | 0.159 |
+| 4 | 7 | 0.120 (0.137 before the final check) |
+
+**This search is weak evidence.** The pinwheel packings A and B of file 13, Section 6 have X/L = 0.273 and need 4 moves, so D = 1, 2, 3 are certainly not enough. The search did not find them. For D = 4 no packing above 1/4 is known.
+
 ## 3. What the tests do not show
 - The packings are small and repeating, and the starts are chosen to be full of pinwheels. Other kinds of bad packings may exist.
 - A packing is not a knot. For a knot the moves are the same, but the ends of the strands are not covered here.

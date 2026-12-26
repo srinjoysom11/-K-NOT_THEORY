@@ -1,7 +1,6 @@
 /- **The end of the argument for the curve with all corners cut**, without the double points.
 
-`Doubles P` says what the double points of the curve must satisfy (it is NOT proved here and is not a published
-result). `Shape P` says that the curve has the knot type of the polygon. From the two, `open_curve_of` gives
+`Doubles P` says what the double points of the curve must satisfy (it is not a published result). `Shape P` says that the curve has the knot type of the polygon. From the two, `open_curve_of` gives
 `OpenCurve`: the mean cost of the joints of the curve is computed here. -/
 import Lattice.CutFront
 import Lattice.Lift
@@ -597,17 +596,166 @@ theorem jumps (j : ℤ) : ∑ i ∈ Finset.range 4,
 
 end
 
+/-! ### The joint term does not depend on the offsets -/
+
+/-- across a face, between neighbouring cells, the rounded directions do not differ by a half turn -/
+theorem dirq_adj (j : ℤ) (h : p P (j+1) = p P j + 1) :
+    ¬(8:ℤ) ∣ (P.dirq (cell P (p P (j+1))) : ℤ) - P.dirq (cell P (p P j)) - 4 := by
+  have key : ∀ a s t : Step, a.val < 4 → s.val < 4 → t.val < 4 → s ≠ a.opp → t ≠ s.opp →
+      ¬(8:ℤ) ∣ (qdir s t : ℤ) - qdir a s - 4 := by decide
+  have o : ∀ t : Step, t.opp.val < 4 → t.val < 4 := by decide
+  have hw : ∀ q, (P.w (cell P q).1).val < 4 := fun q => o _ (P.hor_fin (cell P q))
+  have w1 : P.w (cell P (p P (j+1))).1 = cout P (p P j) := by rw [h, cell_succ]; rfl
+  have ne : ∀ q, ¬IsR P q → cout P q ≠ (P.w (cell P q).1).opp := fun q n e => n e.symm
+  have d1 : P.dirq (cell P (p P (j+1))) = qdir (cout P (p P j)) (cout P (p P (j+1))) := by
+    rw [← w1]; rfl
+  have d0 : P.dirq (cell P (p P j)) = qdir (P.w (cell P (p P j)).1) (cout P (p P j)) := rfl
+  rw [d1, d0]
+  refine key _ _ _ (hw _) (cout_hor P _) (cout_hor P _) (ne _ (p_piece P j)) ?_
+  have := ne _ (p_piece P (j+1))
+  rwa [w1] at this
+
+/-- The jumps of the two lifts at a joint, in the phase `i`, are the same for all small offsets. The offsets only
+matter at a U-turn, where the turn is `+1` or `-1` (half-turns); there the levels of the two pieces differ by at
+least 2, and the two jumps have opposite signs. -/
+theorem joint_term (o o' : ℤ → ℝ) (small : ∀ j, |o j| ≤ 1/100) (small' : ∀ j, |o' j| ≤ 1/100)
+    (δ δ' : ℝ) (δ0 : 0 < δ) (δ0' : 0 < δ') (δ4 : δ ≤ 1/4) (δ4' : δ' ≤ 1/4)
+    (per : Function.Periodic o (N P)) (per' : Function.Periodic o' (N P)) (i : ℕ) (j : ℤ) :
+    |((front P o δ small δ0 δ4 per i).kR (j+1) : ℝ) - (front P o δ small δ0 δ4 per i).kR j|
+      + |((front P o δ small δ0 δ4 per i).kL (j+1) : ℝ) - (front P o δ small δ0 δ4 per i).kL j|
+    = |((front P o' δ' small' δ0' δ4' per' i).kR (j+1) : ℝ) - (front P o' δ' small' δ0' δ4' per' i).kR j|
+      + |((front P o' δ' small' δ0' δ4' per' i).kL (j+1) : ℝ) - (front P o' δ' small' δ0' δ4' per' i).kL j| := by
+  set x : ℤ → ℝ := fun k => cc i + (Mc P (p P k) : ℝ) / 4 with hx
+  -- the integers of the front, as integers
+  have key : ∀ n0 n1 m0 m1 : ℤ, (8:ℤ) ∣ n0 - m0 → (n1 - n0 = m1 - m0 ∨
+        (n1 - n0 = 4 ∧ m1 - m0 = -4 ∨ n1 - n0 = -4 ∧ m1 - m0 = 4) ∧ 4 ≤ |Mc P (p P (j+1)) - Mc P (p P j)|) →
+      |⌈x (j+1) - (n1:ℝ)/4⌉ - ⌈x j - (n0:ℝ)/4⌉| + |-⌈x (j+1) + (n1:ℝ)/4⌉ - -⌈x j + (n0:ℝ)/4⌉|
+        = |⌈x (j+1) - (m1:ℝ)/4⌉ - ⌈x j - (m0:ℝ)/4⌉| + |-⌈x (j+1) + (m1:ℝ)/4⌉ - -⌈x j + (m0:ℝ)/4⌉| := by
+    intro n0 n1 m0 m1 h0 h1
+    obtain ⟨t, ht⟩ := h0
+    have shift : ∀ (z : ℝ) (k l d : ℤ), l = k + 4 * d → ⌈z + (l:ℝ)/4⌉ = ⌈z + (k:ℝ)/4⌉ + d := by
+      intro z k l d e
+      rw [← Int.ceil_add_intCast]; congr 1; rw [e]; push_cast; ring
+    have shift' : ∀ (z : ℝ) (k l d : ℤ), l = k + 4 * d → ⌈z - (l:ℝ)/4⌉ = ⌈z - (k:ℝ)/4⌉ - d := by
+      intro z k l d e
+      rw [← Int.ceil_sub_intCast]; congr 1; rw [e]; push_cast; ring
+    have a0 := shift' (x j) m0 n0 (2*t) (by omega)
+    have b0 := shift (x j) m0 n0 (2*t) (by omega)
+    rcases h1 with h1 | ⟨h1, far⟩
+    · have a1 := shift' (x (j+1)) m1 n1 (2*t) (by omega)
+      have b1 := shift (x (j+1)) m1 n1 (2*t) (by omega)
+      rw [a0, b0, a1, b1]; congr 2 <;> ring
+    · -- a U-turn
+      have mono : ∀ (a b : ℝ) (d : ℤ), a + d ≤ b → ⌈a⌉ + d ≤ ⌈b⌉ := fun a b d h => by
+        rw [← Int.ceil_add_intCast]; exact Int.ceil_le_ceil h
+      have D : ∀ k : ℤ, (k:ℝ) = (Mc P (p P (j+1)) : ℝ) - Mc P (p P j) → x (j+1) = x j + (k:ℝ)/4 := by
+        intro k e; simp only [hx]; rw [e]; ring
+      have xx := D (Mc P (p P (j+1)) - Mc P (p P j)) (by push_cast; ring)
+      set d := Mc P (p P (j+1)) - Mc P (p P j) with hd
+      have cs : 4 ≤ d ∨ d ≤ -4 := by
+        rcases le_total 0 d with s | s
+        · rw [abs_of_nonneg s] at far; exact Or.inl far
+        · rw [abs_of_nonpos s] at far; exact Or.inr (by omega)
+      rcases h1 with ⟨u, v⟩ | ⟨u, v⟩
+      · have a1 := shift' (x (j+1)) m1 n1 (2*t+2) (by omega)
+        have b1 := shift (x (j+1)) m1 n1 (2*t+2) (by omega)
+        rw [a0, b0, a1, b1]
+        set r := ⌈x (j+1) - (m1:ℝ)/4⌉ with hr
+        set l := ⌈x (j+1) + (m1:ℝ)/4⌉ with hl
+        set r0 := ⌈x j - (m0:ℝ)/4⌉ with hr0
+        set l0 := ⌈x j + (m0:ℝ)/4⌉ with hl0
+        have vr : (m1:ℝ) = m0 - 4 := by exact_mod_cast (show m1 = m0 - 4 by omega)
+        rcases cs with c | c
+        · have c' : (4:ℝ) ≤ d := by exact_mod_cast c
+          have p1 : r0 + 2 ≤ r := mono _ _ 2 (by rw [xx, vr]; push_cast; linarith)
+          have p2 : l0 + 0 ≤ l := mono _ _ 0 (by rw [xx, vr]; push_cast; linarith)
+          rw [abs_of_nonneg (by omega : 0 ≤ r - (2*t+2) - (r0 - 2*t)),
+            abs_of_nonpos (by omega : -(l + (2*t+2)) - -(l0 + 2*t) ≤ 0),
+            abs_of_nonneg (by omega : 0 ≤ r - r0), abs_of_nonpos (by omega : -l - -l0 ≤ 0)]
+          ring
+        · have c' : (d:ℝ) ≤ -4 := by exact_mod_cast c
+          have p1 : r + 0 ≤ r0 := mono _ _ 0 (by rw [xx, vr]; push_cast; linarith)
+          have p2 : l + 2 ≤ l0 := mono _ _ 2 (by rw [xx, vr]; push_cast; linarith)
+          rw [abs_of_nonpos (by omega : r - (2*t+2) - (r0 - 2*t) ≤ 0),
+            abs_of_nonneg (by omega : 0 ≤ -(l + (2*t+2)) - -(l0 + 2*t)),
+            abs_of_nonpos (by omega : r - r0 ≤ 0), abs_of_nonneg (by omega : 0 ≤ -l - -l0)]
+          ring
+      · have a1 := shift' (x (j+1)) m1 n1 (2*t-2) (by omega)
+        have b1 := shift (x (j+1)) m1 n1 (2*t-2) (by omega)
+        rw [a0, b0, a1, b1]
+        set r := ⌈x (j+1) - (m1:ℝ)/4⌉ with hr
+        set l := ⌈x (j+1) + (m1:ℝ)/4⌉ with hl
+        set r0 := ⌈x j - (m0:ℝ)/4⌉ with hr0
+        set l0 := ⌈x j + (m0:ℝ)/4⌉ with hl0
+        have vr : (m1:ℝ) = m0 + 4 := by exact_mod_cast (show m1 = m0 + 4 by omega)
+        rcases cs with c | c
+        · have c' : (4:ℝ) ≤ d := by exact_mod_cast c
+          have p1 : r0 + 0 ≤ r := mono _ _ 0 (by rw [xx, vr]; push_cast; linarith)
+          have p2 : l0 + 2 ≤ l := mono _ _ 2 (by rw [xx, vr]; push_cast; linarith)
+          rw [abs_of_nonneg (by omega : 0 ≤ r - (2*t-2) - (r0 - 2*t)),
+            abs_of_nonpos (by omega : -(l + (2*t-2)) - -(l0 + 2*t) ≤ 0),
+            abs_of_nonneg (by omega : 0 ≤ r - r0), abs_of_nonpos (by omega : -l - -l0 ≤ 0)]
+          ring
+        · have c' : (d:ℝ) ≤ -4 := by exact_mod_cast c
+          have p1 : r + 2 ≤ r0 := mono _ _ 2 (by rw [xx, vr]; push_cast; linarith)
+          have p2 : l + 0 ≤ l0 := mono _ _ 0 (by rw [xx, vr]; push_cast; linarith)
+          rw [abs_of_nonpos (by omega : r - (2*t-2) - (r0 - 2*t) ≤ 0),
+            abs_of_nonneg (by omega : 0 ≤ -(l + (2*t-2)) - -(l0 + 2*t)),
+            abs_of_nonpos (by omega : r - r0 ≤ 0), abs_of_nonneg (by omega : 0 ≤ -l - -l0)]
+          ring
+  have val : ∀ (o : ℤ → ℝ) (small : ∀ j, |o j| ≤ 1/100) (k : ℤ),
+      (8:ℤ) ∣ nq P o k - P.dirq (cell P (p P k)) := by
+    intro o small k
+    obtain ⟨m, h⟩ := am_near P o small k
+    refine ⟨m, ?_⟩
+    have e : nq P o k = P.dirq (cell P (p P k)) + 8 * m := by
+      unfold nq
+      rw [round_eq, Int.floor_eq_iff]
+      have := abs_lt.1 h
+      push_cast; constructor <;> linarith [this.1, this.2]
+    omega
+  have h0 : (8:ℤ) ∣ nq P o j - nq P o' j := by
+    have a := val o small j
+    have b := val o' small' j
+    omega
+  obtain ⟨s4, sd⟩ := nq_step P o small j
+  obtain ⟨s4', sd'⟩ := nq_step P o' small' j
+  have h1 : nq P o (j+1) - nq P o j = nq P o' (j+1) - nq P o' j ∨
+      (nq P o (j+1) - nq P o j = 4 ∧ nq P o' (j+1) - nq P o' j = -4 ∨
+        nq P o (j+1) - nq P o j = -4 ∧ nq P o' (j+1) - nq P o' j = 4) ∧
+        4 ≤ |Mc P (p P (j+1)) - Mc P (p P j)| := by
+    have a := abs_le.1 s4
+    have b := abs_le.1 s4'
+    by_cases e : nq P o (j+1) - nq P o j = nq P o' (j+1) - nq P o' j
+    · exact Or.inl e
+    refine Or.inr ⟨by omega, long_joint P j ?_⟩
+    have lt := p_succ_lt P j
+    by_contra g
+    exact dirq_adj P j (by omega) (by omega)
+  have := key _ _ _ _ h0 h1
+  simp only [hx] at this
+  change |((⌈cc i + (Mc P (p P (j+1)) : ℝ)/4 - (nq P o (j+1) : ℝ)/4⌉ : ℤ) : ℝ)
+        - ((⌈cc i + (Mc P (p P j) : ℝ)/4 - (nq P o j : ℝ)/4⌉ : ℤ) : ℝ)|
+      + |((-⌈cc i + (Mc P (p P (j+1)) : ℝ)/4 + (nq P o (j+1) : ℝ)/4⌉ : ℤ) : ℝ)
+        - ((-⌈cc i + (Mc P (p P j) : ℝ)/4 + (nq P o j : ℝ)/4⌉ : ℤ) : ℝ)|
+    = |((⌈cc i + (Mc P (p P (j+1)) : ℝ)/4 - (nq P o' (j+1) : ℝ)/4⌉ : ℤ) : ℝ)
+        - ((⌈cc i + (Mc P (p P j) : ℝ)/4 - (nq P o' j : ℝ)/4⌉ : ℤ) : ℝ)|
+      + |((-⌈cc i + (Mc P (p P (j+1)) : ℝ)/4 + (nq P o' (j+1) : ℝ)/4⌉ : ℤ) : ℝ)
+        - ((-⌈cc i + (Mc P (p P j) : ℝ)/4 + (nq P o' j : ℝ)/4⌉ : ℤ) : ℝ)|
+  exact_mod_cast this
+
 /-! ### The two remaining statements -/
 
-/-- **What the double points must satisfy** (NOT proved here; not a published result). Some choice of the offsets
-of the joints and of the size `δ` of the turns at the ends gives, for each of the four constants, a set of double
-points to be repaired in each structure, so that every other double point has the right order; all the sets
-together have at most four times as many points as the chains cost. -/
+/-- **What the double points must satisfy**, for the four constants `cc i` separately. For each `i` there are offsets
+of the joints and a size of the turns at the ends, and two sets of double points to be repaired, one for each
+structure, so that every other double point has the right order. All four phases together have at most four times as
+many repaired points as the chains cost. The offsets may depend on `i`, as in file 10, Section 4; with one choice of
+offsets for all `i` the statement is false (`tests/common_offset.py`). -/
 def Doubles : Prop :=
-  ∃ (o : ℤ → ℝ) (δ : ℝ) (small : ∀ j, |o j| ≤ 1/100) (δ0 : 0 < δ) (δ4 : δ ≤ 1/100)
-    (per : Function.Periodic o (N P)) (WR WL : ℕ → Finset (ℤ × ℝ)),
+  ∃ (o : ℕ → ℤ → ℝ) (δ : ℕ → ℝ) (small : ∀ i j, |o i j| ≤ 1/100) (δ0 : ∀ i, 0 < δ i) (δ4 : ∀ i, δ i ≤ 1/100)
+    (per : ∀ i, Function.Periodic (o i) (N P)) (WR WL : ℕ → Finset (ℤ × ℝ)),
     (∀ i < 4,
-      let F := front P o δ small δ0 (δ4.trans (by norm_num)) per i
+      let F := front P (o i) (δ i) (small i) (δ0 i) ((δ4 i).trans (by norm_num)) (per i) i
       (∀ w ∈ WR i ∪ WL i, 0 < w.2 ∧ w.2 < 1) ∧
       (∀ w ∈ WR i ∪ WL i, ∃ η > (0:ℝ), ∀ x y, |x - (2 * (w.1:ℝ) + w.2)| < η → F.c x = F.c y →
         ¬F.Same x y → x = 2 * (w.1:ℝ) + w.2) ∧
@@ -630,24 +778,27 @@ theorem bound (IE : IsotopyExtensionThm) (DP : DynnikovPrasolovThm) {e1 e2 v : E
     (shape : Shape) (doubles : Doubles P) :
     (C.link.arcIndex : ℝ) ≤ ∑ c, P.jointCost c + ∑ x ∈ P.fulls, (P.toChain x).cost := by
   obtain ⟨o, δ, small, δ0, δ4, per, WR, WL, h, count⟩ := doubles
-  have d4 : δ ≤ 1/4 := δ4.trans (by norm_num)
-  have type := shape n P e1 e2 v Fr C hv o δ small δ0 δ4 per IE
+  have d4 : ∀ i, δ i ≤ 1/4 := fun i => (δ4 i).trans (by norm_num)
+  set F := fun i => front P (o i) (δ i) (small i) (δ0 i) (d4 i) (per i) i with hF
   have one : ∀ i ∈ Finset.range 4, (C.link.arcIndex : ℝ) ≤ (1/2) * ∑ j ∈ Finset.range (N P),
-      (|((front P o δ small δ0 d4 per i).kR (j+1) : ℝ) - (front P o δ small δ0 d4 per i).kR j|
-        + |((front P o δ small δ0 d4 per i).kL (j+1) : ℝ) - (front P o δ small δ0 d4 per i).kL j|)
+      (|((F i).kR (j+1) : ℝ) - (F i).kR j| + |((F i).kL (j+1) : ℝ) - (F i).kL j|)
       + (((WR i).card : ℝ) + (WL i).card) := by
     intro i hi
     obtain ⟨inner, iso, sep⟩ := h i (Finset.mem_range.1 hi)
-    have := (front P o δ small δ0 d4 per i).front_bound_lift IE DP Fr C.link type (WR i) (WL i) inner iso sep
+    have type := shape n P e1 e2 v Fr C hv (o i) (δ i) (small i) (δ0 i) (δ4 i) (per i) IE
+    have := (F i).front_bound_lift IE DP Fr C.link type (WR i) (WL i) inner iso sep
     linarith
   have s := Finset.sum_le_sum one
   rw [Finset.sum_const, Finset.card_range, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_comm] at s
   have each : ∑ j ∈ Finset.range (N P), ∑ i ∈ Finset.range 4,
-      (|((front P o δ small δ0 d4 per i).kR (j+1) : ℝ) - (front P o δ small δ0 d4 per i).kR j|
-        + |((front P o δ small δ0 d4 per i).kL (j+1) : ℝ) - (front P o δ small δ0 d4 per i).kL j|)
+      (|((F i).kR (j+1) : ℝ) - (F i).kR j| + |((F i).kL (j+1) : ℝ) - (F i).kL j|)
       ≤ 8 * ∑ c, P.jointCost c := by
     rw [← sum_pieces P P.jointCost fun c r => by unfold Polygon.jointCost; rw [if_pos r], Finset.mul_sum]
-    exact Finset.sum_le_sum fun j _ => jumps P o small δ δ0 d4 per j
+    refine Finset.sum_le_sum fun j _ => ?_
+    -- in each phase the joint term is the one of the offsets of the phase `0`
+    refine le_trans (le_of_eq (Finset.sum_congr rfl fun i _ => ?_))
+      (jumps P (o 0) (small 0) (δ 0) (δ0 0) (d4 0) (per 0) j)
+    exact joint_term P (o i) (o 0) (small i) (small 0) (δ i) (δ 0) (δ0 i) (δ0 0) (d4 i) (d4 0) (per i) (per 0) i j
   rw [nsmul_eq_mul] at s
   push_cast at s
   linarith

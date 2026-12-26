@@ -108,3 +108,53 @@
 0.0455 (before long check 0.2273) E 11 sites 60 X 0.50 C 10 its 11918 torus 5 4 3 9 eddedededed 
 0.0000 (before long check 0.2500) E 8 sites 48 X 0.00 C 8 its 14440 torus 4 3 4 0 wdwdwdwd 
 0.0000 (before long check 0.2500) E 8 sites 48 X 0.00 C 8 its 11134 torus 3 4 4 34 sdsdsdsd 
+# breed3.cpp, no closed loops, longer tightening (19 runs)
+0.2273 (before long check 0.2273) E 22 sites 60 X 5.00 C 12 its 30123 torus 4 5 3 3 wwddwwuu 17 eennuuwuuwuuss 
+0.2125 (before long check 0.2250) E 20 sites 36 X 4.25 C 11 its 32916 torus 3 3 4 1 sswwdddsswwddsswdwdd 
+0.2000 (before long check 0.2000) E 30 sites 64 X 6.00 C 16 its 27878 torus 4 4 4 0 ennnuneesseeedenne 4 wwssuueeddss 
+0.2000 (before long check 0.2000) E 30 sites 100 X 6.00 C 18 its 22966 torus 4 5 5 0 enuueuusseennuuseennuwusseeuue 
+0.1953 (before long check 0.1953) E 32 sites 100 X 6.25 C 16 its 21159 torus 4 5 5 1 nnuuwwnnuuwuwn 2 edddsseeddsseeesee 
+0.1827 (before long check 0.1827) E 26 sites 60 X 4.75 C 13 its 26164 torus 3 5 4 7 wwdddndnneesss 8 wddssssuuwws 
+0.1818 (before long check 0.2273) E 22 sites 60 X 4.00 C 14 its 30798 torus 4 5 3 0 ueuuneesuueu 3 uwwsddnwwu 
+0.1786 (before long check 0.1964) E 28 sites 96 X 5.00 C 17 its 35308 torus 6 4 4 45 eeunndddnnwwdd 49 eeununuwwddnnd 
+0.1771 (before long check 0.2083) E 24 sites 60 X 4.25 C 16 its 31070 torus 3 5 4 1 ennueueeueusse 4 wwdwwdwwdd 
+0.1714 (before long check 0.1786) E 35 sites 125 X 6.00 C 20 its 19266 torus 5 5 5 5 nnddeedssuunnnneneneennddssueeeseuu 
+0.1562 (before long check 0.1875) E 32 sites 64 X 5.00 C 21 its 33177 torus 4 4 4 0 wwuuwwsuun 3 esddnnueueeeueuessddne 
+0.1522 (before long check 0.1957) E 23 sites 36 X 3.50 C 16 its 30415 torus 3 4 3 6 neenddwddseesdd 10 esddedne 
+0.1429 (before long check 0.1905) E 21 sites 60 X 3.00 C 14 its 28916 torus 3 4 5 0 nuwwdnwnn 1 eseeseedssue 
+0.1413 (before long check 0.1957) E 23 sites 60 X 3.25 C 16 its 31269 torus 3 5 4 10 wwnnedeedesdddwddneesds 
+0.1250 (before long check 0.1875) E 16 sites 45 X 2.00 C 12 its 32874 torus 3 3 5 6 eseussde 7 essdeeus 
+0.1042 (before long check 0.1875) E 24 sites 144 X 2.50 C 16 its 29421 torus 6 4 6 28 sdeendnwnnnuussdswddddsd 
+0.1000 (before long check 0.2000) E 20 sites 96 X 2.00 C 12 its 33827 torus 6 4 4 0 uunnnunu 48 sssusususssu 
+0.0500 (before long check 0.2000) E 10 sites 120 X 0.50 C 8 its 32056 torus 6 4 5 8 eeeseseses 
+0.0455 (before long check 0.2273) E 11 sites 60 X 0.50 C 10 its 29515 torus 3 4 5 1 ededededede 
+# breed4.cpp, no improving sequence of <= 1 moves
+0.2073 (before long check 0.2073) E 41 sites 80 X 8.50 C 33 its 14891 torus 4 5 4 0 sesswwwsuennwusussdwnuusesdwdwwusedednnwd 
+0.2000 (before long check 0.2000) E 70 sites 96 X 14.00 C 50 its 9132 torus 4 4 6 0 essdeeuuesuwnneusuuununendddwwuuuwssdenuuwsussuusswwnu 3 esuseednnwuseend 
+0.1895 (before long check 0.1895) E 62 sites 96 X 11.75 C 39 its 11501 torus 4 6 4 0 essssednnuuseeddnwuunnnnddswsuuwuneesuendddeeese 20 wddedd 41 nedddswd 
+0.1864 (before long check 0.1864) E 59 sites 80 X 11.00 C 46 its 17066 torus 4 5 4 1 wddenuwwdneueususwwdnenuwwdnwwndeeuesdwdneeeddn 14 eeueed 20 nuusuu 
+0.1803 (before long check 0.1803) E 61 sites 100 X 11.00 C 43 its 9495 torus 4 5 5 0 esuswswwwdneeendeendwwwndneuuwwdwnueeeddwwunednwddee 1 wnddeddsd 
+0.1705 (before long check 0.1705) E 44 sites 96 X 7.50 C 32 its 7876 torus 6 4 4 0 ndnnnwuseeednnuuswdddwnwnneesdwnnd 52 eunnuwusus 
+0.1648 (before long check 0.1648) E 91 sites 125 X 15.00 C 56 its 6404 torus 5 5 5 0 uusuwnnueeeneenueeeeddwwwdwswdnnnwnwnnwwssssddneu 7 eeueuueneddds 20 uendddnnuueuuwnnneuesdwdddwwu 
+0.1625 (before long check 0.1625) E 80 sites 120 X 13.00 C 59 its 4411 torus 6 5 4 0 wwwwuseenuuwwwdndwsuuu 4 wussddesuesdeseuennuuusedesuu 9 eueeuuwunwnuesueuneddennwndee 
+0.1598 (before long check 0.1598) E 97 sites 150 X 15.50 C 70 its 3571 torus 5 6 5 0 wusueunuwssuenn 5 wwsuueunwddenedneeedsssswdwdssueedswuuueedendddesuuwwdsedd 23 eedddnnwuuesdwddnedesese 
+0.1556 (before long check 0.1556) E 90 sites 144 X 14.00 C 64 its 4380 torus 4 6 6 7 euuunnwddwnwnwndddnnuuesdesdsdeeedssuuwwnneuuwsdededessedennwwssssdwnnuuseeddwdndeneuuswds 
+# breed4.cpp, no improving sequence of <= 2 moves
+0.1591 (before long check 0.1591) E 44 sites 64 X 7.00 C 28 its 5370 torus 4 4 4 0 eeee 2 eeseuneenenddwdwwddess 4 eueennnunwwnnwussu 
+0.1538 (before long check 0.1538) E 52 sites 80 X 8.00 C 33 its 3972 torus 5 4 4 4 wwunuuuwsssdsseenenddswssdddsddeeununennnuwssuuuwsdd 
+0.1538 (before long check 0.1538) E 26 sites 96 X 4.00 C 16 its 2643 torus 6 4 4 3 edndwnneessswdnnuuueeesese 
+0.1310 (before long check 0.1310) E 42 sites 96 X 5.50 C 27 its 2798 torus 4 4 6 1 sswuwnuuuwwwnndessseeennwunuuuswsuseennded 
+0.1250 (before long check 0.1250) E 56 sites 100 X 7.00 C 43 its 2363 torus 5 4 5 0 sssuwwnwuusuesedesuwwwddesuuunwunueuseddwndneddededddwsu 
+0.1184 (before long check 0.1184) E 57 sites 150 X 6.75 C 39 its 876 torus 5 5 6 4 eeneese 7 esuswsdss 9 nneuenendnwddddesssddwswuwwdssswwwuunndwd 
+0.1145 (before long check 0.1145) E 83 sites 150 X 9.50 C 57 its 1135 torus 5 6 5 1 nendedeseenddssswussdsddddwnueeendedeeeunnnwwwdwsdddswwwdnedddnwnnwnwuusesesswswdwn 
+0.1076 (before long check 0.1076) E 86 sites 144 X 9.25 C 62 its 1018 torus 6 6 4 0 nuneesswwwnnuwuswsssuwswuwnnuussusesuuuenednendnnwuwssdesedessswswuueeseedddeseeneuenn 
+0.1034 (before long check 0.1034) E 58 sites 144 X 6.00 C 45 its 1013 torus 6 4 6 2 ndedddnnuwuwwswddnnendnwndndnededesdssueesdssueesswswwddwd 
+0.0441 (before long check 0.1133) E 51 sites 180 X 2.25 C 39 its 1086 torus 6 6 5 3 ndeeedndwnnnndwdssesesdededndenenedeseuuenednd 150 uuuuu 
+# breed4.cpp, no improving sequence of <= 4 moves
+0.1204 (before long check 0.1367) E 54 sites 96 X 6.50 C 33 its 3589 torus 6 4 4 0 euuwunnddsssedsdsssesssesusesususuesssdssseeeeuuwwwnnn 
+0.0956 (before long check 0.1290) E 34 sites 96 X 3.25 C 23 its 4087 torus 6 4 4 0 ueeeedddeeuu 5 edsdsdsdesdsdseeennded 
+0.0893 (before long check 0.1190) E 56 sites 144 X 5.00 C 39 its 1591 torus 6 4 6 3 eennwddseendnwwsdsesssuunueueuneesdednnuususwsdsds 138 uuuuuu 
+0.0865 (before long check 0.1196) E 52 sites 180 X 4.50 C 36 its 2114 torus 6 6 5 3 wuwuwunwwwwunwnwnwnwwdddeesesesesesedddssuuuunnnddws 
+0.0789 (before long check 0.1108) E 38 sites 180 X 3.00 C 27 its 1956 torus 5 6 6 0 enndwdsssdsdsdddddsdddsdeseuuwuwuwuueu 
+0.0526 (before long check 0.1176) E 38 sites 120 X 2.00 C 19 its 2714 torus 6 4 5 2 nndwdswswsdwdwdwn 3 eddddedeeee 6 eeeeee 42 nnnn 
+0.0312 (before long check 0.1333) E 32 sites 96 X 1.00 C 26 its 5139 torus 6 4 4 0 nnnn 9 nenenueuesessded 11 esesesedeeus 

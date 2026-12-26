@@ -7,8 +7,8 @@ count against `Chain.cost`.
 
 Offsets: per face, ordered by the levels of the joints, magnitude 3^rank, signs from the chains, then a small random
 perturbation. Two modes for the cell that carries the one crossing of a chain:
-  common : one cell for all four phases (what `Doubles` asks: one `o`)
-  phase  : one cell per phase (offsets depend on the phase i)
+  common : one cell for all four phases (one `o` for all phases; false, not what `Doubles` asks)
+  phase  : one cell per phase (offsets depend on the phase i; what `Doubles` asks)
 
 usage: doubles_test.py stored | random N SEED [dense|cable]     (MODES=phase or common to run one mode)
 

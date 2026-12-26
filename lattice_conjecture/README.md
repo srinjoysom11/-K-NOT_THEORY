@@ -3,7 +3,7 @@
 **Conjecture.** For every nontrivial knot K, Len(K) >= 4 alpha(K) + 4, with equality only for the trefoil.
 Len(K) is the least number of edges of a cubic lattice polygon of type K. alpha(K) is the arc index.
 
-**Status: open.** Best bound with a written proof: **Len(K) >= (34/9) alpha(K)**, 34/9 = 3.778 (`11_CELL_PAYMENTS_34_9.md`, 25 December 2026). Before that: 117/32 = 3.656 and 29/9 = 3.222. Nobody except the author has checked these proofs.
+**Status: open.** Best bound with a written proof: **Len(K) >= (34/9) alpha(K)**, 34/9 = 3.778 (`11_CELL_PAYMENTS_34_9.md`, 25 December 2026). Before that: 117/32 = 3.656 and 29/9 = 3.222. **The bound 34/9 is proved in Lean** (`lean/lattice`, theorem `Lattice.Cut.thirty_four`, 26 December 2026) from two published theorems (isotopy extension, Edwards-Kirby; TB(K) + TB(mirror K) = -alpha(K), Dynnikov-Prasolov) and nothing else unproved. The Lean drawing differs from the one in files 10 and 11, so the text of those files still needs a referee.
 
 This folder is for agents who continue the work. It is complete for this conjecture. Ropelength and other topics are in `../handoff/`.
 

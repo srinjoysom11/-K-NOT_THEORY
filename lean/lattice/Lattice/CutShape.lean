@@ -161,8 +161,6 @@ theorem sh0_joint (j : ℤ) {x : ℝ} (hx : x ∈ Icc (2*j+1:ℝ) (2*j+2)) :
   · exact zig_odd (fun j => (ends j).1) (fun j => (ends j).2.2.1) j hx
   · exact zig_odd (fun j => (ends j).2.1) (fun j => (ends j).2.2.2) j hx
 
-theorem c1_ends (j : ℤ) : (g P o δ j 1 = Fp P o j ∨ True) := Or.inr trivial
-
 include small δ0 δ4 per in
 theorem c1_piece (j : ℤ) {x : ℝ} (hx : x ∈ Icc (2*j:ℝ) (2*j+1)) :
     c1 P o δ x = g P o δ j (x - 2*j) ∧ h1 P x = (Mc P (p P j) : ℝ)/2 := by
