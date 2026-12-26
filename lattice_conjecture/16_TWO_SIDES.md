@@ -165,3 +165,20 @@ Section 8 moves the excess separately in each packing. A proof needs one rule. `
 **The last rule has only learned the examples by heart.** Fitted on two thirds of the packings and tried on the pinwheel packings left out, it was broken by 40 of 57 (three splits; worst edge 0.08 above 1/4). A first version of this test was wrong (the packings left out were still enforced) and looked good; its numbers are not used.
 
 So no rule is known. Section 8 shows that the room is near in each packing, not that one simple rule finds it. Needed: many more packings with closed pinwheels, and a rule with few types, best one that is understood geometrically (who blocks the paths of Section 7).
+
+### More packings: this kind of rule is a dead end
+A further search gave 128 different packings, 123 with closed pinwheels (largest charge 0.24856). Now 210 packings are usable.
+
+- **Section 8 still holds:** one list of payments balances on all of them (0.25, reached by the strand e,e,u,u,n,n), and the excess can always be moved within distance 3 (128 packings with excess: 34 at distance 1, 67 at 2, 27 at 3, none further; payments see 3 edges).
+- **The rules of this section get worse.** Fitted on about two thirds of the packings:
+
+| The payer is described by | types | payments see | worst edge above 1/4, packings used | pinwheel packings left out and broken |
+|---|---|---|---|---|
+| 3 letters, position, own payments | 168 | 2 edges | 0.0058 | 76 of 76 (two splits) |
+| 5 letters, position, own payments | 629 | 2 edges | 0.0029 | 76 of 76 (two splits) |
+| 5 letters, position, own payments | 629 | 3 edges | 0.0022 | 35 of 35 |
+| 7 letters, position, own payments | 1639 | 3 edges | 0 | 21 of 35 |
+
+A likely reason: the amount is fixed by the type of the payer, but a payer can have several pinwheels near it, and a pinwheel can have many or few payers. The flows of Section 8 share this out differently in each packing.
+
+**Other forms, not tried.** (a) The pinwheel asks first those who can pay most (amount depends on what is there). (b) A statement about a whole cluster of pinwheels in place of single joints. (c) Pay from the strands that block the paths of Section 7 only.
