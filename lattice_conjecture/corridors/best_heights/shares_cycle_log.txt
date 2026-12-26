@@ -1,0 +1,45 @@
+RC 2 classes 1100 strand rows 888 LAMBDA/(3/4) 1.00000 shares moved 86
+cycle 1 worst 1.0370 5 4 7 0 seednenuwunnneeed 2 wuwwswsssueuessuwwwswdwwnnwnnndeddnwwn 4 nwwnnwwwn 6 enunwwuuseunnwwdssdeee | broken 451 evals 119114550
+RC 2 classes 1617 strand rows 1738 LAMBDA/(3/4) 1.00000 shares moved 234
+cycle 2 worst 1.0370 5 4 7 0 wuwwndendnwnwnnwdnnwwwdwdnnneneeeddnwwnuuwuwusssesuseeunuunnneunnwwdwwnddeedessdddswwdwndnwwwdw | broken 777 evals 108518120
+RC 2 classes 2240 strand rows 3322 LAMBDA/(3/4) 1.00000 shares moved 427
+cycle 3 worst 1.0417 4 6 4 0 eeenneussuuu 6 wdwnwddwdwdndnndedeesuuueesedesdeneendddwddwnnunwuwuseseeedednwnwd | broken 1988 evals 94989616
+RC 2 classes 2792 strand rows 5621 LAMBDA/(3/4) 1.00000 shares moved 566
+cycle 4 worst 1.0417 4 6 4 0 eeenneussuuu 6 wwdnwddwdwnddndnedeesuuueeseedsdeneednddwddwnnunwuwuseseeedednwnwd | broken 3356 evals 94031356
+RC 2 classes 3355 strand rows 8670 LAMBDA/(3/4) 1.00000 shares moved 666
+cycle 5 worst 1.0417 4 6 4 0 wwwunwuuseeddeesueesedndwdswdddndwwdneeneeuueeeuneeeueeennddnn 8 eeedeeenunedesus 13 eueeuuue | broken 3836 evals 84869121
+RC 2 classes 3916 strand rows 11824 LAMBDA/(3/4) 1.00000 shares moved 759
+cycle 6 worst 1.0417 4 6 4 0 eeenneussuuu 6 wwwsssddswuwsueenenuwnwdwnunwuwuseseeedednwnwd 15 esueuuuenuneuuus | broken 3532 evals 67035454
+RC 2 classes 4318 strand rows 14457 LAMBDA/(3/4) 1.00000 shares moved 780
+cycle 7 worst 1.0417 4 6 4 0 wwwunwuwwwswwsueeusuuuenueusuwnwwdnwwuuwwnueeuneeeueeennddnn 8 eeedeeenunedesus 13 eueeuuue | broken 3478 evals 62071556
+RC 2 classes 4726 strand rows 17000 LAMBDA/(3/4) 1.00000 shares moved 823
+cycle 8 worst 1.0500 4 5 5 0 eussuseunuwwuwwndneeneneedddnnnwndneeenndndndeeeseeeunuueeunennueesuwunune 3 nnddnndddn | broken 3710 evals 64010355
+RC 2 classes 5112 strand rows 19692 LAMBDA/(3/4) 1.00000 shares moved 857
+cycle 9 worst 1.0500 4 5 5 0 eeneddsdsswwssususususswswwwuwnwnwuwnwwwnuneenenuwwuwnnunnuununeedeeenune 3 nnddnndddn | broken 3214 evals 52867933
+RC 2 classes 5421 strand rows 21969 LAMBDA/(3/4) 1.00000 shares moved 876
+cycle 10 worst 1.0417 4 6 4 0 wwwunwuuseeddeesueesdendwdswdddndwwdneeneueueeeuneeeueeennddnn 8 eeedeeenunedesus 13 eueeuuue | broken 3150 evals 50113274
+RC 2 classes 5758 strand rows 24207 LAMBDA/(3/4) 1.00000 shares moved 914
+cycle 11 worst 1.0500 4 5 5 0 eeesdswwwuwswuseseessuwwnnunuues 2 eseuswsuswswwsusuuswdsdeddneueuenndndndeees 3 nnddnndddn | broken 3053 evals 48906960
+RC 2 classes 6040 strand rows 26255 LAMBDA/(3/4) 1.00000 shares moved 927
+cycle 12 worst 1.0417 4 6 4 0 eeenneussuuu 6 wwswsddednwnwd 10 edenuuwwndwdwdwwswdnwwnwdwnunwuwuseseesesdsedeed | broken 3444 evals 53355989
+RC 2 classes 6321 strand rows 28455 LAMBDA/(3/4) 1.00000 shares moved 922
+cycle 13 worst 1.0417 4 6 4 0 neeuneeeueeennddnn 1 wwuuwwnddesdeendwwdswwsueeusuuuenueusuwnwwdn 8 eeedeeenunedesus 13 eueeuuu | broken 3392 evals 52905452
+RC 2 classes 6583 strand rows 30671 LAMBDA/(3/4) 1.00000 shares moved 946
+cycle 14 worst 1.0417 4 6 4 0 wddwdwnwdnndnwuwsdssdddsdsswdddnndnndddeedednnddnn 2 esesednnnddesd 13 eueeuuue 21 eededded | broken 3344 evals 51942653
+RC 2 classes 6908 strand rows 32960 LAMBDA/(3/4) 1.00000 shares moved 962
+cycle 15 worst 1.0509 5 4 7 0 eusesdesssdsedsesesesssdwdwnwususuesssu 4 nnwwnwwwn 7 ednddeddendnnneuunedeneddndednnndndnnndes | broken 3496 evals 52955385
+RC 2 classes 7227 strand rows 35352 LAMBDA/(3/4) 1.00000 shares moved 959
+cycle 16 worst 1.0500 4 5 5 0 wsdswwwuwsuusesesdsessuwusususesdswwswwdddwdnndddenennunuuwssuuueseeeseueuss 3 nnddnndddn | broken 3540 evals 53153307
+RC 2 classes 7515 strand rows 37606 LAMBDA/(3/4) 1.00000 shares moved 976
+cycle 17 worst 1.0556 5 4 4 0 wdwdwdswwwswuwuuuseseuswusswsswsdddwsdsedddeennedendndd 5 eueeeuuue | broken 3755 evals 57497001
+RC 2 classes 7799 strand rows 40038 LAMBDA/(3/4) 1.00000 shares moved 1013
+cycle 18 worst 1.0500 4 5 5 0 eeesdswssswsusesuswwdndedeneedeeendnnddnddwwddsddsddsesedededndeneeneeeusueu 3 nnddnndddn | broken 4200 evals 63282697
+RC 2 classes 8117 strand rows 42830 LAMBDA/(3/4) 1.00000 shares moved 1017
+cycle 19 worst 1.0417 5 4 4 0 eeunuwssuusueuneendndnenddndesedssesedsssesu 5 eddennndeneneds 49 nnuunuun | broken 4465 evals 65924095
+RC 2 classes 8402 strand rows 45609 LAMBDA/(3/4) 1.00000 shares moved 1027
+cycle 20 worst 1.0500 4 5 5 0 eeesdswssswsusesuswwdndedeneedeeendnnddnddwwddsddsddsseedededndeneeneeeusueu 3 nnddnndddn | broken 3747 evals 56261156
+RC 2 classes 8655 strand rows 47948 LAMBDA/(3/4) 1.00000 shares moved 1012
+cycle 21 worst 1.0500 4 5 5 0 eedeeneueenunwnunwwnwnnuununuwwwnwwwuusususeeedeessedsdseesdseuussswssuwuss 3 nnddnndddn | broken 3527 evals 52277046
+RC 2 classes 8924 strand rows 50159 LAMBDA/(3/4) 1.00000 shares moved 1031
+cycle 22 worst 1.0556 4 5 5 0 neneeeueueseunueneueeeueueeesseseueusswsdwnnwddnd 2 wswdndesednnwwwdwnnwnwuwndwd 6 eennennne | broken 4092 evals 60061630
+RC 2 classes 9204 strand rows 52756 LAMBDA/(3/4) 1.00000 shares moved 1045

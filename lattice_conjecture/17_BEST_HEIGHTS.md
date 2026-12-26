@@ -344,5 +344,42 @@ If a table of shares keeps **every single strand** at cost at most 3/4 for each 
 | **RC = 2** | 1100 | **1.00000** (best fit) |
 
 - The first rows are lower limits: no table with so little context can do it, up to rounding.
-- The row RC = 2 is a **fit**, with 1100 classes for 888 different strand conditions. It may fail on other packings. `shares_cycle.sh` attacks the table, adds what breaks it and fits again; the result will be written here.
+- The row RC = 2 is a **fit**, with 1100 classes for 888 different strand conditions. It may fail on other packings. `shares_cycle.sh` attacks the table, adds what breaks it and fits again; the result is below.
+
+**Result of the loop** (22 cycles, 1.4 thousand million evaluations, log in `shares_cycle_log.txt`): the pool grew to 52756 different strand conditions and 9204 classes. A table with cost exactly 1 still exists for all of them, and only 1045 classes need a share other than 1/2. But no single table survived its next attack (worst 1.056): the linear program jumps between equally good tables. With RC = 1 the best fit is now 1.0231, so RC = 1 is ruled out. The loop did not converge; what it shows about the structure is more useful (Section 21).
 - Files: `strand_shares.cpp` (attack and data), `fit_shares.py` (linear program), `shares_pool.txt` (packings).
+
+## 21. The window rule as a counting problem
+Status: **21.1 proved here (author-checked, and tested on all strands below). 21.2 and 21.3 are observations on packings, not proofs.** No reversals.
+
+### 21.1 Exact joint cost
+Take one view along the axis A. For an edge e that is horizontal in this view let v and v' be the signed vertical distances climbed directly before and directly after e, and let t, t' in {-1, 0, 1} be the turns (seen in the view) at these two places.
+
+**Lemma.** With the window heights, averaged over the four phases and the two structures, the joint cost of e in this view is max(|v + v'|, |t + t'|)/4.
+
+*Proof.* The height of a cell in phase q is floor((q + Z - s a + 2)/4). Here Z is the sum of its entry and exit level, a its direction in steps of 45 degrees, and s = 1 or -1 the structure. Let i and j be the cells before and after e. The edge e keeps the level, so Z_j - Z_i = v + v'. The direction changes by T = t + t'. The joint cost in this phase is |h_j - h_i + s(a_j - a_i - T)/4|, and a_j - a_i - T is a multiple of 8. So the expression is the difference of floor((q + x)/4) and floor((q + y)/4) with integers x - y = (v + v') - sT. For the four phases these differences have the same sign, and their sum is x - y. So the average over the phases is |v + v' - sT|/4. The mean over s = 1, -1 is max(|v + v'|, |T|)/4. QED
+
+Every edge is horizontal in two views. Count in **units of 1/4**. The budget of slope 4 is 3 units for each edge, so
+
+  slack of a strand = sum over its edges of (3 - m1 - m2), where m1, m2 are the two maxima of the edge.
+
+Examples, flat strands: a run of length k >= 2 has slack k - 2, a run of length 1 between parallel steps (`b a b`, a *jog*) has slack 1.
+
+*Test:* no difference from the program on any strand of 6000 packings with runs up to 3, and of 280 packings with runs of any length (`exact_units.py`).
+
+### 21.2 What a crossing costs (runs up to 3)
+On the same 6000 packings:
+- In 5931 of them the crossing cost is exactly 1 unit for each pair (jog `b a b`, straight piece `a a a`) where the jog edge lies next to the **middle edge** of the straight piece. In the other 69 there are 1 or 2 units more, from longer common runs such as `aabaa` against `babab`.
+- Every strand has slack >= (number of jogs) + (number of middle edges). Equality is frequent.
+
+So for this class slope 4 with the window rule means: **the slack of all strands is at least the number of pairs (jog beside a middle edge) + the rare longer crossings.**
+
+- The simpler count "pairs <= jogs + middle edges" is **false**: `2 4 4 0 enedsdenedsd 8 uwssswuuwnnnwu` has 8 pairs, 4 jogs, 2 middle edges. Its slack is 10. So the slack at corners in space is needed.
+- With longer runs or infinite lines there are more costly crossings, so 21.2 does not hold there.
+
+### 21.3 Geometry of the pairs (elementary, author-checked)
+- A jog `b a b` can lie beside a middle edge only on the two sides +-(a x b): on the sides +-b its arm would hit the straight piece. So a jog is in at most 2 pairs, a middle edge in at most 4.
+- Along a chain of pairs all jogs and middle edges have the same direction a and the same a-coordinate. So everything happens in one slab of thickness 1. The middle edges are at positions (2i, 2j) of a plane grid, and a jog with 2 pairs is an edge of this grid, at its midpoint. Then pairs - jogs - middles = (edges of the grid graph) - (its vertices).
+- The two arms of a jog end at the two corners (odd, odd) beside it: one corner on the lower side of the slab, the other corner on the upper side. If no two arms meet in a corner, each square of the grid graph has at most 2 of its 4 edges. Two arms can meet only if the strand goes `b a b c A c` (A opposite to a). These strands have more slack.
+
+**What to do next (N1).** A discharging proof: every jog gives 1/2 to each of its pairs and is then never in debt. Every middle edge with 3 or 4 jogs is in debt by 1/2 or 1 and must be paid by slack near by, in the same slab. All quantities are integers and local, so the rule can be searched by computer (patches of the slab and its neighbours) and perhaps checked by hand.

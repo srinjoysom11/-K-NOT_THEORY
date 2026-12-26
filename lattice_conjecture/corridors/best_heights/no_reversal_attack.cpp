@@ -11,6 +11,7 @@ int id(int x,int y,int z){return (md(x,N[0])*N[1]+md(y,N[1]))*N[2]+md(z,N[2]);}
 void setup(int a,int b,int c){N[0]=a;N[1]=b;N[2]=c;n=a*b*c;nb.resize(n);m.assign(n,0);for(int x=0;x<a;x++)for(int y=0;y<b;y++)for(int z=0;z<c;z++)for(int d=0;d<6;d++)nb[id(x,y,z)][d]=id(x+V[d][0],y+V[d][1],z+V[d][2]);}
 struct Cell{int fi,fo,a,zi,zo,col,nx,mx,pv,mp;};
 const int D=6;static const int KM=getenv("KMAX")?atoi(getenv("KMAX")):99; // longest straight run allowed
+static const int PJ=getenv("PJ")?1:0; // objective: pairs(jog beside middle of a run) - jogs - middles
 static const int NOL=getenv("NOLINE")?1:0;
 struct Res{double c;int E,bad,n3=0;};
 static const double BT=getenv("BETA")?atof(getenv("BETA")):0; // bonus for each straight run of 3 (use with KMAX=3)
@@ -24,6 +25,8 @@ Res eval(bool cost=true){Res r{0,0,0};static vector<u8>seen;seen.assign(n,0);sq.
   if(KM<99){int run=0;for(int i=0;i<2*L;i++){run=i&&dr[a+i%L]==dr[a+(i-1)%L]?run+1:1;if(run>KM){r.bad++;run=0;}}}
   for(int i=0;i<L;i++){int p[3]={0,0,0},lo[3]={0,0,0},hi[3]={0,0,0};for(int k=1;k<=11&&k<=2*L;k++){int d=dr[a+(i+k-1)%L];for(int q=0;q<3;q++){p[q]+=V[d][q];lo[q]=min(lo[q],p[q]);hi[q]=max(hi[q],p[q]);}int w=(hi[0]-lo[0]<=1)+(hi[1]-lo[1]<=1)+(hi[2]-lo[2]<=1);if(w<2)break;if(k>=3&&abs(p[0])+abs(p[1])+abs(p[2])==1){r.bad++;break;}}}}
  if(!cost||r.bad)return r;
+ if(PJ){static vector<int>jg,md_;jg.assign(3*n,-1);md_.assign(3*n,0);int nj=0,nm=0,pr=0;for(size_t c=0;c+1<cs.size();c++){int a=cs[c],L=cs[c+1]-a;for(int i=0;i<L;i++){int d=dr[a+i],p=dr[a+(i+L-1)%L],q=dr[a+(i+1)%L];int v=d&1?nb[sq[a+i]][d]:sq[a+i];if(p!=q)continue;if(p==d){md_[3*v+d/2]=1;nm++;}else{jg[3*v+d/2]=p/2;nj++;}}}
+  for(int v=0;v<n;v++)for(int A=0;A<3;A++)if(jg[3*v+A]>=0){int B=jg[3*v+A],C=3-A-B;for(int s=0;s<2;s++)pr+=md_[3*nb[v][2*C+s]+A];}r.c=.75*r.E+pr-nj-nm;return r;}
  long tj=0,tc=0;double line=0;static vector<Cell>C;static vector<VI>by;
  for(int A=0;A<3;A++){int nz=N[A],b1=(A+1)%3,b2=(A+2)%3;C.clear();by.resize(n);
   auto face=[&](int d){int x=V[d][b1],y=V[d][b2];return x>0?0:y>0?1:x<0?2:3;};
