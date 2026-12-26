@@ -257,3 +257,15 @@ The 60 packings with <= 10 moves (as in Section 12): 40 lose all such joints, 7 
 **In favour:** without breeding, joints with more than two used sides are few and their packings are cheap (at most 0.2121, limit 0.25).
 
 **Consequence for the plan.** Going through the closed pinwheels one kind after the other is not a promising proof. What is needed is one argument for all: why must a packing with a closed pinwheel be cheap elsewhere? No such argument is known. The status of slope 4 is unchanged.
+
+## 14. Sharp corners do not help at pinwheels
+Can the curve with sharp and cut corners (file 13) replace the Blocker Lemma? `contest/compare_curves.cpp` computes the cost per edge for both curves (limit 1/4):
+
+| Packings | Number | mixed curve cheaper | largest, all cut | largest, mixed |
+|---|---|---|---|---|
+| bad pinwheel packings (`violators_204.txt`) | 204 | **0** | 0.2727 | **0.2727** |
+| stuck, bred (Section 12) | 45 | 6 | 0.2457 | 0.2457 |
+| stuck, random starts (Section 13) | 8 | 1 | 0.2121 | 0.2121 |
+| all bred packings with such joints | 130 | 52 | 0.2457 | 0.2457 |
+
+So at pinwheels the rule of file 13 cuts nothing off the cost. **The inequality of file 13 is false for general packings** (0.2727); it too needs the normal form, and then it meets the same obstacle: a reason why a stuck pinwheel has room near it. The two routes to 4 do not avoid each other's difficulty. In the packings listed, most of the cost is turning (for example T = 8, F = 4 at 0.2727), so better crossings alone cannot repair it: with F = 0 the cost there would be 0.18, but any new curve must lower T + F together.
