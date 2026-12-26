@@ -258,3 +258,21 @@ Status: **computed, floating point except the finite search; author-checked only
 **Real flat layers are cheap.** `flat_layers.py` lists 312 packings of two alternating layers of staircases with period 3 to 5. With the window heights none costs more than 3L/4 (mean 0.868 of it). With the best heights found, 296 of them cost at most 2/3 of it.
 
 This removes one optimal dual solution, not all of them: the LP may have others with the same value. Also, the window heights alone cannot give slope 4, because a real pinwheel breaks them (Section 1). What is needed is a program that knows some three-strand geometry *and* uses better heights.
+
+## 18. Mixing in the bound 6 alpha <= L + C
+Status: **floating point; author-checked only; doubling back not included; runs up to 5 only. No new bound.**
+
+Theorem 1 says 3 alpha <= (L + C)/2, with C the number of corners (6 alpha <= L + C + a constant that does not matter here). For any mu in [0,1], mu times the cost of the window heights plus (1 - mu)(L + C)/2 is also a bound for 3 alpha. The LP can choose mu (`neighbour_lp_mix.py`; it is still linear, because the payments are scaled by mu). Straight runs are bad for the window heights and good for Theorem 1.
+
+| words | longest run | mu | lambda | slope |
+|---|---|---|---|---|
+| all | 3 | 1 | 11/14 | 3.818 |
+| all | 4 | 0.882 | 27/34 = 0.79412 (0.80 without the mix) | 34/9 = 3.778 |
+| all | 5 | 0.882 | 0.79412, last cuts missing | 3.778 |
+| flat, never turning back | 4 | 0.571 | 11/14 | 3.818 |
+
+So this program finds the proven 34/9 again by another way. The phantom of Section 17 has 4 corners in 7 edges, so (1 + 4/7)/2 = 11/14 as well: the mix cannot remove it. For runs up to 4 the blockers are strands that turn often, such as `enuwwus`, next to runs of three and four. Runs with payments that see 3 edges are in progress.
+
+**Two more ideas checked.**
+- *Heights that react to the crossing neighbour* (advisor). A jog over a straight run of three costs 1/4, all in one structure: in L if it bends one way, in R if it bends the other way (computed for four kinds of run). Lowering the run gains only for one of the two bends. All jogs of the phantom may bend the other way, so this idea alone leaves 11/14.
+- *Comb collapse* (collapse strips of width 2 onto the axis; one arc for each edge across a slit, so L/6 at first sight). This looks hopeless (an argument, not a proof): to put such an edge into one page it must be swung past all edges deeper in the same slit. In a large packing their number grows with the size, and some of them have a height interval that contains an end of our edge. Then the edge needs 2 arcs, which gives only slope 3.
