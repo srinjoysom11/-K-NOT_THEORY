@@ -1,3 +1,4 @@
 .lake/
 __pycache__/
 *.o
+/lattice_conjecture/corridors/best_heights/neighbour_search

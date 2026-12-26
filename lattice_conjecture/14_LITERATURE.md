@@ -23,7 +23,7 @@ C is the packing for which shortening needed a box of 5x5x5. So this idea remove
 - forbidden patterns (for us: shortening patterns) simply delete rows.
 His grids are plane and have two states per site, ours have three dimensions and 16 states, so the number of rows is the difficulty.
 
-**C. Adequate links** (del Valle Vilchez, Lowrance, *On the arc index and Turaev genus of a link*, arXiv 2509.21274; **used**: Theorem 1.2, Proposition 3.1). For a non-split adequate link, alpha = c + 2 - 2 g_T, with the Turaev genus g_T; g_T = 0 for alternating links. With our theorem R >= 2.7 alpha for all links (`ropelength/ropelength.tex`) this gives at once
+**C. Adequate links** (del Valle Vilchez, Lowrance, *On the arc index and Turaev genus of a link*, arXiv 2509.21274; **used**: Theorem 1.2, Proposition 3.1). For a non-split adequate link, alpha = c + 2 - 2 g_T, with the Turaev genus g_T; g_T = 0 for alternating links. With our theorem R >= 2.7 alpha for all links (`ropelength/ropelength.tex` (branch `research/handoff`)) this gives at once
 
 R(K) >= 2.7 (Cr(K) + 2 - 2 g_T(K)) for every non-split adequate link K,
 
