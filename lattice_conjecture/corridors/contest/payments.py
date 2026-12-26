@@ -81,6 +81,7 @@ def main(K,r,graph,files):
     if Q.x is None:print(Q.message);return None
     print('K',K,'r',r,'two-side rows' if graph else 'packings only','largest cost per edge with best payments %.5f (need .25)'%Q.x[-1],'%.0fs'%(time.time()-t0))
     if OUT:dump(g,F,Q.x,r)
+    global SOL;SOL=(g,F,Q.x,nc,ny,n)
     s=[(sum(Q.x[c] for c in p)/3/L+bb,nm) for (bb,p,L),nm in zip(rowsP,names)]
     for z,nm in sorted(s,reverse=True)[:SHOW]:print('   %.4f true cost %.4f'%(z,nm[1]/sum(len(x) for x in nm[0].split()[4::2])),nm[0][:110])
     return Q.x[-1]

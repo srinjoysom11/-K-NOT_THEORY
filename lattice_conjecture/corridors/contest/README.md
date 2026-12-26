@@ -8,3 +8,5 @@ Contest between payments and a search (file 16, Section 5). Run in this folder:
 `survivors.txt`: packings without closed loops that no sequence of <= 4 square moves improves. `seeds.txt`: starts for the search.
 
 `used_sides.cpp` (compile with -DFEAT as `sidesu`), `used_sides.py`: used sides of straight joints. `open_pinwheel.cpp` (-DFEAT; input: packings, one per line; env SHOW=1 prints the swaps).
+
+`edges.cpp` (-DFEAT, as `edges`) and `reach.py K r`: how far the excess at pinwheels must be moved (needs `feat` too).

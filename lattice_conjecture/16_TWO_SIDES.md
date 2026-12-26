@@ -130,3 +130,24 @@ This is local: the change of cost depends on a bounded neighbourhood, so it can 
 > **Blocker Lemma (to prove).** If all paths at a pinwheel have an occupied site, the strands there have 1/9 (payments that see 3 edges) of unused budget for each pinwheel, not counted twice.
 
 The second lemma is the real difficulty. The 77 closed pinwheels in `contest/survivors.txt` are the test cases.
+
+## 8. The room is near: within distance 3
+**Attack on closed pinwheels.** 80 runs, started from the packings with closed pinwheels, tried to push the charge above 1/4 (4 moves, fixed list of payments). 79 results contain a pinwheel. Largest charge 0.2444.
+
+**How far must the excess go?** (`contest/reach.py`) Take one list of payments that obeys the two-sides rows at slope 4 and balances on all 135 known normal-form packings. Give every edge its charge plus the change of potential, minus 1/4. Only edges at joints with more than two used sides can be positive. Ask for the least distance R (sum of the coordinate differences) such that all excess can be moved to edges with room at distance <= R, none used twice (a flow problem, one for each packing).
+
+| Least R that suffices | Packings |
+|---|---|
+| no excess at all | 78 |
+| 1 | 15 |
+| 2 | 33 |
+| 3 | 9 |
+| more than 3 | **0** |
+
+The numbers are the same for payments that see 2 edges and 3 edges. Floating point. The cells are small (many have side 4, where distances are at most 6), so R = 3 is not proved to be enough elsewhere.
+
+So the Blocker Lemma of Section 7 can be stated locally:
+
+> **Blocker Lemma, local form (to prove).** Around a closed pinwheel the excess can be paid by edges at distance <= 3, and one rule for this works for all pinwheels at once.
+
+**Way to a proof.** (1) Choose the rule: which edges pay, as a function of the neighbourhood, by a linear program on the known packings. (2) Look for a neighbourhood that breaks it with a SAT solver (strands in a box around one pinwheel, all paths of Section 7 blocked, no forbidden word), add it, repeat. (3) If the solver finds none, the lemma is proved by a finite computation. Step 2 is a search over all neighbourhoods, not over repeating packings, so its answer "none" is a proof.
