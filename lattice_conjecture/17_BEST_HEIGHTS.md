@@ -231,7 +231,10 @@ This is the argument of file 10, Section 4, with one change: with the window rul
 | 3 | window | 11/14 = 0.7857 | 3.818 |
 | 4 | window | 0.80 | 3.75 |
 | 5 | window | 0.80, stopped before the last cuts | at most 3.75 |
-| 3 and 4 | free | running | |
+| 3 and 4 | free, chains cut after 4 cells | 21/26 = 0.8077, or a little worse | at most 3.714 |
+| 3 and 4 | free, chains cut after 6 cells | running | |
+
+**The cut length matters.** A chain that reaches the cut length is charged as if it ended in the worst way, so a short cut gives valid but too large values. Nine free runs with cut length 4 (runs up to 3 or 4, several restarts, two limits on the offsets) all ended between 0.8077 and 0.8169, blocked mostly by chains of exactly 4 cells. This says nothing about the heights: with the window heights and runs up to 3, cut length 4 also gives 0.8077, but cut lengths 5, 6 and 7 all give 11/14 = 0.7857, blocked by chains of 2 cells. Use cut length 6 or more.
 
 The heights of Section 15 are not good here: with them the first rounds already need more than 0.92, because they were found without the payments for gap >= 2. They must be found again.
 
