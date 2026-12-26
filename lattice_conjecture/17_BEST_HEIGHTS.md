@@ -68,3 +68,17 @@ What is **not** shown: that the best choice costs at most 3L/4 for every shortes
 - **Few crossings** (`crossings.py`): if some view had at most L/4 crossings, alpha <= c + 2 (Bae-Park) would finish. The bad pinwheels have at least 0.45 L crossings in each view, counting only pairs up to level distance 9.
 - Not tested yet: a collapse of strips of width 2 onto the axis without contact geometry; the dual circulations (*ladders*) of the height program.
 
+## 8. Test on the hard packings
+`near_window.py` on 86 packings: samples of the bad, stuck, random and at-the-limit packings (`near_window_86.txt`). 94 were chosen; the program stops at two reversals in a row, and the 8 packings from there on in the two lists were not tested. Cost divided by the amount allowed for slope 4 (3L/4):
+
+| Heights | mean | largest | above 1 | exactly 1 |
+|---|---|---|---|---|
+| d = 0, best phase c for each view | 0.81 | 1 | **0** | 7 |
+| d = 1/2 | 0.55 | 0.733 | **0** | 0 |
+| d = 1 | 0.52 | 0.733 | **0** | 0 |
+
+(`eeuunn` in parallel, Section 6, has 1 for all d.)
+
+- Already the choice of the best phase, with no correction, is enough on these packings. The proofs of 117/32 and 34/9 take the *mean* over the phase. For a long polygon one phase for everything gains nothing, because parts can prefer different phases; so the phase must change from box to box (Section 5).
+- **Weak point:** these packings were bred against the *old* cost. `adversary.py` looks for packings that are bad for the *new* cost (d = 1/2).
+

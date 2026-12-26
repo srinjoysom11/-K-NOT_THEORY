@@ -1,0 +1,86 @@
+E 216 allowed 162.0 | heights within delta of the window 0,0.5,1 : [144.0, 96.0, 99.0] | 6 6 6 0 nnnnnn 3 nnnnnn 108 nnnnnn 111 nnnnnn 1 wwswwdndesse
+E 200 allowed 150.0 | heights within delta of the window 0,0.5,1 : [148.0, 72.0, 68.0] | 6 6 6 0 uwwdswuuwsddssuwsddswu 3 uwwdswuuwsddssuwsddswu 18 u
+E 216 allowed 162.0 | heights within delta of the window 0,0.5,1 : [152.0, 98.0, 92.0] | 6 6 6 0 wsuuneesseeuuendnneuswwdwsuuneesseeuuendnneuswwd 3 w
+E 160 allowed 120.0 | heights within delta of the window 0,0.5,1 : [112.0, 74.0, 72.0] | 6 6 6 1 esdwwssddsseeddeenndesdwwssddsseeddeennd 4 esdwwssdd
+E 192 allowed 144.0 | heights within delta of the window 0,0.5,1 : [144.0, 86.0, 92.0] | 6 6 6 1 nwwssuunnwwssuusswwnnuun 4 nwwssuunnwwssuusswwnnuun 
+E 80 allowed 60.0 | heights within delta of the window 0,0.5,1 : [56.0, 32.0, 24.0] | 6 6 4 0 nuueessuuwwn 12 nuueessuuwwn 72 nuueessuuwwn 84 nuue
+E 96 allowed 72.0 | heights within delta of the window 0,0.5,1 : [68.0, 39.0, 36.0] | 6 4 6 0 nwwddwwnnuuwwn 3 nwwddwwnnuuwwn 72 nwwddwwnnuuwwn 75
+E 136 allowed 102.0 | heights within delta of the window 0,0.5,1 : [90.0, 47.0, 44.0] | 6 4 6 0 uuuuuu 72 uuuuuu 6 wnuwwddwwswddwnuwwddwwswdd 78 wnu
+E 80 allowed 60.0 | heights within delta of the window 0,0.5,1 : [60.0, 32.0, 24.0] | 6 4 6 1 nwwuusswunnwwuusswun 4 nwwuusswunnwwuusswun 2 nuwssu
+E 80 allowed 60.0 | heights within delta of the window 0,0.5,1 : [41.0, 36.0, 36.0] | 6 4 4 0 nwuwuswswsssdssddnenunwuwuswswsssdssddnenu 1 nnnn 49
+E 80 allowed 60.0 | heights within delta of the window 0,0.5,1 : [56.0, 32.0, 32.0] | 6 4 4 0 wwuueeuu 48 wwuueeuu 1 nwwuusseeuun 49 nwwuusseeuun 
+E 64 allowed 48.0 | heights within delta of the window 0,0.5,1 : [44.0, 21.0, 20.0] | 6 4 4 1 nddeennwwuun 49 nddeennwwuun 2 eennwwnn 50 eennwwnn 
+E 136 allowed 102.0 | heights within delta of the window 0,0.5,1 : [92.0, 40.0, 28.0] | 4 6 6 0 nnuneddndenuesseunnuneddndenuesseu 3 nnuneddndenuess
+E 96 allowed 72.0 | heights within delta of the window 0,0.5,1 : [72.0, 42.0, 36.0] | 4 6 6 8 eddnneessuue 11 eddnneessuue 26 eddnneessuue 29 eddn
+E 78 allowed 58.5 | heights within delta of the window 0,0.5,1 : [44.0, 35.0, 35.0] | 4 6 4 0 eneuuusueneuuusu 12 eneuuusueneuuusu 1 wnneennunwwss
+E 50 allowed 37.5 | heights within delta of the window 0,0.5,1 : [26.0, 25.0, 25.0] | 4 6 4 0 wnndnneuesussussusswuwnndnneuesussussusswu 8 uuuu 20
+E 68 allowed 51.0 | heights within delta of the window 0,0.5,1 : [36.0, 30.0, 30.0] | 4 6 4 0 wuwuwwwuwunuenenennuunwnwwwuws 12 wuwuwwwuwunuenenen
+E 64 allowed 48.0 | heights within delta of the window 0,0.5,1 : [46.0, 17.0, 17.0] | 4 4 6 0 seuussddesuueedd 3 seuussddesuueedd 12 ueeddeeu 15 u
+E 52 allowed 39.0 | heights within delta of the window 0,0.5,1 : [28.0, 22.0, 22.0] | 4 4 4 0 edsddsddswsssuusesuesswwndnd 4 eeuuwwwnnddeeenene 33
+E 58 allowed 43.5 | heights within delta of the window 0,0.5,1 : [32.0, 21.0, 21.0] | 4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeunnnddn
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 22.0, 22.0] | 4 4 4 0 eeddwwwnneeeuuwwwnne 1 esswss 3 ennwnn 4 euuwuu 12 e
+E 62 allowed 46.5 | heights within delta of the window 0,0.5,1 : [36.0, 22.0, 22.0] | 4 4 4 0 eeddwwwunnnddssswsuussuuueneeeddwwwsse 1 endwdsesdwd
+E 60 allowed 45.0 | heights within delta of the window 0,0.5,1 : [33.0, 18.0, 18.0] | 4 4 4 0 eedesssdwnwwwdssueeesussuussdswwwsse 1 endwdsesdwdn 
+E 60 allowed 45.0 | heights within delta of the window 0,0.5,1 : [34.0, 19.0, 19.0] | 4 4 4 0 eednnnuunndnwwwsse 1 endwdsesdwdn 2 eesswwwusssddsss
+E 58 allowed 43.5 | heights within delta of the window 0,0.5,1 : [31.0, 20.0, 19.0] | 4 4 4 0 eedsssuuueunnddnnnwdwwwnne 1 endwdsesdwdn 2 eeee 5 n
+E 56 allowed 42.0 | heights within delta of the window 0,0.5,1 : [28.0, 28.0, 28.0] | 4 4 4 0 eeneneeeueueeeneneeeneunnune 1 ennwnn 3 esswss 4 edd
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [24.0, 12.0, 12.0] | 4 4 4 0 eennwwwnne 1 endwdsesdwdn 2 eennwwwnne 5 nendwdsesdw
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 22.0, 22.0] | 4 4 4 0 eennwwwuueeennwwwdde 1 ennwnn 3 esswss 4 eddwdd 12 e
+E 58 allowed 43.5 | heights within delta of the window 0,0.5,1 : [33.0, 16.0, 16.0] | 4 4 4 0 eesdssuuennuusssdeeeneneeeddwwwsse 1 endwdsesdwdn 5 
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 16.0, 14.0] | 4 4 4 0 eesswwwddeeesswwwuue 1 esuwusesuwus 3 esuwusesuwus
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 22.0, 22.0] | 4 4 4 0 eesswwwuueeennwwwuue 1 ennwnn 3 esswss 4 eddwdd 12 e
+E 54 allowed 40.5 | heights within delta of the window 0,0.5,1 : [28.0, 20.0, 20.0] | 4 4 4 0 eeueueeesswwwdwdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 16.0, 14.0] | 4 4 4 0 eeuuwwwnneeeuuwwwsse 1 endwdnenuwun 3 endwdnenuwun
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [24.0, 20.0, 20.0] | 4 4 4 0 eeuuwwwuue 1 esswss 3 ennwnn 4 euuwuu 8 eeddwwwdde 1
+E 40 allowed 30.0 | heights within delta of the window 0,0.5,1 : [29.0, 15.0, 12.0] | 4 4 4 0 nnwwuuwwnndd 3 nwwuusswwddn 9 eddeedde 48 nuussuun
+E 52 allowed 39.0 | heights within delta of the window 0,0.5,1 : [35.0, 18.0, 16.0] | 4 4 4 0 uwwsseeuussu 2 nddnnuun 15 eddnnedssddnwuneenne 24 e
+E 52 allowed 39.0 | heights within delta of the window 0,0.5,1 : [27.0, 22.0, 22.0] | 4 4 4 0 wusesedddwswwnunwnuuwuwunuwsswwwddsdseeuseunwuws 3 n
+E 40 allowed 30.0 | heights within delta of the window 0,0.5,1 : [19.0, 16.0, 16.0] | 4 4 4 1 eeee 2 eeesddnwdndnnuenendnedeeenun 11 eeee 20 uuuu 
+E 46 allowed 34.5 | heights within delta of the window 0,0.5,1 : [31.0, 16.0, 13.0] | 4 4 4 1 nuwsswwuunndwsdeennwwddwwnnedseuun 11 euusseennuue
+E 48 allowed 36.0 | heights within delta of the window 0,0.5,1 : [27.0, 21.0, 20.0] | 4 4 4 2 nndnwwsuseuesswwndddsssesddswwwn 4 ndedsdwd 16 nnnn 
+E 60 allowed 45.0 | heights within delta of the window 0,0.5,1 : [33.0, 30.0, 30.0] | 4 4 10 2 eeeunuwnwdndeeuuwnwdndeees 7 eeeunuwnwdndeeuuwnwdnd
+E 92 allowed 69.0 | heights within delta of the window 0,0.5,1 : [51.0, 35.0, 35.0] | 4 4 8 0 eenddnwwwsseeednndwwwnneeeddwwwsseeeddwwwsse 1 enuwu
+E 94 allowed 70.5 | heights within delta of the window 0,0.5,1 : [52.0, 38.0, 36.0] | 4 4 8 0 eesswwwddeeeddwwwuswuswwwddeeeddwwwsseeesdesde 1 ess
+E 94 allowed 70.5 | heights within delta of the window 0,0.5,1 : [52.0, 46.0, 44.0] | 4 4 8 0 eesuesueeennwwwuueeesswwwunwunwwwsseeeuuwwwnne 1 ess
+E 144 allowed 108.0 | heights within delta of the window 0,0.5,1 : [108.0, 64.0, 48.0] | 6 6 6 0 ueesseuneddnnedseu 3 ueesseuneddnnedseu 18 ueesseune
+E 216 allowed 162.0 | heights within delta of the window 0,0.5,1 : [144.0, 108.0, 104.0] | 6 6 6 0 wsswssuswddwwnnwwsdsswwdwsswssuswddwwnnwwsdsswwd 3 w
+E 160 allowed 120.0 | heights within delta of the window 0,0.5,1 : [120.0, 88.0, 88.0] | 6 6 6 0 wwuunnddwwddnnwwnnuu 3 wwuunnddwwddnnwwnnuu 18 wwuun
+E 144 allowed 108.0 | heights within delta of the window 0,0.5,1 : [100.0, 71.0, 56.0] | 6 6 6 1 nwdssuueeddssuueednwdssuueeddssuueed 4 nwdssuueeddss
+E 96 allowed 72.0 | heights within delta of the window 0,0.5,1 : [62.0, 48.0, 48.0] | 6 6 4 0 ndeedeeneeneeueeunnwnndeedeeneeneeueeunnwn 12 ndeede
+E 96 allowed 72.0 | heights within delta of the window 0,0.5,1 : [72.0, 32.0, 29.0] | 6 4 6 0 ennwwnne 3 ennwwnne 72 ennwwnne 75 ennwwnne 1 wwssee
+E 136 allowed 102.0 | heights within delta of the window 0,0.5,1 : [88.0, 46.0, 44.0] | 6 4 6 0 uuuuuu 72 uuuuuu 6 wnuwwddwswwddwnuwwddwswwdd 78 wnu
+E 136 allowed 102.0 | heights within delta of the window 0,0.5,1 : [94.0, 44.0, 32.0] | 6 4 6 0 uuuuuu 72 uuuuuu 6 wnuwwddwwuneedenuuseunuunwddwddwn
+E 72 allowed 54.0 | heights within delta of the window 0,0.5,1 : [54.0, 28.0, 26.0] | 6 4 4 0 nneeddwwnnuu 48 nneeddwwnnuu 1 nuunnuun 49 nuunnuun 
+E 60 allowed 45.0 | heights within delta of the window 0,0.5,1 : [43.0, 25.0, 23.0] | 6 4 4 0 ueeuussuuwwddnnu 48 ueeuussuuwwddnnu 4 wwsswwuuwwssu
+E 72 allowed 54.0 | heights within delta of the window 0,0.5,1 : [42.0, 36.0, 36.0] | 6 4 4 1 euueesdswsuunnddnenueneeunun 49 euueesdswsuunnddnenu
+E 52 allowed 39.0 | heights within delta of the window 0,0.5,1 : [29.0, 25.0, 25.0] | 6 4 4 2 eednenueeses 50 eednenueeses 4 eeeeee 7 wsuwunndwdsw
+E 132 allowed 99.0 | heights within delta of the window 0,0.5,1 : [86.0, 58.0, 57.0] | 4 6 6 0 sddwwdwdsessessusswwwdseueunwnnwdsddwwdwdsessessussw
+E 46 allowed 34.5 | heights within delta of the window 0,0.5,1 : [26.0, 22.0, 23.0] | 4 6 4 0 enenndnndwwwswwwunun 12 enenndnndwwwswwwunun 27 nnnn
+E 66 allowed 49.5 | heights within delta of the window 0,0.5,1 : [36.0, 32.0, 32.0] | 4 6 4 0 usuesesuusswssussuwuuusuesesuusswssussuwuu 6 wdddwww
+E 90 allowed 67.5 | heights within delta of the window 0,0.5,1 : [52.0, 40.0, 38.0] | 4 6 4 0 wsdddeddseeddwwwddswuwssws 12 wsdddeddseeddwwwddswuw
+E 86 allowed 64.5 | heights within delta of the window 0,0.5,1 : [49.0, 39.0, 39.0] | 4 4 6 0 nndnddnnndnddn 1 wswsdwddwwuwsdwddwwswddsdwdnddwd 4 
+E 46 allowed 34.5 | heights within delta of the window 0,0.5,1 : [24.0, 21.0, 21.0] | 4 4 6 24 eneddsdsddwnwununnneneddsdsddwnwununnn 50 nnnn 53 n
+E 54 allowed 40.5 | heights within delta of the window 0,0.5,1 : [29.0, 18.0, 18.0] | 4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eenunnddn
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 16.0, 14.0] | 4 4 4 0 eeddwwwnneeeddwwwsse 1 endwdnenuwun 3 endwdnenuwun
+E 58 allowed 43.5 | heights within delta of the window 0,0.5,1 : [32.0, 22.0, 22.0] | 4 4 4 0 eeddwwwunnnddnnnwdwwwsse 1 endwdsesdwdn 5 nendwdsesd
+E 58 allowed 43.5 | heights within delta of the window 0,0.5,1 : [32.0, 18.0, 18.0] | 4 4 4 0 eedesdseeennwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 e
+E 58 allowed 43.5 | heights within delta of the window 0,0.5,1 : [30.0, 19.0, 19.0] | 4 4 4 0 eedesssuse 1 endwdsesdwdn 2 eedndddese 5 nendwdsesdw
+E 60 allowed 45.0 | heights within delta of the window 0,0.5,1 : [34.0, 18.0, 17.0] | 4 4 4 0 eedsssuuueneeeddwwwsse 1 endwdsesdwdn 2 eedennnuusss
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 19.0, 18.0] | 4 4 4 0 eeee 1 wsdwdnddneuseessddsdswsddeeueseseeueueus 
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 22.0, 22.0] | 4 4 4 0 eennwwwddeeennwwwuue 1 ennwnn 3 esswss 4 eddwdd 12 e
+E 52 allowed 39.0 | heights within delta of the window 0,0.5,1 : [27.0, 24.0, 22.0] | 4 4 4 0 eennwwwnuuwswwwsseeeueue 1 ennwnn 3 esswss 4 eddwdd 
+E 58 allowed 43.5 | heights within delta of the window 0,0.5,1 : [32.0, 17.0, 16.0] | 4 4 4 0 eesdddnnddsdwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 e
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 22.0, 22.0] | 4 4 4 0 eesswwwddeeennwwwdde 1 ennwnn 3 esswss 4 eddwdd 12 e
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [24.0, 16.0, 16.0] | 4 4 4 0 eesswwwsse 1 esdwdsesdwds 2 eesswwwsse 3 esdwdsesdwd
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 20.0, 20.0] | 4 4 4 0 eesswwwuueeesswwwuue 1 endwdnendwdn 3 endwdnendwdn
+E 46 allowed 34.5 | heights within delta of the window 0,0.5,1 : [24.0, 22.0, 21.0] | 4 4 4 0 eeuswssswsuuueeeseeeuuwwwswswwwuue 3 esswss 4 eddwdd
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [26.0, 16.0, 14.0] | 4 4 4 0 eeuuwwwsseeeddwwwsse 1 enuwusesuwun 4 ednwndedswsd
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [28.0, 13.0, 11.0] | 4 4 4 0 essuenneeuswunnwwddwnuunnedseuusswwddwnuunne
+E 38 allowed 28.5 | heights within delta of the window 0,0.5,1 : [19.0, 17.0, 17.0] | 4 4 4 0 uueunuwuwssedenunuwnwunuwuwswwwuwuwssu 
+E 56 allowed 42.0 | heights within delta of the window 0,0.5,1 : [33.0, 25.0, 25.0] | 4 4 4 0 wswdsdednnndeenuenueusssdwdnwwndwwsswuusuuuwusussddd
+E 44 allowed 33.0 | heights within delta of the window 0,0.5,1 : [31.0, 13.0, 10.0] | 4 4 4 0 wwddnnwwssuu 1 neesseen 4 essddwwssuue 9 ennuunnwwuu
+E 34 allowed 25.5 | heights within delta of the window 0,0.5,1 : [17.0, 16.0, 16.0] | 4 4 4 1 eueseueneuesesdednnwuwsswuwnun 28 uuuu 
+E 32 allowed 24.0 | heights within delta of the window 0,0.5,1 : [17.0, 17.0, 17.0] | 4 4 4 2 ednenueuuueueueseuennuuusssd 6 eeee 
+E 48 allowed 36.0 | heights within delta of the window 0,0.5,1 : [35.0, 21.0, 20.0] | 4 4 4 3 neennuueeuun 4 euueessuunne 8 wwssuusswwdd 11 euunnu
+E 94 allowed 70.5 | heights within delta of the window 0,0.5,1 : [52.0, 46.0, 44.0] | 4 4 8 0 eeddwwwsseeednedneeeddwwwunwunwwwddeeeddwwwsse 1 ess
+E 92 allowed 69.0 | heights within delta of the window 0,0.5,1 : [51.0, 39.0, 37.0] | 4 4 8 0 eennwwwuueeennwwwuueeesuuswwwddeeeussuwwwuue 1 esdwd
