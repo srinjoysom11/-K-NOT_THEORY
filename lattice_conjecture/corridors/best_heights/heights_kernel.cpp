@@ -7,7 +7,7 @@ static const int V[6][3]={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};st
 struct Rng{uint64_t s;uint64_t n(){s^=s<<13;s^=s>>7;s^=s<<17;return s;}double u(){return (n()>>11)*0x1p-53;}int i(int k){return n()%k;}}g;
 struct View{vector<Cell>c;vector<Jt>J;vector<Pr>P;int nz,vert=0,ne=0,ng=0,nf=0;VI eg,eo,ef,gf;vector<VI>cJ,cP,gP,fP,eP,gR,gE;struct Rv{int cell,l,ql,h,qh;bool exitlow;int s,j;};vector<Rv>R;map<array<int,4>,int>E;
  int edge(int x,int y,int f,int z){array<int,4>k{x,y,f,((z%nz)+nz)%nz};auto it=E.find(k);if(it!=E.end())return it->second;int e=ne++;E[k]=e;return e;}};
-int N[3];
+int N[3];int FIX=0;
 void fk(const View&v,const Cell&c,int f,int A,int&x,int&y,int&ax,int&s){int n1=N[(A+1)%3],n2=N[(A+2)%3];x=c.sx;y=c.sy;s=1;if(f==2)x=(x+n1-1)%n1,s=-1;if(f==3)y=(y+n2-1)%n2,s=-1;ax=f%2;}
 bool build(View&v,const vector<pair<array<int,3>,string>>&S,int A,int ZM){int b1=(A+1)%3,b2=(A+2)%3;v.nz=N[A];int nz=v.nz;string L="ewnsud";auto face=[&](int d){int x=V[d][b1],y=V[d][b2];return x>0?0:y>0?1:x<0?2:3;};
  for(auto&st:S){auto&w=st.second;int l=w.size();vector<array<int,3>>p(l+1);p[0]=st.first;VI d(l);for(int i=0;i<l;i++){d[i]=L.find(w[i]);for(int k=0;k<3;k++)p[i+1][k]=p[i][k]+V[d[i]][k];}array<int,3>W;for(int k=0;k<3;k++)W[k]=p[l][k]-p[0][k];
@@ -35,14 +35,15 @@ bool build(View&v,const vector<pair<array<int,3>,string>>&S,int A,int ZM){int b1
 struct State{View&v;int S,sg;VI k,lo,hi;vector<double>p,u;vector<double>t;VI sense;
  double pos(int e,int q){return p[v.eg[e]]+u[e]+t[v.ef[e]]*(q+v.eo[e]);}
  double jc(int j){auto&J=v.J[j];int T=J.base;for(int r:J.rv)T+=4*sense[r];return .5*fabs(k[J.j]-k[J.i]+S*J.q+sg*(v.c[J.j].a-v.c[J.i].a)/4.-sg*T/4.);}
- double pc(int q){auto&P=v.P[q];int b=0;for(int n=0;n<P.ns;n++)if((pos(P.ei[n],P.qi[n])>pos(P.ej[n],P.qj[n]))==(P.s[n]==1))b|=1<<n;int c=P.tab[b];if(!c)return 0;int d4=4*(k[P.j]-k[P.i]+S*P.m)+sg*(v.c[P.j].a-v.c[P.i].a);if(c==3)return d4>0?0:(-d4)/4+1;int need=((c==1)==(sg==1))?4:0;return d4>=need?0:(need-d4+3)/4;}
+ double pc(int q){auto&P=v.P[q];if(FIX==8){double w=0;int d4=4*(k[P.j]-k[P.i]+S*P.m)+sg*(v.c[P.j].a-v.c[P.i].a);for(int x=0;x<1<<P.ns;x++){int c=P.tab[x];if(!c)continue;int need=c==3?1:((c==1)==(sg==1))?4:0;double z=c==3?(d4>0?0:(-d4)/4+1):(d4>=need?0:(need-d4+3)/4);w=max(w,z);}return w;}int b=0;for(int n=0;n<P.ns;n++)if((pos(P.ei[n],P.qi[n])>pos(P.ej[n],P.qj[n]))==(P.s[n]==1))b|=1<<n;int c=P.tab[b];if(!c)return 0;int d4=4*(k[P.j]-k[P.i]+S*P.m)+sg*(v.c[P.j].a-v.c[P.i].a);if(c==3)return d4>0?0:(-d4)/4+1;int need=((c==1)==(sg==1))?4:0;return d4>=need?0:(need-d4+3)/4;}
  int sen(int r){auto&R=v.R[r];bool la=pos(R.l,R.ql)>pos(R.h,R.qh);bool ea=(la==R.exitlow);return ea==(R.s==1)?-1:1;}
  double tot(){double x=.5*S*v.vert;for(size_t j=0;j<v.J.size();j++)x+=jc(j);for(size_t q=0;q<v.P.size();q++)x+=pc(q);return x;}};
 double run(View&v,int Z,double dl,int ph,int PH,long mv){int nc=v.c.size();State a[2]={{v,Z,1,{},{},{},{},{},{},{}},{v,Z,-1,{},{},{},{},{},{},{}}};if(!v.ne)return 2*.5*Z*v.vert;VI id;for(int i=0;i<nc;i++)if(!v.c[i].rev)id.push_back(i);
  for(auto&s:a){s.k.assign(nc,0);s.lo=s.hi=s.k;for(int i:id){double b=ph/(double)PH+(v.c[i].zi+v.c[i].zo)/2.*Z/v.nz-s.sg*v.c[i].a/4.;s.k[i]=ceil(b-1e-9);s.lo[i]=ceil(b-dl-1e-9);s.hi[i]=(int)ceil(b+1+dl-1e-9)-1;}s.p.resize(v.ng);for(auto&x:s.p)x=g.u()*10;s.u.resize(v.ne);for(auto&x:s.u)x=1e-3*g.u();s.t.resize(v.nf);for(auto&x:s.t)x=g.i(2)?.01:-.01;s.sense.assign(nc,1);}
+ if(FIX>1){for(auto&x:a[0].p)x=0;for(auto&kv:v.E){auto&K=kv.first;int sg=1;if(FIX==3)sg=-1;if(FIX==4||FIX==5)sg=((K[0]+K[1])%2?1:-1)*(FIX==4?1:-1)*(K[2]?-1:1);if(FIX==6||FIX==7)sg=((K[2]==1)==(FIX==6))?1:-1;a[0].u[kv.second]=sg*.001*K[3];a[0].t[v.ef[kv.second]]=sg*.001*v.nz;}}
  a[1].u=a[0].u;a[1].p=a[0].p;a[1].t=a[0].t;auto pen=[&]{int r=0;for(auto&R:v.R)r+=a[0].sense[R.cell]!=a[1].sense[R.cell];return r;};for(auto&s:a)for(size_t r=0;r<v.R.size();r++)s.sense[v.R[r].cell]=s.sen(r);
  double cur=a[0].tot()+a[1].tot(),best=1e9;int pn=pen();vector<int>js;
- for(long it=0;it<mv;it++){double T=.6*pow(.05,it/(double)mv);State&s=a[g.i(2)];double R=g.u();double d=0;
+ for(long it=0;it<mv;it++){double T=.6*pow(.05,it/(double)mv);State&s=a[g.i(2)];double R=FIX?0:g.u();double d=0;
   if(R<.55&&!id.empty()){int ln=g.i(4)?1:1+g.i(6),st=g.i(id.size()),dl_=g.i(2)?1:-1;VI ch;for(int z=0;z<ln&&z<(int)id.size();z++){int i=id[(st+z)%id.size()];if(s.k[i]+dl_>=s.lo[i]&&s.k[i]+dl_<=s.hi[i])ch.push_back(i);}if(ch.empty())continue;VI jj,pp;for(int i:ch){jj.insert(jj.end(),v.cJ[i].begin(),v.cJ[i].end());pp.insert(pp.end(),v.cP[i].begin(),v.cP[i].end());}if(ch.size()>1){for(VI*z:{&jj,&pp}){sort(z->begin(),z->end());z->erase(unique(z->begin(),z->end()),z->end());}}
    for(int j:jj)d-=s.jc(j);for(int q:pp)d-=s.pc(q);for(int i:ch)s.k[i]+=dl_;for(int j:jj)d+=s.jc(j);for(int q:pp)d+=s.pc(q);if(d<=0||g.u()<exp(-d/T))cur+=d;else for(int i:ch)s.k[i]-=dl_;}
   else if(R<.92||v.R.empty()){bool tf=g.i(10)==0;int G=tf?g.i(v.nf):g.i(v.ng);const VI&pp=tf?v.fP[G]:v.gP[G];double old;for(int q:pp)d-=s.pc(q);if(tf){old=s.t[G];static const double tv[4]={.01,-.01,20,-20};s.t[G]=tv[g.i(v.gf[G]?2:4)];}else{old=s.p[G];s.p[G]=g.u()*10;}for(int q:pp)d+=s.pc(q);
@@ -53,6 +54,6 @@ double run(View&v,int Z,double dl,int ph,int PH,long mv){int nc=v.c.size();State
    int n2=pen();double d2=d+3*(n2-pn);if(d2<=0||g.u()<exp(-d2/T)){cur+=d;pn=n2;}else for(int z=0;z<2;z++)if(ss[z]){auto&w=*ss[z];w.u[e]=ou[z];int y=0;for(int x:v.gR[G])w.sense[v.R[x].cell]=os[z][y++];}}
   if(!pn&&cur<best-1e-9)best=cur;}
  double chk=a[0].tot()+a[1].tot();if(fabs(chk-cur)>1e-6)fprintf(stderr,"drift %g %g\n",chk,cur);return best;}
-int main(int ac,char**av){double dl=atof(av[1]);int PH=atoi(av[2]);long mv=atol(av[3]);g.s=88172645463325252ull+atoi(av[4])*7919;string l;while(getline(cin,l)){stringstream ss(l);vector<pair<array<int,3>,string>>S;int s,E=0;string w;ss>>N[0]>>N[1]>>N[2];while(ss>>s>>w){S.push_back({{s/(N[1]*N[2]),s/N[2]%N[1],s%N[2]},w});E+=w.size();}
+int main(int ac,char**av){if(ac>5)FIX=atoi(av[5]);double dl=atof(av[1]);int PH=atoi(av[2]);long mv=atol(av[3]);g.s=88172645463325252ull+atoi(av[4])*7919;string l;while(getline(cin,l)){stringstream ss(l);vector<pair<array<int,3>,string>>S;int s,E=0;string w;ss>>N[0]>>N[1]>>N[2];while(ss>>s>>w){S.push_back({{s/(N[1]*N[2]),s/N[2]%N[1],s%N[2]},w});E+=w.size();}
   double sum=0;string o;bool ok=1;for(int A=0;A<3&&ok;A++){View v;if(!build(v,S,A,9)){ok=0;break;}VI Z;if(v.nz%2)Z={v.nz/2,v.nz/2+1};else Z={v.nz/2};double x=0;for(int z:Z){double b=1e9;for(int p=0;p<PH;p++)b=min(b,run(v,z,dl,p,PH,mv));x+=b/Z.size();}sum+=x;char c[40];sprintf(c," %.3f",x);o+=c;}
   if(ok)printf("%.4f E %d views%s\n",sum/(.75*E),E,o.c_str());else puts("none");fflush(stdout);}}

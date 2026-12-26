@@ -1,0 +1,66 @@
+0.6667 quick 0.6667 n 459 | 3 3 3 7 eee 18 nnn
+0.7500 quick 0.7500 n 2200 | 3 3 3 1 eueendnn 8 edennune
+0.6667 quick 0.6667 n 3281 | 3 4 4 0 uuuu 6 nedenedenended
+0.6667 quick 0.6667 n 4890 | 4 4 4 3 edsdsesdedes 10 eeee 14 wdwdsdsdwdsdsdwd
+0.6667 quick 0.6667 n 6192 | 3 4 4 0 wuueuu 1 nuwussueun
+0.7333 quick 0.7333 n 7501 | 3 3 3 0 wwuunnddwwddnnwwnnuu
+0.6667 quick 0.6667 n 9495 | 4 4 4 4 uuuu 9 wsswsdsdwdwd 15 eeee
+0.7368 quick 0.7368 n 12483 | 3 3 3 0 uswuwsseeu 3 eueuusses
+0.6923 quick 0.6923 n 13776 | 3 4 4 1 eeuusueuuususus 7 euuussesuse
+0.6957 quick 0.6957 n 18025 | 4 3 4 2 wdwswdsdswd 6 edededed 10 eeee
+0.6667 quick 0.6667 n 18959 | 3 4 4 2 eee 3 nnedndndnendnen
+0.7826 quick 0.7826 n 21564 | 3 3 3 0 ennwwssuseennwddnndd 11 nnn
+0.6667 quick 0.6667 n 22704 | 4 3 4 2 wdwdwdwd 6 wuwuwususws
+0.7368 quick 0.7368 n 27132 | 4 3 4 0 eeededdd 10 edddeeed 26 nnn
+0.6667 quick 0.6667 n 28741 | 4 4 4 0 eeddwwwnneeeuuwwwnne 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd
+0.6667 quick 0.6667 n 31052 | 4 4 4 0 eennwwwuueeennwwwdde 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu
+0.6667 quick 0.6667 n 32372 | 4 4 4 1 ededsdedeeenendnedndnd
+0.7246 quick 0.7246 n 1483 | 3 3 3 0 unneeuununuuenesuunneeu
+0.7121 quick 0.7121 n 4142 | 3 4 4 0 swwnneeussuuwssdneuuwwuunnwwuuussswuwusu 19 nnnn
+0.6667 quick 0.6667 n 6599 | 4 4 4 0 uuwdwdwnwneeessdnwuuuwwwdnwnunwunnnwnu 9 esssuseueded 12 eededded
+0.6957 quick 0.6957 n 8721 | 3 4 4 0 edddsssdees 1 nwusssenddwnusseddnwwusedwdswuwsedd
+0.6833 quick 0.6833 n 11157 | 4 3 4 0 nnn 1 eesuussuwnenedssuussussesusseuuunndws
+0.7200 quick 0.7200 n 13267 | 3 3 3 0 eddeesseddwwddssuueeddwss
+1.0000 quick 1.0000 n 15403 | 3 3 3 0 nuuwwnnuuwwnnuuwwn
+0.6833 quick 0.6833 n 17171 | 3 4 4 0 eeuusswdnnnededdeunwddssd 2 euwwssueeneeddn
+0.5062 quick 0.5556 n 18911 | 4 6 6 0 eeuuwwwnneeennwwwddeeesdendeeeuneune 1 esdwdsesuwuueuuwusesdwddeddwdsesdwdnennwnnendwdsesswss 4 eeuneuneeeddwwwsse
+0.6992 quick 0.6992 n 20925 | 4 3 4 0 wwuunwnndwsseeeusseuuwwsednneeusueuuswuws
+0.6377 quick 0.6377 n 22861 | 3 4 4 0 usussuuwwnuwdnwnwunwwuusseeuuenueuu 11 essdsesddde
+0.4972 quick 0.5085 n 23480 | 4 4 8 0 eunwwddsednddsenuseeunnwnuwdddddeeendd 3 eedddsuswdwwwsdsdwundedednunwswwdeddswwwnunusssesdnddsdedsdeueendedddn 11 eeenddeuus
+0.6237 quick 0.6237 n 26615 | 4 4 4 0 ndddswdsuesuuwdnneseueusssdeseneuswn 8 edddsdddsdsesede 33 neddwndnnd
+0.5062 quick 0.5556 n 28456 | 4 6 6 0 eeuuwwwnneeennwwwddeeesdendeeeuneune 1 esdwdsesuwuueuuwusesdwddeddwdsesdwdnennwnnendwdsesswss 4 eeuneuneeeddwwwsse
+0.6818 quick 0.6970 n 30452 | 3 4 4 0 enddndddnddnneuuueuunnunnnuuwuuunuuunuuuwwdd
+0.4881 quick 0.5595 n 31900 | 4 6 6 0 eeuuwwwnneeennwwwddeeesdendeeeuneune 1 esdwdsesuwuueuuwusesdwddeddwdsesdwwdenennwnnendwdsesswss 4 eeuneuneeeddwwwdsuse
+0.7692 quick 0.7692 n 3837 | 3 4 4 0 eeuuuwnnnuununeunuwwnn 2 nnnn
+0.6667 quick 0.6667 n 5777 | 4 4 4 0 eeuuwwsseuuuwsuuswsussse 4 eussuuwsus
+0.6667 quick 0.6667 n 6980 | 4 4 4 3 wdwdndndwnwn 13 edededed
+0.6933 quick 0.6933 n 10090 | 4 3 4 2 sdsesuseeddesdsd 6 eesdsseue
+0.7059 quick 0.7059 n 11215 | 4 3 4 1 wwsususeedd 36 nnn 38 nnn
+0.6667 quick 0.6667 n 13002 | 4 4 4 4 uuuu 32 sssdsddd
+0.7037 quick 0.7037 n 13826 | 3 3 3 2 wnwwdwdwnwdn 7 eee 9 uuu
+0.6667 quick 0.6667 n 14733 | 3 4 4 0 esuuusueses 1 sdsdsedesed 44 uuuu
+0.7302 quick 0.7302 n 18258 | 4 3 4 4 nededdwwwswdwdwddd 14 nnn
+0.7246 quick 0.7246 n 22522 | 4 3 4 4 ueedsdsddwdssueedndwwwu
+0.6667 quick 0.6667 n 24044 | 4 4 4 0 esswwuueesswwuue 1 endwwdneendwwdne 3 nddnnddn
+0.6667 quick 0.6667 n 25262 | 3 4 4 1 euueesdswsuunnddnenueneeunun 28 uuuu 33 nnnn
+0.6667 quick 0.6667 n 27399 | 4 4 8 2 eeee 14 wndnwdndwndndndndnwd
+0.6667 quick 0.6667 n 28945 | 4 4 4 0 euuwwsusesuussueusuwwsse 3 endndndwdn
+0.7619 quick 0.7619 n 34151 | 3 4 4 2 eee 13 eee 16 uenunwunuennwuuuennnwu
+0.7037 quick 0.7037 n 36614 | 3 3 3 1 eee 2 eee 3 uuu 7 wsdwssdwd
+0.6667 quick 0.6667 n 37942 | 4 4 4 3 ennndndnwnwndndnwdwnwnun 8 eeee
+0.6970 quick 0.6970 n 1811 | 3 4 4 0 wwdswdssdwswwd 2 wwnnnddswdwwsuenndddeseeusused
+0.7273 quick 0.7273 n 3269 | 3 3 3 0 sueunndeswwuu 3 uuu 9 nnn 18 nnn
+0.7576 quick 0.7576 n 5646 | 3 4 4 0 edddwwnnneedseeuuuwwnenndnnwwnndddssuwne 20 uuuu
+0.7500 quick 0.7500 n 7572 | 3 3 3 1 wswwuuwwssuusswswssuuwws
+0.6528 quick 0.6528 n 10133 | 4 3 4 0 sseseddnwussuesuseueeseuseedwnuussdesddeeeseeswd
+0.7200 quick 0.7200 n 12151 | 3 3 3 0 wseeuususueessds 2 nnn 20 nuunun
+0.6237 quick 0.6237 n 14387 | 4 4 4 0 nwusddeeeuuuswuunnunuwnnndssenunenuneeseseedsssuueuwnwssdnneen
+0.7287 quick 0.7287 n 16653 | 4 3 4 0 wuuueeeddssuuunnwsdeesuuesesueededdseuws 2 nnn
+0.6963 quick 0.6963 n 18726 | 4 3 4 0 uwssdsseeeddndddennenu 4 uuuu 9 eeswddnnuuusseessed
+0.7246 quick 0.7246 n 20435 | 3 3 3 0 ndneeuwsddwndn 1 esesusuue
+0.8571 quick 0.8571 n 21959 | 3 3 3 3 ennddseeddeenddsse 4 eee
+0.6667 quick 0.6667 n 24094 | 4 4 4 0 eeueeenedese 2 eeususueuuueuswusueennuswdds 12 uuwuuuwuwuwu
+0.6444 quick 0.6444 n 26446 | 4 4 4 0 edeeenuuueennenwwdnnwunndd 11 wdddwnwwwnndwnnwws 13 eususuesusssesse
+0.7132 quick 0.7132 n 28790 | 4 3 4 0 wwunuunnwuunuwwsusseunddwwwuueseusswwwssuuu
+0.7200 quick 0.7200 n 30014 | 3 3 3 0 ussesddssesuunndwwdssu 3 eee
+0.7273 quick 0.7273 n 31559 | 3 3 3 2 nwwnwn 3 eessdnwuunnenned

@@ -95,3 +95,23 @@ Speed in the adversary: about 23 packings a second on one core, before about 0.5
 
 `snapcanon` (census/kernel, on `main`) computes a canonical name of a knot from a diagram. The slow step here is an optimisation, not naming a knot, so it does not speed this up. It can serve later to check that moves keep the knot type and to name knots built from packings (hyperbolic knots only; other knots get no name from it).
 
+## 10. The adversary found nothing above the limit
+`adversary.py`, d = 1/2, four runs of 25 minutes from the 41 packings in `adversary_seeds.txt`: 133,773 packings tried in 66 searches, **none above 3L/4** (`adversary_log.txt`). Only `eeuunn` in parallel (up to symmetry) reaches the limit. The next best result is 0.857 of the limit, `3 3 3 3 ennddseeddeenddsse 4 eee`. The cells are small (sides 3 and 4), and the search is random.
+
+## 11. The orders hardly matter
+`order_rules.py`: on 56 hard packings (all adversary results above 0.69 and samples of the older lists) the sideways orders are **fixed first** and then only the heights are chosen. Cost / (3L/4), d = 1/2:
+
+| Order | mean | largest |
+|---|---|---|
+| best order | 0.655 | 1 |
+| random positions, mean of 6 | 0.671 | 1 |
+| by level, or with a sign for each face (six rules) | 0.688 to 0.718 | 1 |
+| the worst order at every crossing separately | not computed | 1.307 |
+
+The value 1 is always and only `eeuunn`. The last row is not a real order, only an upper bound; it fails.
+
+**Why this helps.** With fixed orders the cost is a sum of functions (1/2)|k_j - k_i - t| at joints and max(0, a - (k_j - k_i)) at crossing pairs, with integers k. This is a linear program whose dual is a flow: at most 1/2 along each joint in either direction, at most 1 from the lower to the upper strand at each crossing pair. So the target becomes: *for a simple order, every such flow has value at most (1/4 + e) L on average over the three views.*
+
+## 12. Perhaps the polygon need not be shortest
+`nsgen.py`: 2146 random packings with **no** shortening condition (components that close up inside the cell are left out). None is above the limit, neither with best orders nor with one random order. An adversary against this stronger statement is running (`adversary_not_short.py`). If the statement is true, then no normal form and no list of forbidden words is needed.
+

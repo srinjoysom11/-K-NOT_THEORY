@@ -1,0 +1,41 @@
+3 3 3 0 eeuunneeuunneeuunn
+3 3 3 0 nnn 1 wwswwdndessessesuuwws 9 nnn 
+3 3 3 0 ueesseuneddnnedseu
+3 3 3 0 uwwdswuuwsddssuwsddswu 3 uuu
+3 3 3 0 wsswssuswddwwnnwwsdsswwd 6 uuu 
+3 3 3 0 wsuuneesseeuuendnneuswwd 6 uuu 
+3 3 3 0 wwuunnddwwddnnwwnnuu
+3 3 3 1 esdwwssddsseeddeennd
+3 3 3 1 nwdssuueeddssuueed
+3 3 3 1 nwwssuunnwwssuusswwnnuun
+3 4 4 0 nneeddwwnnuu 1 nuunnuun 17 nddssddn 33 nddssddn
+3 4 4 0 nwuwuswswsssdssddnenu 1 nnnn 7 wsuswsssususuws 
+3 4 4 0 ueeuussuuwwddnnu 4 wwsswwuuwwssuu
+3 4 4 0 wwuueeuu 1 nwwuusseeuun 4 ennuuwwssuue 9 euuwwuue
+3 4 4 1 euueesdswsuunnddnenueneeunun 28 uuuu 33 nnnn 
+3 4 4 1 nddeennwwuun 2 eennwwnn 3 euusswwssdde
+3 4 4 2 eednenueeses 4 eee 7 wsuwunndwds 
+4 3 4 0 enenndnndwwwswwwunun 15 nnn 
+4 3 4 0 eneuuusueneuuusu 1 wnneennunwwsswwwd 15 nnn 39 nnn 
+4 3 4 0 usuesesuusswssussuwuu 6 wdddwwwd 11 eeee 
+4 3 4 0 wnndnneuesussussusswu 8 uuuu 
+4 3 4 0 wsdddeddseeddwwwddswuwssws 1 eeee 2 ssesesuuuwuunwd 
+4 3 4 0 wuwuwwwuwunuenenennuunwnwwwuws 6 eeee 
+4 4 4 0 edsddsddswsssuusesuesswwndnd 4 eeuuwwwnnddeeenene 33 ennwnn 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eenunnddneue 10 eeee 52 uuuu 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeunnnddneue 10 eenedssdddne 
+4 4 4 0 eeddwwwnneeeddwwwsse 1 endwdnenuwun 3 endwdnenuwun
+4 4 4 0 eeddwwwnneeeuuwwwnne 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd
+4 4 4 0 eeddwwwunnnddnnnwdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 10 eeusuuuene 
+4 4 4 0 eeddwwwunnnddssswsuussuuueneeeddwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedesdseeennwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eenunnddneue 52 uuuu 
+4 4 4 0 eeddwwwsseeeddwwwsse 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd
+4 4 4 0 eennwwwuueeennwwwdde 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu
+4 4 4 0 eesswwwsse 1 ennwnn 2 eennwwwnne 3 esswss 4 eddwdd 12 euuwuu
+4 4 4 0 eesswwwuueeesswwwuue 1 endwdnendwdn 3 endwdnendwdn
+4 4 4 0 eeuuwwwsseeeuuwwwsse 1 endwdnendwdn 3 endwdnendwdn
+4 4 8 0 eenddnwwwsseeednndwwwnneeeddwwwsseeeddwwwsse 1 enuwusesuwunenuwunenuwun 7 enuwunenuwusesuwunenuwun
+4 4 8 0 eesswwwdnwdnwwwnneeesdesdeeesswwwddeeesswwwdde 1 ennwnn 3 esswss 5 ennwnn 7 esswss 8 eddwddeddwdd 24 euuwuueuuwuu
+4 4 8 0 eeuseuseeeuuwwwsseeeuuwwwnneeeuuwwwuswuswwwdde 1 esswss 3 ennwnn 5 esswss 7 ennwnn 8 euuwuueuuwuu 24 eddwddeddwdd
+4 6 6 0 eennwwwddeeednndwwwsseeenddnwwwndwndwwwsseeenddnwwwdde 1 esswsueuswsdeddwddedswsueuuwuueuswsueunwnnennwnueuswss
+4 6 6 0 eeuuwwwnneeennwwwddeeesdendeeeuneune 1 esdwdsesuwuueuuwusesdwddeddwdsesdwdnennwnnendwdsesswss 4 eeuneuneeeddwwwsse
