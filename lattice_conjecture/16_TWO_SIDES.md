@@ -182,3 +182,26 @@ A further search gave 128 different packings, 123 with closed pinwheels (largest
 A likely reason: the amount is fixed by the type of the payer, but a payer can have several pinwheels near it, and a pinwheel can have many or few payers. The flows of Section 8 share this out differently in each packing.
 
 **Other forms, not tried.** (a) The pinwheel asks first those who can pay most (amount depends on what is there). (b) A statement about a whole cluster of pinwheels in place of single joints. (c) Pay from the strands that block the paths of Section 7 only.
+
+## 10. Adaptive sharing passes the tests, but they are weak and the check is too large
+**Rule.** Every edge with room shares it equally among the joints with excess within distance R; what is not needed goes back and is shared again. Nothing is fitted except the list of payments (`contest/adaptive.py K r h`, files `fit*`, `tst*`: h = 0, 1, 2 is the third left out).
+
+**Test on packings left out** (payments see 2 edges, chains <= 5 cells; three splits, together all 210 packings, 128 of them with excess; floating point):
+
+| | result |
+|---|---|
+| the list of payments keeps the mean charge <= 1/4 on packings left out | 210 of 210 |
+| R = 3, up to 10 rounds | 125 of 128 paid in full |
+| R = 4, one round | 123 of 128 |
+| **R = 4, up to 10 rounds** | **128 of 128** |
+
+(With one list fitted on all packings, 3 rounds were enough at R = 4.) So the list of payments has not merely learned the examples.
+
+**Why this proves little about pinwheels.** Every one of the 128 packings has a side of length <= 4. In a cell of 4 x 4 x 4, distance 4 reaches 57 of 64 sites, so "paid within distance 4" says hardly more than "the mean is at most 1/4". A knot could have a crowd of pinwheels in one place with a different surrounding. No packing of that kind has been tested. The same holds for Section 8.
+
+**Why the plan of Section 8 does not work as it stands.** A finite check must contain all that decides who pays. One round at R = 4 depends on all sites within distance 8 of the pinwheel (833 sites) and more for the charges themselves; one round is not enough in the tests, and each further round adds to the radius. A complete search over all strands in such a box is far beyond the solver sizes used here. So the Blocker Lemma needs one of these:
+1. a rule that sees much less (one round, R <= 2), perhaps after a better cost or a better curve;
+2. a normal form that excludes more closed pinwheels (moves longer than 4, or choosing among polygons of equal cost);
+3. an argument by hand for a cluster of pinwheels.
+
+The status of slope 4 is unchanged: conditional on the Swap Lemma and the Blocker Lemma, both open.
