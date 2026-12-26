@@ -3,6 +3,12 @@
 This branch is `chai314` `main` (`42b6e9b6`) plus the additions below.  It is meant to be merged into `main` as it is.
 This file is the PR description: **whoever commits updates it.**
 
+## Urgent: replace N54-rc and N56-rc
+The split-13 and split-14 campaigns have tasks longer than a machine may run (348 minutes), so they cannot finish.
+The pin now makes `N54-rc2` (split 14, 4,963,415 tasks) and `N56-rc2` (split 15, 19,084,008 tasks).
+1. On `/admin`, take `N54-rc` and `N56-rc` **out of the queue now** (they start by themselves when N = 52 runs out).
+2. After merging, run `vol-campaign` with `{"action":"pin","id":"rcfast"}`, then add `N54-rc2,N56-rc2` to the queue.
+
 ## What to implement (PR 27: N = 54 and 56)
 `main` already has PR 26 (proof, rcFast pin, scheduler, targets of length 54).  This branch adds N = 54 and 56.
 

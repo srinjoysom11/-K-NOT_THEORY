@@ -50,7 +50,7 @@ class TestCli(TempDirCase):
         self.assertEqual(code, 0, err)
         res = json.loads(stdout)
         # the targets of length 54 give N = 52 something to search
-        want = ["N36-rc", "N38-rc", "N40-rc", "N42-rc", "N44-rc", "N46-rc", "N48-rc", "N50-rc", "N52-rc", "N54-rc", "N56-rc"]
+        want = ["N36-rc", "N38-rc", "N40-rc", "N42-rc", "N44-rc", "N46-rc", "N48-rc", "N50-rc", "N52-rc", "N54-rc2", "N56-rc2"]
         self.assertEqual(res["queue"], ",".join(want))
         made = [camp.load(out / cid / "campaign.json") for cid in want]
         self.assertEqual(len({c.runner["u2rs"]["sha256"] for c in made}), 2)   # N = 54 has its own binaries
@@ -61,7 +61,7 @@ class TestCli(TempDirCase):
         self.assertTrue(all(c.P == 1 and c.mode == "range" and c.runner["preset"] == "rcFast" for c in made))
         # up to N = 46 the split is 10, about 22k tasks; above it the preset's 12
         self.assertEqual({c.N: c.runner.get("split") for c in made},
-                         {36: None, 38: None, 40: 10, 42: 10, 44: 10, 46: 10, 48: None, 50: None, 52: None, 54: 13, 56: 14})
+                         {36: None, 38: None, 40: 10, 42: 10, 44: 10, 46: 10, 48: None, 50: None, 52: None, 54: 14, 56: 15})
         # a second run changes nothing
         self.assertEqual(json.loads(run_cli(*args)[1])["made"], [])
         # a campaign on another binary is refused, and nothing else is written
