@@ -134,3 +134,25 @@ Real offsets are enough: rounding all heights with one common random threshold g
 Free offsets gain nothing over the window rule here. **Reason** (dual solution, option `dual`): the word `enu enu ...` stacked over copies of itself. Parallel copies never need to cross, but these orders make them cross at half of their corners. In the packings of Section 11 there was enough room for this loss; in the program there is not.
 **Next version:** two strands that run together get their order from the places where they separate, as in the chains of file 11, so parallel strands never cross.
 
+## 14. One rule for all packings
+Until here the heights were chosen for each packing separately. `shared_rule.py` looks for **one table**: the offset of a cell from the window centre may depend only on
+- the cell itself (its two horizontal edges and the vertical run between them),
+- r more edges of the same strand on each side,
+- the phase class (4 values) and the structure (R or L).
+
+The table is the same for all packings and respects the symmetries. For given heights `orders.cpp` looks for good consistent orders (annealing; reversals allowed), for given orders a linear program finds the best table; the two steps alternate. **The orders are still chosen for each packing.** The cost below is that of the table, with the orders found.
+
+307 packings (`shared_rule_307.txt`), a random 150 for fitting and 157 kept aside. Cost / (3L/4), offsets at most M:
+
+| r | M | entries | fitted: largest | kept aside: largest | above 1 | mean |
+|---|---|---|---|---|---|---|
+| window rule | | | 1.030 | 1.030 | 20 of 157 | 0.908 |
+| 0 | 1 | 30 | 1.030 | 1.030 | 20 | 0.908 |
+| **1** | 1 | 548 | **1** | **1** | **0** | 0.775 |
+| 1 | 2 | 548 | 1 | 1 | 0 | 0.778 |
+| 2 | 1 | 9076 | 1 | 1.467 | 5 | 0.804 |
+
+- With **one more edge on each side** a single table repairs all bad packings, also those it has not seen. Only `eeuunn` (two rotated copies) stays at 1, the next is 0.928.
+- r = 2 has too many entries for this many packings: it fits them and fails on others.
+- *Weak point:* the packings kept aside come from the same sources as the others. `adversary_rule.py` attacks the table itself.
+
