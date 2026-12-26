@@ -71,3 +71,17 @@ On pinwheel A of file 13 the improving sequence is: strand 1 bulges out over one
 ## 4. Why it may fail
 - The tests use small repeating packings. A bad packing with a large cell could have been missed: a first search (file 15) missed even the known ones.
 - Linked closed loops reach the limit exactly (Hopf link). They satisfy or break the condition at places that look like a clasp of a knot.
+
+## 5. One list of payments for all known packings
+A proof by payments needs one list (a payment for each local shape) that (a) covers every chain that costs and (b) never charges a normal-form polygon more than 1/4 per edge. Test of (b) on known packings (`corridors/contest/payments.py`, floating point): 98 packings without closed loops that no sequence of <= 4 moves improves; 17 more were left out because they contain a word that no shortest polygon has. A side pays **only where a chain that costs passes**. The list must also obey the two-sides rows of Section 1.
+
+| Payment sees | Largest charge per edge with the best list |
+|---|---|
+| 2 edges, chains up to 5 cells | **0.24359** |
+| 3 edges, up to 4 cells | **0.24359** |
+
+Allowed: 0.25. The value is 19/78, from a packing with L = 26 and X = 6: (L/2 + X)/(3L). The charge is never below (L/2 + X)/(3L), so for these packings no list can do better.
+
+**A mistake on the way:** a first version charged a side whenever the neighbour strand shares an edge there. It settled at 0.2556, because of a bundle of straight strands that costs almost nothing.
+
+**Next.** A contest: a search looks for a normal-form packing that the present list charges more than 1/4, the list is corrected, and so on. A list that survives is a candidate, not a proof: (b) must then be shown for all normal-form polygons.
