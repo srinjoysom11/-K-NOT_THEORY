@@ -210,3 +210,29 @@ This is the next version announced in Section 13 (`chain_lp.py`, with the search
 3. Exact arithmetic.
 
 **Two mistakes corrected on the way.** Left and right were exchanged at the first cell of a run (all values before that, about 3.0 to 3.1, are void). In the program with free heights some constraints were lost after the first step.
+
+## 16. Orders for many strands, and heights that are not integers
+Status: **Lemmas A and B are short proofs checked only by the author. The numbers are floating point. No new bound is proved.**
+
+**Lemma A (fractions are allowed).** Let the table give real offsets x. Take one number theta, uniform in [0,1), and use the heights k0 + floor(x + theta) for all cells of one structure. Then the mean cost of every joint and of every crossing is the cost computed with the real heights.
+*Proof.* For real a, b and an integer n, floor(a + theta) - floor(b + theta) + n takes only the two integers next to a - b + n, and has this mean. No integer lies strictly between these two values, so |.| and max(0, .) are linear there. QED
+(The choice of the crossing cell may even depend on theta. This can only lower the cost.)
+
+**Lemma B (only neighbours need an order).** Suppose every crossing of two cells over the same site with gap >= 2 is paid for separately, for the worse of its possible senses. Then all remaining wishes for the order can be met together: at each side, a wish concerns only two edges that are consecutive in the stack there.
+*Proof.* Let two cells over a site v have gap 1, and let both strands pass the same side of v. An edge between them at this side would have an end over v strictly between the two cells. There is no such site. So the two edges are consecutive at this side. The wishes at one side thus form a part of a path (lowest edge, next edge, ...), which has no cycle, so some order meets them all. A pair is cut at every cell with gap >= 2, where any crossing is already paid. QED
+
+This is the argument of file 10, Section 4, with one change: with the window rule the crossings with gap >= 2 cost nothing, with free heights they must be paid. So item 1 of the list at the end of Section 15 is settled, at the price of these payments. **The values of Section 15 do not include them.**
+
+**New program** (`neighbour_lp.py`, search `neighbour_search.cpp`): chains have gap 1 in every cell; new payments U for gaps 2 to 5 (context 1 edge) cover the worse sense of every crossing. The search is much smaller.
+
+| longest straight run | heights | lambda | slope |
+|---|---|---|---|
+| 2 | window | 0.75 | **4** |
+| 3 | window | 11/14 = 0.7857 | 3.818 |
+| 4 | window | 0.80 | 3.75 |
+| 5 | window | 0.80, stopped before the last cuts | at most 3.75 |
+| 3 and 4 | free | running | |
+
+The heights of Section 15 are not good here: with them the first rounds already need more than 0.92, because they were found without the payments for gap >= 2. They must be found again.
+
+**Test of the table of Section 15 on packings** (`check_table_on_packings.py`). On 11 packings without reversals the mean cost with consistent orders is at most 1 (in units of 3L/4) and differs from the pairwise value by at most 0.048. On 40 packings that mostly contain reversals 14 are above 1, up to 1.136. The table was never fitted to reversals, so they must enter the program.
