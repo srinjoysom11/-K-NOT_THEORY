@@ -1,0 +1,47 @@
+# Two sides are enough: what is missing for slope 4
+
+**Status: a conditional result, computed in floating point. Slope 4 is not proved.** The proven bound is 34/9 (in Lean).
+
+## 1. The statement
+A *straight joint* is a vertex where the polygon goes straight on: a, a. Seen along the two axes perpendicular to a, it has four *sides*: above and below in each view. A side is *used* if a chain of file 10 that costs something passes there, so that the joint may have to pay.
+
+> **Conditional bound.** Take the curve with all corners cut (the one of the 34/9 proof, in Lean). If K has a shortest polygon in which at most **two** of the four sides are used at every straight joint, then 4 alpha(K) <= Len(K).
+
+This is the payment program of file 11 (`corridors/two_sides_lp.py`) with one change: at a straight joint there is one inequality for each choice of S sides, in place of one inequality with all four.
+
+| Sides that may be used | Payment sees 2 edges, chains up to 5 cells | sees 3 edges, up to 4 cells |
+|---|---|---|
+| 4 (no condition) | 3.774 (34/9 with longer chains) | 3.778 |
+| 3 | 3.863 | 3.864 |
+| **2** | **4.000** | **4.000** |
+| 1 | 4.000 | not run |
+
+- All chains are counted. Nothing is left out for a third strand, and no sharp corners are needed. So for this route files 13 and 13 Section 7 are not needed.
+- Longer chains are cut off and must pay in full, which is on the safe side.
+- With an *average* of k sides (`two_sides_average_lp.py`, only a hint, because the average is weaker than the exact condition; chains without a sharp corner) the slope is 3.984 for k = 2.1, 3.962 for 2.25, 3.931 for 2.5. So two is the exact threshold there.
+- Not done: exact rational certificate, as `check_cells.py` does for 34/9.
+
+## 2. Is the condition true?
+Not for every shortest polygon that we can imagine, and not literally in the tests. `pinwheel/sides.py` counts at straight pieces a,a,a on how many sides a jog lies over the middle edge (this is a pattern in the packing, close to "used" but not the same):
+
+| Packings | Straight pieces | 0 | 1 | 2 | 3 | 4 sides |
+|---|---|---|---|---|---|---|
+| the 204 pinwheel packings above or near the limit | 1236 | 0 | 0 | 0 | 0 | **1236** |
+| 59 packings that no sequence of <= 4 square moves improves (`breed5.cpp`) | 399 | 228 | 63 | 93 | 2 | **13** |
+
+So the least-cost normal form (file 15) removes nearly all of the bad pieces, but some full pinwheels stay. They stand in packings with X/L <= 0.232, so there must be room elsewhere.
+
+**Three moves are not enough.** The same search with sequences of <= 3 moves finds X/L = 0.273 again and again; with <= 4 moves the largest of 59 runs is 0.232. The first move that opens a pinwheel is the swap (4 moves).
+
+## 3. The lemma to prove
+> **Two-Sides Lemma (open).** In a shortest polygon of least cost, a straight joint with three or four used sides has room near it: the joints within a fixed distance have enough unused budget to pay for the extra sides.
+
+Plan:
+1. Take a full pinwheel around a,a,a. Write down the swap for each of its four sides: which sites must be free.
+2. If one swap is free, it must not lower the cost (least cost). Compute the change of cost from the surroundings.
+3. If all are blocked, each block is a further vertex at a known place. List what can stand there, and count its budget.
+4. Put the result into the program as a payment between strands (from the blocking strand to the straight piece), and make it exact.
+
+## 4. Why it may fail
+- The tests use small repeating packings. A bad packing with a large cell could have been missed: a first search (file 15) missed even the known ones.
+- Linked closed loops reach the limit exactly (Hopf link). They satisfy or break the condition at places that look like a clasp of a knot.

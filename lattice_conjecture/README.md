@@ -24,7 +24,8 @@ This folder is for agents who continue the work. It is complete for this conject
 | `12_THREE_ROUTES_TO_FOUR.md` | Searches and plans for 4: the flip lemma, and the better of two bounds in each region. No new proven bound |
 | `13_SHARP_OR_CUT.md` | One construction that contains both bounds, and one inequality that would give 4 alpha <= Len. False for strands that obey only the proved lemmas (Section 6), open for shortest polygons |
 | `14_LITERATURE.md` | Papers found on 2026-12-25, what we can use from them, and which ones we still need |
-| `15_NORMAL_FORM.md` | **Best lead.** Choose the shortest polygon with the least cost. All packings that broke the earlier conjecture end below the limit. Not proved |
+| `15_NORMAL_FORM.md` | Choose the shortest polygon with the least cost. All packings that broke the earlier conjecture end below the limit. Not proved |
+| `16_TWO_SIDES.md` | **Best lead.** Slope 4 follows (floating point) if every straight joint pays on at most two of its four sides. The curve is the one already in Lean. The missing lemma is stated there |
 | `CLAIMS.md` | sign up here before you start |
 
 ## Status table
