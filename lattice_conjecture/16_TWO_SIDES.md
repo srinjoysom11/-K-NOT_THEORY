@@ -42,6 +42,32 @@ Plan:
 3. If all are blocked, each block is a further vertex at a known place. List what can stand there, and count its budget.
 4. Put the result into the program as a payment between strands (from the blocking strand to the straight piece), and make it exact.
 
+## 3b. How much room is needed
+`two_sides_room.py` fixes slope 4 and asks for the least extra budget per straight joint (floating point; the values are simple fractions):
+
+| Payment sees | joint with 3 used sides | joint with 4 used sides |
+|---|---|---|
+| 2 edges, chains up to 5 cells | 1/24 | 1/12 |
+| 3 edges, up to 4 cells | **1/36** | **1/18** |
+
+So **every used side beyond two needs 1/36**. For comparison, the budget of one edge is 1/4. The full pinwheel over a,a,a has two such joints and needs 1/9 from outside.
+
+**An average over all straight joints is not enough** (`two_sides_avg.py`). If each unused side below two gave back what a used side above two takes, slope 4 is not reached, for any exchange rate and for averages 1, 1.5, 2 and 2.2 (0.5 also failed with 2 edges). The program is infeasible: some straight joints have no budget left even with fewer than two used sides. So the room must be found at particular joints near the pinwheel.
+
+## 3c. The all-cut curve on packings
+The condition uses the all-cut curve, so its cost T + F must itself stay below L/4 in the normal form (least T + F). Tests without closed loops, no improving sequence of <= 4 square moves:
+
+| Start | Runs | Largest (T + F)/L |
+|---|---|---|
+| known packings (`breed5c.cpp`) | 60 | 0.231 |
+| random (`breed4c.cpp`) | 15 | **0.242** |
+| known packings, only single moves excluded | see file | 0.286, above 1/4 |
+
+The case 0.242 is `3 4 3 0 wwndessuusednddesseeuuwndeennwu`: 31 edges on 36 sites, cost 7.5, allowed 7.75. In cells two and four times as large, and with sequences of up to 6 moves (search cut off at 300,000 packings), nothing improves it.
+
+## 3d. The swap
+On pinwheel A of file 13 the improving sequence is: strand 1 bulges out over one edge (+2 edges), the bulge slides on by one edge, then strand 2 folds in over the two squares that became free (-2 edges). The cost falls from 12 to 10 (allowed 11).
+
 ## 4. Why it may fail
 - The tests use small repeating packings. A bad packing with a large cell could have been missed: a first search (file 15) missed even the known ones.
 - Linked closed loops reach the limit exactly (Hopf link). They satisfy or break the condition at places that look like a clasp of a knot.

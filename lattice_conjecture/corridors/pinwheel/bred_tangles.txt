@@ -158,3 +158,126 @@
 0.0789 (before long check 0.1108) E 38 sites 180 X 3.00 C 27 its 1956 torus 5 6 6 0 enndwdsssdsdsdddddsdddsdeseuuwuwuwuueu 
 0.0526 (before long check 0.1176) E 38 sites 120 X 2.00 C 19 its 2714 torus 6 4 5 2 nndwdswswsdwdwdwn 3 eddddedeeee 6 eeeeee 42 nnnn 
 0.0312 (before long check 0.1333) E 32 sites 96 X 1.00 C 26 its 5139 torus 6 4 4 0 nnnn 9 nenenueuesessded 11 esesesedeeus 
+# cost of the all-cut curve: breed5c (4 moves, from known packings, 60 runs)
+0.2308 (cap 4000: 0.2308) E 26 X 6.00 its 9398 torus 4 4 4 0 eennwwnn 1 eesswwss 18 ndddnnuuun 
+0.2250 (cap 4000: 0.2250) E 40 X 9.00 its 8805 torus 4 4 4 0 euuwwuue 1 ndeedswwsddn 8 eeuuwwuu 9 esuunnuwwuse 
+0.2250 (cap 4000: 0.2250) E 40 X 9.00 its 8357 torus 4 4 4 0 esswwsse 1 eendwwdnnuun 2 eesswwss 3 enddnnuwwune 
+0.2212 (cap 4000: 0.2212) E 52 X 11.50 its 7076 torus 4 4 4 0 eedsedseeeddwwwsse 1 endwdsesdwdn 2 eednddedse 5 nendwdsesdwd 
+0.2188 (cap 4000: 0.2188) E 40 X 8.75 its 8470 torus 4 4 4 0 eesswwddeesswwwdde 1 esddssdddwdseesdwwdsss 
+0.2188 (cap 4000: 0.2188) E 40 X 8.75 its 7473 torus 4 4 4 0 eesswwwddeeesswwuu 1 ndeednwwndedddnnddnwnn 
+0.2188 (cap 4000: 0.2188) E 40 X 8.75 its 7352 torus 4 4 4 0 esswwuueeennwwwuue 3 nuuueunwwndeednnnwnddn 
+0.2188 (cap 4000: 0.2188) E 40 X 8.75 its 7295 torus 4 4 4 0 eeuuwwnneeuuwwwsse 1 enuunndddwdneenuwwunnn 
+0.2188 (cap 4000: 0.2188) E 40 X 8.75 its 7248 torus 4 4 4 0 eeuuwwwsseeeuuwwnn 3 nnenuunndddwdneenuwwun 
+0.2174 (cap 4000: 0.2174) E 46 X 10.00 its 7261 torus 4 4 4 0 eesswwwddeeennwwwdnneendwdsesdwwusue 1 nddsesdwdn 
+0.2157 (cap 4000: 0.2157) E 102 X 22.00 its 2509 torus 4 6 6 0 eeddwwwddeeesswwwsseeeunenueeesswwwuueeennwwwnne 3 esddnendwdssdwdsesdwdneendwwdsesdwdsesddnndwdseesdwwds 
+0.2143 (cap 4000: 0.2143) E 42 X 9.00 its 7728 torus 4 4 4 0 eddwwsseeeddwwwsse 1 eesuwwunnuus 6 ednnddswwsde 
+0.2143 (cap 4000: 0.2143) E 42 X 9.00 its 6872 torus 4 4 4 0 eeddwwwnneeeddwwss 1 eenuwwunnddn 3 enuunndwwdne 
+0.2132 (cap 4000: 0.2132) E 34 X 7.25 its 12444 torus 3 4 3 0 uuu 3 wnuwwddwwuneedenuuseunuunwddwdd 
+0.2125 (cap 4000: 0.2125) E 40 X 8.50 its 8628 torus 4 4 4 0 eeddwwnneddwwsse 1 enuussuwwune 4 eednwwnddssd 
+0.2125 (cap 4000: 0.2125) E 40 X 8.50 its 8611 torus 4 4 4 0 esswwddeeennwwdd 3 enuussuwwune 6 eednwwnddssd 
+0.2125 (cap 4000: 0.2125) E 20 X 4.25 its 10791 torus 3 4 4 0 nnuunnuu 1 nuunnuun 36 uuuu 
+0.2123 (cap 4000: 0.2123) E 106 X 22.50 its 2496 torus 4 6 6 0 eesusuwwwsseeenuneueeendndwwwuueeennwwwuueeennwwwnne 3 enddssswsseesdwwdneendwwddedddnnuwuueuuwunendwdnennwnn 
+0.2120 (cap 4000: 0.2120) E 46 X 9.75 its 8289 torus 4 4 4 0 eeuswssswsuuueeeseeeuuwwwswswwwuue 3 esswss 4 eddwdd 
+0.2102 (cap 4000: 0.2102) E 44 X 9.25 its 8261 torus 4 4 4 0 eeddwwwnneeeddwwdnnu 1 esssddsssesdwwds 12 eeddwwdd 
+0.2092 (cap 4000: 0.2092) E 92 X 19.25 its 2848 torus 4 4 8 0 eennwwwsuwsuwwwnneeeuuwwwsseeeueeesuunnuwusesuussuwuwnueeesswwuu 3 eesuwwusesuwuneenuwwusesuwus 
+0.2083 (cap 4000: 0.2083) E 48 X 10.00 its 7917 torus 4 4 4 0 eeneneeeueueeeneneeeueue 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+0.2083 (cap 4000: 0.2083) E 30 X 6.25 its 20014 torus 3 3 4 0 unndddwwsseuunedennunnedsdesuu 
+0.2083 (cap 4000: 0.2083) E 24 X 5.00 its 9422 torus 4 4 4 4 eeddwwdd 8 uessddnnueuuwwuu 
+0.2083 (cap 4000: 0.2083) E 24 X 5.00 its 30432 torus 3 3 3 0 eddwwusswwsseuuwwdnnwwnn 
+0.2065 (cap 4000: 0.2065) E 92 X 19.00 its 3694 torus 4 4 8 0 eesswwwuueeesuesswuswwwsseeeddwwwdde 1 eesswwss 3 ennwnn 5 eesuwwussdds 6 ennwwnne 7 esuuuuuussdwddeddwwdse 
+0.2045 (cap 4000: 0.2045) E 88 X 18.00 its 2857 torus 4 4 8 0 eesswwss 2 eesswwwnuwnneuneeennwwwdde 3 enuwussuuneenuwussuwun 6 esswss 10 eednwwndedssddnwwndeedswsd 
+0.2045 (cap 4000: 0.2045) E 44 X 9.00 its 12093 torus 4 4 4 0 eeddwwdd 3 esssuunnnendddwwddds 8 eeuuwwuu 12 eeuuwwuu 
+0.2037 (cap 4000: 0.2037) E 108 X 22.00 its 1971 torus 4 6 6 0 eesswwwnunueeesswwwunwnuwwwdndneeenunuwwwsseeeuuwwwsse 1 endwdseesdwwdnendwdnnddsesdwdnendwwdneenddssdwdnendwdn 
+0.2028 (cap 4000: 0.2028) E 106 X 21.50 its 2256 torus 4 6 6 0 eeuneuneeeuesuuwnuwwwsse 1 enuwuueuuwunendwddeeddwwdnnuunennnnnuussswsseesuwwwune 2 esswwddeeeddwwwsseeesswwwdde 
+0.2024 (cap 4000: 0.2024) E 42 X 8.50 its 7288 torus 4 4 4 0 eesswwwsse 1 endwdwssseesdwdnenddwddn 2 esswwsse 
+0.2011 (cap 4000: 0.2011) E 92 X 18.50 its 2874 torus 4 4 8 0 eesdedseeesswwwuue 1 ennwnn 2 eedendneeeuuwwwsse 3 eesswwss 4 eennwwnn 7 esswss 8 eddddddwdd 24 euuuueuuwwuu 37 ennwnn 
+0.2011 (cap 4000: 0.2011) E 92 X 18.50 its 2844 torus 4 4 8 0 eesswwwddeeeddwwuwsuwswwddeeddwwwsseeedsedse 1 esswss 7 esuwuueeuswwsdeddwds 12 edssueuuwwusesdwdd 37 nnnn 
+0.2000 (cap 4000: 0.2000) E 40 X 8.00 its 8076 torus 4 4 4 0 eennwwwuueeennwwwdde 1 ndedddnwnn 3 nnendddwdn 
+0.2000 (cap 4000: 0.2000) E 40 X 8.00 its 7637 torus 4 4 4 0 eeuuwwwsseeeuuwwwsse 1 ennnuwuuun 3 esssuwuuus 
+0.2000 (cap 4000: 0.2000) E 30 X 6.00 its 8395 torus 4 4 4 0 eeuuwwuu 12 eeddwwdd 17 nuusssuunn 50 nnnn 
+0.2000 (cap 4000: 0.2000) E 30 X 6.00 its 6880 torus 4 5 5 0 ennuueuusseenuueennuwusseeuuse 
+0.1971 (cap 4000: 0.1971) E 104 X 20.50 its 2476 torus 4 6 6 0 eeuuwwwsseeesswwwuueeennwwwdnwddedeseesswwwsse 3 esdwdseesswsssddnnnwnneendwwdsesdddddwdssuuueeuuwwwuse 4 eeee 
+0.1957 (cap 4000: 0.1957) E 92 X 18.00 its 3685 torus 4 4 8 0 eesswwwsse 2 eesswwuueenunuwwwnwnwwwdnddnde 3 eenuwwuueunwndeddwdn 4 eeee 5 ennwnn 7 esuuuussdeddwwds 33 esswss 
+0.1957 (cap 4000: 0.1957) E 92 X 18.00 its 3419 torus 4 4 8 0 eesuueneeeuuwwnneeddwwwdnnwndnwwwsse 1 ennwnn 5 eennwwnn 6 eesswwss 7 eesswwss 8 eddddeddwwdd 26 eddddddwdd 35 nnnn 
+0.1957 (cap 4000: 0.1957) E 92 X 18.00 its 3301 torus 4 4 8 0 eeuuwwwnneeeddwwwndwnnedeneennwwwuue 3 eendwwddedddnnuwuueeuuwwun 4 eesswwss 5 eendwdnnuwun 7 esswss 33 nnnn 
+0.1953 (cap 4000: 0.1953) E 32 X 6.25 its 6948 torus 4 4 4 0 nwwuuwwssuun 3 eddnnuuueuessdde 7 eeee 
+0.1944 (cap 4000: 0.1944) E 90 X 17.50 its 3203 torus 4 4 8 0 eeuneuneeesswwwuueeeuuwwwnneeeuuwwwsse 1 esuussdwds 3 eesuwwuueeuuwwusesdwddeeddwwds 20 eeee 37 nnnn 39 nnnn 
+0.1936 (cap 4000: 0.1936) E 102 X 19.75 its 2747 torus 4 6 6 0 eendndwwwuueeennwwwddeeennwwwddeeesswwsseedsesde 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 
+0.1917 (cap 4000: 0.1917) E 90 X 17.25 its 3212 torus 4 4 8 0 eeuuwwwuueeeseseeeuuwwwsseeenunuwwwsse 3 eennwwnn 5 esswss 8 eeuuwuuuuwuu 18 eeee 24 eeddwwddeddwdd 33 nnnn 39 nnnn 
+0.1905 (cap 4000: 0.1905) E 42 X 8.00 its 8278 torus 4 4 4 0 eeuuwwwnneeeddwwnn 4 eeddwwdd 17 nnnn 19 esswss 28 euuwuu 
+0.1903 (cap 4000: 0.1903) E 88 X 16.75 its 3073 torus 4 4 8 0 eesswwwsdwdswwsseeddwwwnneeeddwwwdde 1 ennwnn 3 esswwsse 7 eesswwss 8 eddwdddddd 18 eeee 26 eddddeddwwdd 37 nnnn 
+0.1875 (cap 4000: 0.1875) E 20 X 3.75 its 9744 torus 4 3 5 0 euusesddeeusseeessde 
+0.1875 (cap 4000: 0.1875) E 20 X 3.75 its 11002 torus 3 5 4 2 euennuuseeuuueenuuss 
+0.1795 (cap 4000: 0.1795) E 78 X 14.00 its 3653 torus 4 4 8 0 esddswwsseeddwwnneendddnnnenunwwdd 3 ennwwnne 5 wnnenn 7 ennwwnne 8 eeuuwwuuuuuu 24 uuuuwuueuu 
+0.1719 (cap 4000: 0.1719) E 32 X 5.50 its 7452 torus 4 4 4 0 wwuuuwwdssuunn 7 eueuessddeednneuee 
+0.1607 (cap 4000: 0.1607) E 28 X 4.50 its 10252 torus 5 3 4 3 wwnnunnuuwwwwuuuswwnneueuess 
+0.1591 (cap 4000: 0.1591) E 22 X 3.50 its 11606 torus 3 4 4 3 wnnddeedeeddeseeuennwn 
+0.1500 (cap 4000: 0.1500) E 20 X 3.00 its 6519 torus 4 4 4 0 wwnnnedesswuuunuuess 
+0.1429 (cap 4000: 0.1429) E 14 X 2.00 its 7201 torus 4 4 4 1 nuwwswwwdnnnen 
+0.1429 (cap 4000: 0.1429) E 14 X 2.00 its 6535 torus 4 4 4 36 ennnunnwddsddd 
+0.1364 (cap 4000: 0.1364) E 22 X 3.00 its 5359 torus 4 4 6 28 eessswdwnneuuuuusuuwnn 
+0.1250 (cap 4000: 0.1250) E 16 X 2.00 its 3117 torus 4 6 6 6 neeedeesuuwuuuuu 
+0.0833 (cap 4000: 0.0833) E 18 X 1.50 its 4038 torus 6 6 5 20 uuueuneeeeueuuuusu 
+0.0714 (cap 4000: 0.0714) E 14 X 1.00 its 4474 torus 4 6 5 22 ededdddedddded 
+# breed4c (4 moves, from random)
+0.2419 (before long check 0.2419) E 31 sites 36 X 7.50 C 22 its 29994 torus 3 4 3 0 wwndessuusednddesseeuuwndeennwu 
+0.2115 (before long check 0.2115) E 26 sites 27 X 5.50 C 15 its 50353 torus 3 3 3 0 wwnneeueneeuu 3 ueeddsseennwu 
+0.2037 (before long check 0.2037) E 27 sites 27 X 5.50 C 22 its 58842 torus 3 3 3 0 wsueeuuwsueuessesseuneuswwd 
+0.2000 (before long check 0.2000) E 20 sites 45 X 4.00 C 12 its 19568 torus 3 5 3 0 wwuwuu 3 wwddessddnnedd 
+0.1818 (before long check 0.1818) E 22 sites 45 X 4.00 C 13 its 20954 torus 5 3 3 5 eededsseededsseeeddsse 
+0.1810 (before long check 0.1810) E 58 sites 64 X 10.50 C 33 its 12084 torus 4 4 4 0 ndeesssuueunuuseuuswwnnneedeedswwn 3 eunndwwsuueenneendde 18 nnnn 
+0.1667 (before long check 0.1667) E 24 sites 60 X 4.00 C 16 its 13599 torus 4 3 5 0 unnennenndnnwnnwwsdsessu 
+0.1635 (before long check 0.1635) E 26 sites 80 X 4.25 C 14 its 11173 torus 4 5 4 8 wdwnnnuusseeedeedndddwwwss 
+0.1591 (before long check 0.1591) E 22 sites 60 X 3.50 C 13 its 13035 torus 5 3 4 0 eeuseeesessdeenuuwwwdd 
+0.1500 (before long check 0.1500) E 30 sites 80 X 4.50 C 17 its 10714 torus 4 4 5 0 eeeunndddedddswwuuwwdsd 21 ndddsdd 
+0.1477 (before long check 0.1477) E 22 sites 80 X 3.25 C 14 its 11353 torus 4 4 5 1 ennneessse 2 esesddeseuus 
+0.1346 (before long check 0.1346) E 26 sites 80 X 3.50 C 15 its 10142 torus 4 4 5 3 eeueneddwwwnnndnenuuwwwsse 
+0.1296 (before long check 0.1296) E 54 sites 100 X 7.00 C 31 its 8680 torus 5 4 5 0 nndddswsdwwwuuuueendeeeneendndndeesuuuu 8 eesssesee 44 nunndn 
+0.0409 (before long check 0.1329) E 55 sites 125 X 2.25 C 50 its 5680 torus 5 5 5 1 wswswdwwusususussswswdwdwdws 18 wswuwuwunndedsddsdsdsdwsdws 
+0.0000 (before long check 0.1277) E 15 sites 125 X 0.00 C 15 its 5201 torus 5 5 5 0 ndwnwnwndwdndwd 
+# breed5c, 1 move
+0.2857 (cap 4000: 0.2857) E 21 X 6.00 its 61833 torus 3 4 5 0 swwndesednwndesswdned 
+0.2857 (cap 4000: 0.2857) E 21 X 6.00 its 153080 torus 3 4 3 1 wwsuenuwsseenuwsuennd 
+0.2857 (cap 4000: 0.2857) E 21 X 6.00 its 144779 torus 3 3 4 0 wwddesuwsdeenuuwsdesu 
+0.2727 (cap 4000: 0.2727) E 88 X 24.00 its 21690 torus 4 4 8 0 eesswwwuueeesswwwuueeesswwwuueeennwwwuue 1 esswss 3 ennwnn 5 esswss 7 ennwnn 8 euuwuueuuwuu 24 eddwddeddwdd 
+0.2727 (cap 4000: 0.2727) E 88 X 24.00 its 21460 torus 4 4 8 0 eesswwwuueeesswwwuueeesswwwuueeennwwwuue 1 esswss 3 ennwnn 5 esswss 7 ennwnn 8 euuwuueuuwuu 24 eddwddeddwdd 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 74780 torus 4 4 4 0 eennwwwnne 1 esdwdsesuwus 2 eennwwwnne 3 esdwdsesuwus 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 71627 torus 4 4 4 0 eesswwwuueeennwwwuue 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 70081 torus 4 4 4 0 eeddwwwsseeeddwwwnne 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 62965 torus 4 4 4 0 eesswwwuueeennwwwuue 1 enuwusesuwun 4 ednwndedswsd 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 62009 torus 4 4 4 0 eeuuwwwuue 1 esuwusesdwds 3 esuwusesdwds 8 eeddwwwdde 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 59285 torus 4 4 4 0 eesswwwsse 1 esdwdsesdwds 2 eesswwwsse 3 esdwdsesdwds 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 57307 torus 4 4 4 0 eesswwwddeeesswwwuue 1 esuwusesuwus 3 esuwusesuwus 
+0.2727 (cap 4000: 0.2727) E 44 X 12.00 its 56005 torus 4 4 4 0 eeuuwwwsseeeuuwwwnne 1 esdwdsesuwus 3 esdwdsesuwus 
+0.2727 (cap 4000: 0.2727) E 22 X 6.00 its 41508 torus 4 4 4 2 wwwusedswuuesdwwwndess 
+0.2667 (cap 4000: 0.2667) E 30 X 8.00 its 77785 torus 3 4 4 1 nnuesdenuuwsuennwndesddnwuswdn 
+0.2644 (cap 4000: 0.2644) E 104 X 27.50 its 15022 torus 4 6 6 0 eesswwwsseeesdddesueeesswwwsseeeddwwwnneeennwwwdde 1 esswssesdwdsesuwuueuuwusesdwddeddwdsesdwdnennwnnendwds 
+0.2602 (cap 4000: 0.2602) E 98 X 25.50 its 20378 torus 4 4 8 0 eesswwwsdeneesseeesednwwwddeeesswwwddeeesswwwdde 1 ennwnn 3 esswss 5 ennwnn 8 eddwddeddwdd 22 eedseune 24 euuwuueuuwuu 
+0.2591 (cap 4000: 0.2591) E 110 X 28.50 its 15179 torus 4 6 6 0 eeuuwwwsseeesswwwuueeennwwwsdwnnddesdeeesswwwsse 1 esdwdnennwnnendwdsesdwddeddwdsesuwuueuuwusesdwdsesswss 4 eenuesde 
+0.2554 (cap 4000: 0.2554) E 92 X 23.50 its 18872 torus 4 4 8 0 eesswwwndwssdswwwsseeeddwwwnneeeddwwwdde 1 ennwnn 3 esswss 5 ennwnn 7 esswss 8 eddwddeddwdd 18 eeee 24 euuwuueuuwuu 
+0.2553 (cap 4000: 0.2553) E 94 X 24.00 its 20529 torus 4 4 8 0 eeuuwwwnneeeddwwwnne 1 ennwnn 3 esswss 4 eennwwwuswuswwwdde 5 ennwnn 7 esswss 8 eddwddeddwdd 22 eenuesde 24 euuwuueuuwuu 
+0.2553 (cap 4000: 0.2553) E 94 X 24.00 its 20152 torus 4 4 8 0 eeunenueeeddwwwddeeeddwwwnneeeuuwwwuue 1 ennwnn 2 eesuende 3 esswss 5 ennwnn 7 esswss 8 eddwddeddwdd 24 euuwuueuuwuu 
+0.2553 (cap 4000: 0.2553) E 94 X 24.00 its 16478 torus 4 4 8 0 eennwwwddeeeddwwwuswuswwwuue 1 esdwdnendwdsesdwdnendwds 2 eesswwwsse 4 eendesue 8 eunwnueuswsueunwnueuswsu 
+0.2500 (cap 4000: 0.2500) E 38 X 9.50 its 57662 torus 4 4 4 2 wwsswsddneesdwnnnuesdend 8 nedswwdneedswd 
+0.2500 (cap 4000: 0.2500) E 22 X 5.50 its 42731 torus 4 4 4 2 wssedswwwsdeendwsseend 
+0.2500 (cap 4000: 0.2500) E 108 X 27.00 its 14331 torus 4 6 6 0 eeuuwwwnneeennwwwddeeesdedneeeunennwdswwwnneeeuuwwwsse 1 esdwdsesuwuueuuwusesdwddeddwdsesdwdnennwnnendwdsesswss 
+0.2443 (cap 4000: 0.2443) E 44 X 10.75 its 57563 torus 4 4 4 0 eedswuuuwwuneendwdddnnuwsddeeennwwwdde 1 ennwnn 
+0.2381 (cap 4000: 0.2381) E 42 X 10.00 its 58176 torus 4 4 4 0 eesswwwddeeesswwuu 1 eesuwwuseesuwwus 19 nddnnddn 
+0.2381 (cap 4000: 0.2381) E 42 X 10.00 its 57138 torus 4 4 4 0 eeuuwwwsseeeuuwwwsse 1 ennnuwuuun 3 esswss 4 eddwdd 
+0.2381 (cap 4000: 0.2381) E 21 X 5.00 its 27190 torus 5 4 5 7 ennwwsssuunwdssswwwsd 
+0.2381 (cap 4000: 0.2381) E 21 X 5.00 its 18408 torus 6 5 5 10 wwussednwddesdwnneedd 
+0.2353 (cap 4000: 0.2353) E 34 X 8.00 its 36133 torus 4 6 4 0 eeddeedd 21 ennndesuuunwdssuseennddsse 
+0.2321 (cap 4000: 0.2321) E 42 X 9.75 its 61085 torus 4 4 4 0 eeuuwwwsseeddwnuueuuunwwnueeuswsssuunwdsse 
+0.2321 (cap 4000: 0.2321) E 28 X 6.50 its 67060 torus 4 5 3 1 wdssswunnunwdsssuwndnn 14 eseene 
+0.2273 (cap 4000: 0.2273) E 44 X 10.00 its 62446 torus 4 4 4 0 eddwwnneeeddwwwndeseesdwwdsesssddwwuse 12 eddwdd 
+0.2262 (cap 4000: 0.2262) E 42 X 9.50 its 56588 torus 4 4 4 0 eesswwss 1 eendwdsesdwwdn 2 eeesswwwss 21 nnddsesdwd 
+0.2258 (cap 4000: 0.2258) E 31 X 7.00 its 16884 torus 6 5 5 9 eseeendwsdedenuwwddenuwwdddwwus 
+0.2244 (cap 4000: 0.2244) E 88 X 19.75 its 17594 torus 4 4 8 0 eeddwwsseeuuwwwsse 2 eeesswwwss 3 eendwdssdwdnendwdseesdwwdn 4 eennwwwnne 8 eeunwwnueuswsueunnuuswsu 
+0.2222 (cap 4000: 0.2222) E 90 X 20.00 its 15712 torus 4 4 8 0 eesswwwuueeesswwwdde 1 esuwunenuususwuneenuwwus 4 eeesswwwss 10 ednwndedsdennndeeunwnndwsswwndedswsd 
+0.2222 (cap 4000: 0.2222) E 54 X 12.00 its 40834 torus 4 4 4 0 uwwsseeuueseenneeddnnedssddnwuwu 2 nddnnuun 22 eennnuunnwwuus 
+0.2202 (cap 4000: 0.2202) E 84 X 18.50 its 17830 torus 4 4 8 0 eesdwndenneesswdneeuuuuueuuwndennwusuuwuueuuuwsdeennwwnuwssddnnndwsuswwsssds 5 eennwwnn 
+0.2181 (cap 4000: 0.2181) E 102 X 22.25 its 12739 torus 4 6 6 0 eesusuwwwuueeendndwwwuueeennwwwuueeennwwwnne 3 enddssswsseesdwwdneendwwddedddnnuwuueuuwunendwdnennwnn 14 eeee 
+0.2174 (cap 4000: 0.2174) E 23 X 5.00 its 25917 torus 4 5 5 0 wwdneesdwwndesdswddeeun 
+0.1857 (cap 4000: 0.1857) E 70 X 13.00 its 8430 torus 6 6 4 1 wuseeednwnneednwwwwusesdwwwsdeeseseuendnnuuuwnndeeusueedenuwwunedddenn 
+0.1842 (cap 4000: 0.1842) E 38 X 7.00 its 11306 torus 6 4 6 0 nwdnnddswwndnnneesdwdneeednwuueuuwunuu 
+0.1772 (cap 4000: 0.1772) E 79 X 14.00 its 8319 torus 5 6 5 0 unnddseuunedeendwsseddwwusuuuwuwsuuwsddsdedneeseusuwwndenuwwdwwnwuneddseuunueuu 
