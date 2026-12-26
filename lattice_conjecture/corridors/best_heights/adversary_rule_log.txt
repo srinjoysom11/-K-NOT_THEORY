@@ -1,0 +1,222 @@
+cycle 1 1.0290 n 7422 | 3 3 3 0 enwdsennuueedwsueeswwde
+cycle 1 1.0128 n 9454 | 3 3 3 0 eeswunessunnwssddeeuussddn
+cycle 1 1.0128 n 9450 | 3 3 3 0 uneeswdnessdnnwssuueeddssu
+cycle 1 0.9867 n 1801 | 3 3 3 0 nnesuwneeddwwseeuswddeeuu
+cycle 1 0.9861 n 3758 | 3 3 3 0 eddssunedssenuuwdsesuwne
+cycle 1 0.9855 n 14620 | 3 3 3 0 nuussdnwusddnnuuwddsswn
+cycle 1 0.9848 n 11337 | 3 4 4 0 esuwddnwusdddnwwd 2 wwssuueesuwneesddeenwdsennn
+cycle 1 0.9804 n 1803 | 3 4 3 0 nnddeessunedsuu 9 essdneusswuusedwwuu
+cycle 1 0.9804 n 14608 | 3 4 3 0 euueeu 1 ndwsunneesddwwneeuwndeeuuwwn
+cycle 1 0.9744 n 7449 | 3 3 3 0 nddssuwwnwwnuusdwnussedwwn
+cycle 1 0.9744 n 5729 | 3 3 3 0 sswssuned 2 eddnnuuwdseuwwnne
+cycle 1 0.9593 n 14912 | 4 3 4 0 eeeuwndeuunddwuunnwsueennwwuwuussdneddwsu
+cycle 1 0.9481 n 5532 | 4 3 4 0 wuusswuusseuwwwnedssuesuuwwdenuwdneuwwnnuueds
+cycle 1 0.9394 n 3634 | 3 4 4 0 wwssswwdenuwddseedwwnenesunnuseedwnueddwsden
+cycle 1 0.9333 n 5471 | 4 3 4 0 wswwssddeswwddss 1 essuueenndde 3 nddwnuswdnnddswwn
+cycle 1 0.9302 n 11273 | 4 3 4 0 nuuwnnwsdeeueueesswwusenuwsseuuwwssuwnnused
+cycle 1 0.9242 n 3837 | 3 4 4 0 wsdnwuswdnu 1 endnuwsdddeunwdeennnunuussseeunwd
+cycle 1 0.9203 n 13189 | 3 4 4 0 euusdwnnwwnwwnnde 2 nuuwddneesuunedwnueesdnnwsden
+cycle 1 0.9187 n 11062 | 4 3 4 0 eddnenennddwuseddwusueddswwuusswuunddndnn
+cycle 1 0.9167 n 9358 | 4 4 4 0 wueednnuueeuesssuuwsdeuusseeenwuusdsddnnnddwsssdddeednnuueds
+cycle 1 0.9145 n 12858 | 4 3 4 0 wswwnnusedndeeeswdnesswwwdenuuwswwuussd
+cycle 1 0.9140 n 7670 | 4 4 4 0 wwuuuwwu 1 wuunnwwueenuuuesseeddneuwwsdwwuesd 4 wwwsseuuwndsswunddss
+cycle 1 0.9138 n 3770 | 4 4 4 0 wwdeessdnnessunnnddsswwddswsuenwwwnn 1 wwnnesuswnnnddwnnwddds
+cycle 1 0.9091 n 12961 | 3 4 4 0 wwsuuussennednnuuwwneedddswwuennnueeddwwsden
+cycle 1 0.9048 n 7518 | 4 4 4 0 ennwwddnnwwdwusseundddesunnddeeenwus 5 wdddwwwd 9 eseddnneeuus
+cycle 1 0.9037 n 9283 | 4 3 4 0 uwwwsswwuundesuuwnnddeeeuwndnesuuwnwuwwddwwnu
+cycle 1 0.9032 n 5421 | 4 4 4 0 eesuuwdseennwwwnnndeswwddnnwuseundnddwwdwwwnddswundwsunnendwuu
+cycle 1 0.8978 n 1894 | 4 4 4 0 nwnwwdesuwuneesesswwnnuesddwwuunneeedddwsseenwdssuwdwnuswdddwn
+cycle 1 0.8944 n 10997 | 4 4 4 0 eesueeeuunnwdddennwn 2 sswwwueeswunesssddwunedwwndseennwwwddnnd
+cycle 1 0.8833 n 1870 | 4 4 4 0 wsuueeedddsssdnwuwuunneddswnusessdddneeuusednneeeuuuwdssueed
+cycle 1 0.8611 n 14679 | 4 4 4 0 esunnunwwdeedseeuswnnuuessdwwunnwuwwnnesuwuunndeesswuennuusd
+cycle 1 0.8611 n 12858 | 4 4 4 0 wwwssueuwwndeueuueuusssuwneeedwsussunn 1 euusseeuusswundwws 4 eeee
+cycle 2 1.0000 n 2153 | 3 3 3 0 nuuwwnnuuwwnnuuwwn
+cycle 2 0.9506 n 2029 | 3 3 3 0 eedeedssuundwwseuundwsunned
+cycle 2 0.9487 n 6095 | 3 3 3 0 euuwwddnnwuueednnwwddeeunn
+cycle 2 0.9467 n 9772 | 3 3 3 0 nneuwswddssuundwdwneuuswd
+cycle 2 0.9383 n 13660 | 3 3 3 0 essdwwneuswnnddsswwneundwuu
+cycle 2 0.9306 n 4278 | 3 3 3 0 ssuueenwddessunwdsuueedd
+cycle 2 0.9275 n 11768 | 3 3 3 0 wuenuus 2 essddneeuwsddnne
+cycle 2 0.9222 n 8008 | 4 4 4 0 neeedwssuneddssueenwdsssenuwseuunwwuwssdnesswuwnddwwseeuwnnd
+cycle 2 0.9167 n 1802 | 3 3 3 0 enddwuseednuussuueeddwss
+cycle 2 0.9149 n 15351 | 4 3 4 0 edsswuwwwnueedwneuuwwndsenuussdeessdsswuunnesun
+cycle 2 0.9147 n 11735 | 4 3 4 0 sseddnndeusdwddenwwu 1 nwsuususswndeenddwusesd
+cycle 2 0.9091 n 3994 | 3 4 4 0 uwwdddnuwddeeuuueenedennu 2 wuuseededdeeusdwunn
+cycle 2 0.9070 n 13546 | 4 3 4 0 eedneusswdeneeswueseuunnwdseeeusswndeeuuwus
+cycle 2 0.9056 n 7626 | 4 4 4 0 euswwdnuwsdnndwuuwunddswuwnedwwuuseennnusennnwwwnndeusdwwndd
+cycle 2 0.8978 n 3979 | 4 4 4 0 sedddsuuwndnneeeddedeeuuwwsednnwwuenwwsdnenuwddsendssuwdnnwuwu
+cycle 2 0.8963 n 15549 | 4 3 4 0 eddwnedssuwwddnnwuuuedsuwdsuunueessdnesdnwssu
+cycle 2 0.8963 n 10170 | 4 3 4 0 ssddnwssuuuswwdnuenwdessesuesuuu 15 ednnwsueenwwn
+cycle 2 0.8944 n 14800 | 4 4 4 0 nwdseeundwnwwssswuennuuswndnuwsdwnedwwuuenwdeeeuwndeeedsdeun
+cycle 2 0.8939 n 9856 | 3 4 4 0 nnuunuwdsuesswndseennndsennnwwsd 16 essswndsssun
+cycle 2 0.8939 n 13848 | 4 3 4 0 nesuueesdnnwssuuenunwsdneenedddwuusdeuuswddd
+cycle 2 0.8936 n 8146 | 4 3 4 0 eunndddnnuswnnuuuwusdeswuwuussdddssuueussendwse
+cycle 2 0.8925 n 6334 | 4 4 4 0 swdnuwddsssuuunwwdseuwuusu 1 wwsddswnuseedsddnneuusdwnned 16 usussusu
+cycle 2 0.8925 n 1829 | 4 4 4 0 nuuueesdnwnwunwwdseuwwnndswwnnuseddwndwwuessdsuednnwwussdwundn
+cycle 2 0.8871 n 6082 | 4 4 4 0 nndwseeueeusddwnnwuusssdwunnnunueeddsssunwwwseuu 16 essenuuswwnnuu
+cycle 2 0.8869 n 3892 | 4 4 4 0 wwneuwwdddndwwuesuwneeeddnneuuswnndswdsueeeuuswwneuennds
+cycle 2 0.8851 n 5960 | 4 4 4 0 edeededd 5 esuedsuuuwssddendddseunnnwnuee 6 wnenuuueusdwwnuusesd
+cycle 2 0.8833 n 15540 | 4 4 4 0 eeuuueuuussswddeunnddsswnnuseeesdnwddsenuenwddwuundeuuswnnus
+cycle 2 0.8833 n 11033 | 4 4 4 0 eeuunwwddwwnnueussdwwneuusssdwwneussdwuuunnesdssdwwnnuednwue
+cycle 2 0.8819 n 12901 | 3 4 4 0 esseedwnnuseuwwnndees 1 wueeseeunessddwwueseuwwddes
+cycle 2 0.8817 n 7949 | 4 4 4 0 euunneuwssedsuwwwusdeuunnwwdsueueeddwn 2 wnueswuneenuedsuwwwnuess
+cycle 2 0.8793 n 9383 | 4 4 4 0 endddneeesswwwsuswnnnwddssseedwnnesuwuwwuuesdnnwuusssdeeus
+cycle 2 0.8556 n 12039 | 4 4 4 0 seenuwddseeedesuwwdwnnueedendnedwseeedeeeddeundwdnnuusdwwwnd
+cycle 3 1.0303 n 7486 | 4 4 4 0 eennwwwuueeennwwwdde 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd
+cycle 3 0.9667 n 6110 | 4 4 4 0 eennwwwuueeednuundwwwdde 1 ennwnn 3 esswss 4 eddwdwde 12 euuwuu
+cycle 3 0.9533 n 11995 | 4 4 4 0 eesusdwwwsse 1 ennwnn 2 eennwwwundne 3 esswss 4 eedwdwdd 12 euuwuu
+cycle 3 0.9487 n 5673 | 3 3 3 0 wuesdsuwnuusdennu 9 nuusdsuun
+cycle 3 0.9467 n 9323 | 3 3 3 0 nwsuswnddennuwsddeenussdd
+cycle 3 0.9365 n 11306 | 3 3 3 1 wdnnuunndwsuwsdeuswds
+cycle 3 0.9348 n 11424 | 4 3 4 0 enndnnwsu 1 enuwswdnnuswdnnuuusendnneuswwdndwwdss
+cycle 3 0.9306 n 13929 | 3 4 4 0 seuunwwssuenddwnwwd 3 wwuesdwssuuwdneeuwwueswwdddes
+cycle 3 0.9286 n 14957 | 4 4 4 0 eeneneeeueueeeneneeeneunnune 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 35 nnnn
+cycle 3 0.9242 n 15598 | 4 4 4 0 eeddwwwnneeeddwwwsse 1 enuwunendwdn 3 enuwunendwdn
+cycle 3 0.9225 n 1825 | 4 3 4 0 eedddwwsuennwwwuundesuuwnuednueuwusedennuws
+cycle 3 0.9220 n 7833 | 4 3 4 0 ednwdsuseuuunndswnwuswdnuneeddwuwddenuwdneuwwws
+cycle 3 0.9216 n 15738 | 3 4 3 0 edwneuwwdnuedeunddsswwnnnesuuwdnue
+cycle 3 0.9167 n 9629 | 4 4 4 0 uedswuunennuwwsednwnwsuunnusednnnesuneeessuwndwddesswwnu
+cycle 3 0.9167 n 5941 | 4 4 4 0 edwwdseuwwwsdenwnedwnuedessswwnwnnnuuswdnuueswwwdenuwnwn
+cycle 3 0.9140 n 3933 | 4 4 4 0 eeee 1 euendwwwuuuwwwddsuendnnwsuuednwuuseednwueuseddnuunde 35 esswss
+cycle 3 0.9140 n 15171 | 4 4 4 0 ndwdndddnnuuusenussdeunedsuuuwssenuuwdseuwunnnuwsdnwuwdnneuesd
+cycle 3 0.9130 n 7704 | 3 4 4 0 nendddsseenwdssseuwneeuuwsdnneuuswn 3 wdnnuswdwus
+cycle 3 0.9130 n 12627 | 3 4 4 0 esssdssswwneuusdwnuueedseueesswdneseuneuswunes
+cycle 3 0.9127 n 9681 | 3 4 4 0 nusednnueedddeeunwsssdneeuswuuueswwddeuedn
+cycle 3 0.9111 n 5429 | 4 4 4 0 wnnenwdeddswundneuwwsdsseuwnwdddwwwsssusssuwndssuuundnuwwseu
+cycle 3 0.9111 n 3612 | 4 4 4 0 wseddnuwsdnnnedsuuwwdnnuusdwwwueswwwnnddnnuseddnwssseesssend
+cycle 3 0.9107 n 3568 | 4 4 4 0 wsdsuendssus 1 nnueednnuseedwnuuedd 6 euneusssdwnuussdsueeddde
+cycle 3 0.9097 n 7317 | 3 4 4 0 edddwssswwunusuenwndeuesss 2 nnnuswdnwdsenndddnuesd
+cycle 3 0.9097 n 13255 | 3 4 4 0 wuwddndseuednwunwwsueeuwndeuuwwndeuuwwdddwwsussd
+cycle 3 0.9037 n 1880 | 4 3 4 0 nneuwswdnnuswdsuwdddnnuswwwdenuendwuwdsuuuwwd
+cycle 3 0.9023 n 10909 | 4 4 4 0 wunddsssuwnwwsuunwnedswswwnnnwds 3 ndesuunndesuuuenwndnddswwn
+cycle 3 0.9007 n 1744 | 4 3 4 0 eeesunwsdddsdddsdeenesswunesswwndsddenusednunwd
+cycle 3 0.8929 n 9085 | 4 4 4 0 enunndseeunuwdssuuuessesdwwwsseuuwwwuuenwdneesssuwdnndds
+cycle 3 0.8851 n 13026 | 4 4 4 0 nueeswdnddwsdwnuswnueeseeeunnndedswwnedwseeddwwwdnueuswnwn
+cycle 3 0.8833 n 1734 | 4 4 4 0 euuwsuuunwwnndesuuwwnneesdnwwswuuuednueedswnnnusednedddedswu
+cycle 3 0.8710 n 3797 | 4 4 4 0 nnesddwwwdnnuwdwwusdsdwdenuwndeeuwnddedwwuuuwsdnddnwneueuwwssu
+cycle 4 1.0000 n 13917 | 4 4 4 0 eeddwwwsseeeddwwwusddsue 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd
+cycle 4 1.0000 n 13207 | 3 3 3 0 ussdwnuuswdnneddwusdwnu
+cycle 4 0.9565 n 15124 | 3 3 3 0 usedwwnunnuesddwwuueseu
+cycle 4 0.9493 n 5806 | 3 4 4 0 eenwdssesunwwdsuedddnwuswdnuwnndseeuwndeddwseu
+cycle 4 0.9487 n 7874 | 3 3 3 0 eeuundwssddnwdd 3 edwnuuwuuse
+cycle 4 0.9470 n 7216 | 3 4 4 0 eddwndwsunnedneeuwsddenwwsdenwwsseswuneeuswd
+cycle 4 0.9444 n 1985 | 3 3 3 0 unnddsenuusenddnnueesdwu
+cycle 4 0.9368 n 11171 | 4 4 4 1 nwusdddwwussdenwwusseuuwndeesuuwwsdd 13 eenuwsseened 32 nednnuswnn
+cycle 4 0.9359 n 14894 | 3 3 3 0 ueeddwusddeeuuwdsuueeddwsu
+cycle 4 0.9286 n 9799 | 4 4 4 0 esuwnnueesedwnneuuswwwsdednnwdseennndwssendswwnwddedwnue
+cycle 4 0.9259 n 3873 | 4 3 4 0 neeeddwwuenwdenuwdwwuusdenndnddn 1 edseunnwwwnne
+cycle 4 0.9216 n 11441 | 3 4 3 0 enwdseeuswddnnnwuueedwseuunnnesuun
+cycle 4 0.9185 n 1689 | 4 3 4 0 wddeeueneesu 1 wwdswunnuuuwndeeedddswueenn 6 wwnwws
+cycle 4 0.9185 n 12799 | 4 3 4 0 eeesunwsseddwunddnnessunwwdnnuuswddnnusuuenwd
+cycle 4 0.9167 n 9167 | 3 4 4 0 wsddennwusennnun 1 ndeeunwssddnnunddsssedswwn 8 wddedd
+cycle 4 0.9167 n 3595 | 3 4 4 0 eneeuwsde 2 nuwwsdenneesdssseenwdsedenuwddwuned
+cycle 4 0.9147 n 3544 | 4 3 4 1 enuunedsdddswunnwwdesuwdddnueededneuuwwwnds
+cycle 4 0.9111 n 3786 | 4 3 4 0 nwwsseuuuwwwdddesddndeussdeddwwuuneeeuuwdseuu
+cycle 4 0.9083 n 7678 | 3 4 4 1 nuesdddsdswwuenndswunneeuwnenuswnn 32 ssussd
+cycle 4 0.9078 n 15917 | 4 3 4 0 wdnnuuuwwdeswdesuwwnueeedsuwwwsdddnnus 12 sednnwnnu
+cycle 4 0.9058 n 13178 | 3 4 4 0 wwsddwundnnuwseedenwuusunwwdesuwswuuedsuuuwwdn
+cycle 4 0.9056 n 7579 | 4 4 4 0 wwwnuunedsuuwsdeueeddwwwseddswunddeesenddwusedwwseuuunesddds
+cycle 4 0.9048 n 1897 | 3 4 4 0 essdnwusddedsssuwnunwwdseuunnnuussednwssed
+cycle 4 0.9032 n 9419 | 4 4 4 1 euuwwnddsseunwwseuwwddedennwnedwssuwndnwnueswsddeedwneuwwwdess
+cycle 4 0.8986 n 11286 | 3 4 4 0 nnedswnddsessseddnuwddsennnddwsddnwssunwuusedn
+cycle 4 0.8981 n 1752 | 3 4 3 0 wwuuseddswnuswsdnnuusswuwuunedssuedd
+cycle 4 0.8978 n 5895 | 4 4 4 0 wnnddsdwwussdesuuussdwnusueeesswndwddeundwnueeddds 8 euuwnuuedswu
+cycle 4 0.8966 n 9650 | 4 4 4 0 wsdeusdwdesuwwdwddwwuuswdndndddnuedsessusdenuuusedneeu 24 uuuu
+cycle 4 0.8944 n 5525 | 4 4 4 0 edeeeseseenddwnussedsusddndwusseeeswdddeesuwnndwunndsenddwus
+cycle 4 0.8871 n 11764 | 4 4 4 0 nesdwwswnuueesunwsddnnwunuuuedddeusdwuueeedswdnnuuuwdnun 28 euuwuu
+cycle 4 0.8833 n 5732 | 4 4 4 0 enwdwseennwwwssuuennnueswwdwwsuennuuunneuswwdsddwwdddswwwnne
+cycle 4 0.8817 n 15230 | 4 4 4 0 wwuueesendssuunwwwseuwwwsuuwuuussusedwwswuennddeeund 3 wwwunedwws
+cycle 5 1.0303 n 5966 | 4 4 4 0 eesswwwsse 1 esswss 2 eesswwwsse 3 ennwnn 4 euuwuu 12 eddwdd
+cycle 5 1.0303 n 5918 | 4 4 4 0 eesswwwuueeesswwwdde 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd
+cycle 5 1.0303 n 3906 | 4 4 4 0 eesswwwsse 1 ennwnn 2 eennwwwnne 3 esswss 4 eddwdd 12 euuwuu
+cycle 5 1.0303 n 1906 | 4 4 4 0 eennwwwddeeennwwwuue 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu
+cycle 5 0.9697 n 7985 | 3 4 4 0 eendwsseeuswdwwsuenneuswwnuennnwwssdwneeusuu
+cycle 5 0.9630 n 16029 | 4 3 4 0 enuuwsdeuunwwuuuwsdeuuuwndsseuuwwdddeeeuuusds
+cycle 5 0.9612 n 10151 | 4 3 4 0 eddwnndesuundesunuswwnn 3 wwdenuuuwnndesuuuess
+cycle 5 0.9608 n 9976 | 3 4 3 0 enuusssdneuuwwddswueuwssdenuuwswwd
+cycle 5 0.9600 n 1574 | 3 3 3 0 euuseesswuuendwuwdneuwwdn
+cycle 5 0.9600 n 10164 | 3 3 3 0 euuwssddnuesddnuedsuunnde
+cycle 5 0.9570 n 13787 | 4 4 4 0 nwdwsuedddsuusdennneuswnnneeswdnessednwwsdenwwussseenuwddseeen
+cycle 5 0.9565 n 3875 | 3 3 3 0 usedwwnunnuesddwwuueseu
+cycle 5 0.9487 n 14795 | 3 3 3 0 eueddwwdseuuesddnuesdds 12 uuu
+cycle 5 0.9470 n 5990 | 3 4 4 0 suunndeeundwuusesssuwwdneuuunesddnnwwdseuuwd
+cycle 5 0.9467 n 1721 | 3 3 3 0 wwdennueswwdndswundwsseuu
+cycle 5 0.9444 n 8179 | 3 3 3 0 neusswsunesswdd 18 nddnnusun
+cycle 5 0.9394 n 14090 | 3 3 3 0 wsddnnuedds 2 edssuunwuun
+cycle 5 0.9350 n 12176 | 4 3 4 0 wnnwwssdddesswuundessuseenndswunddeswsedn
+cycle 5 0.9348 n 1761 | 3 4 4 0 eenwdssesunwwdsuedddnwuswdnuwnndseeuwndeddwseu
+cycle 5 0.9333 n 3402 | 3 3 3 0 sswnueswwddennuuwdsuuwndd
+cycle 5 0.9253 n 12770 | 4 4 4 0 eeddwwwunnnddnnnwdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 10 eeusuuuene
+cycle 5 0.9225 n 11941 | 4 3 4 0 nndeeeunnwsdddnnueendwseeunuussdddwwueuwseu
+cycle 5 0.9222 n 8417 | 4 4 4 0 eedesssuuuseeedede 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwnwuuese 36 uuuu
+cycle 5 0.9220 n 13982 | 4 3 4 0 wwssednuunnedenusunwdddenuuuednuuwwdwsswuneeddd
+cycle 5 0.9167 n 3394 | 3 4 4 0 esunnwwnuesswnuswdnnnuesuseednuuwddsssuuuwddnued
+cycle 5 0.9167 n 16184 | 4 4 4 0 eenwdseeuuuwwndeswsdwwdsesunwwnuessuuwdneeeuenwdeeednuuu
+cycle 5 0.9149 n 15864 | 4 3 4 0 nneedeunnwsdenwwuuueesendwsseuwwndnnwuuwsseuuwd
+cycle 5 0.9037 n 7930 | 4 3 4 0 eedwdseuuswwwsuunndddeeuuwusedseundeesuuu 7 eeee
+cycle 5 0.9023 n 16728 | 4 4 4 0 enwuseeendwsssunwdsuuennnueedeunndnuesseednnuwsddedsuwdnne
+cycle 5 0.9015 n 10551 | 3 4 4 0 nnuesddneuuueussswwnueuwsdeeuuwwneunuuuwwsdd
+cycle 5 0.8944 n 11855 | 4 4 4 0 wdsseenedwssenuswseuundwsseeeusuwdnnnddeunwwwunnwnuseeeseunu
+cycle 5 0.8925 n 5887 | 4 4 4 0 eddsseeeseunwswdwusdseenuwddsenesddwun 5 wnwnnnwndesssdsenunnneus
+cycle 6 1.0303 n 17139 | 4 4 4 0 eesswwwddeeennwwwdde 1 esswss 3 ennwnn 4 euuwuu 12 eddwdd
+cycle 6 0.9583 n 4018 | 3 3 3 0 essuuwwddssuunwwdesuwddn
+cycle 6 0.9457 n 11797 | 4 3 4 0 nnwwddeenwdsennuwdddesu 12 eedwwnnuuussdeunuuws
+cycle 6 0.9420 n 12273 | 3 3 3 0 endwwsunnedwwndesswwsuu
+cycle 6 0.9359 n 8323 | 3 3 3 0 eee 1 wwuennddwusedwwnuueswds
+cycle 6 0.9333 n 6113 | 3 3 3 0 sswueeddwneenwuuedswueend
+cycle 6 0.9333 n 3769 | 3 3 3 0 neeuusdennuwddeeussddnwsu
+cycle 6 0.9333 n 1995 | 3 3 3 0 sennddwsseeuwndeuussdennu
+cycle 6 0.9333 n 1926 | 3 3 3 0 unnwddssuunwsddnnuswndssu
+cycle 6 0.9333 n 10338 | 4 3 4 0 wssuuueesswwndeswwunnddsuwddesswwneuusdwnwned
+cycle 6 0.9306 n 16715 | 3 3 3 0 eednnwusddeeuus 1 euwsdeene
+cycle 6 0.9242 n 9903 | 3 4 4 0 swdeeuunnnunneedwssuendsswuueunwdeesueswdeeu
+cycle 6 0.9200 n 4002 | 3 3 3 0 eedswnnuuseeusswddnuesdnn
+cycle 6 0.9185 n 4106 | 4 3 4 0 nwwddsuennwdeesswndessdwwneuswwnenwuuunndswnu
+cycle 6 0.9167 n 2124 | 3 4 4 0 seuunwwssuenddwnwwd 3 wwuesdwssuuwdneeuwwueswwdddes
+cycle 6 0.9103 n 10125 | 3 3 3 0 ndwseeuuwssendseunndsen 8 eee
+cycle 6 0.9058 n 14579 | 3 4 4 0 uwdsueendswsseenwdesddneeswuenwusessdwwuenu 2 eee
+cycle 6 0.9032 n 8236 | 4 4 4 0 wuenwwsdnennwsdnnnedwseusseenuswnddwwsedwneeeunwnndeususuundws
+cycle 6 0.9028 n 14629 | 3 3 3 0 seennddsuwwnnednnuuwunnd
+cycle 6 0.9000 n 5796 | 4 4 4 0 wdeeedddwunedees 1 wnnwuuuwsdnneueedsuwddsssdeeusdwunneneueedds
+cycle 6 0.8978 n 16048 | 4 4 4 0 eedddndwwuuueendswnuueuwsssddndwussdddnn 1 wusddnnunddssswuuuwwdn
+cycle 6 0.8978 n 10460 | 4 4 4 0 wnuusunennndnennwddseeeuundwsunnndddwnnueedswnnuueends 16 nunnnuuu
+cycle 6 0.8966 n 6168 | 4 4 4 0 eednwdsennuuesdnnwuwwdddsddsuendddnuedsswwunwnnndnnnwwwuuu
+cycle 6 0.8963 n 12664 | 4 3 4 0 seunesdsenuswunnesuwnneeueseedeennwddseunnwdd
+cycle 6 0.8908 n 7832 | 4 4 4 0 wnnneddssuwneedsuuenwwuesseenwueseeeunndneuwwdddnesueennds
+cycle 6 0.8889 n 1903 | 4 4 4 0 eeeusssuuueeenuuwuenwddenwnndwusuunnnendswwuwndssesuunwwwund
+cycle 6 0.8871 n 8143 | 4 4 4 0 ssednwssuunwwdenuwnndeuuusssdwundnnwueswwdnnnwnddwswnuussdnwnd
+cycle 6 0.8780 n 12340 | 4 3 4 0 nnuuuedswusedwwuwdsednwdeswdseuwwnueswswd
+cycle 6 0.8763 n 16565 | 4 4 4 0 neddnedddwwunuuwsedenuuunddesdnnuusseennwsdenwdeeswd 32 nenunndswn
+cycle 6 0.8763 n 13959 | 4 4 4 0 edndesunnwdddeeuuwdsssuuwdndndesswuwwdddennwusddenwdse 3 nunuuunn
+cycle 6 0.8710 n 14432 | 4 4 4 0 nddsseedsssuenddwwunnnddwu 1 wsuuuwdsessuwdndnwsunnwueseeeddwdess
+cycle 6 0.8667 n 6073 | 4 4 4 0 nnwsunwssesdnwwnedwnnendssuunuwsdnwusssd 2 nuwseeddnueeneuwnedn
+cycle 11 0.9867 n 7764 | 3 3 3 0 nddsuwnddsswwn 7 wwnnddsseed
+cycle 11 0.9744 n 6101 | 3 3 3 0 nddeswwueeuenndswunddeeuun
+cycle 11 0.9697 n 2529 | 3 3 3 0 undedeswdesedwwuueessu
+cycle 11 0.9667 n 2413 | 3 3 3 0 eenwdseednwwsseeuuss
+cycle 11 0.9653 n 14082 | 3 4 4 0 nnwwseusswndeswwuuuwwdesedwwuueesswndswunddwusdd
+cycle 11 0.9600 n 1209 | 3 3 3 1 wunddsswnuseeuwwnnddwuusd
+cycle 11 0.9506 n 10720 | 3 3 3 0 nesswwssddwwsseenwuwwseeswu
+cycle 11 0.9470 n 5926 | 3 4 4 2 wsswnuuueedwnwuuuwwsedn 4 nwwsednwwdsueddnwwsed
+cycle 11 0.9467 n 14476 | 3 3 3 0 ssuueeddwunddwwuuenwddwwu
+cycle 11 0.9457 n 10757 | 4 3 4 0 esswwwsusednunwwwndn 2 esuswndswsunwdsseuwnwwd
+cycle 11 0.9444 n 2307 | 3 3 3 0 enuwseenneeddneussdneuss
+cycle 11 0.9306 n 15863 | 3 3 3 0 nwwddswunndswsuuwdseuwwn
+cycle 11 0.9301 n 4050 | 4 4 4 0 eennunuwsdnnnesuwneueusseunwssddnnedswnndeuunneeuwssdnedeeddss
+cycle 11 0.9259 n 12849 | 4 3 4 0 essesseedwnue 1 wwwsseededdnnessunnenedwseswdeen
+cycle 11 0.9206 n 5811 | 4 3 4 0 essdnnwwuuussdenneueswwnneedddssuueddseunn
+cycle 11 0.9203 n 1033 | 3 4 4 0 esswnuenwwuwwseedddeennueedwsue 5 euwwneuwwddwwse
+cycle 11 0.9185 n 4080 | 4 3 4 0 eueenwdeeuuwuwwnneeuwsdeuuunedsuussu 14 enndwsunn
+cycle 11 0.9118 n 4313 | 3 4 3 0 euueddsuuennuuwwuuendwnuuwnd 6 eueeuu
+cycle 11 0.9111 n 12799 | 4 3 4 0 senunesswwwsedwnnwnwddeeuwswdeeuswdeeeuwssddd
+cycle 11 0.9032 n 8919 | 4 4 4 0 needdssenuwseedswwwddwusseuundwsunnwsddndnnusedn 16 esunnnddwndddn
+cycle 11 0.9032 n 1152 | 4 4 4 0 wdenwwwdneuwwddwswueedswueeseddnuwddeswuwseeuwsdeees 13 wdsddnuedd
+cycle 11 0.8966 n 7849 | 4 4 4 2 sddsenndnwsd 4 eedddsssuuednwueeedneenenuedsdssswwnnddwusesse
+cycle 11 0.8936 n 14488 | 4 3 4 1 edeedwsuuusdwnuuuswdnuuusdwswuenndddsuwdwdsuwdd
+cycle 11 0.8925 n 9085 | 4 4 4 0 nuwdssseedddsueseundeusddwwwuuuenwdesssdneusddwdnuwdddwusddndn
+cycle 11 0.8889 n 15950 | 4 4 4 0 nwdeswussusseuednwuwssdeeedwneunnwdsendssdnwusssdnwuwsdeuunn
+cycle 11 0.8889 n 12509 | 4 4 4 0 ueeusdwunnndesuusswwuendwu 2 wsswuueeunwsssddsuwnneeendswwnedss
+cycle 11 0.8851 n 15432 | 4 4 4 0 wueendnddeeuwsusseuwsdeeddnnnuswnddeds 9 endndsendnwsseeueuus
+cycle 11 0.8778 n 7699 | 4 4 4 0 edsswsunesdeunddssuuueesenuswnndnesunwwndswnuuuwwdwnndddnnne
+cycle 11 0.8778 n 10939 | 4 4 4 0 ennwwwssuneddndnnnwssuuusuwwsseuwneddswwssenueddwwne 15 esessese
+cycle 11 0.8678 n 9085 | 4 4 4 0 senueddwwnnndwusswwuunnwwwuusdsdndsennnddwwwndsd 8 eddwwsdned

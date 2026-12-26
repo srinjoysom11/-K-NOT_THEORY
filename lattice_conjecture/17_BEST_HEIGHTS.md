@@ -156,3 +156,48 @@ The table is the same for all packings and respects the symmetries. For given he
 - r = 2 has too many entries for this many packings: it fits them and fails on others.
 - *Weak point:* the packings kept aside come from the same sources as the others. `adversary_rule.py` attacks the table itself.
 
+
+**The attack on the table** (r = 1, M = 1; log in `adversary_rule_log.txt`; each cycle fits the table to all packings so far, attacks it, and adds what comes close):
+
+| cycle | fitted to | packings above the limit | worst |
+|---|---|---|---|
+| 1 | 307 | 3 | 1.029 |
+| 2 | 334 | 0 | 1 |
+| 3 | 347 | 1 | 1.030 |
+| 4 | 370 | 0 | 1 |
+| 5 | 393 | 4 | 1.030 |
+| 6 | 415 | 1 | 1.030 |
+| 11 (new fit, see below) | 432 | 0 | 0.987 |
+
+- Every packing that broke a table is repaired by the next one: the largest cost on the fitted packings was 1 each time.
+- The breaks are not caused by missing entries. All entries occur in the fitted packings.
+- *Mistake in the fits 1 to 6:* among tables with the same largest cost the program kept the first, not the one with the smallest mean (0.84 instead of 0.80). `shared_rule_ties.py` corrects this, and cycle 11 uses it.
+- One cycle without a break is a test, not a proof.
+
+## 15. A payment program with coherent orders
+Status: **floating point experiments with a simplified model. Not a proof of any bound.**
+
+This is the next version announced in Section 13 (`chain_lp.py`, with the search `chain_search.cpp`; compile the latter to `chain_search`).
+
+**Orders.** Take two strands with a common run (consecutive common faces, the lower strand stays below). The sides on which they come together and separate are given by their words. If they agree there is no crossing. If not, there is one, in the cell of the run where it is cheapest; the choice may depend on the phase and the structure.
+
+**The program.** Unknown: a potential on words, payments of a cell (to above and below, depending on R edges on each side), and height offsets (depending on 1 edge on each side). For every word the joints and the payments cost at most lambda on average, and for every chain of at most KC cells the payments cover the crossing. Slope = 3 / lambda, and slope 4 needs lambda = 3/4. The search finds the violated chains for the present values and adds them, until there are none.
+
+| longest straight run | R | heights | lambda | slope |
+|---|---|---|---|---|
+| 2 | 2 | window | 0.75 | **4** |
+| 3 | 2 | window | 0.8077 | 3.714 |
+| 3 | 2 | free, at most 1/4 | 0.7664 | 3.914 |
+| 3 | 2 | free, at most 1 | 0.7655 | 3.919 |
+
+(gap 1, KC = 4. For runs up to 2, gap 2 and KC = 5 also give 4.)
+
+- *Agreement with the packings:* for the window rule the program gives 0.8077 / 0.75 = 1.077. The worst packing found has 1.0725.
+- With free heights the problem is not convex, because the cheapest cell depends on the heights. So 3.919 need not be the best value.
+
+**What the model leaves out**
+1. Each pair of strands chooses its crossing alone. For three strands the orders at a face may not fit together.
+2. Strands that turn back in a view, and straight runs longer than 3 (4 with the window rule: 0.80 with KC = 5, not comparable).
+3. Exact arithmetic.
+
+**Two mistakes corrected on the way.** Left and right were exchanged at the first cell of a run (all values before that, about 3.0 to 3.1, are void). In the program with free heights some constraints were lost after the first step.
