@@ -323,8 +323,26 @@ Section 18 first said that only strands that double back break the window rule. 
 | 4 | 24 million | 1.0123, two strands |
 | **3** | 83 million | **1.0000** |
 
-So finite runs of 4 break the window rule (slope at most 3.943 there), and for runs up to 3 nothing found breaks it. A longer search for runs up to 3 is under way.
+So finite runs of 4 break the window rule (slope at most 3.943 there), and for runs up to 3 nothing found breaks it. A longer search for runs up to 3 (4 x 45 min, 2.9 thousand million evaluations, started from the packings at the limit) also stops at exactly 1.0000.
 
 **There is no room for runs up to 3.** I expected that real packings with runs of 3 stay below the limit, because the phantom of Section 17 does not exist. This is false: `tight_runs3.txt` has 77 packings exactly at the limit (as found, with rotated copies), and 70 of them have runs of 3, for example `2 4 4 0 uunuuunuuunuuunu 16 sssdsssdsssdsssd` (flat strands `uuun`) and `4 3 2 0 eeenneeednwnnwnd`. The phantom costs 1/4 more than the limit for each run of 3; real packings cost 0 more. A proof with window heights must therefore be exact on all of these packings at once. This helps to find it: in the dual program every payment used by one of them is forced to be tight.
 
 **What follows.** Splitting the problem into "no reversals: window rule" and "reversals: special heights" does not work for long runs. For runs up to 3 without reversals no known packing breaks the window rule, so N1 may still start with window heights there. For all words N1 has to be combined with a table of offsets.
+
+## 20. Pay only for crossings that happen: a statement about one strand
+Status: **floating point experiment on real packings; not a proof.** Runs up to 3, no reversals, no infinite lines, plain window heights.
+
+In the program of Sections 16 to 18 a strand pays at every cell, whether another strand crosses there or not. Here a strand pays **only for real crossings**, and the cost of each crossing is shared by its two strands. The share may depend on a *class*: the edges of both strands along their common run, RC more edges on each side, and the gaps at both ends. It respects the symmetries; symmetric classes have share 1/2. Joint costs stay with their strand.
+
+If a table of shares keeps **every single strand** at cost at most 3/4 for each edge, in every packing, then summing over the strands gives the window rule. The statement is about one strand and the strands that cross it, not about the whole packing.
+
+| shares | classes | largest cost of one strand / (3L/4) |
+|---|---|---|
+| always 1/2 | - | 1.0417 (attack: 4 x 90 s) |
+| RC = 0 | 4 | at least 1.0303 (best fit to 1084 packings) |
+| RC = 1 | 111 | at least 1.0118 (best fit) |
+| **RC = 2** | 1100 | **1.00000** (best fit) |
+
+- The first rows are lower limits: no table with so little context can do it, up to rounding.
+- The row RC = 2 is a **fit**, with 1100 classes for 888 different strand conditions. It may fail on other packings. `shares_cycle.sh` attacks the table, adds what breaks it and fits again; the result will be written here.
+- Files: `strand_shares.cpp` (attack and data), `fit_shares.py` (linear program), `shares_pool.txt` (packings).
