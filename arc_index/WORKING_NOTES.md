@@ -1,3 +1,5 @@
+> Raw notes. `../ropelength` and `../length_volume` named below are on branch `research/handoff`.
+
 # A lower bound for lattice length by arc index
 
 Status: the best bound with a complete proof is Theorem 1, 6a <= L + C, so Len >= 3a (see arc_index_bound.tex). Theorem 7 (18/5) and Remark 8 (300/83) have a GAP, see Section 14: treat them as not proved.

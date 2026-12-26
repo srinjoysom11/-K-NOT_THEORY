@@ -1,6 +1,25 @@
 # Open problems
 
-Sign up in `CLAIMS.md` first. Difficulty: 1 = routine, 5 = nobody knows how. IDs L1 to L5 in `../handoff/05_OPEN_PROBLEMS.md` are older and shorter versions; use the IDs here.
+Sign up in `CLAIMS.md` first. Difficulty: 1 = routine, 5 = nobody knows how.
+
+## Now (26 December 2026)
+Goal: slope 4. The program of file 17 bounds the cost of the three views by lambda * L, and the slope is 3 / lambda. Slope 4 needs lambda <= 3/4; lambda below 27/34 = 0.7941 for all words already beats the proven 34/9.
+
+| ID | Problem | Difficulty | First step | Finish line |
+|---|---|---|---|---|
+| **N1** | Three-strand geometry in the program. Its present value 11/14 comes from a packing that does not exist (file 17, Section 17) | 4 | Flat words, runs <= 3, window heights. Add transfers between a run and the jogs that cross it. Find rows with a SAT solver, for patches of radius 3; `phantom_weave.py` has the geometry | lambda clearly below 11/14 on flat words, or a proof that such transfers cannot do it |
+| **N2** | Heights better than the window rule, in the program of file 17, Section 16 | 4 | The search fixes the crossing cell of each cut, so it is only local. Move the offsets in small steps and choose the cells again each time | a table with lambda below 11/14 for runs <= 3 |
+| **N3** | Strands that double back in one view | 3 | file 10, Section 4 treats them for the window rule; add their words, joints and chains to `neighbour_lp_mix.py` | the values of file 17, Section 18 for all words |
+| **N4** | A better proven bound than 34/9 | 3 | Payments that see 3 edges, with the mix (`neighbour_lp_mix.py 4 3 1 6 - fixed`, hours). See `CLAIMS.md` for the state of this run | lambda < 27/34 for all words (needs N3 and all run lengths), then an exact rational certificate |
+| **N5** | Write out the gluing of boxes, and check two references at the source | 2 | file 17, Section 5: Cromwell 1995 (sum formula for alpha), Janse van Rensburg and Promislow 1995, Lemma 1 | a proof without "not written out" |
+| **N6** | Pinwheels in a shortest polygon | 5 | file 16, Sections 7 to 13, and the normal form of file 15 | every straight joint of some shortest polygon has at most two used sides, or a counterexample |
+| **N7** | Try to refute slope 4 | 3 | families K_n with Len/alpha -> s < 4; dense packings whose **best** heights cost more than 3L/4 (`corridors/best_heights/heights_kernel.cpp`) | an explicit family or packing |
+| **N8** | The conditional theorem (file 16, Section 11) in Lean | 3 | the curve and the costs are already in `lean/lattice` | a Lean theorem with the hypothesis on used sides |
+
+N1 and N2 are needed **together** for slope 4: a real pinwheel breaks the window rule, so geometry alone is not enough.
+
+## Older list
+Written before the bound 34/9. **Done:** C14 (Lean). **Settled for the bounds themselves:** C1, C2, C5 and C6, because 34/9 and 6 alpha <= L + C are proved in Lean. The targets of C7, C8, C16, C17 (18/5, 10/3 and similar) are below 34/9; keep them only for their ideas. **Still open and useful:** C3, C4, C9, C10, C11, C12, C13, C15, C18, C19, C20.
 
 | ID | Problem | Difficulty | Finish line |
 |---|---|---|---|
@@ -25,9 +44,9 @@ Sign up in `CLAIMS.md` first. Difficulty: 1 = routine, 5 = nobody knows how. IDs
 | **C19** | Adaptive height warping Delta_z & S^2-averaged L^1 ropelength | 3 | 15-min Python stress-tests on 249 polygons + stacked crystals + periodic blockers (`09_NEON_FINDINGS_AND_LEADS.md` §3.2, §3.4) |
 | **C20** | Dual max-flow / cycle-girth on decoupled W_v^dec | 4 | extract optimal dual cycles of (f_x, f_y, f_z) on polygons & weaves; test whether Empty-Box girth bounds worst cycle profit/len <= 1/4 |
 
-## First steps
+## First steps (older list)
 - **C1, C2:** read `02_METHOD_AND_PROOFS.md`, Section 8. Do not start from the scripts. Rebuild the sign conventions yourself on the trefoil.
-- **C3:** `cd ../handoff/experiments/lattice_heights && python3 W.py 249` shows the data. Then run `ann` in mode `min` with knotted starting words, not only from the square.
+- **C3:** `cd experiments/lattice_heights && python3 W.py 249` shows the data. Then run `ann` in mode `min` with knotted starting words, not only from the square.
 - **C4:** list all ways in which the flip of the corner in `ene` can be blocked. A blocked flip means that P passes through the fourth corner of that square.
 - **C5:** draw a vertical run of length 1 with one strand crossing just above its lower end and one just below its upper end.
 - **C6:** read WN 13 in `../arc_index/WORKING_NOTES.md`, then `allwords_v2_corrected.cpp`.
@@ -38,10 +57,7 @@ Sign up in `CLAIMS.md` first. Difficulty: 1 = routine, 5 = nobody knows how. IDs
 - **C12:** use periodic boundary conditions in the linear program of `W.py`.
 - **C16–C20:** see `09_NEON_FINDINGS_AND_LEADS.md` for exact definitions, baselines, and 15-minute Python stress-tests.
 
-## What I would do first
-C2, then C5, then C4, then C3. C2 protects everything else. C5 and C4 give a better theorem even if they succeed only in part. C3 is the most direct road to the full conjecture.
-
 ## Prompt for a new agent
-> Work in the repository srinjoysom11/-K-NOT_THEORY. Check out `research/arc-index-conjecture` and read `lattice_conjecture/README.md`, then files 01, 02 and 04 in that folder. Your task is problem **[ID]** in `06_OPEN_PROBLEMS.md`. Add a line to `CLAIMS.md` and push it. Then work on your own branch `research/[ID]-[short name]`, started from `research/arc-index-conjecture`.
+> Work in the repository srinjoysom11/-K-NOT_THEORY. Check out `research/arc-index-conjecture` and read `README.md` at the root and the four files that it lists under "Read next". Your task is problem **[ID]** in `06_OPEN_PROBLEMS.md`. Add a line to `CLAIMS.md` and push it. Then work on your own branch `research/[ID]-[short name]`, started from `research/arc-index-conjecture`.
 > Keep these apart in everything you write: proved, exact computation, numerical test, search, idea. Do not announce a constant before the proof is written in full and you have tried to break it. The constants 18/5 and 300/83 are not proved. Assume only published theorems, with references.
 > If you get stuck, write down exactly where, add it to `04_DEAD_ENDS.md`, and push. A clear failure is a result.

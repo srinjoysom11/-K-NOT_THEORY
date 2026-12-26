@@ -25,6 +25,14 @@ Read this before you start. "Revive if" says what would make the idea worth anot
 | Local corner-flip discharging for C/L < 1 | parallel packed `enu` staircases fill Z^3 with C = L, zero valid flips, zero `a,b,-a`, zero empty-box shortcuts | proved obstruction | any proof of C <= rho L must use global knottedness |
 | Pure smooth ropelength bounds | R(3_1)/alpha(3_1) ~ 3.274 < 4 | proved ceiling < 4 | charge S^2-averaged smoothed curve against L^1 length L instead of Euclidean length (`09_NEON_FINDINGS_AND_LEADS.md` §3.4) |
 | Independent reversal signs t+ != t- in master inequality | breaks writhe wr(D) cancellation between xi+ and xi- (falsely gives 3 < 5 on 3_1) | proved bug to avoid | always share one fixed planar diagram D (or shared t) |
+| Window heights with any payments, for all packings | a real pinwheel costs 34 where slope 4 allows 33 | exact example (packing, not shown to be part of a shortest knot polygon) | you use a normal form (files 15, 16) or better heights (file 17) |
+| Conjecture S (sharp or cut, X <= L/4) as stated | pinwheel packings break it | exact examples | only for shortest polygons, see file 15 |
+| A flat extra share for the third strand | falls back to 34/9 | computed | you treat the three strands together |
+| Dropping the phase classes of the height table | runs up to 2: 0.875 in place of 0.75 | computed | never |
+| More height per level, the same everywhere | value rises from 0.786 to 0.803 at once | computed, window heights | together with new offsets |
+| Heights that react to the crossing neighbour, alone | no gain if all jogs bend the same way as the run ends | argument and small computation | together with three-strand geometry |
+| Collapsing strips of width 2 onto the axis | edges across a slit seem to need 2 arcs in large packings: slope 3 | argument, not a proof | you can put them into one page |
+| Offsets from the pairwise program of file 17, Section 15 | above the limit when strands double back; payments for gap >= 2 were missing | computed | search again in the program of Section 16 |
 
 ## Lessons
 1. **Write the proof out.** Notes with "the crossing can be made where..." hid the gap in 18/5.

@@ -23,7 +23,7 @@ The two jammed packings:
 
 (Vertex number = (x*Ny + y)*Nz + z.) No edge can be removed by square moves in blocks of 8 and 27 copies (`unjam.cpp`, up to 60 million steps). But if one strand is taken out of a block of 27 copies, the rest collapses: 867 to about 375 edges for J34 and 666 to 450 for J25 (`unjam_defect.cpp`).
 So the flip lemma does not save the fixed mix. With J25 and J34 the fixed mix is limited to 3.971 and 3.988, instead of 3.927.
-Idea, not tested: a finite polygon has a boundary, so a large jammed part could be loosened from outside. This would give 4 alpha <= L + (error of the size of the boundary), not a constant c.
+Idea, not tested: a finite polygon has a boundary, so a large jammed part could be loosened from outside. This would give 4 alpha <= L + (error of the size of the boundary), not a constant c. **Correction (26 December 2026):** such errors are harmless if they are small against L: by the lemma in file 17, Section 5, they still give Len >= 4 alpha - 8.
 
 ## Route 3: the better bound in each region
 A and B are bad for different bounds. Suppose one curve could use the rule in one part of the polygon and Theorem 1 in another part, at no extra cost. Then the obstacle would have to be one region with r > 1/4 and q > 1/4.

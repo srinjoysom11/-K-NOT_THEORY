@@ -6,7 +6,7 @@ def one(a):
         ps=pieces(w,A);F+=wrong(ps)[0];T+=tcost(ps)
     T-=n/2;C=sum(w[i]!=w[i-1] for i in range(n));return nm,n,C,T,F,n/3-T-F-C/6
 if __name__=='__main__':
-    R=os.path.dirname(os.path.abspath(__file__))+'/../../handoff/experiments/' if 0 else __import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../handoff/experiments/'
+    R=os.path.dirname(os.path.abspath(__file__))+'/../experiments/' if 0 else __import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../experiments/'
     W=[(r['knot'],tuple('ewnsud'.index(c) for c in r['direction_word'])) for r in csv.DictReader(open(R+'sc.csv'))]
     W=[x for x in W if not any(x[1][i]^1==x[1][i-2] for i in range(len(x[1])))]
     with Pool(3) as p:r=p.map(one,W,chunksize=4)

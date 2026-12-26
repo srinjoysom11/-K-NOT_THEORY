@@ -150,7 +150,7 @@ Each idea targets a specific structural barrier that capped previous proofs belo
 
 ### 3.4 $S^2$-Averaged Ropelength Machinery Charged Against the $\mathbb{Z}^3$ $L^1$-Metric
 - **Barrier bypassed:** Smooth ropelength has $R(3_1)/\alpha(3_1) \approx 3.274 < 4$, while discrete 3-axis averaging aligns poorly with staircases/coils.
-- **Idea:** Apply the continuous $S^2$-averaged height-squeezing + relaxed-order + barycentre repair machinery (from `../handoff/02_ROPELENGTH_THEOREMS.md`) to a 3D smoothed curve $\gamma(P)$ inside the Voronoi $1/2$-tube of $P$, **charged against $L^1$ length $L$**:
+- **Idea:** Apply the continuous $S^2$-averaged height-squeezing + relaxed-order + barycentre repair machinery (from `handoff/02_ROPELENGTH_THEOREMS.md` on branch `research/handoff`) to a 3D smoothed curve $\gamma(P)$ inside the Voronoi $1/2$-tube of $P$, **charged against $L^1$ length $L$**:
   - Straight edge `e`: $\mathbb{E}_{S^2}[\frac{1}{2}|\cos\theta|] = 0.2500$ (exact slope $4$).
   - 2D staircase `en` / `nnee`: shrinks by $1/\sqrt{2} \implies 0.1768$ (slope $5.66$).
   - 3D staircase `enu`: shrinks by $1/\sqrt{3} \implies 0.1443$ (slope $6.93$).

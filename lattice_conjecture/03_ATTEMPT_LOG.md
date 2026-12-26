@@ -86,7 +86,7 @@ Fixed directions cannot reach 4: turning alone is 0.30 per edge, slope 15/4. So 
 - Corrected rules cost more: straight strands may not lean, 0.50; leaning allowed, at most 0.3875; other splits between the strands 0.45 and 0.50.
 *Lesson:* the certificate method works and is reusable. What is missing is a payment rule that covers all conflicts. Single-strand rules assume the worst neighbour everywhere.
 
-## 11. Looking along diagonals (`../handoff/experiments/lattice_halving/cyc.py`, `lp.py`)
+## 11. Looking along diagonals (`experiments/lattice_halving/cyc.py`, `lp.py`)
 Along a body diagonal (1,1,1) no edge is vertical, and strands over one point are 3 levels apart. So no wrong orders occur at all. The mean cost over the four diagonals is exactly 1/3 per edge: slope 3 again. The same words are worst for the axis bound: every three consecutive edges in three different directions, for example `enuenu...`. A linear program that mixes both, with free offsets, stays at 1/3.
 Face diagonals (1,1,0): a hand estimate for the helix gave about 1/4 per edge, but the order at crossings was **not** checked. Not followed further, because halving worked first.
 
@@ -107,9 +107,9 @@ alpha(K # K') = alpha(K) + alpha(K') - 2. If joining two polygons saves s in L +
 
 ## 15. Other invariants (WN 18)
 - Len >= (58/9) b(K), b = braid index, from alpha >= 2b (Cromwell).
-- Len > Vol(K)/305 for hyperbolic K (`../length_volume/`).
+- Len > Vol(K)/305 for hyperbolic K (`length_volume/`).
 - det(K) <= alpha^(alpha/2) / 2^(alpha - 1). Not new in substance.
-- The same method gives ropelength bounds, where it works better (`../handoff/02_ROPELENGTH_THEOREMS.md`). **Read it for ideas:** the trick that raised 2.7 to 2.8 there (allow a few wrong orders, pay for repairs, use averaged curves) has not been tried on the lattice.
+- The same method gives ropelength bounds, where it works better (`handoff/02_ROPELENGTH_THEOREMS.md` on branch `research/handoff`). **Read it for ideas:** the trick that raised 2.7 to 2.8 there (allow a few wrong orders, pay for repairs, use averaged curves) has not been tried on the lattice.
 
 ## How far each announced constant got
 | Constant | Announced as | Now |

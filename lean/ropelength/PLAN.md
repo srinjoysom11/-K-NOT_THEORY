@@ -1,3 +1,5 @@
+> Kept for reference. The paper and `scripts/` named below are on branch `research/handoff`; paths to `../tophyp` do not exist here.
+
 # Plan: finish the Lean proof that R(K) >= 2.7 (Cr(K) + 2) for non-split alternating links
 
 **Finished.** `ropelength_ge_of_alternating` in `Smooth.lean` is the statement of the paper, with only published theorems as hypotheses; see `README.md`. The rest of this file is a record. Still open: a review of the definitions and hypotheses by an expert.

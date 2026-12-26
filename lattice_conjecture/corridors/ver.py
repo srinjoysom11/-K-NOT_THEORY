@@ -112,7 +112,7 @@ def test(a):
 if __name__=='__main__':
     # payments must satisfy the constraints exactly
     S,Z1,Z2,Z3=X[:4];print('S,Z rows',2*S+Z1,3*S+Z2,4*S+Z3,'pair rows min',min(X[4+i]+X[4+j]+2*S*(l[1]=='S') for i,k in enumerate(KS) for j,l in enumerate(KS) if k[0]=='s' and l[0]=='t' and compat(k[1],k[2],l[1],l[2])))
-    R=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../handoff/experiments/'
+    R=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../experiments/'
     words=[(r['knot'],tuple('ewnsud'.index(c) for c in r['direction_word'])) for r in csv.DictReader(open(R+'sc.csv'))]
     words=[x for x in words if not any(x[1][i]^1==x[1][i-2] for i in range(len(x[1])))][:int(sys.argv[1])]
     inv={r['knot']:int(r['arc_index']) for r in csv.DictReader(open(R+'inv.csv')) if r['arc_index']}

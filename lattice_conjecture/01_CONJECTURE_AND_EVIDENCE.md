@@ -32,7 +32,7 @@ These branches move quickly. Read their current state before you rely on a row.
 An older message of this project says that alpha = 8 is the first open case. That used only published lengths and is out of date.
 
 ## 3. The table
-`../handoff/experiments/inv.csv`: 801 prime knots with at most 11 crossings. 249 lengths come from the literature, 552 from this project's annealing. Except where Section 2 applies, they are upper bounds for Len.
+`experiments/inv.csv`: 801 prime knots with at most 11 crossings. 249 lengths come from the literature, 552 from this project's annealing. Except where Section 2 applies, they are upper bounds for Len.
 
 | alpha | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
 |---|---|---|---|---|---|---|---|---|---|

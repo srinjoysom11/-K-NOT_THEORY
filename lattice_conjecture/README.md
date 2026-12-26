@@ -1,13 +1,15 @@
-# The conjecture Len(K) >= 4 alpha(K) + 4: handoff
+# The conjecture Len(K) >= 4 alpha(K) + 4: index of the notes
 
 **Conjecture.** For every nontrivial knot K, Len(K) >= 4 alpha(K) + 4, with equality only for the trefoil.
 Len(K) is the least number of edges of a cubic lattice polygon of type K. alpha(K) is the arc index.
 
 **Status: open.** Best bound with a written proof: **Len(K) >= (34/9) alpha(K)**, 34/9 = 3.778 (`11_CELL_PAYMENTS_34_9.md`, 25 December 2026). Before that: 117/32 = 3.656 and 29/9 = 3.222. **The bound 34/9 is proved in Lean** (`lean/lattice`, theorem `Lattice.Cut.thirty_four`, 26 December 2026) from two published theorems (isotopy extension, Edwards-Kirby; TB(K) + TB(mirror K) = -alpha(K), Dynnikov-Prasolov) and nothing else unproved. The Lean drawing differs from the one in files 10 and 11, so the text of those files still needs a referee.
 
-This folder is for agents who continue the work. It is complete for this conjecture. Ropelength and other topics are in `../handoff/`.
+New here? Read `../README.md` first: it has the current state and the short reading list. This page is the full index. Ropelength and other topics are on branch `research/handoff`.
 
-## Read in this order
+## All files
+Files 01 to 09 are the older phase. The present proof starts with file 10.
+
 | File | Content |
 |---|---|
 | `01_CONJECTURE_AND_EVIDENCE.md` | exact statement, which cases are settled, data, sharper statements that would imply it |
@@ -15,7 +17,7 @@ This folder is for agents who continue the work. It is complete for this conject
 | `03_ATTEMPT_LOG.md` | everything tried, in order, with what each attempt taught us |
 | `04_DEAD_ENDS.md` | short table: idea, why it failed, what could revive it |
 | `05_ROADS_TO_FOUR.md` | the routes to slope 4 and to the "+4" that are still open |
-| `06_OPEN_PROBLEMS.md` | tasks with a first step and a finish line, and a prompt for a new agent |
+| `06_OPEN_PROBLEMS.md` | **what to do now**, with first steps; then the older list; a prompt for a new agent |
 | `07_TOOLS.md` | every script, how to run it, expected output, test words, pitfalls |
 | `08_LITERATURE.md` | sources, and what was and was not found |
 | `09_NEON_FINDINGS_AND_LEADS.md` | Neon handoff: Empty-Box Shortcut Lemma, cut-corners audit, Leads 1–4, 5 out-of-the-box ideas |
@@ -25,7 +27,8 @@ This folder is for agents who continue the work. It is complete for this conject
 | `13_SHARP_OR_CUT.md` | One construction that contains both bounds, and one inequality that would give 4 alpha <= Len. False for strands that obey only the proved lemmas (Section 6), open for shortest polygons |
 | `14_LITERATURE.md` | Papers found on 2026-12-25, what we can use from them, and which ones we still need |
 | `15_NORMAL_FORM.md` | Choose the shortest polygon with the least cost. All packings that broke the earlier conjecture end below the limit. Not proved |
-| `16_TWO_SIDES.md` | **Best lead.** Slope 4 follows (floating point) if every straight joint pays on at most two of its four sides. The curve is the one already in Lean. The missing lemma is stated there |
+| `16_TWO_SIDES.md` | Conditional theorem: slope 4 follows if every straight joint pays on at most two of its four sides. The curve is the one already in Lean. The missing lemma is stated there |
+| `17_BEST_HEIGHTS.md` | **Current line of attack.** Better heights make the known hard packings cheap; linear programs that look for a height rule that can be proved; what blocks them |
 | `CLAIMS.md` | sign up here before you start |
 
 ## Status table

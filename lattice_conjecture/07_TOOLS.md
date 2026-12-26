@@ -1,6 +1,8 @@
-# Tools
+# Tools of the older phase (files 01 to 09)
 
-Scripts are in `../arc_index/`, `../handoff/experiments/lattice_heights/` (LH) and `../handoff/experiments/lattice_halving/` (HV). Run Python scripts **from their own folder**. They need numpy and scipy.
+For files 10 to 17 see `corridors/`, and the READMEs in `corridors/contest/` and `corridors/pinwheel/`. The current program is `corridors/best_heights/neighbour_lp_mix.py`; its test is in the README at the root.
+
+Scripts are in `../arc_index/`, `experiments/lattice_heights/` (LH) and `experiments/lattice_halving/` (HV). Run Python scripts **from their own folder**. They need numpy and scipy.
 C++: `g++ -O2 -std=c++17 file.cpp -o name`. All compile. Put binaries outside the repository.
 "Checked" = run again on 25 December 2026 for this handoff, with the output shown.
 
@@ -65,4 +67,4 @@ Repeated words are open paths, not polygons. A bound for closed walks in the wor
 4. A coarse grid of directions gives upper bounds for prices that are too high. Do not conclude "counterexample" from it.
 5. Names: 10_83 and 10_86 are exchanged between KnotInfo and SnapPy.
 6. In tables `len` is a known length, not Len.
-7. Many scripts read `../sc.csv` and `../inv.csv`, which exist in `handoff/experiments/`.
+7. Many scripts read `../sc.csv` and `../inv.csv`, which exist in `experiments/`.

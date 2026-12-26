@@ -8,4 +8,4 @@
 | `min_corners_long_run.txt` | the same, 90 seconds each, for the 7 knots left over by the short run |
 
 Letters: e, w = +x, -x; n, s = +y, -y; u, d = +z, -z.
-The table with 801 knots is `../../handoff/experiments/inv.csv`; the 249 words are in `../../arc_index/polygons.txt`.
+The table with 801 knots is `../experiments/inv.csv`; the 249 words are in `../../arc_index/polygons.txt`.

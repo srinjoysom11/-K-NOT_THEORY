@@ -1,3 +1,5 @@
+> On this branch this package is here because `lean/lattice` imports it. The paper `ropelength/ropelength.tex` and the ropelength notes are on branch `research/handoff`.
+
 # Lean files for `ropelength/ropelength.tex`
 
 Lean 4.25.0 with Mathlib v4.25.0. Build with `lake build`; it also prints the axioms (only `propext`, `Classical.choice`, `Quot.sound`).
