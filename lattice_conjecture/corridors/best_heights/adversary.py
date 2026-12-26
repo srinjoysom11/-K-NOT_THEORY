@@ -1,17 +1,22 @@
-
-import sys,random,math,subprocess,time,os
-import hcost as h
+# adversary on the native kernel: seed secs dep seedfile. Anneals a packing to maximise cost/(3L/4) with heights within 1/2 of the window.
+import sys,random,math,subprocess,time
 sd,secs,dep=int(sys.argv[1]),float(sys.argv[2]),int(sys.argv[3]);random.seed(sd)
-M=subprocess.Popen(['./mut'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
-SD=[l.strip() for l in open(sys.argv[4]) if l.strip()];t0=time.time();top=0;n=0
+P=lambda a:subprocess.Popen(a,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+M=P(['./mut']);H={k:P(['./heights_kernel','0.5','8',str(k),'1']) for k in(3000,30000,400000)}
+def ask(p,s):p.stdin.write(s+'\n');p.stdin.flush();return p.stdout.readline().strip()
+def cost(k,l):
+    t=ask(H[k],l).split();return None if t[0]=='none' else float(t[0])
+SD=[l.strip() for l in open(sys.argv[4]) if l.strip()];t0=time.time();n=0
 while time.time()-t0<secs:
-    cur=random.choice(SD);r=h.cost(cur,.3);f=r[0] if r and r[0] else 0;best=(f,cur);t1=time.time();run=min(240,secs/4)
-    while time.time()-t1<run and time.time()-t0<secs:
-        M.stdin.write('%d %d %.2f %d %s\n'%(random.randrange(10**9),random.choice([3,10,40,200]),-random.uniform(.3,2),dep,cur));M.stdin.flush();y=M.stdout.readline().strip()
+    cur=random.choice(SD);f=cost(30000,cur) or 0;best=(f,cur);t1=time.time();run=90
+    while (u:=(time.time()-t1)/run)<1:
+        y=ask(M,'%d %d %.2f %d %s'%(random.randrange(10**9),random.choice([3,10,40,200]),-random.uniform(.3,2),dep,cur))
         if y=='bad' or not y or y==cur:continue
-        r=h.cost(y,.3);n+=1
-        if not r or not r[0]:continue
-        T=.03*(1-(time.time()-t1)/run)+1e-3
-        if r[0]>=f or random.random()<math.exp((r[0]-f)/T):f=r[0];cur=y
+        r=cost(3000,y);n+=1
+        if r is None:continue
+        T=.04*(1-u)+1e-3
+        if r<f+3*T:r=min(r,r)
+        if r>best[0]-.02:r=cost(30000,y)
+        if r>=f or random.random()<math.exp((r-f)/T):f=r;cur=y
         if f>best[0]:best=(f,cur)
-    c=h.cost(best[1],15);print('%.4f'%c[0],'(quick %.4f)'%best[0],'E',c[1],'tried',n,'|',best[1],flush=True)
+    c=cost(400000,best[1]);print('%.4f'%c,'quick %.4f'%best[0],'n',n,'|',best[1],flush=True)

@@ -82,3 +82,16 @@ What is **not** shown: that the best choice costs at most 3L/4 for every shortes
 - Already the choice of the best phase, with no correction, is enough on these packings. The proofs of 117/32 and 34/9 take the *mean* over the phase. For a long polygon one phase for everything gains nothing, because parts can prefer different phases; so the phase must change from box to box (Section 5).
 - **Weak point:** these packings were bred against the *old* cost. `adversary.py` looks for packings that are bad for the *new* cost (d = 1/2).
 
+## 9. Fast kernel
+`heights_kernel.cpp` (C++, no libraries) computes the cost of Section 6 by annealing heights and strand positions together. Orders come from positions, so they are always consistent, and any number of reversals in a row is allowed (the Python program stops there).
+Build: `g++ -O3 -march=native -o heights_kernel heights_kernel.cpp`. Input: one packing per line. Arguments: d, number of phases, moves, seed.
+
+Check against the integer programs of `near_window.py` on the 86 packings of Section 8 (`compare_kernel.py`; it needs the two input lists, which are not stored):
+- d = 0: equal on all 49 packings with even cells, never worse on the other 37.
+- d = 1/2: equal on 62, better on 20, worse on 4 (by at most 0.046). Both programs are heuristic here, and both give *upper* bounds for the best cost.
+- For odd cells the two programs treat the slope differently (the kernel averages the two nearest rises), so differences there are expected.
+
+Speed in the adversary: about 23 packings a second on one core, before about 0.5.
+
+`snapcanon` (census/kernel, on `main`) computes a canonical name of a knot from a diagram. The slow step here is an optimisation, not naming a knot, so it does not speed this up. It can serve later to check that moves keep the knot type and to name knots built from packings (hyperbolic knots only; other knots get no name from it).
+

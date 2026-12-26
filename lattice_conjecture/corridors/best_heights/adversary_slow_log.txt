@@ -1,0 +1,8 @@
+0.7143 (quick 0.7143) E 14 tried 123 | 3 3 3 0 wsuseuennwu 6 uuu
+0.6667 (quick 0.6667) E 16 tried 372 | 4 4 4 9 edsedsesdeds 12 eeee
+1.0000 (quick 1.0000) E 18 tried 120 | 3 3 3 0 eeuunneeuunneeuunn
+0.4861 (quick 0.5833) E 48 tried 287 | 3 4 4 0 unnueneuuueunnuneuueuuusswsunuednuwddwnndenneseu
+0.7037 (quick 0.7407) E 18 tried 123 | 3 3 3 0 uuu 3 eueueu 6 wuwuwu 9 uuu
+0.6667 (quick 0.6667) E 12 tried 368 | 4 4 4 4 uuuu 8 uuuu 50 nnnn
+0.6667 (quick 0.7273) E 22 tried 120 | 3 3 3 1 nwwssuunnwdseeusuueuun
+1.0000 (quick 1.0000) E 18 tried 238 | 3 3 3 0 eeuunneeuunneeuunn
