@@ -113,5 +113,24 @@ The value 1 is always and only `eeuunn`. The last row is not a real order, only 
 **Why this helps.** With fixed orders the cost is a sum of functions (1/2)|k_j - k_i - t| at joints and max(0, a - (k_j - k_i)) at crossing pairs, with integers k. This is a linear program whose dual is a flow: at most 1/2 along each joint in either direction, at most 1 from the lower to the upper strand at each crossing pair. So the target becomes: *for a simple order, every such flow has value at most (1/4 + e) L on average over the three views.*
 
 ## 12. Perhaps the polygon need not be shortest
-`nsgen.py`: 2146 random packings with **no** shortening condition (components that close up inside the cell are left out). None is above the limit, neither with best orders nor with one random order. An adversary against this stronger statement is running (`adversary_not_short.py`). If the statement is true, then no normal form and no list of forbidden words is needed.
+`nsgen.py`: 2146 random packings with **no** shortening condition (components that close up inside the cell are left out). None is above the limit, neither with best orders nor with one random order. An adversary against this stronger statement (`adversary_not_short.py`, four runs of 25 minutes, 164,131 packings in 65 searches, `adversary_not_short_log.txt`) also found **none above the limit**: largest value 0.846 with best orders, and 1 with one random order (`eeuunn` itself; next 0.827). If the statement is true, then no normal form and no list of forbidden words is needed.
+
+## 13. A linear program for the rule itself (first version: too weak)
+If the orders are fixed by a rule with random signs, the expected cost is a sum over joints and over pairs of strands, and each term is convex in the heights. So one linear program can choose these together:
+- the heights: window centre + an offset that depends on the local word and the phase;
+- the payments of a cell to the strands above and below it (as in file 11);
+- the potentials on words.
+
+Real offsets are enough: rounding all heights with one common random threshold gives integers with the same expected cost, because all kinks are at integers. The value v of the program gives 3 alpha <= v L up to errors that Section 5 allows, once the gluing is written out. Slope 4 needs v <= 3/4.
+
+`rule_lp.py K D M` is a first version. An offset depends only on one cell (turn and vertical step). Words with a reversal in some view, and vertical runs longer than K, are left out, so its values are **not** bounds for all words.
+
+| Order rule | words | slope |
+|---|---|---|
+| fully random at each face | all of the above | 2.4 |
+| sorted by level, random sign for x-faces and for y-faces | all of the above | 2.4 |
+| the same | no box words | 3.0 |
+
+Free offsets gain nothing over the window rule here. **Reason** (dual solution, option `dual`): the word `enu enu ...` stacked over copies of itself. Parallel copies never need to cross, but these orders make them cross at half of their corners. In the packings of Section 11 there was enough room for this loss; in the program there is not.
+**Next version:** two strands that run together get their order from the places where they separate, as in the chains of file 11, so parallel strands never cross.
 
