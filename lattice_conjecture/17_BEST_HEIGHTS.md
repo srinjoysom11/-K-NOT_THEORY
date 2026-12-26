@@ -276,3 +276,16 @@ So this program finds the proven 34/9 again by another way. The phantom of Secti
 **Two more ideas checked.**
 - *Heights that react to the crossing neighbour* (advisor). A jog over a straight run of three costs 1/4, all in one structure: in L if it bends one way, in R if it bends the other way (computed for four kinds of run). Lowering the run gains only for one of the two bends. All jogs of the phantom may bend the other way, so this idea alone leaves 11/14.
 - *Comb collapse* (collapse strips of width 2 onto the axis; one arc for each edge across a slit, so L/6 at first sight). This looks hopeless (an argument, not a proof): to put such an edge into one page it must be swung past all edges deeper in the same slit. In a large packing their number grows with the size, and some of them have a height interval that contains an end of our edge. Then the edge needs 2 arcs, which gives only slope 3.
+
+**Doubling back is what breaks the window rule** (floating point; best crossing cell for each pair; `check_table_on_packings.py` with an empty table on `packings_1016.txt`, the packings of files 13 to 17 put together). 95 of the 1016 packings have no reversal in any view. For all 95 the cost with the window heights is at most 3L/4:
+
+| longest run | packings | largest cost / (3L/4) |
+|---|---|---|
+| 1 | 4 | 0.6667 |
+| 2 | 23 | 1.0000 |
+| 3 | 20 | 0.9500 |
+| 4 | 3 | 0.8182 |
+| 5 | 1 | 0.7667 |
+| some strands are infinite straight lines | 44 | 0.9167 |
+
+The program leaves out the cost of infinite straight lines (1/2 for each edge); it is added by hand in the last row. All 204 packings of `violators_204.txt` contain a reversal (checked with a separate short script). So no known packing without reversals speaks against slope 4 with the plain window heights. There the obstacle is only that the program allows packings that do not exist (N1). Better heights (N2) are needed, as far as we know, only near strands that double back. The sample is small and was not made to break this statement.

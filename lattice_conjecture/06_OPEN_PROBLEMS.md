@@ -16,7 +16,7 @@ Goal: slope 4. The program of file 17 bounds the cost of the three views by lamb
 | **N7** | Try to refute slope 4 | 3 | families K_n with Len/alpha -> s < 4; dense packings whose **best** heights cost more than 3L/4 (`corridors/best_heights/heights_kernel.cpp`) | an explicit family or packing |
 | **N8** | The conditional theorem (file 16, Section 11) in Lean | 3 | the curve and the costs are already in `lean/lattice` | a Lean theorem with the hypothesis on used sides |
 
-N1 and N2 are needed **together** for slope 4: a real pinwheel breaks the window rule, so geometry alone is not enough.
+N1 and N2 are needed **together** for slope 4: a real pinwheel breaks the window rule, so geometry alone is not enough. But all known packings that break it contain strands that double back; the 95 known packings without reversals obey it (file 17, end of Section 18). So a good plan is: N1 with window heights for words without reversals, and special heights only near reversals.
 
 ## Older list
 Written before the bound 34/9. **Done:** C14 (Lean). **Settled for the bounds themselves:** C1, C2, C5 and C6, because 34/9 and 6 alpha <= L + C are proved in Lean. The targets of C7, C8, C16, C17 (18/5, 10/3 and similar) are below 34/9; keep them only for their ideas. **Still open and useful:** C3, C4, C9, C10, C11, C12, C13, C15, C18, C19, C20.
