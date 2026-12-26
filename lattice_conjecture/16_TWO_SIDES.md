@@ -151,3 +151,17 @@ So the Blocker Lemma of Section 7 can be stated locally:
 > **Blocker Lemma, local form (to prove).** Around a closed pinwheel the excess can be paid by edges at distance <= 3, and one rule for this works for all pinwheels at once.
 
 **Way to a proof.** (1) Choose the rule: which edges pay, as a function of the neighbourhood, by a linear program on the known packings. (2) Look for a neighbourhood that breaks it with a SAT solver (strands in a box around one pinwheel, all paths of Section 7 blocked, no forbidden word), add it, repeat. (3) If the solver finds none, the lemma is proved by a finite computation. Step 2 is a search over all neighbourhoods, not over repeating packings, so its answer "none" is a proof.
+
+## 9. A uniform rule: first attempt, not good enough
+Section 8 moves the excess separately in each packing. A proof needs one rule. `contest/rule.py` looks for it by a linear program, together with the list of payments: an edge near a joint with more than two used sides pays an amount that depends only on its type. Edge by edge on 135 packings (7014 edges):
+
+| The payer is described by | types | worst edge above 1/4 |
+|---|---|---|
+| distance <= 3, 7 letters | 495 | 0.0045 |
+| distance, 5 letters, number of sides on which it pays itself | 198 | 0.0022 to 0.0027 |
+| also the position relative to the piece, 3 letters | 150 | 0.0032 |
+| also the position relative to the piece, 5 letters | 467 | **0** (payments see 3 edges), 0.0015 (2 edges) |
+
+**The last rule has only learned the examples by heart.** Fitted on two thirds of the packings and tried on the pinwheel packings left out, it was broken by 40 of 57 (three splits; worst edge 0.08 above 1/4). A first version of this test was wrong (the packings left out were still enforced) and looked good; its numbers are not used.
+
+So no rule is known. Section 8 shows that the room is near in each packing, not that one simple rule finds it. Needed: many more packings with closed pinwheels, and a rule with few types, best one that is understood geometrically (who blocks the paths of Section 7).
