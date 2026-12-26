@@ -383,3 +383,29 @@ So for this class slope 4 with the window rule means: **the slack of all strands
 - The two arms of a jog end at the two corners (odd, odd) beside it: one corner on the lower side of the slab, the other corner on the upper side. If no two arms meet in a corner, each square of the grid graph has at most 2 of its 4 edges. Two arms can meet only if the strand goes `b a b c A c` (A opposite to a). These strands have more slack.
 
 **What to do next (N1).** A discharging proof: every jog gives 1/2 to each of its pairs and is then never in debt. Every middle edge with 3 or 4 jogs is in debt by 1/2 or 1 and must be paid by slack near by, in the same slab. All quantities are integers and local, so the rule can be searched by computer (patches of the slab and its neighbours) and perhaps checked by hand.
+
+### 21.4 The slack by types of runs
+Cut a strand (no reversals, not a straight line) into its straight runs. For a run of length 1 with step a, between steps p (before) and n (after): type **S** if n = p, type **T** if n is perpendicular to p. An **X window** is four consecutive steps x, p, a, x' with x' opposite to x and p, a runs of length 1.
+
+**Formula.** slack = sum over runs of length k >= 2 of (k - 2) + #S + #T - 2 #X.
+
+*Why (sketch, from the lemma in 21.1).* Each run of length k adds k to one edge of each neighbour run, in the view along its own direction: together 2L. In the third view each corner of a run of length >= 2 costs 1, so 2 for the run; for type S the two turns cancel, and for type T there is no such view. The maxima differ from this only when a neighbour run has length 1 and the two turns seen along it have the same sense. These are the X windows, each counted at both of its middle edges. So the cost is 2L + 2 #(runs of length >= 2) + 2 #X, and 3L minus this is the formula.
+
+*Test:* no difference on 148432 strands with runs of any length (`exact_slack.py`).
+
+A T run in two X windows gives five steps of a hexagon, whose ends are neighbours. The search programs exclude this as not shortest. (Not proved: another strand could pass through the hexagon.)
+
+**The counting problem.** Give each edge in the middle of a straight run (M) and each S run the charge 1 - deg/2, where deg is its number of pairs, and each T run the charge 1 - (number of its X windows). For runs up to 3 the total charge is slack - pairs. Without five-step hexagons only M edges with 3 or 4 jogs have negative charge (-1/2 or -1). **To prove: the total charge is >= 0** (and then the rare longer crossings).
+
+### 21.5 Exact solver
+All these are patterns of at most 6 edges, so a constraint solver (OR-tools CP-SAT) can decide small cases completely.
+
+| question | answer |
+|---|---|
+| least total charge on the torus 4 x 2 x 2 | 0, **complete** (`exact_torus.py`) |
+| the same on 3 x 3 x 2 | 0, **complete** |
+| 4 x 3 x 2, 3 x 3 x 3, 4 x 4 x 2 | running |
+| M edge with 4 jogs (or 3), no positive charge at all within distance 2 | **possible** (`exact_box.py 4 2 70 z`) |
+| the same within distance 3 | running |
+
+So a rule that lets only strands within distance 2 pay does not exist. "Complete" is the claim of the solver; no separate certificate was made.

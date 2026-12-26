@@ -35,7 +35,7 @@ Then sign up in `lattice_conjecture/CLAIMS.md`. The full index of files is `latt
 
 ## Set up and test
 ```bash
-pip install numpy scipy python-sat
+pip install numpy scipy python-sat ortools
 ```
 ```bash
 cd lattice_conjecture/corridors/best_heights && g++ -O2 -o neighbour_search neighbour_search.cpp
