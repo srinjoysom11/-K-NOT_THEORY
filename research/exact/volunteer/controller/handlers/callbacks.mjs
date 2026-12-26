@@ -2,7 +2,7 @@
 
 import { CAMPAIGN_ID_RE, ID_RE, iso, json, now, sameSecret } from '../lib/util.mjs';
 import { intersectRanges, parseRanges, rangeLen, subtractRanges } from '../lib/intervals.mjs';
-import { VMS_PER_RUN, claimSize, planBlock, readRow, sliceOrdered, tokens, vmRate, waitingElsewhere } from '../lib/alloc.mjs';
+import { MAX_CLAIM_S, VMS_PER_RUN, claimSize, planBlock, readRow, sliceOrdered, tokens, vmRate, waitingElsewhere } from '../lib/alloc.mjs';
 import { updateForkVelocity } from '../lib/velocity.mjs';
 import { ACTIVE, CLAIMABLE, CLAIMABLE_SQL, LIVE, alert, casSetting, exec, finish, getSettings, log, noteAuditMismatches, one, batch, q, setSetting } from '../infra/db.mjs';
 import { WORKFLOW_PATH } from '../infra/github.mjs';
@@ -136,8 +136,10 @@ async function claimOnce(request, env, ctx, step) {
 
     const runs = Math.max(1, snap.live.filter(r => ACTIVE.includes(r.state)).length);
     const claimers = runs * VMS_PER_RUN * perVm;
-    const waiting = own + waitingElsewhere(snap.live, a.id) + snap.pool;
     const speed = vmRate([me]) || vmRate(snap.live) || await priorRate(env, a.campaign);
+    // the longest claim is due already with what is free: then the other runs need not be read
+    let waiting = own + snap.pool;
+    if (!(speed && waiting * perVm / (2 * claimers * speed) > MAX_CLAIM_S)) waiting += waitingElsewhere(snap.live, a.id);
     const size = claimSize({
       waiting, claimers, rate: speed ? speed / perVm : null, left, minSecs: minClaimSecs(snap.usage, claimers, now(env)),
     });

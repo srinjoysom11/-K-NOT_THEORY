@@ -24,6 +24,14 @@ N = 56 is roughly five times N = 54: an estimated 400,000 core-hours, about two 
 N = 48.  A bound of 58 (10 targets) needs every even length from 8 to 56 tested against them.
 Six knots of length 54, five of length 56 and one of length 58 are left out: no linear quandle separates them from a shorter knot.
 
+**Before N54-rc and N56-rc start, pin a larger split** (new campaign ids; `N54-rc` has no rows yet).  A VM can work on one
+task for at most 348 minutes (20,900 s).  The longest finished task was 1,878 s at N=48, 4,869 s at N=50 and 17,460 s at N=52,
+all with split 12, so 2.6 to 3.6 times longer per step; one more split level makes the longest 2.1 to 2.7 times
+shorter (measured at N=36, splits 8 to 10).  With the pinned splits the longest task would take about 23,000 s or more at N=54 (split 13) and 30,000 s
+or more at N=56 (split 14), and the campaigns could not finish.  Suggested: N=54 split 14, 4,963,415 tasks (about 10,000 s); N=56
+split 15, 19,084,008 tasks (12,000 to 16,000 s; the task list then takes 17 s and 2 GB for each search, 8 GB for a VM).  The
+counts are from `-count-tasks` of the pinned `05956741d8dd` binary.  The proof covers any split.
+
 **The account is on Cloudflare's Free plan.**  Limits, read on 25 Dec 2026 from Cloudflare's pages.  Per invocation: 50
 external subrequests, 1,000 D1 queries (a `batch()` counts as one), 10 ms CPU.  Per day, reset at 00:00 UTC: 100,000 Worker
 requests, 5 million D1 rows read, 100,000 D1 rows written.  On 25 Dec the written rows ran out at 09:30 UTC: a claim cost

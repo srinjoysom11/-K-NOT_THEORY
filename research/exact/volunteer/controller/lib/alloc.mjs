@@ -41,13 +41,22 @@ export function sliceOrdered(ivs, from, to) {
   return out;
 }
 
-/** An assignments row with its ranges read: {ivs, total, cursor, given, waiting}. */
+/**
+ * An assignments row with its ranges: {ivs, total, cursor, given, waiting}.  They are read when first asked for: a claim
+ * sees the rows of all live runs but mostly needs its own, and the Worker has 10 ms of CPU time.
+ */
 export function readRow(row) {
-  let ivs = [];
-  try { ivs = orderedRanges(JSON.parse(row.wus || '[]')); } catch { ivs = []; }
-  const total = rangeLen(ivs);
-  const cursor = Math.min(total, Math.max(0, Math.floor(Number(row.claim_cursor) || 0)));
-  return { ...row, ivs, total, cursor, given: sliceOrdered(ivs, 0, cursor), waiting: total - cursor };
+  const r = { ...row };
+  const lazy = (name, make) => Object.defineProperty(r, name, {
+    enumerable: false, configurable: true,
+    get() { const v = make(); Object.defineProperty(r, name, { value: v }); return v; },
+  });
+  lazy('ivs', () => { try { return orderedRanges(JSON.parse(row.wus || '[]')); } catch { return []; } });
+  lazy('total', () => rangeLen(r.ivs));
+  lazy('cursor', () => Math.min(r.total, Math.max(0, Math.floor(Number(row.claim_cursor) || 0))));
+  lazy('given', () => sliceOrdered(r.ivs, 0, r.cursor));
+  lazy('waiting', () => r.total - r.cursor);
+  return r;
 }
 
 /** The ranges that vol-collect may accept from a run: what was handed to its VMs. */

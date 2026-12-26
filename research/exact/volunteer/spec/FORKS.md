@@ -546,6 +546,15 @@ Code: `controller/lib/alloc.mjs` (arithmetic), `controller/handlers/pool.mjs` (d
   with them and asks again every five minutes. A run that ends meanwhile is collected later, also after its deadline.
 - **Taking over.** A run without waiting tasks takes free ones, else half of what waits in the run where most waits.
 - **Lost answers.** Each request has a nonce; the last answer to each VM is kept (table `jobs`) and repeated.
+- **End of a VM.** After the soft limit (290 to 305 minutes) a lane starts no new task, but one it has begun may take until
+  minute 348. As long as such a lane runs, the other lanes of the VM go on; what they have begun when it ends is given
+  back. Task times differ by a factor of ten thousand, so this is the largest loss of a run.
+- **Tasks of hours.** A range in which a lane was stopped is kept in `hard:<campaign>` and is handed only to a VM that has
+  just started, one task per chunk. A single task that fails twice (`solo`) gets a VM where half of the lanes rest. A task
+  longer than 348 minutes can never be done: choose `runner.split` so that the longest is far below that.
+- **Slow forks.** A run is as wide as the fork's last long run shows it can serve. A run that still works is not cancelled
+  at its deadline (for 26 hours). There is no second run while VMs of the first still wait for a place.
+- **Failed `result` job.** It is run again once; the files of the VMs are still there.
 - **Atomicity.** Tasks move between runs in one D1 batch that first replaces a random token (`alloc:<campaign>`).
   If another request changed it since the rows were read, the batch changes nothing and is planned again. No lock.
 - **States.** `draining`: the run found nothing to claim, or its time is over; its last tasks are ending. A draining

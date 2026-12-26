@@ -563,13 +563,22 @@ function sliceOrdered(ivs, from, to) {
   return out;
 }
 
-/** An assignments row with its ranges read: {ivs, total, cursor, given, waiting}. */
+/**
+ * An assignments row with its ranges: {ivs, total, cursor, given, waiting}.  They are read when first asked for: a claim
+ * sees the rows of all live runs but mostly needs its own, and the Worker has 10 ms of CPU time.
+ */
 function readRow(row) {
-  let ivs = [];
-  try { ivs = orderedRanges(JSON.parse(row.wus || '[]')); } catch { ivs = []; }
-  const total = rangeLen(ivs);
-  const cursor = Math.min(total, Math.max(0, Math.floor(Number(row.claim_cursor) || 0)));
-  return { ...row, ivs, total, cursor, given: sliceOrdered(ivs, 0, cursor), waiting: total - cursor };
+  const r = { ...row };
+  const lazy = (name, make) => Object.defineProperty(r, name, {
+    enumerable: false, configurable: true,
+    get() { const v = make(); Object.defineProperty(r, name, { value: v }); return v; },
+  });
+  lazy('ivs', () => { try { return orderedRanges(JSON.parse(row.wus || '[]')); } catch { return []; } });
+  lazy('total', () => rangeLen(r.ivs));
+  lazy('cursor', () => Math.min(r.total, Math.max(0, Math.floor(Number(row.claim_cursor) || 0))));
+  lazy('given', () => sliceOrdered(r.ivs, 0, r.cursor));
+  lazy('waiting', () => r.total - r.cursor);
+  return r;
 }
 
 /** The ranges that vol-collect may accept from a run: what was handed to its VMs. */
@@ -2217,6 +2226,7 @@ const intersectRanges = __m_lib_intervals.intersectRanges;
 const parseRanges = __m_lib_intervals.parseRanges;
 const rangeLen = __m_lib_intervals.rangeLen;
 const subtractRanges = __m_lib_intervals.subtractRanges;
+const MAX_CLAIM_S = __m_lib_alloc.MAX_CLAIM_S;
 const VMS_PER_RUN = __m_lib_alloc.VMS_PER_RUN;
 const claimSize = __m_lib_alloc.claimSize;
 const planBlock = __m_lib_alloc.planBlock;
@@ -2390,8 +2400,10 @@ async function claimOnce(request, env, ctx, step) {
 
     const runs = Math.max(1, snap.live.filter(r => ACTIVE.includes(r.state)).length);
     const claimers = runs * VMS_PER_RUN * perVm;
-    const waiting = own + waitingElsewhere(snap.live, a.id) + snap.pool;
     const speed = vmRate([me]) || vmRate(snap.live) || await priorRate(env, a.campaign);
+    // the longest claim is due already with what is free: then the other runs need not be read
+    let waiting = own + snap.pool;
+    if (!(speed && waiting * perVm / (2 * claimers * speed) > MAX_CLAIM_S)) waiting += waitingElsewhere(snap.live, a.id);
     const size = claimSize({
       waiting, claimers, rate: speed ? speed / perVm : null, left, minSecs: minClaimSecs(snap.usage, claimers, now(env)),
     });
