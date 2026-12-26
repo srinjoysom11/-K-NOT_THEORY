@@ -404,8 +404,10 @@ All these are patterns of at most 6 edges, so a constraint solver (OR-tools CP-S
 |---|---|
 | least total charge on the torus 4 x 2 x 2 | 0, **complete** (`exact_torus.py`) |
 | the same on 3 x 3 x 2 | 0, **complete** |
-| 4 x 3 x 2, 3 x 3 x 3, 4 x 4 x 2 | running |
+| 4 x 3 x 2 | stopped after 9 minutes, no answer |
 | M edge with 4 jogs (or 3), no positive charge at all within distance 2 | **possible** (`exact_box.py 4 2 70 z`) |
-| the same within distance 3 | running |
+| the same within distance 3 | **possible**, for 4 jogs and for 3 |
+| a whole torus with no positive charge and an M edge with >= 3 jogs: 5 x 5 x 5, 6 x 5 x 5 (`exact_torus_zero.py`) | **impossible**, complete |
+| the same: 6 x 6 x 6, 8 x 4 x 4, 7 x 5 x 5 | running |
 
-So a rule that lets only strands within distance 2 pay does not exist. "Complete" is the claim of the solver; no separate certificate was made.
+So a rule that lets only strands within distance 3 pay does not exist. The patches found do not have to extend to a whole packing. **Danger:** a whole torus of this kind would have cost above 3L/4 and would refute the window rule for runs up to 3. The torus rows test this. "Complete" is the claim of the solver; no separate certificate was made.
