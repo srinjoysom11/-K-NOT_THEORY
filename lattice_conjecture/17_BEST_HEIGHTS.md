@@ -232,10 +232,29 @@ This is the argument of file 10, Section 4, with one change: with the window rul
 | 4 | window | 0.80 | 3.75 |
 | 5 | window | 0.80, stopped before the last cuts | at most 3.75 |
 | 3 and 4 | free, chains cut after 4 cells | 21/26 = 0.8077, or a little worse | at most 3.714 |
-| 3 and 4 | free, chains cut after 6 cells | running | |
+| 3 | free, chains cut after 6 cells, three restarts | 11/14 | 3.818 |
+| 4 | free, chains cut after 6 cells | 0.8235; the same heights scored again 0.8008 | 3.643; 3.746 |
+| 3 | window, payments with context 3 edges | at least 0.7764, not finished | at most 3.864 |
 
 **The cut length matters.** A chain that reaches the cut length is charged as if it ended in the worst way, so a short cut gives valid but too large values. Nine free runs with cut length 4 (runs up to 3 or 4, several restarts, two limits on the offsets) all ended between 0.8077 and 0.8169, blocked mostly by chains of exactly 4 cells. This says nothing about the heights: with the window heights and runs up to 3, cut length 4 also gives 0.8077, but cut lengths 5, 6 and 7 all give 11/14 = 0.7857, blocked by chains of 2 cells. Use cut length 6 or more.
 
 The heights of Section 15 are not good here: with them the first rounds already need more than 0.92, because they were found without the payments for gap >= 2. They must be found again.
 
 **Test of the table of Section 15 on packings** (`check_table_on_packings.py`). On 11 packings without reversals the mean cost with consistent orders is at most 1 (in units of 3L/4) and differs from the pairwise value by at most 0.048. On 40 packings that mostly contain reversals 14 are above 1, up to 1.136. The table was never fitted to reversals, so they must enter the program.
+
+## 17. The number 11/14 comes from a packing that does not exist
+Status: **computed, floating point except the finite search; author-checked only. No new bound.**
+
+**The free search is only local.** Each cut fixes the cell where two strands cross, chosen at the heights of that round. At other heights another cell can be cheaper, so the free value can end above the value of the window heights, as it did for runs up to 4. So "free heights did not help" is not a proof that they cannot.
+
+**Two ideas that failed.**
+- *Drop the phase classes.* For one fixed crossing cell the mean over the four phases is the cost of the plain real height v/4, so the phases look useless. They are not: the crossing cell may be chosen for each phase. Without this choice, runs up to 2 give 0.875 in place of 0.75.
+- *Another height gain per level.* Add delta * B to every height (B = twice the level). With window heights and runs up to 3: delta = 0 gives 0.7857, 0.01 gives 0.8029, 0.03 gives 0.8371. A run with delta = -0.01 crashed (not repeated).
+
+**The blocker.** Allow only flat words that never turn back (`AX=2 MONO=1 python3 neighbour_lp_drift.py 3 2 1 6 - fixed 1 x 0`). The value is still 11/14, and the dual is a single cycle: all strands are images of (eeneeen)^infinity, and each straight run of three is crossed on all four sides, at gap 1, by a jog of another strand.
+
+**It does not exist** (`phantom_weave.py`, `phantom_weave_any_bend.py`). Start with one such strand and ask that every run within distance 3 of the origin is crossed on its four sides by jogs of such strands. The complete search ends without a solution, after 21 nodes if the jogs bend as in the dual, after 59 nodes if they may bend either way. (Around *one* run the four crossings do fit together, in 512 ways, if both bends are allowed. So a rule that looks at one run only cannot remove the pattern.)
+
+**Real flat layers are cheap.** `flat_layers.py` lists 312 packings of two alternating layers of staircases with period 3 to 5. With the window heights none costs more than 3L/4 (mean 0.868 of it). With the best heights found, 296 of them cost at most 2/3 of it.
+
+This removes one optimal dual solution, not all of them: the LP may have others with the same value. Also, the window heights alone cannot give slope 4, because a real pinwheel breaks them (Section 1). What is needed is a program that knows some three-strand geometry *and* uses better heights.
