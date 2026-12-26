@@ -412,6 +412,31 @@ All these are patterns of at most 6 edges, so a constraint solver (OR-tools CP-S
 | a whole torus with no positive charge and an M edge with >= 3 jogs: 5 x 5 x 5, 6 x 5 x 5 (`exact_torus_zero.py`) | **impossible**, complete |
 | the same: 8 x 4 x 4, 7 x 5 x 5 | **impossible**, complete |
 | the same: 6 x 6 x 6 | no answer in 50 minutes |
-| the same on 19 random skew cells of volume 40 to 140 (`exact_skew.py`) | **impossible**, complete; a larger batch is running |
+| the same on 19 random skew cells of volume 40 to 140 (`exact_skew.py`) | **impossible**, complete; but see 21.6 |
 
 So a rule that lets only strands within distance 4 pay does not exist. The patches found do not have to extend to a whole packing. **Danger:** a whole torus of this kind would have cost above 3L/4 and would refute the window rule for runs up to 3. The torus rows test this. "Complete" is the claim of the solver; no separate certificate was made.
+
+### 21.6 The counting statement is false
+**The window rule fails for runs of 3 as well.** Status: computed, checked by two independent programs.
+
+The search over random skew cells (`exact_skew.py`, 543 cells of volume 40 to 700 solved) found 536 impossible and **7 with a packing that has no positive charge and an M edge with at least 3 jogs**. Unrolled to ordinary boxes they are in `violators_runs3.txt`. Runs at most 3, no reversals. Cost / (3L/4) by `no_reversal_attack.cpp` and by `check_table_on_packings.py`, same values: 1.0056, 1.0041, 1.0040, 1.0036, 1.0034, 1.0028, 1.0022. The first has 26 pairs against slack 24 in a cell with 118 edges (lattice (10,0,0), (5,4,0), (2,0,4)).
+
+- So Section 21.5 cannot be completed: there is no proof of slope 4 with the plain window heights for runs of 3 or more. For runs up to 2 nothing is known against it.
+- The annealing (2.9 thousand million evaluations) missed these packings. Its tori had at most 150 vertices and no skew. **Lesson:** use skew cells and an exact solver before trusting such a search.
+- The formulas in 21.1 and 21.4 stay valid.
+
+## 22. Back to one table of offsets
+Status: **experiment, floating point. No proof.** No reversals; runs of any length and infinite lines allowed.
+
+Two old tables of Section 14 (cycles 13 and 15) were tried on the 7 violators, which they had never seen: largest cost 0.755 and 0.839 of the limit. So the offsets repair these packings with much room.
+
+`table_attack.cpp` is the fast attack program with a table (it gives the same values as `check_table_on_packings.py`). It broke the old tables on flat strands that jog often (1.105, `4 4 2 0 wwnwnnwn 5 eesesses`). `table_train.py` repeats: attack, add the worst packings, fit again. Short test, offsets at most 1, 16 attack seconds in each cycle:
+
+| cycle | packings | fit: largest | attack: largest |
+|---|---|---|---|
+| 0 | 304 | 0.889 | 1.167 |
+| 1 | 344 | 0.889 | 1.048 |
+| 2 | 358 | 0.889 | 0.963 |
+| 3 | 362 | 0.889 | 0.944 |
+
+This pool did not contain `eeuunn`, which keeps every table at 1 or more. A longer run with it is in progress. The attacks here use small boxes without skew, so the lesson above applies: a table that survives must also be tested on skew cells.

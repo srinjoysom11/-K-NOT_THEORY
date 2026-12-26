@@ -34,6 +34,7 @@ Read this before you start. "Revive if" says what would make the idea worth anot
 | Collapsing strips of width 2 onto the axis | edges across a slit seem to need 2 arcs in large packings: slope 3 | argument, not a proof | you can put them into one page |
 | Offsets from the pairwise program of file 17, Section 15 | above the limit when strands double back; payments for gap >= 2 were missing | computed | search again in the program of Section 16 |
 | "Only strands that double back break the window rule" | false: 34/33 of the limit without doubling back, next to infinite straight lines (file 17, Section 19) | computed | add a table of offsets |
+| Window heights for runs up to 3, proved by counting jogs beside straight pieces | false: 7 skew cells with cost up to 1.0056 of the limit (file 17, Section 21.6) | computed, two programs | table of offsets (Section 22) |
 
 ## Lessons
 1. **Write the proof out.** Notes with "the crossing can be made where..." hid the gap in 18/5.
