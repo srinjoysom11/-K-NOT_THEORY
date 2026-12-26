@@ -205,3 +205,39 @@ A likely reason: the amount is fixed by the type of the payer, but a payer can h
 3. an argument by hand for a cluster of pinwheels.
 
 The status of slope 4 is unchanged: conditional on the Swap Lemma and the Blocker Lemma, both open.
+
+## 11. Proof of the conditional bound
+**Theorem (conditional).** Let K be a nontrivial knot with a shortest polygon P of L edges in which every straight joint has at most two used sides. Then 4 alpha(K) <= L.
+
+*Proof.* We use Sections 1 to 4 of file 10 and Section 3 of file 11 for the all-cut curve of P.
+1. **Rule.** For each axis z, alpha(K) <= E_z/2 + T_z + F_z (file 10, Section 4), where F_z is at most the sum of the costs of the chains. Summed over the axes: 3 alpha <= L/2 + T + F.
+2. **Chains.** A chain costs at most 1/4, and only chains of the form listed in file 11, Section 3, cost anything (the list has steps down and steps up). A *side* of a cell is the place above it or below it in one view. A side is *used* if a chain that costs passes there. By file 11, no side of a cell belongs to two chains.
+3. **Payments.** The certificate (`corridors/two_sides_5_2.npz`, all values multiples of 1/16) gives each side of each cell a payment f >= 0 that depends only on the edges next to the cell. For each chain that costs, the payments of the lower strand to above and of the upper strand to below, over the cells of the chain, sum to at least 1/4. (1513 integer inequalities. Chains with more than 5 cells are covered by their beginnings, because payments are not negative.) So F is at most the sum of the payments over the *used* sides.
+4. **Edges.** A straight joint pays on at most two sides, by hypothesis, so at most the largest sum of two of its four payments. Every other cell is counted with all its sides. Let p(e) be the amount paid at the edge e in this way, and T(e) its share of T. The certificate also gives an integer potential on the words of 6 edges, and for each edge, with h, h' the potentials of the words before and after it,
+   (1/2 + T(e))/3 + p(e)/3 - 1/4 <= h' - h.
+   The words that the shortening lemmas of file 10 exclude are left out; this is allowed because P is shortest and K is not trivial.
+5. **Sum.** Around P the potentials cancel, so (L/2 + T + F)/3 <= L/4. With step 1, alpha <= L/4. QED
+
+The integer inequalities of steps 3 and 4 were run again on 26 December 2026 (`two_sides_exact.py 5 2 1`: 0 of 1513 violated, potentials exist). Checked only by its author, not in Lean. The hypothesis is **not** known for any class of knots, and Section 7 shows packings in normal form where it fails.
+
+## 12. Longer moves remove most pinwheels, not all
+Section 7 used sequences of <= 4 square moves. `contest/longer_moves.cpp` allows <= 10 moves (at most 250,000 packings for one step, never more than 2 edges longer), and also passes to a packing of equal length and cost with fewer joints of more than two used sides. All 130 packings with such joints:
+
+| Result | Packings |
+|---|---|
+| all such joints gone | 48 |
+| fewer such joints | 23 |
+| same number of such joints, but cheaper or shorter | 14 |
+| no change at all (search complete, not cut off) | **45** |
+
+So 85 of 130 are not of least cost or can be exchanged for a better one.
+
+In these tests a move is made in all copies of the cell at once. For the 45 the cell was doubled in each direction and moves were allowed only within distance 2 of one such joint, <= 12 moves, up to 4 edges longer (`longer_moves_local.cpp`): **3 of 45 open, 42 stay** (for 14 of them some searches were cut off at 60,000 packings). Moves that need more room than distance 2 were not tried.
+
+**What the 42 look like.** 33 of them contain one of two groups of strands (up to symmetry):
+- **helices** (27): two strands `endwdsesdwdn`, each going down 4 per turn of 12 edges;
+- **zigzags** (6): three or four strands of the type `ennwnn`, in different planes.
+
+The other 9 are mostly nearly full cells with a side of 3. **Caution:** the searches started from a small number of packings (`seeds.txt`, `survivors.txt`), so these groups may be common only because the starts had them.
+
+The largest charge among the 42 is 0.2457, so they are not counterexamples to X <= L/4; the difficulty is only to show where the room is. This suggests treating these two groups by hand, and asking from random starts which other groups occur.

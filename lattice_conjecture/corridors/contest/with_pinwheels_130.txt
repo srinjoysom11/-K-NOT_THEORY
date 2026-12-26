@@ -1,0 +1,130 @@
+3 3 3 0 nnn 1 wwswwdndessessesuuwws 9 nnn 
+3 3 3 0 ueenneddwwddnnddwddwswwu 18 nnn 
+3 3 3 0 wsswssuswddwwnnwwsdsswwd 6 uuu 
+3 3 3 0 wsuuneesseeuuendnneuswwd 6 uuu 
+3 4 3 0 uuu 3 wnuwwddwswwdd 9 wwssuesddsdwnddswu 
+3 4 3 0 uuu 3 wnuwwddwwswdd 9 wwssuesddsdwnddswu 
+3 4 3 0 uuu 3 wnuwwddwwuneedenuuseunuunwddwdd 
+3 4 3 0 uuu 3 wnuwwddwwunuuwuuwunuunwddwdd 12 uuu 
+3 4 3 0 uuu 3 wnwwnwwdwwnuunwddwdd 12 uuu 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eenunnddneue 10 eeee 52 uuuu 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeunnnddneue 10 eeee 52 uuuu 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeunnnddneue 10 eenedssdddne 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeunnnueunue 10 eeee 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwnwdnnddneue 52 uuuu 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwunnndddne 36 uuuu 
+4 4 4 0 eeddwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwunnnddnde 36 uuuu 
+4 4 4 0 eeddwwwdnnnuwswwwuwuwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 33 nnnn 
+4 4 4 0 eeddwwwndnnnwnddendeeeddwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eeddwwwnunndwwwdnendwdsesessuussdswwwsse 5 nendwdsesdwd 10 eeee 
+4 4 4 0 eeddwwwunnnddnnnwdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 10 eeusuuuene 
+4 4 4 0 eeddwwwunnnddssswsuussuuueneeeddwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedesddsssueeesswwwsuwuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedesdseeennwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eenunnddneue 52 uuuu 
+4 4 4 0 eedesdseeennwwwnuwuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedesdseeeuuwwwsse 1 endwdsesdwdn 2 eesuuunnddedse 5 nendwdsesdwd 
+4 4 4 0 eedesssdwnwwwdssueeesussuussdswwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedesssuse 1 endwdsesdwdn 2 eedndddese 5 nendwdsesdwd 8 eeuuwwwnwuuese 
+4 4 4 0 eedesssuuuseeedede 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwnwuuese 36 uuuu 
+4 4 4 0 eedesssuuuwuuusuwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwnwuuese 
+4 4 4 0 eednnnuunndnwwwsse 1 endwdsesdwdn 2 eesswwwusssddsssue 5 nendwdsesdwd 
+4 4 4 0 eedsedseeeddwwwsse 1 endwdsesdwdn 2 eednddedse 5 nendwdsesdwd 
+4 4 4 0 eedsedseeennwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeunnnddneue 52 uuuu 
+4 4 4 0 eedsedseeennwwwnuwuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedsedseeennwwwnwuuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedsssuuennuusssdeeeneneeeddwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eedsssuussdswwwsse 1 endwdsesdwdn 2 eeseussdse 5 nendwdsesdwd 10 eeee 
+4 4 4 0 eedsssuussdswwwsuuunndwnwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 10 eeee 
+4 4 4 0 eedsssuuueneeeddwwwsse 1 endwdsesdwdn 2 eedennnuusssde 5 nendwdsesdwd 
+4 4 4 0 eedsssuuueunnddnnnwdwwwnne 1 endwdsesdwdn 2 eeee 5 nendwdsesdwd 10 eeee 
+4 4 4 0 eeee 1 endwdsesdwdn 2 eesswwwnunnuneeeunnndddese 5 nendwdsesdwd 
+4 4 4 0 eeee 1 endwdsesdwdn 2 eesswwwswuuussdswwwdsssddsssue 5 nendwdsesdwd 
+4 4 4 0 eeee 2 eennwwnn 3 esddnendwwds 8 eeee 11 esddnendwwds 
+4 4 4 0 eenddeseeedede 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwnwuuese 51 nnnn 
+4 4 4 0 eeneneeeueueeeneneeeneunnune 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 35 nnnn 
+4 4 4 0 eeneneeeueueeeneneeeueue 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eeneneeeuneuneeeueue 1 ennwnn 3 esswss 4 eddwdd 10 eeee 12 euuwuu 
+4 4 4 0 eeneneeeunnnueneeeneneeeueue 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 49 nnnn 
+4 4 4 0 eennwwwnuuwswwwsseeedsssuuseue 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eennwwwnuuwswwwsseeeueue 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 33 nnnn 
+4 4 4 0 eennwwwuueeennwwwdde 1 ndedddnwnn 3 nnendddwdn 
+4 4 4 0 eennwwwuueeennwwwdde 1 ndednndddwdnndednwnn 
+4 4 4 0 eenuenueeeneneeeueue 1 ennwnn 3 esswss 4 eddwdd 8 eeee 12 euuwuu 
+4 4 4 0 eesdddnnddsdwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeee 10 eedesuusssde 
+4 4 4 0 eesdddnnddsdwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeuuwwwunnndddne 
+4 4 4 0 eesdeddsssueeesswwwsuwuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eesdedseeennwwwnuwuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eesdedseeennwwwnwuuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eesdssuuennuusssdeeeneneeeddwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eesswwwdsdwdssedddwnwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 10 eeee 
+4 4 4 0 eesswwwdsssdseeennwwwnwuuese 1 endwdsesdwdn 5 nendwdsesdwd 
+4 4 4 0 eeueueeesswwwdwdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd 36 uuuu 60 uuuu 
+4 4 4 0 eeunueneeeneneeeuesssuunwdwwwnne 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eeunueneeeneneeeunnennnuunwdwwwnne 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eeunueneeeneneeeunnnennuunwdwwwnne 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eeunueuuunwdwwwddeeeneneeeueue 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eeunueuuunwdwwwddeeenueune 1 ennwnn 2 eeee 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eeunuunnndwwwswswwwsuuunwdwwwnne 1 ennwnn 3 esswss 4 eddwdd 12 euuwuu 
+4 4 4 0 eeuswssswsuuueeeseeeuuwwwswswwwuue 3 esswss 4 eddwdd 
+4 4 4 0 eeuuwwwsseeeuuwwwsse 1 ennnuwuuun 3 esssuwuuus 
+4 4 4 0 esswwsse 1 wsueeunwnuus 2 eeee 6 eunwnuuswsue 10 eeee 
+4 4 8 0 eeee 1 ennwnn 2 eesswwwsse 3 eesswwss 4 eennwwnn 5 eennwwnn 6 eennwwnn 7 eesswwss 8 eddddddwdd 16 eenunendne 56 uuuuuuuu 
+4 4 8 0 eeee 1 ennwnn 2 eesswwwsse 3 eesswwss 4 eennwwnn 6 eennwwnn 7 eesswwss 8 eddddddwdd 16 eenunendne 37 ennwnn 56 uuuueuuwuu 
+4 4 8 0 eesdedseeesswwwuue 1 ennwnn 2 eedendneeeuuwwwsse 3 eesswwss 4 eennwwnn 7 esswss 8 eddddddwdd 24 euuuueuuwwuu 37 ennwnn 
+4 4 8 0 eesdesdeeesswwwuue 1 ennwnn 2 eednendeeeuuwwwsse 3 eesswwss 4 eennwwnn 5 endddwddeddwdnnn 7 esswss 24 euuuuuuwuu 
+4 4 8 0 eesswwwddeeeddwwuwsuwswwddeeddwwwsseeedsedse 1 esswss 7 esuwuueeuswwsdeddwds 12 edssueuuwwusesdwdd 37 nnnn 
+4 4 8 0 eesswwwddeeedsdwdssueuuwwusesdwwwswwddeeddwwwsseeedsedse 1 esswss 7 esuwuueeuswwsdeddwds 37 nnnn 
+4 4 8 0 eesswwwddeeesswwddeeddwwwsseeedsedse 1 esswss 7 esuwuueeuswwsdeddwds 12 edssueuuwwusesdwdd 20 eeee 37 nnnn 
+4 4 8 0 eesswwwddeeesswwddeeddwwwsseeesdedse 1 esswss 7 esuwuuuueeuuwwusesdwddedssswsdeddwds 20 eeee 37 nnnn 
+4 4 8 0 eesswwwsdwdswwsseddwwnneeeddwwwdde 1 ennwnn 3 esswwsse 5 esuuuuuwuuusss 7 eesswwss 8 eddwwddedddd 18 eeee 
+4 4 8 0 eesswwwsdwdswwsseddwwnneeeddwwwdde 1 ennwnn 3 esswwsse 5 nnnn 7 eesswwss 8 eddwwddedddd 18 eeee 26 eddddddwdd 
+4 4 8 0 eesswwwsdwdswwsseeddwwwnneeeddwwwdde 1 ennwnn 3 esssuwuueuuwuuus 7 eesswwss 18 eeee 21 esssuuuuuwuuus 
+4 4 8 0 eesswwwsdwdswwsseeddwwwnneeeddwwwdde 1 ennwnn 3 esswwsse 7 eesswwss 8 eddwdddddd 18 eeee 21 esssuuuuuwuuus 
+4 4 8 0 eesswwwsdwdswwsseeddwwwnneeeddwwwdde 1 ennwnn 3 esswwsse 7 eesswwss 8 eddwdddddd 18 eeee 26 eddddeddwwdd 37 nnnn 
+4 4 8 0 eesswwwsdwdswwsseeddwwwnneenunnnedddwwwdde 1 ennwnn 3 esswwsse 7 eesswwss 8 eddwdddddd 18 eeee 26 eddddeddwwdd 
+4 4 8 0 eesswwwsdwdswwsseeddwwwnneenunwnneedddwwwdde 1 ennwnn 3 esswwsse 7 eesswwss 8 eddwdddddd 18 eeee 26 eddddddwdd 
+4 4 8 0 eesswwwsdwdswwsseeddwwwnnwddwwwdde 1 ennwnn 3 esswwsse 4 enunnneeed 7 eesswwss 8 eddwdddddd 18 eeee 26 eddddeddwwdd 
+4 4 8 0 eesswwwsdwdswwsseeeseeuuwuuuuwwnwwwnneeeddwwwdde 1 ennwnn 3 esswwsse 7 eesswwss 18 eeee 26 eddddeddwwdd 37 nnnn 
+4 4 8 0 eesswwwsdwdswwssseuuwuuuuunndddedddddnndnwwnneeeddwwwdde 1 ennwnn 3 esswwsse 7 eesswwss 18 eeee 
+4 4 8 0 eesswwwsse 2 eesswwuueenunuwwwnwnwwwdnddnde 3 eenuwwuueunwndeddwdn 4 eeee 5 ennwnn 7 esuuuussdeddwwds 33 esswss 
+4 4 8 0 eesswwwsse 3 eenuwwuueunwndeddwdn 4 eeee 5 ennwnn 6 eedsdswwddeennnddwwdsesuuuusswwssusuueeesese 33 esswss 
+4 4 8 0 eesswwwsse 3 eenuwwuueunwndeddwdn 4 eeee 5 ennwnn 6 eedsdswwddeennnddwwdsesuuuusswwssuusueeesese 33 esswss 
+4 4 8 0 eesswwwsse 3 eenuwwuueunwndeddwdn 4 eeee 5 ennwnn 6 eesdsdwwddeennnddwwdsesuuuusswwssusuueeesese 33 esswss 
+4 4 8 0 eeuuwwwuueeeseseeeuuwwwsseeenunuwwwsse 3 eennwwnn 5 esswss 7 ennndwddeddwdddn 8 eeuuwuuuuwuu 18 eeee 33 nnnn 
+4 4 8 0 eeuuwwwuueeeseseeeuuwwwsseeenunuwwwsse 3 eennwwnn 5 esswss 8 eeuuwuuuuwuu 18 eeee 23 esssuwuueuuwuuus 33 nnnn 
+4 4 8 0 eeuuwwwuueeeseseeeuuwwwsseeenunuwwwsse 3 eennwwnn 5 esswss 8 eeuuwuuuuwuu 18 eeee 24 eeddwwddeddwdd 33 nnnn 39 nnnn 
+4 4 8 0 eeuuwwwuueeeseseeeuuwwwsseeenunuwwwsse 3 eennwwnn 5 esswss 8 unennnuuuuuwuu 18 eeee 24 eeddwwddeddwdd 39 nnnn 
+4 6 6 0 eeddwwwddeeesswwwsseeeunenueeesswwwuueeennwwwnne 3 esddnendwdssdwdsesdwdneendwwdsesdwdsesddnndwdseesdwwds 
+4 6 6 0 eeee 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 2 eesswwswdssdwdndwwwuueeennwwwddeeennwwwdde 14 eeee 
+4 6 6 0 eeee 1 enuuueuuwwunendwddeeddwwdnnuuneennwnnnuusssssesuwwwune 2 esswwddeeeddwwwsseeeuuwwwuueeesese 4 eeee 
+4 6 6 0 eeee 1 enuuuuuwunendwddeeddwwdnnuuneednnwwwddeeeddwwwnneeeuuwwwuueennwwuueeendnwnnnuussswsseesuwwwune 
+4 6 6 0 eeee 1 enuuuuuwunendwddeeddwwdnnuuneednnwwwddeeedseddwnwnnnuussswsseesuwwwune 2 esswwddeeeddwwwsseeesswwwdde 
+4 6 6 0 eeee 1 enuuuuuwunendwddeeddwwdnnuuneendnwwwddeeededdwwnnnuussswsseesuwwwune 2 esswwddeeeddwwdssueesswwwdde 
+4 6 6 0 eeee 1 enuwussddssueeuussswwwddeesswwddeeeddwwusueuswsdedddednwwwddeeededdwwnnnuussswsseesuwwwune 
+4 6 6 0 eeee 1 enuwuueeuuwwunendwddeeddwwdnnuunennnnnuusssssesuwwwune 2 esswwddeeeddwwwsseeeuuwwwusuwusuwwwdde 14 eeee 
+4 6 6 0 eeesseeesswwddeeddwwwnneeennwwwuueeeueeu 3 esddnendwdssdwdseesdwwdneendwwdseesdwdssddnnddsesdwwds 28 eeee 
+4 6 6 0 eeesseeesswwwddeeennwwwdswsdwwwnneeennwwwuueeeueeu 3 esddnendwdssdwdsesdwdneendwwdsesdwdsesddnndwdseesdwwds 
+4 6 6 0 eendndwwsseesswwwuueeesswwwddddwwwnneennwwwdde 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 
+4 6 6 0 eendndwwswussuunnwnuwwnneennwwwuueeesswwwuueeesswwwsse 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 
+4 6 6 0 eendndwwwuueeennwwwddeeennwwnwdndwwwnneennwwwdde 1 eesswwssesdwdnendddddwdnenuuuuuwunenddnennwwnneendwwds 
+4 6 6 0 eendndwwwuueeennwwwddeeennwwwddeeesswwsseedsesde 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 
+4 6 6 0 eendndwwwuueeennwwwddeeennwwwddeeesswwswdsssde 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 14 eeee 
+4 6 6 0 eendndwwwuueeennwwwddeeennwwwddeeesswwswwwuuuswsueunwnneennwwnueeuswwsseesswsuussdddddedswwsueuesesdse 14 eeee 
+4 6 6 0 eendndwwwuueeennwwwddeeennwwwdnddnnnueeennwwwdde 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 14 eeee 
+4 6 6 0 eendndwwwuueeennwwwddeeennwwwdndnwwwnneennwwwdde 1 eesswwssesdwdnendddddwdneenuwuuuuunnddnennwwnneendwwds 
+4 6 6 0 eesswwnwunueeesswwwunwnuwwwdndneeeueueeeuuwwwsse 1 endwdseesdwwdnendwdnnddsesdwdnendwwdneenddssdwdnendwdn 28 eeee 
+4 6 6 0 eesswwnwunueeeuuwwwdndneeenunuwwwsseeeuuwwwsse 1 endwdseesdwwdnendwdnnddsesdwdnendwwdneenddssdwdnendwdn 26 eeee 
+4 6 6 0 eesswwwnunueeesswwwunnndneeenunuwwwsseeeuuwwwsse 1 endwdseesdwwdneendwwdnnddsesddnndwwdneenddssdwdnendwdn 4 eeee 
+4 6 6 0 eesswwwnunueeesswwwunwnuwwwdndneeenunuwwwsseeeuuwwwsse 1 endwdseesdwwdnendwdnnddsesdwdnendwwdneenddssdwdnendwdn 
+4 6 6 0 eesswwwnunueeeuuwwwdndneeenunuwwwsseeeuuwwwsse 1 endwdseesdwwdnendwdnnddsesdwdnendwwdneenddssdwdnendwdn 26 eeee 
+4 6 6 0 eesusuwwwsseeenuneueeendndwwwuueeennwwwuueeennwwwnne 3 enddssswsseesdwwdneendwwddedddnnuwuueuuwunendwdnennwnn 
+4 6 6 0 eesusuwwwsseeenunnndwwwuueeennwwwuueeennwwwnne 3 enddssswsseesdwwdneendwwddedddnnuwuueuuwunendwdnennwnn 28 eeee 
+4 6 6 0 eesusuwwwsseeesswwwuueeennwwwuueeennwwwnne 3 enddssswsseesdwwdneendwwddedddnnuwuueuuwunendwdnennwnn 28 eeee 75 nnnnnn 
+4 6 6 0 eesusuwwwsseeesswwwuueeennwwwuueeennwwwnne 3 enddssswsseesdwwdneendwwddedddnnuwuueuuwunendwdnennwnn 28 eendnnnnneue 
+4 6 6 0 eeunenueeeuesuuwnwwsseesuwwwuneenuwuueuuwunendwddeeddwwdnnuunennnnnuusseuswwwsse 2 esswwddeeeddwwwsseeesswwwdde 
+4 6 6 0 eeuneuneeeuesuuwnuwwwsse 1 enuwuueuuwunendwddeeddwwdnnuunennnnnuussswsseesuwwwune 2 esswwddeeeddwwwsseeesswwwdde 
+4 6 6 0 eeuneuneeeuseuuwnuwwwsse 1 enuwuueuuwunendwddedssswsddssuunenuussswsseesuwwwune 2 esswwddeeeddwwwsseeesswwwdde 
+4 6 6 0 eeunueeedswwsdeeednwwnnennnddssssswsddssueeuuwwuueuswsdeddwwuwnuwwwsse 2 esswwddeeeddwwwsseeesswwwdde 14 eeee 
+4 6 6 0 eeunueneeeuesuuwnwwsseesuwwwuneenuwuueuuwunendwdddsesswsddssueunnuusseuswwwsse 2 esswwddeeeddwwwsseeesswwwdde 
+4 6 6 0 eeuueeesswwddeeeddwwwsseeeuuwwwsse 1 enuuueuuwwunendwddeeddwwdnnuuneennwnnnuusssssesuwwwune 4 eeee 14 eeee 
+4 6 6 0 eeuuuuwwwddeesswwddeeeddwwwsseeeuuwwwsse 1 enuwuueeuuwwunendwddeeddwwdnnuunennnnnuusssssesuwwwune 14 eeee 
