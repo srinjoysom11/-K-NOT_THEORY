@@ -12,3 +12,5 @@ Contest between payments and a search (file 16, Section 5). Run in this folder:
 `edges.cpp` (-DFEAT, as `edges`) and `reach.py K r`: how far the excess at pinwheels must be moved (needs `feat` too).
 
 `longer_moves.cpp cap part of` (DEP = moves) and `longer_moves_local.cpp cap part of radius extra` (input: old cell sides, `|`, doubled packing): can a pinwheel be removed by longer sequences? Both need -DFEAT and the environment STACK=1 STRICT=1 LAM=1 DEP=... Data: `with_pinwheels_130.txt`, `stuck_45.txt`.
+
+`random_starts.cpp seed seconds seconds-per-run` (-DFEAT; STACK=1 STRICT=1 LAM=1 DEP=4): pinwheels from random starts. Results: `random_pinwheels_60.txt`, `random_stuck_8.txt`.

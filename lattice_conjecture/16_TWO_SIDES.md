@@ -241,3 +241,19 @@ In these tests a move is made in all copies of the cell at once. For the 45 the 
 The other 9 are mostly nearly full cells with a side of 3. **Caution:** the searches started from a small number of packings (`seeds.txt`, `survivors.txt`), so these groups may be common only because the starts had them.
 
 The largest charge among the 42 is 0.2457, so they are not counterexamples to X <= L/4; the difficulty is only to show where the room is. This suggests treating these two groups by hand, and asking from random starts which other groups occur.
+
+## 13. Random starts: the two groups are not the only ones
+To see if the helices and zigzags of Section 12 are common only because of the starts, `contest/random_starts.cpp` begins with random straight strands and looks for many joints with more than two used sides (packings that no sequence of <= 4 moves improves; 100 runs of 70 seconds, sides 3 to 5, most of them 4).
+
+| | |
+|---|---|
+| no such joint found | 40 runs |
+| 1 to 6 such joints | 60 runs, largest charge T + F per edge 0.2121 |
+
+The 60 packings with <= 10 moves (as in Section 12): 40 lose all such joints, 7 some, 5 become cheaper or shorter with the same number, **8 stay**. With local moves in the doubled cell (distance 2, <= 12 moves, up to 4 longer) 1 of the 8 opens. Of the other 7, the search was cut off for 4 and complete for 3: the packings `4 3 4` (charge 0.189), `4 4 4` (0.173) and `4 3 3` (0.212) in `contest/random_stuck_8.txt`.
+
+**None of the 8 contains two helices or three zigzags.** So the bred packings gave a one-sided picture, and a proof that treats only these two groups cannot be complete. How many kinds there are is not known; three new ones in 100 runs do not suggest a short list.
+
+**In favour:** without breeding, joints with more than two used sides are few and their packings are cheap (at most 0.2121, limit 0.25).
+
+**Consequence for the plan.** Going through the closed pinwheels one kind after the other is not a promising proof. What is needed is one argument for all: why must a packing with a closed pinwheel be cheap elsewhere? No such argument is known. The status of slope 4 is unchanged.
