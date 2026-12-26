@@ -1,6 +1,6 @@
 # Two sides are enough: what is missing for slope 4
 
-**Status: a conditional result, computed in floating point. Slope 4 is not proved.** The proven bound is 34/9 (in Lean).
+**Status: a conditional result (finite part checked in integers). Slope 4 is not proved.** The proven bound is 34/9 (in Lean).
 
 ## 1. The statement
 A *straight joint* is a vertex where the polygon goes straight on: a, a. Seen along the two axes perpendicular to a, it has four *sides*: above and below in each view. A side is *used* if a chain of file 10 that costs something passes there, so that the joint may have to pay.
@@ -19,7 +19,7 @@ This is the payment program of file 11 (`corridors/two_sides_lp.py`) with one ch
 - All chains are counted. Nothing is left out for a third strand, and no sharp corners are needed. So for this route files 13 and 13 Section 7 are not needed.
 - Longer chains are cut off and must pay in full, which is on the safe side.
 - With an *average* of k sides (`two_sides_average_lp.py`, only a hint, because the average is weaker than the exact condition; chains without a sharp corner) the slope is 3.984 for k = 2.1, 3.962 for 2.25, 3.931 for 2.5. So two is the exact threshold there.
-- Not done: exact rational certificate, as `check_cells.py` does for 34/9.
+- Exact integer certificate: Section 6, `two_sides_exact.py`.
 
 ## 2. Is the condition true?
 Not for every shortest polygon that we can imagine, and not literally in the tests. `pinwheel/sides.py` counts at straight pieces a,a,a on how many sides a jog lies over the middle edge (this is a pattern in the packing, close to "used" but not the same):
@@ -98,5 +98,5 @@ Each round: the program finds the best list (payments see 3 edges, chains up to 
 **What this is.** Evidence that one list of payments may work for all normal-form polygons. It is not a proof: the search sees small repeating packings only, and it is random.
 
 **Next.**
-1. Exact fractions for a list that satisfies the chain rows and the two-sides rows at slope 4, and an integer check as in `check_cells.py`. This makes the conditional bound of Section 1 a theorem.
+1. **Done in integers:** `two_sides_exact.py 5 2 1` finds a list whose payments are multiples of 1/16 (payments see 2 edges, chains up to 5 cells). All 1513 chain rows hold and no cycle of the word graph is charged more than 1/4, both checked with integers (potentials). The same works for 3 edges and 4 cells. So the conditional bound of Section 1 no longer rests on floating point. Its text proof (that file 11 goes through with "used sides") still has to be written out, and nothing of it is in Lean.
 2. The Two-Sides Lemma: a joint a,a with three or four used sides.
