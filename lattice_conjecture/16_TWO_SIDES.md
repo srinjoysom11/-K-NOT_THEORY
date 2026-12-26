@@ -100,3 +100,33 @@ Each round: the program finds the best list (payments see 3 edges, chains up to 
 **Next.**
 1. **Done in integers:** `two_sides_exact.py 5 2 1` finds a list whose payments are multiples of 1/16 (payments see 2 edges, chains up to 5 cells). All 1513 chain rows hold and no cycle of the word graph is charged more than 1/4, both checked with integers (potentials). The same works for 3 edges and 4 cells. So the conditional bound of Section 1 no longer rests on floating point. Its text proof (that file 11 goes through with "used sides") still has to be written out, and nothing of it is in Lean.
 2. The Two-Sides Lemma: a joint a,a with three or four used sides.
+
+## 7. The pinwheel: every swap is blocked or lowers the cost
+A side is *used* here if a chain that costs passes there (`contest/used_sides.cpp`, `used_sides.py`).
+
+| Packings | Straight joints | used sides 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| normal form for <= 4 moves (111) | 1949 | 1587 | 119 | 166 | 15 | 62 |
+| the 204 bad pinwheel packings | 4862 | 2390 | 0 | 0 | 0 | 2472 |
+
+(This replaces the count of jogs in Section 2.)
+
+For each joint with 3 or 4 used sides, `contest/open_pinwheel.cpp` lists all changes of equal length by <= 4 square moves within distance 2 that leave the joint with at most 2 used sides ("open it").
+
+| Packings | Joints with > 2 used sides | no change opens it | best change of cost |
+|---|---|---|---|
+| normal form | 77 | **77** | - |
+| bad packings | 2472 | 16 | -2 at 1466 joints, -1.5 at 990 |
+
+So in these packings a change that opens the pinwheel, if there is one, lowers the cost. In a least-cost polygon every pinwheel is therefore closed.
+
+**What a swap needs.** Let the straight piece be p0 p1 p2 p3 and look at the plane across it through p0 or p3. In all 8944 opening changes found, exactly three new sites are used, they lie in one such plane, and they form a path: from a site next to the end (p0 or p3) to the diagonal corner of that site, and one step further, straight on (cost -2, rarely -1.75) or bent (cost -1.5). (Cells of side 4 were used, so sites at distance 2 and -2 are the same there.)
+
+> **Swap Lemma (to prove).** At a pinwheel, if the three sites of such a path are free, the swap can be done and lowers the cost by at least 3/2.
+> **Consequence.** In a polygon of least cost every such path at a pinwheel has an occupied site.
+
+This is local: the change of cost depends on a bounded neighbourhood, so it can be proved by a finite list. What remains after it:
+
+> **Blocker Lemma (to prove).** If all paths at a pinwheel have an occupied site, the strands there have 1/9 (payments that see 3 edges) of unused budget for each pinwheel, not counted twice.
+
+The second lemma is the real difficulty. The 77 closed pinwheels in `contest/survivors.txt` are the test cases.
