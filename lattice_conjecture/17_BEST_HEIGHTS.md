@@ -168,11 +168,15 @@ The table is the same for all packings and respects the symmetries. For given he
 | 5 | 393 | 4 | 1.030 |
 | 6 | 415 | 1 | 1.030 |
 | 11 (new fit, see below) | 432 | 0 | 0.987 |
+| 12 | 453 | 0 | 0.949 |
+| 13 | 458 | 0 | 0.949 |
+| 14 | 474 | 0 | 0.987 |
+| 15 | 496 | 0 | 0.975 |
 
 - Every packing that broke a table is repaired by the next one: the largest cost on the fitted packings was 1 each time.
 - The breaks are not caused by missing entries. All entries occur in the fitted packings.
 - *Mistake in the fits 1 to 6:* among tables with the same largest cost the program kept the first, not the one with the smallest mean (0.84 instead of 0.80). `shared_rule_ties.py` corrects this, and cycle 11 uses it.
-- One cycle without a break is a test, not a proof.
+- Cycles 11 to 15 have no break (30 searches each; `eeuunn` itself is in the fitted set and has 1). The run was stopped by its time limit in cycle 16. This is a test, not a proof.
 
 ## 15. A payment program with coherent orders
 Status: **floating point experiments with a simplified model. Not a proof of any bound.**
@@ -189,11 +193,16 @@ This is the next version announced in Section 13 (`chain_lp.py`, with the search
 | 3 | 2 | window | 0.8077 | 3.714 |
 | 3 | 2 | free, at most 1/4 | 0.7664 | 3.914 |
 | 3 | 2 | free, at most 1 | 0.7655 | 3.919 |
+| **3** | 2 | free, at most 1, restarted from the line above | **0.75** | **4** |
 
 (gap 1, KC = 4. For runs up to 2, gap 2 and KC = 5 also give 4.)
 
 - *Agreement with the packings:* for the window rule the program gives 0.8077 / 0.75 = 1.077. The worst packing found has 1.0725.
-- With free heights the problem is not convex, because the cheapest cell depends on the heights. So 3.919 need not be the best value.
+- With free heights the problem is not convex, because the cheapest cell depends on the heights. So 3.919 was not the best value: restarting from its heights, with the crossing cells chosen again, gives **0.75**. The heights are in `heights_runs3_slope4.json`.
+- *Check:* with these heights held fixed and all constraints built again from nothing, the program also gives 0.75 with no violated chain.
+- The restart is not monotone. Two more restarts gave 0.7689 and 0.7584, because the first round uses new crossing cells and the free step can end in a worse place.
+- Chains longer than KC are covered: at length KC the search already charges the chain, and more cells only lower its crossing cost and add payments.
+- In the solution at 0.75 the joints and payments are tight on the cycle of the word `eeuunn` alone, the limit case of Section 6. So no choice of heights can go below 0.75 there.
 
 **What the model leaves out**
 1. Each pair of strands chooses its crossing alone. For three strands the orders at a face may not fit together.
