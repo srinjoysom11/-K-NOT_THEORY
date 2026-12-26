@@ -84,4 +84,19 @@ Allowed: 0.25. The value is 19/78, from a packing with L = 26 and X = 6: (L/2 + 
 
 **A mistake on the way:** a first version charged a side whenever the neighbour strand shares an edge there. It settled at 0.2556, because of a bundle of straight strands that costs almost nothing.
 
-**Next.** A contest: a search looks for a normal-form packing that the present list charges more than 1/4, the list is corrected, and so on. A list that survives is a candidate, not a proof: (b) must then be shown for all normal-form polygons.
+## 6. The contest: 32 rounds, no packing above 1/4, but 1/4 is reached
+Each round: the program finds the best list (payments see 3 edges, chains up to 4 cells, with the two-sides rows); then four searches of 55 seconds look for a normal-form packing (no closed loop, no improving sequence of <= 4 moves) that the list charges more. Log: `corridors/contest/contest_log.txt`.
+
+- The search beat the current list once (round 14). The packing was added, the value rose from 0.24359 to **0.25000**, and in the 18 rounds after that nothing was charged more than 1/4.
+- **There is no room in general.** Two packings have true cost exactly 1/4:
+  - `3 3 3 0 eeuunneeuunneeuunn` : the strand e,e,u,u,n,n repeated, wound around copies of itself; L = 18, X = 4.5;
+  - `4 4 4 0 eesswwuueesswwuu 1 eendwwdneendwwdn 19 nddnnddn` : L = 40, X = 10.
+  They are not an effect of the small cell: in cells up to 8 times as large no sequence of up to 8 moves improves them (searches with 6 and 8 moves were cut off at a fixed number of packings).
+- So Conjecture N (file 15), if true, is sharp also without closed loops, and the remark there that such strands have room is wrong. A proof must be exact on these two.
+- They contain no straight piece of three edges, so they are not pinwheels. They satisfy the condition of Section 1, where the program gives exactly 4.
+
+**What this is.** Evidence that one list of payments may work for all normal-form polygons. It is not a proof: the search sees small repeating packings only, and it is random.
+
+**Next.**
+1. Exact fractions for a list that satisfies the chain rows and the two-sides rows at slope 4, and an integer check as in `check_cells.py`. This makes the conditional bound of Section 1 a theorem.
+2. The Two-Sides Lemma: a joint a,a with three or four used sides.

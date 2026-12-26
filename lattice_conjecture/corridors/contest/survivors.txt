@@ -136,3 +136,4 @@ paid 0.24504 true 0.2024 (cap 4000: 0.2450) E 42 X 8.50 its 4593 torus 4 4 4 0 e
 paid 0.26389 true 0.1250 (cap 4000: 0.2639) E 18 X 2.25 its 20563 torus 3 3 3 1 nnn 2 nwnnwnnwn 10 nnn 19 nnn 
 paid 0.26926 true 0.0400 (cap 4000: 0.2693) E 25 X 1.00 its 27363 torus 3 3 3 1 edeseeueen 2 eee 3 eee 4 eee 5 eee 8 eee 
 paid 0.25556 true 0.0400 (cap 4000: 0.2556) E 25 X 1.00 its 36558 torus 3 3 3 1 edeseeuene 2 eee 3 eee 4 eee 5 eee 8 eee 
+paid 0.25000 true 0.2500 (cap 4000: 0.2500) E 18 X 4.50 its 27289 torus 3 3 3 0 eeuunneeuunneeuunn 

@@ -61,6 +61,8 @@ Take a tangle, shorten it without changing its type, then look for the least X a
 
 **This search is weak evidence.** The pinwheel packings A and B of file 13, Section 6 have X/L = 0.273 and need 4 moves, so D = 1, 2, 3 are certainly not enough. The search did not find them. For D = 4 no packing above 1/4 is known.
 
+**Correction (file 16, Section 6).** Later searches found strands without closed loops with X/L exactly 1/4 (cost of the all-cut curve). So there is no room in general.
+
 ## 3. What the tests do not show
 - The packings are small and repeating, and the starts are chosen to be full of pinwheels. Other kinds of bad packings may exist.
 - A packing is not a knot. For a knot the moves are the same, but the ends of the strands are not covered here.

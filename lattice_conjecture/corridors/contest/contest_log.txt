@@ -1,0 +1,32 @@
+ROUND 1 value 0.24359 | adversary best paid 0.24123 true 0.2237 (cap 4000: 0.2412) E 38 X 8.50 its 4749 torus 4 4 4 0 esswwuueeennwwwuue 3 nuunnddn 11 esddssuwwuse  | added 0 | 86s
+ROUND 2 value 0.24359 | adversary best paid 0.24123 true 0.2237 (cap 4000: 0.2412) E 38 X 8.50 its 4400 torus 4 4 4 0 eesswwwddeeesswwuu 1 ndeednwwnddn 19 nddnnddn  | added 0 | 171s
+ROUND 3 value 0.24359 | adversary best paid 0.24359 true 0.2308 (cap 4000: 0.2436) E 26 X 6.00 its 6302 torus 4 4 4 0 eennwwnn 1 eesswwss 18 ndddnnuuun  | added 0 | 256s
+ROUND 4 value 0.24359 | adversary best paid 0.23958 true 0.2125 (cap 4000: 0.2396) E 20 X 4.25 its 8093 torus 3 4 4 0 nnuunnuu 1 nuunnuun 36 uuuu  | added 0 | 341s
+ROUND 5 value 0.24359 | adversary best paid 0.24306 true 0.2292 (cap 4000: 0.2431) E 24 X 5.50 its 25840 torus 3 3 3 0 wwuuessuusseeuueesuunndd  | added 0 | 426s
+ROUND 6 value 0.24359 | adversary best paid 0.24074 true 0.2222 (cap 4000: 0.2407) E 54 X 12.00 its 3467 torus 4 4 4 0 eesdedseeennwwwnuwuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd  | added 0 | 512s
+ROUND 7 value 0.24359 | adversary best paid 0.24167 true 0.2250 (cap 4000: 0.2417) E 40 X 9.00 its 4959 torus 4 4 4 0 esswwsse 1 eendwwdnnuun 2 eesswwss 3 enddnnuwwune  | added 0 | 597s
+ROUND 8 value 0.24359 | adversary best paid 0.24306 true 0.2250 (cap 4000: 0.2431) E 60 X 13.50 its 3645 torus 4 4 4 0 eesddswwwnunwdwwwdde 1 endwdsesdwdn 5 nendwdsesdwd 8 eeunnnddneue 52 u | added 0 | 682s
+ROUND 9 value 0.24359 | adversary best paid 0.24167 true 0.2250 (cap 4000: 0.2417) E 40 X 9.00 its 5279 torus 4 4 4 0 esswwsse 1 eendwwdnnuun 2 eesswwss 3 enddnnuwwune  | added 0 | 767s
+ROUND 10 value 0.24359 | adversary best paid 0.24123 true 0.2237 (cap 4000: 0.2412) E 38 X 8.50 its 5376 torus 4 4 4 0 eesswwwddeeesswwuu 1 ndeednwwnddn 19 nddnnddn  | added 0 | 853s
+ROUND 11 value 0.24359 | adversary best paid 0.24074 true 0.2222 (cap 4000: 0.2407) E 54 X 12.00 its 3550 torus 4 4 4 0 eesdedseeennwwwnuwuusssdwwwsse 1 endwdsesdwdn 5 nendwdsesdwd  | added 0 | 938s
+ROUND 12 value 0.24359 | adversary best paid 0.24123 true 0.2237 (cap 4000: 0.2412) E 38 X 8.50 its 4841 torus 4 4 4 0 eeuuwwwsseeeuuwwnn 3 nddneenuwwun 17 nddnnuun  | added 0 | 1023s
+ROUND 13 value 0.24359 | adversary best paid 0.24359 true 0.2308 (cap 4000: 0.2436) E 26 X 6.00 its 6345 torus 4 4 4 0 eennwwnn 1 eesswwss 18 ndddnnuuun  | added 0 | 1109s
+ROUND 14 value 0.24359 | adversary best paid 0.25000 true 0.2500 (cap 4000: 0.2500) E 18 X 4.50 its 27289 torus 3 3 3 0 eeuunneeuunneeuunn  | added 1 | 1194s
+ROUND 15 value 0.25000 | adversary best paid 0.24242 true 0.2273 (cap 4000: 0.2424) E 44 X 10.00 its 5112 torus 4 4 4 0 eennwwwnne 1 eenuwwuneenuwwun 2 eesswwwsse 19 nuunnuun  | added 0 | 1279s
+ROUND 16 value 0.25000 | adversary best paid 0.24359 true 0.2308 (cap 4000: 0.2436) E 26 X 6.00 its 6189 torus 4 4 4 0 eennwwnn 1 eesswwss 18 ndddnnuuun  | added 0 | 1364s
+ROUND 17 value 0.25000 | adversary best paid 0.24020 true 0.2206 (cap 4000: 0.2402) E 34 X 7.50 its 11596 torus 3 4 3 0 unnddennuunuwwsssuussseunu 3 ennwwnne  | added 0 | 1448s
+ROUND 18 value 0.25000 | adversary best paid 0.25000 true 0.2500 (cap 4000: 0.2500) E 40 X 10.00 its 5976 torus 4 4 4 0 eesswwuueesswwuu 1 eendwwdneendwwdn 19 nddnnddn  | added 0 | 1532s
+ROUND 19 value 0.25000 | adversary best paid 0.24359 true 0.2308 (cap 4000: 0.2436) E 26 X 6.00 its 5402 torus 4 4 4 8 ueeuuwwu 13 eeddwwdd 16 sssuunnnuu  | added 0 | 1617s
+ROUND 20 value 0.25000 | adversary best paid 0.24242 true 0.2273 (cap 4000: 0.2424) E 44 X 10.00 its 5004 torus 4 4 4 0 eennwwwnne 1 eenuwwuneenuwwun 2 eesswwwsse 19 nuunnuun  | added 0 | 1701s
+ROUND 21 value 0.25000 | adversary best paid 0.24074 true 0.2037 (cap 4000: 0.2407) E 27 X 5.50 its 24268 torus 3 3 3 0 wsswssuswddwwnnwwsdsswwd 6 uuu  | added 0 | 1786s
+ROUND 22 value 0.25000 | adversary best paid 0.24691 true 0.2222 (cap 4000: 0.2469) E 27 X 6.00 its 23971 torus 3 3 3 0 wsueeunwnnwnnuueeuusswss 1 eee  | added 0 | 1871s
+ROUND 23 value 0.25000 | adversary best paid 0.24242 true 0.2273 (cap 4000: 0.2424) E 44 X 10.00 its 5081 torus 4 4 4 0 eennwwwnne 1 eenuwwuneenuwwun 2 eesswwwsse 19 nuunnuun  | added 0 | 1956s
+ROUND 24 value 0.25000 | adversary best paid 0.24242 true 0.2273 (cap 4000: 0.2424) E 44 X 10.00 its 4479 torus 4 4 4 0 eennwwwnne 2 eesswwwsse 5 neendwwdseesdwwd 17 nddssddn  | added 0 | 2040s
+ROUND 25 value 0.25000 | adversary best paid 0.24256 true 0.2188 (cap 4000: 0.2426) E 56 X 12.25 its 3699 torus 4 4 4 0 eedesssdwdddnnwnwnueuswsueeeseeeddwwwsse 2 eeee 5 nendwdsesdwd  | added 0 | 2125s
+ROUND 26 value 0.25000 | adversary best paid 0.24242 true 0.2273 (cap 4000: 0.2424) E 44 X 10.00 its 5147 torus 4 4 4 0 eennwwwnne 1 eenuwwuneenuwwun 2 eesswwwsse 19 nuunnuun  | added 0 | 2210s
+ROUND 27 value 0.25000 | adversary best paid 0.24566 true 0.2240 (cap 4000: 0.2457) E 48 X 10.75 its 6035 torus 4 4 4 0 eedsdednde 1 esuwunenuwus 2 eeee 6 ednwndedswsd 8 eeuuwwwuue  | added 0 | 2294s
+ROUND 28 value 0.25000 | adversary best paid 0.24306 true 0.2292 (cap 4000: 0.2431) E 24 X 5.50 its 21507 torus 3 3 3 0 ueeddwnnddnnwwddwwnddssu  | added 0 | 2379s
+ROUND 29 value 0.25000 | adversary best paid 0.24275 true 0.2283 (cap 4000: 0.2428) E 46 X 10.50 its 5348 torus 4 4 4 0 eennwwwuueeesswwwnuuse 1 esdwwdneendwds 4 eunwnuussu  | added 0 | 2464s
+ROUND 30 value 0.25000 | adversary best paid 0.24242 true 0.2273 (cap 4000: 0.2424) E 44 X 10.00 its 5082 torus 4 4 4 0 eennwwwnne 2 eesswwwsse 5 neendwwdseesdwwd 17 nddssddn  | added 0 | 2548s
+ROUND 31 value 0.25000 | adversary best paid 0.25000 true 0.2500 (cap 4000: 0.2500) E 18 X 4.50 its 38604 torus 3 3 3 0 eeuunneeuunneeuunn  | added 0 | 2633s
+ROUND 32 value 0.25000 | adversary best paid 0.24359 true 0.2308 (cap 4000: 0.2436) E 26 X 6.00 its 5991 torus 4 4 4 0 eeddwwdd 12 eeuuwwuu 17 nuusssuunn  | added 0 | 2718s

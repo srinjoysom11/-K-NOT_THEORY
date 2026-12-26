@@ -1,0 +1,12 @@
+3 3 3 0 eeuunneeuunneeuunn
+3 3 6 0 eeuunneeuunneeuunn 3 eeuunneeuunneeuunn
+6 3 3 0 eeuunneeuunneeuunn 27 eeuunneeuunneeuunn
+3 6 3 0 eeuunneeuunneeuunn 9 eeuunneeuunneeuunn
+6 6 3 0 eeuunneeuunneeuunn 9 eeuunneeuunneeuunn 54 eeuunneeuunneeuunn 63 eeuunneeuunneeuunn
+6 6 6 0 eeuunneeuunneeuunn 3 eeuunneeuunneeuunn 18 eeuunneeuunneeuunn 21 eeuunneeuunneeuunn 108 eeuunneeuunneeuunn 111 eeuunneeuunneeuunn 126 eeuunneeuunneeuunn 129 eeuunneeuunneeuunn
+4 4 4 0 eesswwuueesswwuu 1 eendwwdneendwwdn 19 nddnnddn
+4 4 8 0 eesswwuueesswwuueesswwuueesswwuu 1 eendwwdneendwwdneendwwdneendwwdn 35 nddnnddnnddnnddn
+8 4 4 0 eesswwuueesswwuu 64 eesswwuueesswwuu 1 eendwwdneendwwdn 65 eendwwdneendwwdn 19 nddnnddn 83 nddnnddn
+4 8 4 0 eesswwuueesswwuueesswwuueesswwuu 1 eendwwdneendwwdneendwwdneendwwdn 35 nddnnddnnddnnddn
+8 8 4 0 eesswwuueesswwuueesswwuueesswwuu 128 eesswwuueesswwuueesswwuueesswwuu 1 eendwwdneendwwdneendwwdneendwwdn 129 eendwwdneendwwdneendwwdneendwwdn 35 nddnnddnnddnnddn 163 nddnnddnnddnnddn
+8 8 8 0 eesswwuueesswwuueesswwuueesswwuu 4 eesswwuueesswwuueesswwuueesswwuu 256 eesswwuueesswwuueesswwuueesswwuu 260 eesswwuueesswwuueesswwuueesswwuu 1 eendwwdneendwwdneendwwdneendwwdn 5 eendwwdneendwwdneendwwdneendwwdn 257 eendwwdneendwwdneendwwdneendwwdn 261 eendwwdneendwwdneendwwdneendwwdn 67 nddnnddnnddnnddn 71 nddnnddnnddnnddn 323 nddnnddnnddnnddn 327 nddnnddnnddnnddn
