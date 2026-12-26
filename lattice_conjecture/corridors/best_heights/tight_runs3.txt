@@ -1,0 +1,77 @@
+2 3 2 0 wdsswdnn
+2 4 3 0 nuunuwsssuussseu
+2 4 4 0 ndddnddndddn 16 unnnunnunnnu
+2 4 4 0 nndnndnnnddn 16 nuunuuunnuuu
+2 4 4 0 nndnnnddnnnd 16 uunnuuunuunu
+2 4 4 0 nnedsdwndenunednwdsdennndddn
+2 4 4 0 nnnunnunnnuu 19 ndddnddndddn
+2 4 4 0 nnnuunuu 18 nuunuunn
+2 4 4 0 nnunnnunnnunnnun 16 nuuunuuunuuunuuu
+2 4 4 0 nnuunuun 16 nuunnnuu
+2 4 4 0 nnuuunnu 16 unnunnuu
+2 4 4 0 nuunnnuu 16 nnuunuun
+2 4 4 0 nuunuunn 16 sddsssdd
+2 4 4 0 nuuunnun 17 nunnuuun
+2 4 4 0 nwdsdendwnunedddnnndddenuned
+2 4 4 0 sddsssdd 16 nuunuunn
+2 4 4 0 ssdddssd 16 uunnunnu
+2 4 4 0 ssddssdd 16 unnuunnu
+2 4 4 0 ssdssddd 17 ssdddssd
+2 4 4 0 unnnuunu 19 nuunuunn
+2 4 4 0 unnunnuu 16 nnuuunnu
+2 4 4 0 unuunnnu 17 nnuunuun
+2 4 4 0 uunnunnu 16 ssdddssd
+2 4 4 0 uunuuunuuunuuunu 16 sssdsssdsssdsssd
+2 4 4 0 wsdseuuusssuuuwsdseuswunuesu
+2 4 4 0 wusuwnuendneunwusuennnuuunnn
+2 4 4 1 nnuunuun 16 unuunnnu
+2 4 4 1 nunnuuun 16 nuuunnun
+2 4 4 1 nuunnuun 16 nuunnuun
+2 4 4 1 ssdddssd 16 ssdssddd
+2 4 4 1 sssddsdd 19 nnuunuun
+2 4 4 2 nunnuuun 17 nuuunnun
+2 4 4 3 nnuunuun 17 sssddsdd
+2 4 4 3 nunnuuun 18 nuuunnun
+2 4 4 3 nuuunnun 16 nunnuuun
+3 2 4 0 nedeedesuuueeuuu
+3 2 4 0 uwwuuunwdwwdwsuu
+3 3 3 2 neeuuswdseeuun
+3 3 3 3 uesddsseeu
+3 4 2 0 wwsssdwnwwnwdsss
+3 4 2 0 wwswunnnwwnnnuws
+4 2 3 0 ednwwwddwwwsdedd
+4 2 3 0 eeendwddwdseeedd
+4 2 3 0 eeesdwddwdseeedd
+4 2 3 0 eeeuueeenuwuuwun
+4 2 3 0 eeuueeenuwuuwuse
+4 2 3 0 enuwuuwuneeeuuee
+4 2 3 0 esdwddwdneeeddee
+4 2 3 0 esuwuuwuneeeuuee
+4 2 3 0 euswwwuuwwwnueuu
+4 2 3 0 seeeddeeesdwddwd
+4 2 3 0 seeeuueeenuwuuwu
+4 2 3 0 swwwuuwwwsueuueu
+4 2 3 0 ueeesuwuuwuneeeu
+4 2 3 0 ueunwwwuuwwwnueu
+4 2 3 0 ueuswwwuuwwwsueu
+4 2 3 0 uwwwsueuueuswwwu
+4 2 3 0 wdneeeddeeendwdd
+4 2 3 0 wuseeeuueeenuwuu
+4 2 3 0 wwwsdeddednwwwdd
+4 2 3 0 wwwsueuueunwwwuu
+4 2 3 0 wwwsueuueuswwwuu
+4 2 3 0 wwwuuwwwnueuueun
+4 2 3 1 eeddeeendwddwdne
+4 2 3 1 eesuwuuwuneeeuue
+4 2 3 1 eesuwuuwuseeeuue
+4 2 3 1 nwwwddwwwsdedded
+4 2 3 1 seeeddeeesdwddwd
+4 2 3 3 eeendwddwdseeedd
+4 2 3 3 eeesdwddwdseeedd
+4 2 3 3 eeesuwuuwuseeeuu
+4 3 2 0 eeenneeednwnnwnd
+4 3 2 0 enneeednwnnwnuee
+4 3 2 0 ennendwwwnnwwwun
+4 3 2 1 nwndeeenneeeunwn
+4 3 3 5 eddsseeuunne
+6 2 2 0 seeuswwu 12 eeuswwsu

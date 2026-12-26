@@ -310,9 +310,21 @@ Section 18 first said that only strands that double back break the window rule. 
 | no infinite straight lines | 3 x 80 s | 155 million | 1.0000 |
 
 - **The conjecture is false.** Example: `2 2 3 0 enddneuu 3 uuu`, 11 edges, cost 34/4 against 33/4. 155 such packings are in `no_reversal_violators.txt`.
-- All of them contain an infinite straight line. A very long straight run looks the same from near by, so long finite runs probably break the rule too (not checked). Without infinite lines the searches stop exactly at 1.
+- All of them contain an infinite straight line. A very long straight run looks the same from near by, and finite runs of 4 are already enough (see below).
 - So the window rule alone gives at most slope 3/(17/22) = 66/17 = 3.882, with or without reversals. Mixing with Theorem 1 does not help: the example has 6 corners in 11 edges, and (1 + 6/11)/2 = 17/22 as well.
 - These packings are far from shortest: 12 of them, repeated 3 x 3 x 3 times, lost 30 to 36 % of their length by isotopy moves.
 - One table of offsets repairs them: with one more edge of context on each side (r = 1 in the sense of Section 14), fitted to 95 packings with 40 of these among them, the largest cost is 0.762. That is a fit, not a test on unseen packings. With no extra edge nothing is gained.
+
+**Which run length breaks the rule?** Longer searches, no infinite lines, no reversals (options `NOLINE=1`, `KMAX`):
+
+| longest run allowed | evaluations | largest cost / (3L/4) |
+|---|---|---|
+| any | 4.9 thousand million (4 x 45 min) | **1.0145** = 70/69, runs of 4: `5 3 2 0 wwwwnnwwwwdneenuwuneend` |
+| 4 | 24 million | 1.0123, two strands |
+| **3** | 83 million | **1.0000** |
+
+So finite runs of 4 break the window rule (slope at most 3.943 there), and for runs up to 3 nothing found breaks it. A longer search for runs up to 3 is under way.
+
+**There is no room for runs up to 3.** I expected that real packings with runs of 3 stay below the limit, because the phantom of Section 17 does not exist. This is false: `tight_runs3.txt` has 77 packings exactly at the limit (as found, with rotated copies), and 70 of them have runs of 3, for example `2 4 4 0 uunuuunuuunuuunu 16 sssdsssdsssdsssd` (flat strands `uuun`) and `4 3 2 0 eeenneeednwnnwnd`. The phantom costs 1/4 more than the limit for each run of 3; real packings cost 0 more. A proof with window heights must therefore be exact on all of these packings at once. This helps to find it: in the dual program every payment used by one of them is forced to be tight.
 
 **What follows.** Splitting the problem into "no reversals: window rule" and "reversals: special heights" does not work for long runs. For runs up to 3 without reversals no known packing breaks the window rule, so N1 may still start with window heights there. For all words N1 has to be combined with a table of offsets.

@@ -10,8 +10,10 @@ inline int fl(int a,int b){return a>=0?a/b:-((-a+b-1)/b);}inline int md(int a,in
 int id(int x,int y,int z){return (md(x,N[0])*N[1]+md(y,N[1]))*N[2]+md(z,N[2]);}
 void setup(int a,int b,int c){N[0]=a;N[1]=b;N[2]=c;n=a*b*c;nb.resize(n);m.assign(n,0);for(int x=0;x<a;x++)for(int y=0;y<b;y++)for(int z=0;z<c;z++)for(int d=0;d<6;d++)nb[id(x,y,z)][d]=id(x+V[d][0],y+V[d][1],z+V[d][2]);}
 struct Cell{int fi,fo,a,zi,zo,col,nx,mx,pv,mp;};
-const int D=6;static const int NOL=getenv("NOLINE")?1:0;
-struct Res{double c;int E,bad;};
+const int D=6;static const int KM=getenv("KMAX")?atoi(getenv("KMAX")):99; // longest straight run allowed
+static const int NOL=getenv("NOLINE")?1:0;
+struct Res{double c;int E,bad,n3=0;};
+static const double BT=getenv("BETA")?atof(getenv("BETA")):0; // bonus for each straight run of 3 (use with KMAX=3)
 VI sq,dr,cs;string dump(){string o;char b[40];sprintf(b,"%d %d %d",N[0],N[1],N[2]);o=b;for(size_t c=0;c+1<cs.size();c++){o+=" "+to_string(sq[cs[c]])+" ";for(int i=cs[c];i<cs[c+1];i++)o+="ewnsud"[dr[i]];}return o;}
 Res eval(bool cost=true){Res r{0,0,0};static vector<u8>seen;seen.assign(n,0);sq.clear();dr.clear();cs.clear();
  for(int s=0;s<n;s++)if(m[s]&&!seen[s]){cs.push_back(sq.size());int v=s,d=__builtin_ctz(m[s]);do{seen[v]=1;sq.push_back(v);dr.push_back(d);v=nb[v][d];int o=m[v]&~(1<<(d^1));if(!o){r.bad=999;return r;}d=__builtin_ctz(o);}while(v!=s);}
@@ -19,6 +21,7 @@ Res eval(bool cost=true){Res r{0,0,0};static vector<u8>seen;seen.assign(n,0);sq.
  if(NOL)for(size_t c=0;c+1<cs.size();c++){bool s=1;for(int i=cs[c];i<cs[c+1];i++)s&=dr[i]==dr[cs[c]];r.bad+=s;}
  for(size_t c=0;c+1<cs.size();c++){int a=cs[c],L=cs[c+1]-a;
   for(int A=0;A<3;A++){int first=-1,last=-1;for(int i=0;i<L;i++){int d=dr[a+i];if(d/2==A)continue;if(last>=0&&d==(last^1))r.bad++;if(first<0)first=d;last=d;}if(first>=0&&last==(first^1))r.bad++;}
+  if(KM<99){int run=0;for(int i=0;i<2*L;i++){run=i&&dr[a+i%L]==dr[a+(i-1)%L]?run+1:1;if(run>KM){r.bad++;run=0;}}}
   for(int i=0;i<L;i++){int p[3]={0,0,0},lo[3]={0,0,0},hi[3]={0,0,0};for(int k=1;k<=11&&k<=2*L;k++){int d=dr[a+(i+k-1)%L];for(int q=0;q<3;q++){p[q]+=V[d][q];lo[q]=min(lo[q],p[q]);hi[q]=max(hi[q],p[q]);}int w=(hi[0]-lo[0]<=1)+(hi[1]-lo[1]<=1)+(hi[2]-lo[2]<=1);if(w<2)break;if(k>=3&&abs(p[0])+abs(p[1])+abs(p[2])==1){r.bad++;break;}}}}
  if(!cost||r.bad)return r;
  long tj=0,tc=0;double line=0;static vector<Cell>C;static vector<VI>by;
@@ -48,7 +51,7 @@ Res eval(bool cost=true){Res r{0,0,0};static vector<u8>seen;seen.assign(n,0);sq.
     for(size_t z=0;z<R.size();z++){int fin=R[z][4],fout=z+1<R.size()?(R[z+1][4]+2)%4:-1;for(int gg=0;gg<2;gg++){int sg=gg?-1:1;int k=lim(R[z][0],R[z][2],-left*0-left,fin,-left,fout,sg);if(z>0&&fout>=0){} if(k==1000)continue;for(int q=0;q<4;q++)M[gg][q]=min(M[gg][q],k-ht(R[z][2],R[z][3],q,sg)+ht(R[z][0],R[z][1],q,sg));}}
     for(auto&z:M)for(int w:z)if(w<1000)tc+=max(0,w);}}
  }
- r.c=(tj*.5+tc)/4.+line;return r;}
+ r.c=(tj*.5+tc)/4.+line;if(BT!=0){int k=0;for(size_t c=0;c+1<cs.size();c++){int a=cs[c],L=cs[c+1]-a;for(int i=0;i<L;i++)k+=dr[a+i]==dr[a+(i+1)%L]&&dr[a+i]==dr[a+(i+2)%L];}r.n3=k;r.c+=BT*k;}return r;}
 void add(int v,const string&w){static const string L="ewnsud";for(char c:w){int d=L.find(c);m[v]|=1<<d;v=nb[v][d];m[v]|=1<<(d^1);}}
 bool load(const string&l){stringstream s(l);int a,b,c;if(!(s>>a>>b>>c))return 0;setup(a,b,c);int v;string w;while(s>>v>>w)add(v,w);return 1;}
 int main(int ac,char**av){for(int a=0;a<4;a++)for(int b=0;b<4;b++)AN[a][b]=a==b?0:(int)((lround(atan2(FY[b]-FY[a],FX[b]-FX[a])/(M_PI/4))+8)%8);

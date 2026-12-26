@@ -1,0 +1,31 @@
+2 4 5 1 sddddssddddsdd 10 enddnnnddnnnddneu
+2 7 2 0 nnnennnen 1 eunnuess 8 ndesed
+3 5 2 0 enneusssseessssdenneusu
+3 5 2 0 enneusssseessssuennedsd
+3 5 2 0 nneennnndesseunuesseunn
+3 5 2 0 nnuwsswunuwsswdnnnnwwnn
+3 5 2 0 nwdsssswwssssuwnnwdsdwn
+3 5 2 0 wdsssswwssssuwnnwusuwnn
+3 5 2 0 wnnwdsdwnnwusssswwssssu
+3 5 2 0 wunuwsswunnnnwwnnnnuwss
+3 5 2 1 eessssdenneusuennedssss
+3 5 2 2 enneusssseessssuennedsd
+4 2 5 0 wwsdeedddds 1 enuuneddenuunedd
+4 2 5 1 enuuuuwwnue 2 wuuwsddswuuwsdds
+4 5 2 0 nwdssdwnnwussuwn 1 nndwwndeenn
+5 3 2 0 ednwwnueunwwnueeeenneee
+5 3 2 0 eednwwnueunwwndeeeennee
+5 3 2 0 eenneeeeunwwndednwwnuee
+5 3 2 0 eenuwwwwnnwwwwuneenuwun
+5 3 2 0 endwwwwnnwwwwuneenuwune
+5 3 2 0 neeeednwwnueunwwndeeeen
+5 3 2 0 wwnueeeenneeeeunwwndedn
+5 3 2 0 wwnueunwwnueeeenneeeeun
+5 3 2 0 wwsdeeeesseeeeuswwsueus
+5 3 2 0 wwsueuswwsdeeeesseeeeus
+5 3 2 0 wwwwdneendwdneenuwwwwnn
+5 3 2 0 wwwwnnwwwwdneenuwuneend
+5 3 2 0 wwwwsswwwwdseesuwuseesd
+5 4 2 0 eendwwdneendwwdn 1 eeednnedsse
+5 4 2 0 wwdseesdwwdseesd 2 esseunnueee
+5 4 2 1 edswwsdeedswwsde 7 eedssdennee
