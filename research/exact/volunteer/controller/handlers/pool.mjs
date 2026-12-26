@@ -5,7 +5,7 @@
 // act only if it did.  Of two passes that planned from the same rows, one therefore changes nothing and plans again.
 
 import { now, randomId } from '../lib/util.mjs';
-import { intersectRanges, parseRanges, rangeLen } from '../lib/intervals.mjs';
+import { intersectRanges, parseRanges, rangeLen, subtractRanges } from '../lib/intervals.mjs';
 import { freeRanges, readRow } from '../lib/alloc.mjs';
 import { usageOf } from '../lib/quota.mjs';
 import { LIVE_SQL, campaignUrls, casSetting, batch, q, setSetting } from '../infra/db.mjs';
@@ -31,11 +31,11 @@ const parse = (s, dflt) => { try { return JSON.parse(s) ?? dflt; } catch { retur
 
 /** Live runs, settings and one lane record of a campaign, read in one transaction. */
 export async function snapshot(env, campaign, assignment = '', lane = -1) {
-  const keys = ['alloc', 'accepted_ranges', 'ledger_seen'].map(k => `${k}:${campaign}`);
+  const keys = ['alloc', 'accepted_ranges', 'ledger_seen', 'hard'].map(k => `${k}:${campaign}`);
   const [rs, ss, ls] = await batch(env, [
     q(env, `SELECT id, repo, state, wus, claim_cursor, tasks_done, cpu_secs, requests, created FROM assignments
             WHERE campaign = ? AND state IN (${LIVE_SQL})`, campaign),
-    q(env, 'SELECT k, v FROM settings WHERE k IN (?, ?, ?, ?, ?, ?, ?)', 'usage', 'paused', 'pass_more', 'pass_again', ...keys),
+    q(env, 'SELECT k, v FROM settings WHERE k IN (?, ?, ?, ?, ?, ?, ?, ?)', 'usage', 'paused', 'pass_more', 'pass_again', ...keys),
     q(env, 'SELECT status FROM jobs WHERE assignment = ? AND job_id = ?', assignment, lane),
   ]);
   const set = Object.fromEntries(ss.results.map(x => [x.k, x.v]));
@@ -48,6 +48,8 @@ export async function snapshot(env, campaign, assignment = '', lane = -1) {
     pool: Number(String(set[keys[0]] ?? '').split(':')[1]) || 0,       // free tasks at the last look; only sizes depend on it
     accepted: parseRanges(parse(set[keys[1]], [])),
     seen: parse(set[keys[2]], null),
+    hard: parseRanges(parse(set[keys[3]], {}).hard || []),     // ranges with a task that a VM could not finish (keepHard)
+    solo: parseRanges(parse(set[keys[3]], {}).solo || []),
     lane: ls.results[0]?.status ?? null,
   };
 }
@@ -69,6 +71,25 @@ export async function freeNow(env, campaign, snap, given = null) {
   return null;
 }
 
+/**
+ * Remember ranges in which a lane was stopped at its VM's end: a task there takes hours.  Such a task fits only into a VM
+ * that has just started, and is given to those (callbacks.mjs); to any other it would be lost work again.  A single task
+ * that fails once more goes to `solo`: its VM lets half of the cores rest.
+ */
+export async function keepHard(env, campaign, ivs) {
+  await casSetting(env, `hard:${campaign}`, prev => {
+    const old = parse(prev, {}), hard = parseRanges(old.hard || []);
+    const again = ivs.filter(([lo, hi]) => hi - lo === 1 && !subtractRanges([[lo, hi]], hard).length);
+    return JSON.stringify({ hard: parseRanges([...hard, ...ivs]).slice(0, 400), solo: parseRanges([...(old.solo || []), ...again]).slice(0, 100) });
+  });
+}
+
+/** Free ranges for a claim: {easy, hard}. */
+export function splitHard(free, hard) {
+  if (!free || !hard.length) return { easy: free, hard: [] };
+  return { easy: subtractRanges(free, hard), hard: intersectRanges(hard, free) };
+}
+
 /** Forget accepted ranges that status.json now shows as done, and remember how far this status.json was. */
 export async function trimAccepted(env, campaign, st) {
   const key = `accepted_ranges:${campaign}`;
@@ -79,6 +100,12 @@ export async function trimAccepted(env, campaign, st) {
     trimmed = rangeLen(open) < rangeLen(acc);
     if (!trimmed) return prev;
     return open.length ? JSON.stringify(open) : null;
+  });
+  const hard = `hard:${campaign}`;
+  await casSetting(env, hard, prev => {
+    if (!prev) return prev;
+    const old = parse(prev, {}), left = k => intersectRanges(old[k] || [], st.remaining || []);
+    return left('hard').length ? JSON.stringify({ hard: left('hard'), solo: left('solo') }) : null;
   });
   if (trimmed && Number.isInteger(st.covered_tasks)) {
     await setSetting(env, `ledger_seen:${campaign}`, JSON.stringify({ covered: st.covered_tasks, at: now(env) }));

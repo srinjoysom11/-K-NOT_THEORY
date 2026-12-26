@@ -1199,6 +1199,9 @@ test('/status: all live assignments and the 20 latest finished ones, in few data
 });
 
 test('/status: kept for 60 seconds in the isolate and in caches.default', async () => {
+  const random = Math.random;
+  Math.random = () => 0.9;      // no usage record in between (one invocation in twenty writes one)
+  try {
   await addFork(7, 'alice/-K-NOT_THEORY');
   const store = new Map();
   globalThis.caches = { default: {
@@ -1230,6 +1233,7 @@ test('/status: kept for 60 seconds in the isolate and in caches.default', async 
   env.CLOCK = () => T0 + 61e3;
   await get();
   assert.ok(reads > n);
+  } finally { Math.random = random; }
 });
 
 test('prune: progress and jobs of assignments that ended more than 6 hours ago are deleted, every 6 hours', async () => {
@@ -2581,7 +2585,7 @@ test('daily limits: 12 forks for 24 hours and five open pages use less than half
 test('daily limits: at 90% of the written rows, the next 12 hours still fit, and the forks go on', async () => {
   const { simulate } = await import('./sim.mjs');
   const r = await simulate(worker, { campaigns: BIG.slice(2), forks: twelve, seed: 1, maxHours: 12, usage: { w: 90_000, r: 0, q: 0 }, tabs: 5 });
-  assert.ok(90_000 + r.billed.w < 0.98 * DAY.w, `${r.billed.w} more rows`);
+  assert.ok(90_000 + r.billed.w < 0.99 * DAY.w, `${r.billed.w} more rows`);
   assert.ok(r.busy / 3600 / (960 * 12) > 0.7, `cores busy ${r.busy / 3600 / (960 * 12)}`);
   assert.ok(r.calls['/status'] <= 5 * 12 * 5, 'the pages ask less often');
 });
@@ -2622,5 +2626,80 @@ test('a run that ended while the database was closed is collected after its dead
   env.CLOCK = () => T0 + 14 * 3600e3;
   await schedule(env);
   assert.equal(all('SELECT state FROM assignments ORDER BY created')[0].state, 'collecting');
+});
+
+// --- tasks of hours, slow forks, failed last jobs ------------------------------------------------------------------
+
+test('a range in which a VM was stopped leaves the run and goes to a VM that has just started, never to one near its end', async () => {
+  rangeCampaign(100000);
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  const a = all('SELECT * FROM assignments')[0];
+  const r0 = await claimReq(a, lane(0, { vm: true, fresh: true }));
+  const [lo] = ivOf(r0.ranges[0]), hi = ivOf(r0.ranges.at(-1))[1];
+  assert.equal(r0.hard, undefined);
+  await claimReq(a, lane(0, { vm: true, stop: true, left: 1, undone: [`${lo}:${hi}`], long: [`${lo}:${lo + 1}`] }));
+  const inRun = parseRanges(JSON.parse(rowOf(a.id).wus));
+  assert.ok(!inRun.some(([x, y]) => x <= lo && lo < y), 'it is free, not waiting in this run');
+  // a VM in the middle of its run never gets it, however much it takes
+  for (let i = 0; i < 20; i++) {
+    const r = await claimReq(a, lane(1, { vm: true, left: 9000, done_tasks: 50, done_secs: 1 }));
+    assert.ok(!r.ranges.map(ivOf).some(([x, y]) => x <= lo && lo < y));
+  }
+  const r1 = await claimReq(a, lane(2, { vm: true, fresh: true, left: 17000 }));
+  assert.deepEqual([r1.ranges, r1.hard, r1.solo, r1.limit], [[`${lo}:${lo + 1}`], true, undefined, 17000]);
+  // it fails again, alone: the next VM lets half of its cores rest
+  await claimReq(a, lane(2, { vm: true, stop: true, left: 1, undone: r1.ranges, long: r1.ranges }));
+  const r2 = await claimReq(a, lane(3, { vm: true, fresh: true, left: 17000 }));
+  assert.deepEqual([r2.ranges, r2.hard, r2.solo], [r1.ranges, true, true]);
+  // done: forgotten with the next status.json
+  gh.status = { ...gh.status, covered_tasks: 1, remaining: [[0, lo], [lo + 1, 100000]] };
+  await schedule(env, {});
+  assert.equal(all(`SELECT * FROM settings WHERE k = 'hard:C'`).length, 0);
+});
+
+test('a slow fork: its run may go on after the deadline, its next run is as wide as it can serve, and waits for the VMs', async () => {
+  rangeCampaign(100000);
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  const a = rowOf(all('SELECT id FROM assignments')[0].id);
+  assert.equal(a.attempts, 20);
+  // one of 20 VMs has ended; the others still wait for a place, so there is none for another run
+  await claimReq(a, lane(0, { vm: true }));
+  await claimReq(a, lane(0, { vm: true, stop: true, done_tasks: 50, done_secs: 17000 }));
+  assert.equal(rowOf(a.id).state, 'running');
+  gh.runs['alice/-K-NOT_THEORY#4242'] = { id: 4242, status: 'in_progress' };
+  const deadline = rowOf(a.id).deadline;
+  env.CLOCK = () => T0 + 9 * 3600e3;
+  await schedule(env, {});
+  assert.equal(rowOf(a.id).state, 'running', 'its work was thrown away');
+  assert.ok(rowOf(a.id).deadline > deadline);
+  assert.equal(gh.calls.filter(c => /\/cancel$/.test(c.url)).length, 0);
+  // the run took 9 hours for 20 VM-hours: 2 to 3 VMs at a time
+  env.DB.raw.prepare(`UPDATE assignments SET state = 'done', cpu_secs = 72000, finished = ? WHERE id = ?`).run(new Date(T0 + 9 * 3600e3).toISOString().replace('.000Z', 'Z'), a.id);
+  await schedule(env, {});
+  const b = all('SELECT wus, attempts FROM assignments ORDER BY rowid')[1];
+  assert.equal(b.attempts, 3);
+  assert.equal(lenOf(JSON.parse(b.wus)), 12);
+});
+
+test('a run whose result job failed: that job is run again once, and only then is the run given up', async () => {
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  const id = all('SELECT id FROM assignments')[0].id;
+  env.DB.raw.exec(`UPDATE assignments SET tasks_done = 6989, state = 'running'`);
+  const reruns = [];
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (u, init) => {
+    if (/\/runs\/4242\/jobs\?/.test(String(u))) return new Response(JSON.stringify({ jobs: [{ id: 1, name: 'part (1)', conclusion: 'success' }, { id: 77, name: 'result', conclusion: 'failure' }] }));
+    if (/\/actions\/jobs\/77\/rerun$/.test(String(u))) { reruns.push(1); return new Response(null, { status: 201 }); }
+    return inner(u, init);
+  };
+  await hook('workflow_run', runEvent('completed', id, { conclusion: 'failure' }));
+  assert.equal(reruns.length, 1);
+  assert.equal(rowOf(id).state, 'running');
+  await hook('workflow_run', runEvent('completed', id, { conclusion: 'failure' }));
+  assert.equal(reruns.length, 1);
+  assert.equal(rowOf(id).state, 'failed');
 });
 

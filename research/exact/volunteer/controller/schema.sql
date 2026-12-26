@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS assignments (
   created TEXT,
   deadline TEXT,
   run_id INTEGER,
-  attempts INTEGER,
+  attempts INTEGER,                    -- range mode: how many VMs the run was given tasks for
   outcome TEXT,                        -- JSON, set when the collector has answered
   finished TEXT,
   requests INTEGER DEFAULT 0,          -- progress calls so far (limit 600)

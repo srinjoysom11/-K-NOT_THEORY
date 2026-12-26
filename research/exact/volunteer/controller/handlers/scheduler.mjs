@@ -27,6 +27,7 @@ export const COLLECT_ERROR_RETRY_MS = 5 * 60 * 1000;
 export const MAX_COLLECT_AGE_MS = 24 * 3600 * 1000;
 // a range run ends by itself: up to 30 min in GitHub's queue, 340 min for a VM, then the result job and its collection
 export const RANGE_DEADLINE_HOURS = 8;
+const MAX_RUN_AGE_MS = 26 * 3600 * 1000;      // GitHub drops a job that has waited for a day
 const MAX_ENDING_RUNS = 2;      // draining or collecting runs of a fork that do not keep it from a new one
 const LANES_PER_VM = 4;
 const PLAN_TRIES = 6;
@@ -76,6 +77,28 @@ export async function retryCollect(env, a) {
   return Boolean(r.meta?.changes);
 }
 
+/**
+ * A run whose VMs have done their work but whose last job, `result`, has failed (the signing service or an upload did
+ * not answer): run that job again, once.  The VMs' files are still there, and they are up to 400 core-hours of work.
+ */
+async function rerunResult(env, a, run) {
+  try {
+    const row = await one(env, 'SELECT outcome, tasks_done FROM assignments WHERE id = ?', a.id);
+    if (!row || row.outcome || !(row.tasks_done > 0)) return false;
+    const f = await one(env, 'SELECT installation_id FROM forks WHERE lower(repo) = lower(?)', a.repo);
+    if (!f) return false;
+    const token = await installationToken(env, f.installation_id);
+    const jobs = await gh(env, 'GET', `/repos/${a.repo}/actions/runs/${run.id}/jobs?per_page=100`, token);
+    const job = (jobs.data?.jobs || []).find(j => j.name === 'result' && j.conclusion && j.conclusion !== 'success');
+    if (!job) return false;
+    const r = await gh(env, 'POST', `/repos/${a.repo}/actions/jobs/${job.id}/rerun`, token);
+    if (r.status !== 201) return false;
+    await exec(env, 'UPDATE assignments SET outcome = ? WHERE id = ?', JSON.stringify({ reason: 'the result job is run again' }), a.id);
+    await log(env, 'run', `${a.repo}: the result job of run ${run.id} failed and is run again`);
+    return true;
+  } catch { return false; }
+}
+
 export async function runCompleted(env, a, run) {
   await exec(env, 'UPDATE assignments SET run_id = ? WHERE id = ?', run.id, a.id);
   if (run.conclusion === 'skipped') {
@@ -97,6 +120,7 @@ export async function runCompleted(env, a, run) {
         } else if (ar.status === 404) hasResult = false;
       } else hasResult = false;
     } catch { /* not known */ }
+    if (!hasResult && run.conclusion === 'failure' && await rerunResult(env, a, run)) return;
     if (!hasResult) {
       const reason = run.conclusion === 'cancelled' ? 'run cancelled' : 'run failure (no result artifact)';
       await finish(env, a.id, 'failed', { reason });
@@ -247,11 +271,19 @@ export async function nextInQueue(env, set) {
 /** Close what is overdue and recover what is stuck.  Runs while the scheduler is paused too. */
 async function housekeeping(env, t, poll) {
   // a collecting assignment has its own limits (unstick)
-  for (const a of await rows(env, `SELECT id, campaign, repo, run_id FROM assignments WHERE state IN (${CLAIMABLE_SQL}) AND deadline < ?
+  for (const a of await rows(env, `SELECT id, campaign, repo, run_id, created, tasks_done FROM assignments WHERE state IN (${CLAIMABLE_SQL}) AND deadline < ?
       ORDER BY deadline LIMIT ?`, iso(t), poll ? RECOVER_PER_PASS : 1)) {
     // Its webhook may have been lost, for example because the database refused queries until midnight: then the
     // signed result is there, and is collected late rather than thrown away.
-    if (a.run_id && await collectIfOver(env, a) !== false) continue;
+    if (a.run_id) {
+      if (await collectIfOver(env, a) !== false) continue;
+      // It still runs and has done work: a fork with few free places runs its VMs one after the other.  Nothing waits
+      // for it, other runs take what it has not claimed, so it may go on.
+      if (a.tasks_done > 0 && t - Date.parse(a.created) < MAX_RUN_AGE_MS) {
+        await exec(env, 'UPDATE assignments SET deadline = ? WHERE id = ?', iso(t + 2 * 3600 * 1000), a.id);
+        continue;
+      }
+    }
     await finish(env, a.id, 'expired', { reason: 'deadline passed' });
     await log(env, 'expired', `${a.repo}: assignment ${a.id.slice(0, 8)} passed its deadline`);
     await cancelRun(env, a);
@@ -259,6 +291,20 @@ async function housekeeping(env, t, poll) {
   await unstick(env, t, poll);
   await exec(env, `UPDATE forks SET state = 'active', suspended_reason = NULL, updated = ? WHERE state = 'paused' AND COALESCE(suspended_reason, '') NOT IN ('paused by admin', 'by the operator') AND ((COALESCE(suspended_reason, '') LIKE 'Actions are off%' AND updated < ?) OR (suspended_reason = 'the run did not start' AND updated < ?) OR updated < ?)`,
     iso(t), iso(t - ACTIONS_RETRY_MS), iso(t - STUCK_MS), iso(t - PAUSE_RETRY_MS));
+}
+
+/**
+ * How many VMs a fork really gets at a time, from its last long run (VM-seconds / duration).  An account that is busy
+ * with other jobs gets few, and a run of 20 VMs would take it a day, with its results held back until the end.
+ */
+async function vmsOf(env, repo) {
+  const r = await one(env, `SELECT cpu_secs, attempts, (julianday(finished) - julianday(created)) * 86400 AS secs FROM assignments
+    WHERE repo = ? AND finished IS NOT NULL AND cpu_secs > 3600 AND julianday(finished) - julianday(created) > 0.1
+    ORDER BY created DESC LIMIT 1`, repo);
+  if (!r) return VMS_PER_RUN;
+  const planned = r.attempts > 1 ? r.attempts : VMS_PER_RUN, got = r.cpu_secs / Math.max(1, r.secs - 600);
+  if (got >= 0.6 * planned) return Math.ceil(planned * 1.5);      // all of them: try more again
+  return Math.max(2, Math.ceil(got * 1.25));
 }
 
 /**
@@ -271,7 +317,7 @@ async function newRangeRun(env, c, st, f, maxVms, hours, reasons) {
   // GitHub runs 20 jobs of an account at a time.  An earlier run of the fork that is still ending needs one for its
   // result; without it, that run would wait for hours.  The main repository also collects and audits.
   const main = String(f.repo).toLowerCase() === String(env.REPO || '').toLowerCase();
-  const vms = Math.max(1, Math.min(maxVms, VMS_PER_RUN - (f.ending ? 1 : 0) - (main ? 2 : 0)));
+  const vms = Math.max(1, Math.min(maxVms, VMS_PER_RUN - (f.ending ? 1 : 0) - (main ? 2 : 0), await vmsOf(env, f.repo)));
   for (let i = 0; i < PLAN_TRIES; i++) {
     const snap = await snapshot(env, c.id);
     const free = await freeNow(env, c.id, snap, st);
@@ -286,8 +332,9 @@ async function newRangeRun(env, c, st, f, maxVms, hours, reasons) {
       const res = await batch(env, [
         ...move.stmts,
         q(env, `INSERT INTO assignments (id, campaign, repo, wus, state, created, deadline, attempts, requests)
-          SELECT ?, ?, ?, ?, 'dispatched', ?, ?, 1, 0 WHERE ${move.when[0]}`,
-          made.id, c.id, f.repo, JSON.stringify(made.wus), iso(now(env)), iso(now(env) + hours * 3600 * 1000), ...move.when.slice(1)),
+          SELECT ?, ?, ?, ?, 'dispatched', ?, ?, ?, 0 WHERE ${move.when[0]}`,
+          made.id, c.id, f.repo, JSON.stringify(made.wus), iso(now(env)), iso(now(env) + hours * 3600 * 1000),
+          Math.min(vms, Math.ceil(made.tasks / LANES_PER_VM)), ...move.when.slice(1)),
       ]);
       if (res[res.length - 1].meta.changes) return made;
     } catch (e) {      // the fork got a run from another pass

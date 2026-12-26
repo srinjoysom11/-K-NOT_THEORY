@@ -311,7 +311,7 @@ jobs:
   part:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 358
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.build.outputs.max_jobs) }}
@@ -474,7 +474,7 @@ jobs:
           JITTER_MIN=$(ASG="$ASSIGNMENT" python3 -I -c 'import hashlib,os; print(int(hashlib.sha256(os.environ["ASG"].encode()).hexdigest()[:8],16)%15)')
           SOFT_LIMIT_SECS=${TEST_SOFT_S:-$(( (290 + JITTER_MIN) * 60 ))}      # the TEST_ variables are for the tests only
           SOFT_LIMIT=$((JOB_START + SOFT_LIMIT_SECS))
-          HARD_WAIT_LIMIT=$((JOB_START + ${TEST_HARD_S:-19500}))      # 325 minutes; the job is stopped after 340
+          HARD_WAIT_LIMIT=$((JOB_START + ${TEST_HARD_S:-20880}))      # 348 minutes; the job is stopped after 358
           if [ "${MODE:-wu}" = "range" ]; then
             SETUP_S=$(( $(date +%s) - JOB_START ))
             split=12
@@ -493,6 +493,8 @@ jobs:
             LAST_NODES=0
             LAST_MS=0          # VM time: the lane's time divided by the number of lanes
             CLAIM_END=$SOFT_LIMIT
+            LANE_END=$SOFT_LIMIT
+            PIN=0
             FATAL_ERR=0
             BATCH_PROG=0
             FAIL_STREAK=0
@@ -500,14 +502,19 @@ jobs:
               echo "$*" > "work/open-$LANE.new" && mv "work/open-$LANE.new" "work/open-$LANE"
             }
             run_range_token() {  # run_range_token LO:HI [TOKENS THAT FOLLOW]
-              local tok="$1" rest="${2:-}" cur_lo hi_t rem chunk_lim d uargs rc done_hi u2rs_total nodes elapsed_s words_sha words_sum perm_a gw_calls gw_dead gw_states c42_t0 c42_s t0 dt
+              local tok="$1" rest="${2:-}" cur_lo hi_t rem half chunk_lim d uargs rc done_hi u2rs_total nodes elapsed_s words_sha words_sum perm_a gw_calls gw_dead gw_states c42_t0 c42_s t0 dt
               cur_lo=${tok%%:*}
               hi_t=${tok#*:}
               while [ "$cur_lo" -lt "$hi_t" ]; do
-                rem=$(( (CLAIM_END < SOFT_LIMIT ? CLAIM_END : SOFT_LIMIT) - $(date +%s) ))
+                rem=$(( (CLAIM_END < LANE_END ? CLAIM_END : LANE_END) - $(date +%s) ))
                 [ "$rem" -gt 0 ] || break
                 chunk_lim=$MAX_CHUNK
+                # Shorter chunks towards the end: a lane that is stopped in a long task loses the whole chunk.
+                half=$(( (SOFT_LIMIT - $(date +%s)) / 2 ))
+                [ "$half" -lt 1200 ] && half=1200
+                [ "$half" -lt "$chunk_lim" ] && chunk_lim=$half
                 [ "$rem" -lt "$chunk_lim" ] && chunk_lim=$rem
+                [ "$PIN" = 1 ] && chunk_lim=1      # one task per chunk: what is done is kept, and the long one is known
                 d="work/l${LANE}_${cur_lo}_${hi_t}"
                 rm -rf "$d"; mkdir -p "$d"
                 if [ -n "${PRESET:-}" ]; then
@@ -518,6 +525,7 @@ jobs:
                   if [ "$P" = 1 ]; then uargs+=(-prime); fi
                 fi
                 t0=$(date +%s%3N)
+                echo "$(date +%s)" > "work/since-$LANE"
                 ./bin/u2rs "${uargs[@]}" > "$d/u2rs.out" 2> "$d/u2rs.err"
                 rc=$?
                 if [ "$rc" != 0 ]; then
@@ -614,6 +622,7 @@ jobs:
                 rm -f "$d/u2rs.out" "$d/stdout"
                 cur_lo=$done_hi
               done
+              rm -f "work/since-$LANE"
             }
             # The VM claims for all its cores at once and keeps the tasks in files: queue (waiting here), open-LANE (what
             # a lane is running), end (until when), piece (tasks a lane takes at a time), cum-LANE and reported
@@ -624,9 +633,11 @@ jobs:
             later() {  # later SECONDS: do not ask the controller before
               put ask_at $(( $(date +%s) + $1 ))
             }
+            # Lanes that began their task before the soft limit and are still at it.  They keep the VM alive.
+            stragglers() { local f t; for f in work/since-*; do t=$(cat "$f" 2>/dev/null) && [ -n "$t" ] && [ "$t" -lt "$SOFT_LIMIT" ] && return 0; done; return 1; }
             claim() {  # claim STOP: one try, with the lock held.  Status 0: an answer.  1: this run is over.  2: ask later.
               # 3: not known whether the request was carried out; it must be sent again as it is (work/claim.req).
-              local stop="$1" tok code cum=(0 0 0) rep row f nonce
+              local stop="$1" tok code cum=(0 0 0) rep row f nonce until=$SOFT_LIMIT fresh=false
               if [ ! -f work/claim.req ]; then
                 for f in work/cum-*; do
                   [[ -f $f && $f != *.new ]] && read -r -a row < "$f" && cum=($(( cum[0] + row[0] )) $(( cum[1] + row[1] )) $(( cum[2] + row[2] )))
@@ -634,12 +645,16 @@ jobs:
                 read -r -a rep <<< "$(get reported '0 0 0')"
                 # The same nonce with every try: if an answer got lost, the controller gives the same tasks again.
                 nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+                [ -f work/asked ] || fresh=true
+                [ "$(date +%s)" -lt $(( SOFT_LIMIT - 10 )) ] || until=$(( HARD_WAIT_LIMIT - 60 ))
                 jq -nc --arg a "$ASSIGNMENT" --argjson lane "${VM_IDX:-0}" --arg nonce "$nonce" --argjson lanes "$LANES" \
-                  --argjson left "$(( SOFT_LIMIT - $(date +%s) ))" --arg back "$(get queue '')" --argjson stop "$stop" \
+                  --argjson left "$(( until - $(date +%s) ))" --argjson fresh "$fresh" --arg long "$(get long '')" --arg back "$(get queue '')" --argjson stop "$stop" \
                   --argjson dt "$(( cum[0] - rep[0] ))" --argjson dn "$(( cum[1] - rep[1] ))" --argjson ms "$(( cum[2] - rep[2] ))" \
-                  '{assignment: $a, lane: $lane, nonce: $nonce, vm: true, lanes: $lanes, left: $left, stop: $stop, vm_done: $stop,
+                  '{assignment: $a, lane: $lane, nonce: $nonce, vm: true, lanes: $lanes, left: $left, fresh: $fresh, stop: $stop, vm_done: $stop,
+                    long: ($long | split(" ") | map(select(. != ""))),
                     undone: ($back | split(" ") | map(select(. != ""))), done_tasks: $dt, done_nodes: $dn, done_secs: ($ms / 1000)}' \
                   > work/claim.new && mv work/claim.new work/claim.req || return 2
+                touch work/asked
                 put sent "${cum[*]}"
                 put sent_at "$(date +%s)"
               fi
@@ -678,6 +693,9 @@ jobs:
               put queue ""
               put fails 0
               [[ $toks =~ ^([0-9]+:[0-9]+(\ [0-9]+:[0-9]+)*)?$ && $n =~ ^[0-9]+$ && $wait =~ ^[0-9]+$ && $limit =~ ^[0-9]+$ ]] || { echo "bad answer to a claim" >&2; put over 1; return; }
+              # hard: a task in these ranges takes hours.  solo: it did not fit into a whole run before.
+              put pin "$(jq -r 'if .hard == true then 1 else 0 end' work/claim.json)"
+              put solo "$(jq -r 'if .solo == true then 1 else 0 end' work/claim.json)"
               if [ -n "$toks" ]; then
                 put queue "$toks"
                 put end $(( $(date +%s) + limit ))
@@ -689,8 +707,15 @@ jobs:
             take_piece() {  # tasks for this lane, into work/open-LANE.  Status 1: the VM has nothing more to do.  2: not now.
               local now queue piece got="" lo hi tok fails rc
               now=$(date +%s)
-              [ $(( SOFT_LIMIT - now )) -gt 10 ] || return 1
+              if [ $(( SOFT_LIMIT - now )) -le 10 ]; then
+                # The time is over, but the VM waits for a long task of another lane: use the core as long as it does.
+                stragglers && [ $(( HARD_WAIT_LIMIT - now )) -gt 300 ] || return 1
+                LANE_END=$(( HARD_WAIT_LIMIT - 60 ))
+              fi
               queue=$(get queue '')
+              rm -f "work/solo-$LANE"
+              # Two lanes share a core of the machine.  While a task runs that needs all the speed there is, half of them rest.
+              if [ "$LANE" -ge $(( (LANES + 1) / 2 )) ] && { [ "$(get solo)" = 1 ] || compgen -G 'work/solo-*' > /dev/null; }; then return 2; fi
               if [ -z "${queue// /}" ] && [ "$(get over)" = 1 ]; then return 1; fi
               if [ -z "${queue// /}" ] || [ "$now" -ge "$(get end)" ] || [ -f work/claim.req ]; then
                 if [ "$now" -ge "$(get ask_at)" ]; then
@@ -717,6 +742,9 @@ jobs:
                 [ "$now" -lt "$(get end)" ] || return 2
               fi
               piece=$(get piece 1)
+              PIN=$(get pin)
+              [ "$PIN" = 1 ] && piece=1
+              [ "$(get solo)" = 1 ] && touch "work/solo-$LANE"
               while [ "$piece" -gt 0 ] && [ -n "${queue// /}" ]; do
                 read -r tok queue <<< "$queue"
                 lo=${tok%%:*}; hi=${tok#*:}
@@ -729,6 +757,7 @@ jobs:
               done
               still_open "${got# }"
               put queue "${queue% }"
+              [ -n "${queue// /}" ] || put solo 0
               return 0
             }
             lane_loop() {
@@ -753,7 +782,7 @@ jobs:
                   toks=${toks#"$tok"}; toks=${toks# }
                   run_range_token "$tok" "$toks"
                   [ "$FATAL_ERR" = "0" ] || break
-                  [ "$(date +%s)" -lt "$CLAIM_END" ] && [ "$(date +%s)" -lt "$SOFT_LIMIT" ] || break
+                  [ "$(date +%s)" -lt "$CLAIM_END" ] && [ "$(date +%s)" -lt "$LANE_END" ] || break
                 done
                 put "cum-$LANE" "$LAST_TASKS $LAST_NODES $LAST_MS"
                 if [ "$FATAL_ERR" != "0" ]; then
@@ -778,10 +807,21 @@ jobs:
               MAX_CHUNK=3600
               echo "range mode: the VM claims tasks with POST /claim for its $LANES lanes" >&2
               sleep $(( RANDOM % 6 ))
-              for i in $(seq 0 $(( LANES - 1 ))); do lane_loop "$i" & done
+              PIDS=()
+              for i in $(seq 0 $(( LANES - 1 ))); do lane_loop "$i" & PIDS[i]=$!; done
               while [ -n "$(jobs -pr)" ]; do
+                if [ "$(date +%s)" -gt $(( SOFT_LIMIT + 5 )) ] && ! stragglers; then
+                  # only lanes that filled the time are left
+                  for i in "${!PIDS[@]}"; do
+                    if [ -s "work/since-$i" ]; then kill -KILL "${PIDS[i]}" $(pgrep -P "${PIDS[i]}") 2>/dev/null; rm -f "work/since-$i"; fi
+                  done
+                fi
                 if [ "$(date +%s)" -ge "$HARD_WAIT_LIMIT" ]; then
-                  echo "hard wait limit (325m) reached; stopping the lanes that still run a long task" >&2
+                  echo "hard wait limit (348m) reached; stopping the lanes that still run a long task" >&2
+                  for i in "${!PIDS[@]}"; do
+                    t=$(cat "work/since-$i" 2>/dev/null)
+                    if [ -n "$t" ] && [ "$t" -lt "$SOFT_LIMIT" ]; then read -r tok _ < "work/open-$i" && put long "$(get long '') $tok"; fi
+                  done
                   for pid in $(jobs -pr); do kill -KILL "$pid" $(pgrep -P "$pid") 2>/dev/null || true; done
                   break
                 fi
@@ -974,7 +1014,19 @@ jobs:
           PY
           ls -l result.json
 
+      # The signing service or the upload may not answer for a moment; the run is worth a second try.
       - uses: actions/attest-build-provenance@v4
+        id: sign
+        continue-on-error: true
+        with:
+          subject-path: result.json
+
+      - name: wait before signing again
+        if: ${{ steps.sign.outcome != 'success' }}
+        run: sleep 60
+
+      - uses: actions/attest-build-provenance@v4
+        if: ${{ steps.sign.outcome != 'success' }}
         with:
           subject-path: result.json
 

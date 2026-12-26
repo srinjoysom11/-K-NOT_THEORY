@@ -14,7 +14,7 @@ import { DatabaseSync } from 'node:sqlite';
 const SCHEMA = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 const REPO = 'main/-K-NOT_THEORY';
 const T = { webhook: 5, build: 75, boot: 25, result: 60, collect: 100, claim: 4, call: 1.5 };
-const SOFT_S = 297 * 60, HARD_S = 325 * 60, SLOTS = 20, CORES = 4;
+const SOFT_S = 297 * 60, HARD_S = 348 * 60, SLOTS = 20, CORES = 4;
 
 const subtle = globalThis.crypto.subtle;
 const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) };
@@ -139,9 +139,10 @@ const toIv = tok => tok.split(':').map(Number);
  * campaigns: [{id, tasks, mean}] served in this order (settings.queue); forks: [{speed, join}] (speed 1 = as measured,
  * join in seconds).  model: 'shared' (this vol-run.yml: a VM claims for its four one-thread lanes), 'lanes' (each lane
  * claims, 2026-12-24) or 'vm' (one 4-thread search per VM, before that).
- * tabs: status pages that stay open.  usage: what the day has used already, {w, r, q}.  faults: {lost: chance that the answer of a claim is lost, die: chance per chunk that the VM dies}.
+ * times: {sigma, cut}: lognormal task times thinned by exp(-t / cut) instead of the fit to N50 below.  hardS: another limit of
+ * a VM.  tabs: status pages that stay open.  usage: what the day has used already, {w, r, q}.  faults: {lost: chance that the answer of a claim is lost, die: chance per chunk that the VM dies}.
  */
-export async function simulate(plainWorker, { campaigns, forks, model = 'shared', seed = 1, faults = {}, concurrent = false, maxHours = 400, db = null, tabs = 0, usage = null }) {
+export async function simulate(plainWorker, { campaigns, forks, model = 'shared', seed = 1, faults = {}, concurrent = false, maxHours = 400, db = null, tabs = 0, usage = null, hardS = 0, times = null }) {
   const { worker, count, max, calls } = counted(plainWorker);
   const { jwks, pem } = await testKeys();
   const rand = rng(seed);
@@ -181,7 +182,13 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
   const camp = new Map(campaigns.map(c => {
     const cost = new Float32Array(c.tasks);
     const mu = Math.log(c.mean) - (S * S) / 2;
-    for (let i = 0; i < c.tasks; i++) cost[i] = Math.min(5400, Math.exp(mu + S * normal()));
+    if (times) {
+      const draw = m => { for (;;) { const x = m * Math.exp(times.sigma * normal()); if (rand() < Math.exp(-x / times.cut)) return x; } };
+      let lo = 1e-4, hi = 1e6;
+      for (let k = 0; k < 30; k++) { const m = Math.sqrt(lo * hi); let sum = 0; for (let i = 0; i < 20000; i++) sum += draw(m); if (sum / 20000 < c.mean) lo = m; else hi = m; }
+      const m = Math.sqrt(lo * hi);
+      for (let i = 0; i < c.tasks; i++) cost[i] = draw(m);
+    } else for (let i = 0; i < c.tasks; i++) cost[i] = Math.min(5400, Math.exp(mu + S * normal()));
     return [c.id, { ...c, cost, done: new Uint8Array(c.tasks), covered: 0, runs: new Uint8Array(c.tasks), finishedAt: null, computed: 0, computedAt: null }];
   }));
   const remaining = c => {
@@ -189,7 +196,7 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
     for (let i = 0; i < c.tasks; i++) if (!c.done[i]) { const s = i; while (i < c.tasks && !c.done[i]) i++; out.push([s, i]); }
     return out;
   };
-  const stat = { claims: 0, chunks: 0, refused: 0, busy: 0, waste: 0, runs: 0, errors: [] };
+  const stat = { claims: 0, chunks: 0, refused: 0, lost: 0, busy: 0, waste: 0, runs: 0, errors: [] };
 
   // --- GitHub
   const fk = forks.map((f, i) => ({ speed: 1, join: 0, ...f, id: i + 2, repo: `u${i + 1}/-K-NOT_THEORY`, free: SLOTS, queue: [], firstRun: null }));
@@ -272,7 +279,7 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
     }));
   }
   function startVm(run, v) {
-    const vm = { run, v, speed: run.f.speed * Math.exp(0.1 * normal()), soft: nowS() + SOFT_S, hard: nowS() + HARD_S, jobEnd: nowS() + 340 * 60, lanes: 0 };
+    const vm = { run, v, speed: run.f.speed * Math.exp(0.1 * normal()), soft: nowS() + SOFT_S, hard: nowS() + (hardS || HARD_S), start: nowS(), jobEnd: nowS() + (hardS ? hardS + 900 : 340 * 60), lanes: 0 };
     const lanes = model !== 'vm' ? CORES : 1;
     vm.lanes = lanes;
     for (let i = 0; i < lanes; i++) {
@@ -288,15 +295,15 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
     if (--vm.run.left === 0) vm.run.end();
   };
   /** Run the ranges with `threads` searches at once until `limit`; returns {rows, open, end}. */
-  function chunk(L, ranges, limitAt, threads, cap) {
+  function chunk(L, ranges, limitAt, threads, cap, stopLane = L.vm.soft) {
     const { run, speed } = L.vm, { c } = run;
     const rows = [], open = [];
     let t = nowS();
     for (const [lo0, hi] of ranges) {
       let lo = lo0;
       while (lo < hi) {
-        if (t >= Math.min(limitAt, L.vm.soft)) { open.push([lo, hi]); break; }
-        const stopAt = Math.min(limitAt, L.vm.soft, t + cap);
+        if (t >= Math.min(limitAt, stopLane)) { open.push([lo, hi]); break; }
+        const stopAt = Math.min(limitAt, stopLane, t + cap);
         const busy = new Array(threads).fill(t + T.call);
         let i = lo, core = 0;
         for (;;) {
@@ -365,9 +372,11 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
     stat.claims++;
     const undone = vm.pendingReq?.undone ?? vm.queue, rep = vm.pendingReq?.rep ?? vm.rep;
     const r = await post('/claim', await tokenOf(run.f), {
-      assignment: run.asg, lane: vm.v, nonce, vm: true, lanes: CORES, left: vm.soft - nowS(), stop, vm_done: stop,
+      assignment: run.asg, lane: vm.v, nonce, vm: true, lanes: CORES, left: (nowS() < vm.soft - 10 ? vm.soft : vm.hard - 60) - nowS(), stop, vm_done: stop,
+      fresh: !vm.asked, long: (stop ? vm.long || [] : []).map(iv => iv.join(':')),
       undone: undone.map(iv => iv.join(':')), done_tasks: rep[0], done_nodes: 0, done_secs: rep[1] / CORES,
     });
+    vm.asked = true;
     if (r.code === 409) { vm.over = true; vm.queue = []; vm.pendingReq = null; return true; }
     if (r.body.unchanged) { vm.askAt = nowS() + 60; vm.end = nowS() + 1800; return false; }
     if (r.code !== 200 || rand() < (faults.lost || 0)) {
@@ -378,7 +387,8 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
     vm.pendingReq = null; vm.queue = r.body.ranges.map(toIv);
     if (r.body.tasks) {
       vm.end = nowS() + r.body.limit;
-      vm.piece = Math.ceil(r.body.tasks / CORES * Math.min(1, 5400 / r.body.limit));
+      vm.piece = r.body.hard ? 1 : Math.ceil(r.body.tasks / CORES * Math.min(1, 5400 / r.body.limit));
+      vm.pin = r.body.hard === true;
     } else if (r.body.wait) vm.askAt = nowS() + r.body.wait;
     else vm.over = true;
     return true;
@@ -394,7 +404,11 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
     const { vm } = L, { run } = vm;
     vm.queue ??= []; vm.rep ??= [0, 0]; vm.end ??= 0; vm.askAt ??= 0;
     vm.queue = [...L.open, ...vm.queue]; L.open = [];
-    const over = () => vm.soft - nowS() <= 10 || (!vm.queue.length && vm.over);
+    vm.late ??= new Map();       // lanes at a task begun before the soft limit: until when
+    vm.late.delete(L);
+    const lateEnd = () => Math.max(0, ...vm.late.values());
+    const isLate = vm.soft - nowS() <= 10;
+    const over = () => (isLate && (lateEnd() <= nowS() + 5 || vm.hard - nowS() < 300)) || (!vm.queue.length && vm.over);
     const leave = () => { if (!--vm.lanes) return sharedStop(vm); };
     if (over()) return leave();
     if (!vm.queue.length || nowS() >= vm.end || vm.pendingReq) {
@@ -412,9 +426,25 @@ export async function simulate(plainWorker, { campaigns, forks, model = 'shared'
       if (mid < hi) vm.queue.unshift([mid, hi]);
       got.push([lo, mid]); n -= mid - lo;
     }
-    let { rows, open, end } = chunk(L, got, vm.end, 1, 3600);
-    if (end > vm.hard) { const cut = rows.pop(); open = [[cut.lo, cut.hi], ...open]; end = vm.hard; }
+    const cap = vm.pin ? 0 : Math.max(1200, Math.min(3600, (vm.soft - nowS()) / 2));
+    let { rows, open, end } = chunk(L, got, Math.min(vm.end, isLate ? vm.hard - 60 : Infinity), 1, cap, isLate ? vm.hard - 60 : vm.soft);
+    if (isLate) {      // stops with the last late lane; what is in the works then is lost
+      const stopAt = Math.min(lateEnd(), vm.hard);
+      const done = rows.filter(x => x.end <= stopAt);
+      return at(Math.min(end, stopAt), () => {
+        bank(run, done);
+        vm.rep[0] += done.reduce((s, x) => s + x.hi - x.lo, 0); vm.rep[1] += done.reduce((s, x) => s + x.end - x.start, 0);
+        L.open = done.length === rows.length ? open : [...rows.slice(done.length).map(x => [x.lo, x.hi]), ...open];
+        return sharedPiece(L);
+      });
+    }
+    if (end > vm.hard) {
+      const cut = rows.pop();
+      open = [[cut.lo, cut.hi], ...open]; (vm.long ??= []).push([cut.lo, cut.hi]); end = vm.hard;
+      stat.lost += (vm.hard - cut.start);
+    }
     if (rand() < (faults.die || 0)) return at(nowS() + (end - nowS()) * rand(), leave);     // the piece is lost
+    vm.late.set(L, end);
     return at(end, () => {
       bank(run, rows);
       vm.rep[0] += rows.reduce((s, x) => s + x.hi - x.lo, 0); vm.rep[1] += rows.reduce((s, x) => s + x.end - x.start, 0);
