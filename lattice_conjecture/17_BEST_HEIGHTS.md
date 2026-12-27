@@ -548,8 +548,36 @@ Test (`strand_limit_test.py`): 23 strand shapes from real packings of the attack
 
 **Correction about the first two rounds of the loop** (`table_loop_round1_log.txt`). They reported largest limits 1.0404 and 1.0792, and 0 and 2 changed shapes above 1.0588 (`eenennen` 1.0792, `eeneenennen` 1.0682). These rounds were not complete: the evaluation stopped after 900 s, and the shapes it had not reached (more than 200 each round) were dropped from the test set without a message. `eenennen` was also not in the training set; its limit was 1.034 with `table_K7.txt` and rose to 1.0792 with the new table. So a table gets worse on shapes that are left out. The loop now never drops a shape, trains on 140 shapes instead of 90 (chosen by the largest limit ever seen), and prints how many shapes it really computed.
 
-### 23.3 What is missing
-- Longer shapes, and strands that are not periodic. For these the program must become a statement about windows of S.
+**Two program errors, found and fixed.** `strand_limit.cpp` lost some pieces: (1) a cell kept the offsets of its previous word while the left part was built, so a pruning limit was wrong; (2) a chain of more than 7 cells raised the value against which *all other* pieces were pruned. On six test shapes the largest loss of a piece was 0.029. Now long chains get their own partial upper limit, so they are no longer dropped. Check: with short chains (at most 3 cells, vertical runs at most 2) the program with pruning and the one without agree on all 8077 pieces. All 214 shapes of up to 8 edges were computed again with `table_K7.txt`: the largest limit is still 1.0348, none is above 1.0588, and the largest change of an 8-edge shape is +0.0051. The 512 random shapes of the table above were **not** computed again, except `eeennuuwwndd` (1.0670).
+
+### 23.3 The window version (not finished)
+Take m consecutive sites of S and only the pieces at these sites; sites outside the block are forgotten. The limit is still valid, and it also covers strands that are not periodic. If c letters are known on each side, a piece that runs past the known word gets its partial upper limit. Means over all positions of a repeated shape, `table_K7.txt`, limit divided by the budget of slope 4:
+
+| c | m | `een` | `eenn` | `eeenn` | `eennenn` | `eeeenn` |
+|---|---|---|---|---|---|---|
+| 8 | 4 | 1.0442 | 1.0416 | 1.0584 | 1.0297 | 1.0556 |
+| 10 | 4 | 1.0287 | 1.0348 | 1.0473 | 1.0262 | 1.0552 |
+| 10 | 8 | 1.0279 | 1.0308 | 1.0404 | 1.0235 | 1.0467 |
+| whole strand | | 1.0255 | 1.0273 | 1.0329 | 1.0203 | 1.0340 |
+
+So blocks lose little (0.003 to 0.013 with c = 10, m = 8).
+
+**Block lemma.** Let rho be fixed. Suppose for every strand S and every starting point there is an m <= M such that the limit of the block of m sites after this point is at most rho * (3/4) * m. Then the mean cost of S is at most rho * 3/4: cut S into such blocks one after the other. No repetition of S is needed.
+
+This turns the claim into a search tree: extend the known word on the left or right until some m works. Size estimated by random descents (`strand_blocks_size.py`, words of at most 18 letters, first letter fixed, other symmetries not used):
+
+| rho | descents | leaves (estimate) | open at 18 letters |
+|---|---|---|---|
+| 1.2 | 49 | 2.2e7 | 0 |
+| 1.12 | 36 | 4e8 | 0 |
+| 1.0588 | 28 | 5e9 | 3 |
+
+The estimates are rough (28 to 49 samples). Most words are decided with 12 to 15 letters, but this is about 1000 times too many. **Tried and dropped:** letting the piece search continue the strand itself where the known word ends. It is far too slow and is worth about one or two more known letters.
+
+Ideas to make the tree smaller: extend the side whose unfinished pieces cost most; a potential at the block ends, so that a cheap part pays for a dear one next to it; use all symmetries; a table trained for the blocks and not for whole strands.
+
+### 23.4 What is missing
+- Longer shapes, and strands that are not periodic. For these the block search of 23.3 must be made small enough to run.
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
-- The search stops at vertical runs of more than 6 edges inside a crossing, and at chains of more than 7 cells on one side.
+- The search stops at vertical runs of more than 6 edges inside a crossing, but chains of more than 7 cells on one side now get an upper limit.
 - Exact arithmetic. Reversals. The gluing details (N5).
