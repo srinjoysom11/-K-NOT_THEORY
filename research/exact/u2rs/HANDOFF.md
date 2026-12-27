@@ -9,6 +9,19 @@ The pin now makes `N54-rc2` (split 14, 4,963,415 tasks) and `N56-rc2` (split 15,
 1. On `/admin`, take `N54-rc` and `N56-rc` **out of the queue now** (they start by themselves when N = 52 runs out).
 2. After merging, run `vol-campaign` with `{"action":"pin","id":"rcfast"}`, then add `N54-rc2,N56-rc2` to the queue.
 
+## If a campaign stops short of 100%
+A task longer than a job may run is restarted for ever.  Run those on any x86-64 Linux machine, one task per core,
+with no time limit:
+
+```bash
+python3 research/exact/volunteer/scripts/run_leftovers.py N52-rc
+```
+
+It uses the campaign's pinned u2rs and check42 and keeps each task's words and check result in `N52-rc-leftovers/`.
+These results are **not attested** and the collector does not take them: keep the folder as the evidence for those
+tasks and say so wherever the bound is claimed.  Start it once the count has stopped falling, or earlier (tasks the
+forks finish are only run twice).
+
 ## What to implement (PR 27: N = 54 and 56)
 `main` already has PR 26 (proof, rcFast pin, scheduler, targets of length 54).  This branch adds N = 54 and 56.
 
