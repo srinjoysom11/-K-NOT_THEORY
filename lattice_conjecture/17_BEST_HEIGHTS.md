@@ -535,6 +535,10 @@ One table (`table_K5.txt`, offsets at most 1/2), trained with cutting planes (`s
 
 Test (`strand_limit_test.py`): 23 strand shapes from real packings of the attacks, same table: the limit was never below the cost seen in a packing; smallest margin 0.020. This table is not trained for longer shapes (`eennuu`: packing 1.146, limit 1.206).
 
+**All 81 shapes of up to 7 edges** (`table_K7.txt`, offsets at most 1/2, 18 rounds, log `table_K7_log.txt`; stopped by a restart of the machine when it was nearly level): largest limit **1.0340** (`eeeenn`), next `eeeeenn` 1.0332, `eeenn` 1.0329. The linear program that proposes tables was at 1.031, but that number is not a lower limit for all tables. 1.0340 would mean slope 3.868.
+
+`strand_limit_unseen.py` computes the limit for shapes that were not in the training.
+
 ### 23.3 What is missing
 - Longer shapes, and strands that are not periodic. For these the program must become a statement about windows of S.
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
