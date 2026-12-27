@@ -616,11 +616,26 @@ where y runs over the words that can come one step before x. For the last positi
 
 | N | words | threshold | note |
 |---|---|---|---|
-| 9 | 9889 | **1.3205** | Python and C++ programs agree |
-| 10 | 38378 | **1.1617** | all words; largest running excess 0.685 |
-| 11 | 149423 | running | only the words on the worst cycles are refined (`cut_rule_refine.py`) |
+| 9 | 9889 | 1.3205 | all words; Python and C++ programs agree |
+| 10 | 38378 | 1.1617 | all words |
+| 11 | 149423 | 1.12 | 4275 words refined; at 1.11 it is stuck on strands made of runs of length 2 (`eennuu` and relatives) |
+| 12 | 582155 | 1.11 | 4635 words refined; 32000 words were not yet enough for 1.10 |
 
-The worst known periodic shapes need 1.234 with the same blocks (N = 9), so the rule loses at most 0.09. Longer states with the same block limits do not lower the threshold. The target is 18/17 = 1.0588.
+These numbers used an older `strand_limit.cpp`, which was wasteful:
+
+**A loose limit, fixed.** On the stuck strands the whole-strand limit is only 1.017 (`eennuu`) and 1.007 (`eennuueessdd`). With 4 known letters on each side, crossings that run off the *left* end were charged 0.15 to 0.21 per site; seen with a long view they are worth about 0.01. The cause: when the left end was unknown the program gave its limit at once and did not use the known letters on the right. Now it goes on to the right (cell by cell, with the unknown left cell as one more condition), and it uses the side on which S and its neighbour separate when that is known.
+
+Tests of the new program (table H0): longer view never gives a larger limit (638122 comparisons); never below the value of the old program with 12 letters of context on *finished* crossings (1829628 comparisons). A first version of this test reported thousands of violations. They came from the old program, which marks chains of more than 7 cells as finished although they are only upper limits; with those marked correctly there are none.
+
+| shape, best cutting | N=11 old | N=11 new | N=12 old | N=12 new |
+|---|---|---|---|---|
+| `eennuu` | 1.1289 | 1.0862 | 1.1078 | 1.0718 |
+| `eennuueessdd` | 1.1232 | 1.0802 | 1.0962 | 1.0620 |
+| `eeenneeeuu` | 1.0842 | 1.0735 | 1.0670 | 1.0617 |
+| `eeennuuwwndd` | 1.1065 | 1.0573 | 1.0782 | 1.0360 |
+| `eeeenn` | 1.0803 | 1.0697 | 1.0610 | 1.0576 |
+
+The thresholds are being recomputed with the new program.
 
 **Table.** The training round with the core shapes always kept gave `table_H0.txt`: 4323 known shapes max 1.0408, 2080 mutants max 1.0408, 679 random shapes max 1.0353, none above 1.0588. All numbers here use it.
 
