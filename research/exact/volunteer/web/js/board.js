@@ -35,6 +35,7 @@ let failures = 0;
 const ledgers = new Map();        // campaign id -> status.json, or null when it could not be loaded
 let selected = null;              // assignment the visitor follows
 let campShown = null;             // campaign painted on the track
+let campPicked = null;            // campaign the visitor chose with its button: the list and the track keep to it
 let shot = { kind: 'wide' };
 
 // ---- what the answers say -----------------------------------------------------------------------------------
@@ -64,7 +65,7 @@ const show = new Director({
   onShot(next) {
     shot = next;
     const run = next.car && next.kind !== 'duel' && liveRuns().find(r => r.a.id === next.car);
-    if (run && campOf(run.a) !== campShown && ledgers.get(campOf(run.a))) { campShown = campOf(run.a); drawTrack(); }
+    if (run && !campPicked && campOf(run.a) !== campShown && ledgers.get(campOf(run.a))) { campShown = campOf(run.a); drawTrack(); }
     drawHud(); drawCamps();
     for (const li of $('board').querySelectorAll('.run')) li.classList.toggle('on-air', li.dataset.assignment === next.car);
   },
@@ -87,15 +88,16 @@ function drawCamps() {
   box.hidden = ids.length < 2 || shot.kind === 'onboard';
   if (box.dataset.ids !== ids.join()) {
     box.dataset.ids = ids.join();
-    box.replaceChildren(...ids.map(id => { const b = el('button', { type: 'button', 'data-camp': id }, id); b.onclick = () => { campShown = id; drawTrack(); drawHud(); drawCamps(); }; return b; }));
+    box.replaceChildren(...ids.map(id => { const b = el('button', { type: 'button', 'data-camp': id }, id); b.onclick = () => { campPicked = campPicked === id ? null : id; if (campPicked) campShown = id; drawAll(); }; return b; }));
   }
-  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.camp === campShown));
+  for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.camp === (campPicked || campShown)));
 }
 
 /** Paint the campaign on the track and put the cars on it. */
 function drawTrack() {
   const runs = liveRuns(), ids = [...new Set([activeId(), ...runs.map(r => campOf(r.a))].filter(Boolean))];
   if (!ids.length && ledger()) ids.push(ledger().campaign);
+  if (campPicked && !ids.includes(campPicked)) campPicked = null;      // that campaign has ended
   if (!campShown || !ids.includes(campShown)) {        // most cars first; on a tie, the head of the queue
     const count = id => runs.filter(r => campOf(r.a) === id).length;
     campShown = ids.reduce((best, id) => (best === null || count(id) > count(best) ? id : best), null);
@@ -163,7 +165,7 @@ function row({ a, tel }, pos) {
 }
 
 function drawBoard() {
-  const box = $('board'), line = $('status-line'), s = ledger(), id = activeId() || '', n = Number(s?.total_tasks || s?.n_wus) || 0;
+  const box = $('board'), line = $('status-line'), id = campPicked || activeId() || '', s = campPicked ? ledgers.get(campPicked) || null : ledger(), n = Number(s?.total_tasks || s?.n_wus) || 0;
   setText('h-done', s ? nf(Number(s.accepted) || 0) : '–'); setText('h-of', n ? `of ${nf(n)}` : '');
   if (!control) {
     if (!failures) return;
@@ -175,11 +177,18 @@ function drawBoard() {
   const runs = liveRuns(), t = control.totals || {}, range = rangeMode();
   if (selected && !runs.some(r => r.a.id === selected)) selected = null;
   const f = document.activeElement?.closest?.('#board .run'), focus = f && [f.dataset.assignment, document.activeElement.classList.contains('ride') ? '.ride' : document.activeElement.tagName === 'A' ? 'a' : '.run-top'];
-  box.replaceChildren(...runs.map((r, k) => row(r, k + 1)));
+  const listed = campPicked ? runs.filter(r => campOf(r.a) === campPicked) : runs;
+  box.replaceChildren(...listed.map((r, k) => row(r, k + 1)));
   if (focus) box.querySelector(`.run[data-assignment="${CSS.escape(focus[0])}"] ${focus[1]}`)?.focus({ preventScroll: true });
   if (!runs.length) box.append(el('li', { class: 'note', id: 'board-msg' }, t.active_forks ? `No fork is computing at this moment. Work is handed out every ${t.every_min || 15} minutes.` : 'No fork has joined yet. Be the first: follow the three steps below.'));
 
-  setText('race-h', runs.length ? `${pl(runs.length, 'car')} on track` : 'The track is clear');
+  if (campPicked) {      // and who is elsewhere, so that no fork drops out of sight
+    const here = new Set(listed.map(r => r.a.owner.toLowerCase()));
+    const away = [...new Map(runs.filter(r => !here.has(r.a.owner.toLowerCase())).map(r => [r.a.owner, campOf(r.a)]))].map(([o, c]) => `${o} (${c})`);
+    if (!listed.length) box.append(el('li', { class: 'note', id: 'board-msg' }, `No fork is computing ${campPicked} at this moment.`));
+    if (away.length) box.append(el('li', { class: 'note' }, `On other campaigns: ${away.join(', ')}. Press ${campPicked} again to list every car.`));
+  }
+  setText('race-h', listed.length ? `${pl(listed.length, 'car')} on ${campPicked || 'track'}` : 'The track is clear');
   setText('live-note', t.paused ? 'The hand-out is paused by the maintainers.' : 'The percentage is what each run has reported of its own slice. Lap pace follows its measured node rate.');
   setText('t-forks', String(t.active_forks ?? 0));
   setText('t-parts-label', range ? 'VMs computing' : 'Parts running'); setText('t-parts', String(machines(runs)));

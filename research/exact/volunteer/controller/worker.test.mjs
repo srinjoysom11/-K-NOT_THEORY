@@ -2275,6 +2275,27 @@ test('a run with nothing left to claim does not keep its fork from the next run,
   assert.equal((await schedule(env, {})).assigned, 0, 'one active run per fork');
 });
 
+test('a run of a few long tasks does not keep its fork from other work', async () => {
+  rangeCampaign(5000, [[0, 4]]);
+  await addFork(7, 'alice/-K-NOT_THEORY');
+  await schedule(env, {});
+  const a = all('SELECT * FROM assignments')[0];
+  assert.equal(a.attempts, 1);
+  gh.status.remaining = [[0, 4], [500, 4000]];
+  await schedule(env, {});
+  assert.equal(all('SELECT id FROM assignments').length, 1, 'its tasks are not claimed yet');
+  // the lanes take the four tasks and then work on them for hours, so no claim ever finds "nothing left"
+  let r;
+  do r = await claimReq(a, lane(0, { vm: true })); while (r.tasks && r.remaining);
+  assert.equal(rowOf(a.id).state, 'running');
+  await schedule(env, {});
+  assert.equal(rowOf(a.id).state, 'draining');
+  const b = all('SELECT wus, state, attempts FROM assignments ORDER BY rowid')[1];
+  assert.equal(b.state, 'dispatched');
+  assert.equal(b.attempts, 19);
+  assert.equal(lenOf(JSON.parse(b.wus)), 76);
+});
+
 test('collected: the range audit reports a chunk with another answer: the scheduler pauses', async () => {
   assert.equal((await collectedReq({ audit: { campaign: 'N36-rc', mismatches: 1 } }, 'wrong')).status, 401);
   assert.equal((await collectedReq({ audit: { campaign: 'N36-rc', mismatches: 1 } })).status, 200);
