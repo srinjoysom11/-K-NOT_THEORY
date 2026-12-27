@@ -514,3 +514,29 @@ So the value 1.04 for m = 9 in the table of 22.5 needs the cycle mean (overlappi
 
 ### 22.8 Training with the corrected cost
 Eleven cycles from table S1: fit between 1.0034 and 1.0043, attacks up to 1.0195, about 700 to 1,200 strands above 1 in each attack. The value 1 is not reached with offsets up to 1 and equal halves; the fits stay near 1.004.
+
+(End of this training, 33 cycles: fit 1.0047, attacks still up to 1.0074. The value 1 was not reached.)
+
+## 23. A guaranteed limit for a strand
+Status: **computed, floating point; the gaps are listed in 23.3. Not a proof.** This replaces the plan of 22.7: no list of blocks is needed.
+
+### 23.1 The method
+Take one periodic strand S and one table of offsets.
+1. A **contact** is a point s of S and a neighbour point p that is not on S. A strand N through p crosses S over a chain of cells. Give the half cost of the crossing in equal parts to those cells of the chain where N is at distance 1. Each such cell is one contact.
+2. For each contact, list all pieces of N (the two edges before p and the two after it) and the largest part that a crossing with this piece can give, over all ways to continue N. `strand_limit.cpp` does this by a search with pruning.
+3. Linear program: a weight for each piece of each contact and for each state (pair of edges) of each lattice point near S. At most one state for each point; the pieces of one contact that use a state (or an edge) at a point weigh at most as much as that state (edge); an edge has the same weight at both ends; no edge goes into S. Maximise the total.
+
+Every real packing around S gives a solution with weights 0 and 1. The average over all shifts along S is again a solution, so **neighbours that are not periodic are covered too**. Joints of S plus the maximum is therefore a limit for the cost of S.
+
+### 23.2 Results
+Plain window rule (no table), limit divided by the budget of slope 4: `e` 1, `en` 0.833, `een` 1, `enu` 0.667, `eeen` 1.083, `eenn` 1.083, `eenu` 0.833, `eneu` 0.833.
+
+One table (`table_K5.txt`, offsets at most 1/2), trained with cutting planes (`strand_limit_train.py`) for all 16 periodic shapes with at most 5 edges, no reversals: **largest limit 1.0075** (`eeenn`); next `eeeen` 1.003, `eenn` 1.001, `e` 1. 34/9 needs 18/17 = 1.0588.
+
+Test (`strand_limit_test.py`): 23 strand shapes from real packings of the attacks, same table: the limit was never below the cost seen in a packing; smallest margin 0.020. This table is not trained for longer shapes (`eennuu`: packing 1.146, limit 1.206).
+
+### 23.3 What is missing
+- Longer shapes, and strands that are not periodic. For these the program must become a statement about windows of S.
+- Crossings with no cell at distance 1 (very small in 22.6, not bounded).
+- The search stops at vertical runs of more than 6 edges inside a crossing, and at chains of more than 7 cells on one side.
+- Exact arithmetic. Reversals. The gluing details (N5).
