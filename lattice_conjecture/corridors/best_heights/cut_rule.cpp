@@ -26,7 +26,7 @@ int main(int ac,char**av){for(int i=0;i<6;i++)LT[(int)L[i]]=i;N=atoi(av[1]);stri
  ps.push_back(0);for(auto&p:P){sort(p.begin(),p.end());p.erase(unique(p.begin(),p.end()),p.end());pr.insert(pr.end(),p.begin(),p.end());ps.push_back(pr.size());}
  double mx;long nt=0;for(char c:top)nt+=c;fprintf(stderr,"states %d edges %zu refined %ld\n",n,pr.size(),nt);
  if(mode=="T"){F lo=rho,hi=nc/1000.;while(hi-lo>.001){F r=(lo+hi)/2;int k=run(r,cap,20000,mx);if(mx>=cap-1e-6||k==20000)lo=r;else hi=r;}int k=run(hi,cap,20000,mx);printf("N %d threshold %.4f largest excess %.3f rounds %d\n",N,hi,mx,k);return 0;}
- int k=run(rho,cap,20000,mx);if(mx<cap-1e-6){printf("BOUNDED rho %.4f largest excess %.4f rounds %d\n",rho,mx,k);return 0;}
+ int k=run(rho,cap,20000,mx);if(mx<cap-1e-6){if(getenv("DUMP")){FILE*g=fopen(getenv("DUMP"),"wb");fwrite(u.data(),4,u.size(),g);fclose(g);}printf("BOUNDED rho %.4f largest excess %.4f rounds %d\n",rho,mx,k);return 0;}
  int Q=M+1;fprintf(stderr,"diverges after %d rounds\n",k);mt19937 rg(seed);vector<pair<F,int>>o;for(int j=0;j<n;j++)o.push_back({-u[(size_t)j*Q+M],j});
  double th=cap*.5;vector<int>st;for(auto&x:o)if(-x.first>th)st.push_back(x.second);shuffle(st.begin(),st.end(),rg);set<int>out;
  // walk back; choose worst predecessor with small random noise

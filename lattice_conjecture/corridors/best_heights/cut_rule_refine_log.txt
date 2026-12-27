@@ -46,3 +46,10 @@ N12 rho 1.0700 states 582155 edges 2269339 refined 15969 | diverges after 2419 r
 N13 rho 1.0700 states 2270363 edges 8856090 refined 0 | diverges after 2439 rounds | cycle words 550, not refined yet 550 4866s
 N13 BOUNDED rho 1.0700 largest excess 0.7418 rounds 73 states 2270363 edges 8856090 refined 550 5016s
 N13 rho 1.0600 states 2270363 edges 8856090 refined 550 | diverges after 599 rounds | cycle words 6157, not refined yet 6005 5282s
+N13 rho 1.0600 unbounded, cycle words 207, stages [56, 151, 0], doing 0 40s
+N13 rho 1.0600 unbounded, cycle words 28086, stages [27812, 270, 4], doing 0 594s
+N13 rho 1.0550 unbounded, cycle words 7815, stages [7641, 153, 21], doing 0 47s
+N13 rho 1.0550 unbounded, cycle words 10767, stages [10412, 297, 58], doing 0 1270s
+N13 rho 1.0550 unbounded, cycle words 10700, stages [10375, 272, 53], doing 0 2933s
+N13 rho 1.0550 unbounded, cycle words 2497, stages [2426, 56, 15], doing 0 4483s
+N13 rho 1.0550 unbounded, cycle words 13415, stages [13030, 314, 71], doing 0 5238s
