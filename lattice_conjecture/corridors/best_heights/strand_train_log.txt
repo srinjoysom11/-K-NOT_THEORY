@@ -1,0 +1,136 @@
+S1 packings 727 strands 784 entries 576 2s
+S1 cycle 0 strands 784 entries 576 fit max 1.0000 mean 0.7530 at max 3 26s
+   attack worst (1.1468, 'L 10 4 4 5 2 0 0 edssswwuuuunwwuuseeuuuennnueueseesuuwssdesssedswwuwwwssdwwwnnnnwndededddneenneeeuuenuuwnnuwwwswdsddeeeneedssdsedsee 48 nddddneeenn 124 ueeuuu') above 1: 345 new strands 495
+S1 cycle 1 strands 1279 entries 590 fit max 1.0000 mean 0.7746 at max 4 137s
+   attack worst (1.0556, '3 4 3 0 nueuswu 6 wnwusuenedsd 24 nddnnnd') above 1: 59 new strands 212
+S1 cycle 2 strands 1491 entries 590 fit max 1.0000 mean 0.7859 at max 5 261s
+   attack worst (1.0278, 'L 6 6 3 3 3 3 0 eeuuunnne 1 enddnnneddeddeenuuueunenunnneddeddsswwussseueseuseuennunununun 17 wdwddnendwwsdsd') above 1: 17 new strands 58
+S1 cycle 3 strands 1549 entries 590 fit max 1.0000 mean 0.7904 at max 9 388s
+   attack worst (1.0373, 'L 6 4 4 4 4 2 0 nddndd 6 euueuesuswusuusssesueunuuesdsdssdeneunuwsuueuuenddnwuuwuus 17 nddddn') above 1: 125 new strands 361
+S1 cycle 4 strands 1910 entries 600 fit max 1.0000 mean 0.8011 at max 10 523s
+   attack worst (1.0139, 'L 4 4 2 0 2 2 0 eseusu 1 nedneenuen 2 wwuuss 5 enneenne') above 1: 33 new strands 99
+S1 cycle 5 strands 2009 entries 600 fit max 1.0000 mean 0.8063 at max 28 673s
+   attack worst (1.008, 'L 5 6 4 0 0 3 1 nnndndwsssdddsssssdeneuseuuuuuuueuuenunwuuswwdwsuseeusuwwssueeenuunwwnwnn 14 eenenndnennue 25 nnddddn') above 1: 29 new strands 97
+S1 cycle 6 strands 2106 entries 612 fit max 1.0000 mean 0.8112 at max 25 832s
+   attack worst (1.0004, 'L 6 4 4 4 4 2 0 nneddessuesuesusssssuwuswwdnnnnwdnndenedssseuendnneednnndd 17 nddddn 25 nnndedddenddwdwd') above 1: 1 new strands 10
+S1 cycle 7 strands 2116 entries 612 fit max 1.0000 mean 0.8115 at max 27 966s
+   attack worst (1.0052, 'L 6 4 4 4 4 2 0 nneddesussssseuenndnnnnneueeusessssuwwnndd 6 eneedndwnnueue 17 nddddn 46 eusssusuuess') above 1: 17 new strands 75
+S1 cycle 8 strands 2191 entries 614 fit max 1.0000 mean 0.8127 at max 25 1128s
+   attack worst (1.0051, 'L 5 6 4 0 0 3 0 wwswdwndnddnwdswwdnendnnddwnwuuuwwssueeeuunwunenddesdswddnenuennuu 1 nnnnnn 3 eendddwwnnd 25 nnddddn 56 nununuu') above 1: 12 new strands 59
+S1 cycle 9 strands 2250 entries 618 fit max 1.0000 mean 0.8144 at max 22 1296s
+   attack worst (1.0043, 'L 6 3 5 3 1 1 0 wwwsss 1 enueendedndnennnuueneddnnneunneeuuunwnnnnnwndwwwdneeee 18 essdswusss 19 nnnnnn') above 1: 4 new strands 17
+S1 cycle 10 strands 2267 entries 618 fit max 1.0000 mean 0.8150 at max 26 1468s
+   attack worst (1.0053, 'L 5 6 4 0 0 3 0 seeueusswddsddsdwsuwuu 1 nnndedeeddnndnednnnddwndwwwdndwdddwswwdwdnn 2 eedddessdeeenedsdwwnddn 25 nnddddn 96 ndddndn') above 1: 4 new strands 26
+S1 cycle 11 strands 2293 entries 618 fit max 1.0000 mean 0.8158 at max 24 1642s
+   attack worst (1.0043, 'L 5 6 4 0 0 3 1 nnndedeeeenueusuuswwdndwswuunuuuwwsuuseeuueueussusueeueunwwwuuussuuuwssswddsddsdenddnnwwdwdnn 25 nnddddn') above 1: 14 new strands 67
+S1 cycle 12 strands 2360 entries 630 fit max 1.0000 mean 0.8164 at max 35 1834s
+   attack worst (1.0043, 'L 5 6 4 0 0 3 0 wwuuuwwuwusssssueueenddwdwwwwsdwdddwwnddneedddeednwdswdsddsdwsuuwu 7 wsuwsuuwwusuwwussueus 25 nnddddn 98 nddnddn') above 1: 3 new strands 32
+S1 cycle 13 strands 2392 entries 630 fit max 1.0000 mean 0.8173 at max 37 2036s
+   attack worst (1.0009, 'L 6 4 4 4 4 2 0 nneueseuuueuseesuwwswsuesdswuwndnnddnndwwssssuessddddsesuswwdwnddwnndd 17 nddddn') above 1: 1 new strands 8
+S1 cycle 14 strands 2400 entries 630 fit max 1.0000 mean 0.8175 at max 38 2235s
+   attack worst (1.0013, 'L 6 3 5 3 1 1 0 wwwsss 1 enddddnwnnuneusssuuwswddsssddsdednndesddswuswwwdddneueeneeee 3 wwsdswus 19 nnnnnn') above 1: 1 new strands 10
+S1 cycle 15 strands 2410 entries 630 fit max 1.0000 mean 0.8178 at max 33 2389s
+   attack worst (1.0, 'L 6 4 4 4 4 2 0 nddndd 5 nnnnnneedeeddd 8 eddessueususueeeeuuenndeddnneede 17 nddddn 39 edesddsd 43 euuuswus 63 nndddd') above 1: 0 new strands 15
+S1 cycle 16 strands 2425 entries 630 fit max 1.0000 mean 0.8178 at max 35 2549s
+   attack worst (1.0, 'L 6 3 6 3 0 2 0 wwwnwwwuwwuuswsdddwndeedswwwswwwswsueusedsddwdwdwswuwuwuuwsswu 1 eeenuuwwswswwddnee 2 eennne') above 1: 0 new strands 4
+S1 cycle 17 strands 2429 entries 630 fit max 1.0000 mean 0.8179 at max 36 2699s
+   attack worst (1.0, 'L 6 4 4 4 4 2 0 nddndd 5 nnnnnneedeeddd 8 eddessueseedesddwsuuseeeeuuenndeddnednee 17 nddddn 43 euuuswus 63 nndddd') above 1: 0 new strands 7
+S1 cycle 18 strands 2436 entries 630 fit max 1.0000 mean 0.8178 at max 37 2884s
+   attack worst (1.0002, 'L 6 3 6 3 0 2 0 eseeuuunedndeedeedswwwddwdwdwswuwuwsussswunwwwndwnuueese 1 eeenuuueeeendddnee 2 eennne 3 enenen') above 1: 1 new strands 13
+S1 cycle 19 strands 2449 entries 638 fit max 1.0000 mean 0.8181 at max 42 3080s
+   attack worst (1.0, 'L 6 4 4 4 4 2 0 nddndd 3 wsuuuuuseeddessueununuwwnunwusswddwddwnwussssssuus 17 nddddn 22 eeesdwsddd 43 euusuwus') above 1: 0 new strands 10
+S1 cycle 20 strands 2459 entries 638 fit max 1.0000 mean 0.8179 at max 42 3229s
+   attack worst (1.0, 'L 6 3 6 3 0 2 0 ednenddededeneueueuunuwndwdneneeeneeenuwwuseuuunenddeedeeeseee 1 eeenuuwwswswwddnee 2 eennne') above 1: 0 new strands 5
+S1 cycle 21 strands 2464 entries 638 fit max 1.0000 mean 0.8179 at max 42 3378s
+   attack worst (1.0, 'L 6 3 6 3 0 2 0 ednneddededeneueueuunuwndwdneneeeneeenuwwuseuuunenddeedeeeseee 1 eeenuuwwswswwddnee 2 eennne') above 1: 0 new strands 4
+S1 cycle 22 strands 2468 entries 638 fit max 1.0000 mean 0.8180 at max 43 3578s
+   attack worst (1.0, 'L 4 4 2 0 2 2 0 essuue 1 endwwnnune 6 ueessu') above 1: 0 new strands 8
+S1 cycle 23 strands 2476 entries 638 fit max 1.0000 mean 0.8182 at max 45 3768s
+   attack worst (1.0, 'L 4 4 2 0 2 2 0 wwssuu 1 wwwusuuwssus 11 nneedd') above 1: 0 new strands 14
+S1 cycle 24 strands 2490 entries 638 fit max 1.0000 mean 0.8182 at max 46 3913s
+   attack worst (1.0, 'L 4 4 3 2 2 2 0 neddsdsddwdwddwdnnn 1 wwwddwdnn 2 wwssddd 16 ndndd') above 1: 0 new strands 20
+S1 cycle 25 strands 2510 entries 638 fit max 1.0000 mean 0.8186 at max 49 4070s
+   attack worst (1.0048, 'L 4 4 3 2 2 2 0 wwssddd 3 eusuuuuenu 4 wddwdwddsdsddwd') above 1: 1 new strands 9
+S1 cycle 26 strands 2519 entries 638 fit max 1.0000 mean 0.8186 at max 43 4283s
+   attack worst (1.003, 'L 4 4 3 2 2 2 0 wwssddd 4 wddwdwddsdsddwd 13 nddwdswddd') above 1: 5 new strands 60
+S1 cycle 27 strands 2579 entries 646 fit max 1.0000 mean 0.8172 at max 64 4463s
+   attack worst (1.0044, 'L 4 4 3 2 2 2 0 wwnwddsdsddwdwddwndnn 1 wwwddwndn 2 wwssddd 16 ndndd') above 1: 1 new strands 14
+S2 packings 727 strands 783 entries 536 1s
+S2 cycle 0 strands 783 entries 536 fit max 1.0000 mean 0.7526 at max 2 8s
+   attack worst (1.1762, 'L 5 5 2 0 0 3 0 eeesssdsssswwwdwwwwnnwnwuneuunu 15 nndd 21 sdddd 43 ndnd') above 1: 358 new strands 498
+S2 cycle 1 strands 1281 entries 602 fit max 1.0000 mean 0.7764 at max 4 81s
+   attack worst (1.0563, '3 3 4 0 swsswuuuwu 1 neuesdswuwnd 11 eee') above 1: 29 new strands 120
+S2 cycle 2 strands 1401 entries 618 fit max 1.0000 mean 0.7814 at max 9 157s
+   attack worst (1.0807, 'L 4 4 2 2 2 2 0 nuuwwn 1 wnddeenenneueesddedsdd') above 1: 291 new strands 464
+S2 cycle 3 strands 1865 entries 624 fit max 1.0000 mean 0.7891 at max 9 238s
+   attack worst (1.0222, 'L 6 6 3 3 3 3 0 eeuuunnne 1 wwdwssdseseuuenendendendeenunwdddnndwwsddwwnunun 3 eueeenedeenndenennu 14 wwssuueeus') above 1: 60 new strands 152
+S2 cycle 4 strands 2017 entries 624 fit max 1.0000 mean 0.7982 at max 18 320s
+   attack worst (1.0333, 'L 6 4 4 4 4 2 0 eenddnwwwdwwsdwdswssswuuuwsswwdndndwsssdessuwwuwsddseueeunuennnnnnnnndenne 17 nddddn') above 1: 32 new strands 127
+S2 cycle 5 strands 2144 entries 632 fit max 1.0000 mean 0.8019 at max 49 404s
+   attack worst (1.0152, 'L 6 4 4 4 4 2 0 eenddnwuuwsddseueenneeeneedeessusuwnuennnunenndenennennnndnwwwdwwndndden 17 nddddn') above 1: 45 new strands 102
+S2 cycle 6 strands 2246 entries 680 fit max 1.0000 mean 0.8078 at max 34 489s
+   attack worst (1.0078, 'L 4 5 4 1 2 0 1 neuneueneuueeunuessuennuen 2 sseesedeeesdswdd 4 eeuueeuesseueeuununu 20 ueeuuu') above 1: 13 new strands 46
+S2 cycle 7 strands 2292 entries 724 fit max 1.0000 mean 0.8093 at max 24 580s
+   attack worst (1.0121, 'L 4 5 4 1 2 0 0 neeuueeuesseuunneunwwnueueueeenuneuu 2 ssesdddeneuesuwwsdswdd 18 wddwdd 20 ueeuuu') above 1: 9 new strands 27
+S2 cycle 8 strands 2319 entries 736 fit max 1.0000 mean 0.8100 at max 32 668s
+   attack worst (1.0105, 'L 6 4 4 4 4 2 0 nddndd 3 wwdndessddddsdedddssssdeddesuuswddwddwwnwwwdwnwunwwddsswus 17 nddddn') above 1: 19 new strands 62
+S2 cycle 9 strands 2381 entries 736 fit max 1.0000 mean 0.8113 at max 58 756s
+   attack worst (1.008, 'L 4 4 3 2 2 2 2 nddnd 8 wnwddsdsddwdwddwndnndndnwd 13 eeuuunn') above 1: 20 new strands 68
+S2 cycle 10 strands 2449 entries 740 fit max 1.0000 mean 0.8156 at max 28 851s
+   attack worst (1.0035, 'L 6 4 4 4 4 2 0 eenndwwwswwsuesededdswusswsuuwsswwuuwuneue 1 nnnnnnwdwsddseuendnwwwdnnwnn 17 nddddn 46 edsddeds') above 1: 5 new strands 27
+S2 cycle 11 strands 2476 entries 752 fit max 1.0000 mean 0.8159 at max 31 945s
+   attack worst (1.0052, 'L 6 4 4 4 4 2 0 eendnwwwdsdwdndeeeednnwwnwnwnuuneeussssssssswuuwwuwwswswsussuennuwunne 17 nddddn') above 1: 10 new strands 51
+S2 cycle 12 strands 2527 entries 768 fit max 1.0000 mean 0.8182 at max 32 1038s
+   attack worst (1.0025, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nnuuunununun 2 swsswsususwdd 6 ednnenenneuueeneuuueueunednennnueesuseseseedddnnde') above 1: 4 new strands 21
+S2 cycle 13 strands 2548 entries 768 fit max 1.0000 mean 0.8193 at max 41 1130s
+   attack worst (1.0037, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nnuuunununun 2 swswssususwdd 6 ednnenenneuueeenuuueueunednennnueesuseseseedddnnde') above 1: 6 new strands 37
+S2 cycle 14 strands 2585 entries 780 fit max 1.0000 mean 0.8277 at max 42 1227s
+   attack worst (1.0094, 'L 6 4 4 4 4 2 0 eenddnwwwnuwwuwuuswunuueunnuunneunuuuunuuneeueussssssssedswdnddede 6 eueneeeeds 17 nddddn') above 1: 58 new strands 165
+S2 cycle 15 strands 2750 entries 838 fit max 1.0001 mean 0.8406 at max 51 1326s
+   attack worst (1.0159, 'L 5 5 2 0 0 3 1 nnneednnwnnnnunnnedessseuunennun 21 nddn 31 nnnnn 43 nndd') above 1: 51 new strands 278
+S2 cycle 16 strands 3028 entries 838 fit max 1.0014 mean 0.8294 at max 32 1432s
+   attack worst (1.0089, 'L 4 4 3 2 2 2 2 ndedseesusussueneeuunneneddd 13 eeuuunn 23 edssded') above 1: 358 new strands 233
+S2 cycle 17 strands 3261 entries 850 fit max 1.0020 mean 0.8320 at max 92 1542s
+   attack worst (1.0072, 'L 6 4 4 4 4 2 0 eennnnee 1 nnnnnnnwndnnndesdwssdddwwswwssuwssddsseseeesssuwusuwnn 11 wwwddseessuwssusss 17 nddddn') above 1: 693 new strands 256
+S2 cycle 18 strands 3517 entries 858 fit max 1.0029 mean 0.8334 at max 107 1658s
+   attack worst (1.0342, 'L 4 2 4 2 0 0 0 enen 1 sssdwsdwwwdd 7 eeee 9 nnnn 10 neen') above 1: 600 new strands 280
+S2 cycle 19 strands 3797 entries 858 fit max 1.0031 mean 0.8273 at max 179 1782s
+   attack worst (1.0046, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeenndnedddnneuendndnnnneennuunununun 11 wwsuueueuunnwnwndnwds') above 1: 469 new strands 162
+S2 cycle 20 strands 3959 entries 858 fit max 1.0039 mean 0.8275 at max 75 1901s
+   attack worst (1.0063, 'L 6 4 4 4 4 2 0 nddndd 3 wdddsdedeedndeddeeseuuunueuueunuwuuusueenuunneuuunuunnwddwss 17 nddddn') above 1: 707 new strands 220
+S2 cycle 21 strands 4179 entries 858 fit max 1.0039 mean 0.8276 at max 146 2036s
+   attack worst (1.0081, 'L 6 4 4 4 4 2 0 nddndd 5 wdnwwdnwdnwnddddwd 7 wssddssddenndesddddsswwuuwuunuununnwwdwddwdsdsdwws 17 nddddn') above 1: 759 new strands 219
+S2 cycle 22 strands 4398 entries 858 fit max 1.0039 mean 0.8276 at max 201 2175s
+   attack worst (1.005, 'L 6 4 4 4 4 2 0 nddndd 3 wwswddndeeseesuseueueuunnuwwswuuwuunuunuuennnuwwsuuswsdwddwddsedswwwss 17 nddddn') above 1: 635 new strands 220
+S2 cycle 23 strands 4618 entries 858 fit max 1.0039 mean 0.8274 at max 263 2316s
+   attack worst (1.0073, 'L 6 4 4 4 4 2 0 nddndd 3 ededsdwwwwdwwdwswusuuessseueuueenuwuwnnnnnununed 9 eedsddsd 17 nddddn') above 1: 477 new strands 169
+S2 cycle 24 strands 4787 entries 858 fit max 1.0039 mean 0.8277 at max 306 2468s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeennnedenunununun 2 nwddnndwssssususwdd 11 wwsuueueuunnwnwndnwds') above 1: 514 new strands 136
+S2 cycle 25 strands 4923 entries 858 fit max 1.0039 mean 0.8278 at max 341 2602s
+   attack worst (1.0063, 'L 4 4 3 2 2 2 2 nddnd 8 eusussusswwuuuwssddwwsuuee 13 eeuuunn') above 1: 524 new strands 127
+S2 cycle 26 strands 5050 entries 858 fit max 1.0039 mean 0.8274 at max 360 2763s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesesdsdwdwddneenuennnedddnneuendndnnnenenununununun') above 1: 617 new strands 90
+S2 cycle 27 strands 5140 entries 858 fit max 1.0039 mean 0.8270 at max 371 2890s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeennnedneunununun 2 nwddnndwssssususwdd 14 wswsuueueuunnwnwndwnd') above 1: 456 new strands 107
+S2 cycle 28 strands 5247 entries 858 fit max 1.0039 mean 0.8268 at max 390 3016s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesessddwdwddneenuennnedddnneuendndnnnenenununununun') above 1: 585 new strands 110
+S2 cycle 29 strands 5357 entries 858 fit max 1.0039 mean 0.8267 at max 413 3145s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesessddwdwddneenuennneddndneuendndnnnenenununununun') above 1: 486 new strands 99
+S2 cycle 30 strands 5456 entries 858 fit max 1.0039 mean 0.8266 at max 435 3315s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesessddwdwddneenuennnedddnenuendndnennnenununununun') above 1: 500 new strands 89
+S2 cycle 31 strands 5545 entries 858 fit max 1.0039 mean 0.8265 at max 451 3452s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nnwwwwwddnnenenneuueeessesesdsdwdwddneenuennnedddnneuendndnnnenennuunununun') above 1: 494 new strands 105
+S2 cycle 32 strands 5650 entries 858 fit max 1.0039 mean 0.8265 at max 479 3648s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesessddwdwddneeunennnedddnneuendndnnnenenununununun') above 1: 446 new strands 64
+S2 cycle 33 strands 5714 entries 858 fit max 1.0039 mean 0.8265 at max 493 3832s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nnwwwwwddnnenenneuueeessesesdsdwdwddneenuennnedddnneuendndnnnenenununununun') above 1: 576 new strands 141
+S2 cycle 34 strands 5855 entries 858 fit max 1.0039 mean 0.8266 at max 529 3970s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesessddwdwddneneuennnedddnneuendndnnnneenununununun') above 1: 554 new strands 95
+S2 cycle 35 strands 5950 entries 858 fit max 1.0039 mean 0.8265 at max 549 4114s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesessddwdwddneneuennnedddnneuendndnnnenenununununun') above 1: 520 new strands 59
+S2 cycle 36 strands 6009 entries 858 fit max 1.0039 mean 0.8265 at max 561 4261s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nneddnnenenneuueeessesessddwdwddneneuennnedddnneuendndnnnenenununununun') above 1: 664 new strands 55
+S2 cycle 37 strands 6064 entries 858 fit max 1.0039 mean 0.8265 at max 574 4407s
+   attack worst (1.0039, 'L 6 6 3 3 3 3 0 eeuuunnne 1 nnwwwwwddnnenenneuueeessesesdsdwdwddneneuennndeddnneuendndnnnenennuunununun') above 1: 732 new strands 118
+S2 cycle 38 strands 6182 entries 858 fit max 1.0039 mean 0.8268 at max 606 4535s
+   attack worst (1.0076, 'L 6 6 3 3 3 3 1 edsesuesesdesusswsuuuwunueeseuswsusswwsdddddddenee 3 wwwdwssssssswssuswss 35 nnnddd 56 ndeendnwwd') above 1: 681 new strands 107

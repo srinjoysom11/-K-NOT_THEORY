@@ -460,5 +460,35 @@ So both tables pass every test so far, for runs of any length, without reversals
 Give each strand its joints and **half** of the cost of each of its real crossings. If this is at most 3/4 for each edge of the strand, in every packing, then the packing is below 3L/4. This statement is local: one strand and the strands that cross it.
 
 - Tables A and B were not trained for it. Attack: 1.083 at most.
-- `strand_train.py` trains one table for exactly this. First two cycles: fit 0.941 and 0.977, attack 1.124 and then 1.034. A long run is in progress.
+- `strand_train.py` trains one table for exactly this. First two cycles: fit 0.941 and 0.977, attack 1.124 and then 1.034. See 22.4.
 - If such a table exists, the next step is a complete check: for one strand, the largest cost over all ways to place the neighbours. The neighbours needed are short pieces only, because a crossing depends on one edge of context.
+
+### 22.4 Training for single strands
+Status: experiment, floating point. `strand_train.py`, 75 minutes for each table (`strand_train_log.txt`).
+
+| table | offsets at most | last fit: largest | attacks |
+|---|---|---|---|
+| S1 (`table_S1.txt`) | 1 | 1.0000 | 7 cycles without a break (16, 17, 20 to 24 among the last 13), last breaks 1.0048, 1.0030, 1.0044 |
+| S2 | 1/2 | 1.0039 | always above 1 |
+
+**Error found afterwards.** The attack in this mode forgot the fixed cost of infinite straight strands (1/2 for each edge); the fit had it. Corrected in `table_attack.cpp`. With the correction table S1 has strands up to **1.025**, all found so far from a small family of skew cells, and a new training stays at 1.0037 after 3 cycles. So "half of each crossing" may be impossible at exactly 1. A split that depends on the crossing is still free. A value of 1.0037 would mean slope 3.985.
+
+### 22.5 The form of a finite proof
+Give the cost of a strand to its edges:
+- each edge of a straight run gets 1/2 (from the view along the run);
+- a joint gives its cost, minus 1/4 for each edge of the two runs beside it, to the shared edge;
+- half of each crossing goes to the cell where the crossing is cheapest, at the end nearer to the other strand.
+
+The sum over a strand is its cost (checked to 1e-12). Then take averages over m consecutive edges, and for each window of 2R+1 edges the largest average over all packings. If every cycle of windows has mean at most rho * 3/4, every strand is below rho * 3/4, and the slope is 4/rho. **rho < 18/17 = 1.0588 beats 34/9.**
+
+`window_charges.cpp` finds the largest charges **seen in attacks**, and `window_mean.py` the largest cycle mean (table S1):
+
+| R | m | rho from the seen maxima |
+|---|---|---|
+| 2 | 1 | 1.69 |
+| 3 | 1 | 1.47 |
+| 3 | 3 | 1.27 |
+| 3 | 5 | 1.19 |
+| 3 | 9 | 1.04 |
+
+**These are lower bounds for rho, not upper bounds**: the attacks did not see every packing, and for large m they see less. They only show that this form of proof is not excluded. A proof needs a complete list of the neighbours of a block of m edges.

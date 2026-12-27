@@ -49,7 +49,7 @@ Res eval(bool cost=true){Res r{0,0,0};static vector<u8>seen;seen.assign(n,0);sq.
   auto face=[&](int d){int x=V[d][b1],y=V[d][b2];return x>0?0:y>0?1:x<0?2:3;};
   static VI cols;for(int c:cols)by[c].clear();cols.clear();
   for(size_t c=0;c+1<cs.size();c++){int a=cs[c],L=cs[c+1]-a;static VI h,z;h.clear();z.assign(L+1,0);z[0]=0;
-   for(int i=0;i<L;i++){int d=dr[a+i];if(d/2!=A)h.push_back(i);z[i+1]=z[i]+V[d][A];}int W=z[L]-z[0];if(h.empty()){line+=.5*L;continue;}int q=h.size(),base=C.size();
+   for(int i=0;i<L;i++){int d=dr[a+i];if(d/2!=A)h.push_back(i);z[i+1]=z[i]+V[d][A];}int W=z[L]-z[0];if(h.empty()){line+=.5*L;AC[c]+=.5*L;continue;}int q=h.size(),base=C.size();
    for(int t=0;t<q;t++){int i=h[t],j=h[(t+1)%q];bool wr=t+1==q;Cell x;x.fi=(face(dr[a+i])+2)%4;x.fo=face(dr[a+j]);x.a=AN[x.fi][x.fo];int s=sq[a+(i+1)%L];x.zi=ZH[A][s];x.zo=x.zi+z[j]+(wr?W:0)-z[i+1];x.col=RT[A][s];x.st=c;x.ie=i;x.oe=j;if(!RU.empty()||LP){string y;auto let=[&](int u){int d=dr[a+md(u,L)];return char('0'+(d/2!=A?face(d):d%2?5:4));};int gp=md(j-i-1,L);if(q==1)gp=L-1;for(int u=-1;u<=gp+2;u++)y+=let(i+u);if(LP){x.va=&var8(y);x.of=nullptr;}else x.of=offs(y);}else x.of=nullptr;
     x.nx=base+(t+1)%q;x.pv=base+(t-1+q)%q;by[x.col].push_back(C.size());cols.push_back(x.col);C.push_back(x);}}
   int K=C.size();for(int i=0;i<K;i++){C[i].mx=C[i].zo-C[C[i].nx].zi;C[i].mp=C[i].zi-C[C[i].pv].zo;}
