@@ -518,7 +518,7 @@ Eleven cycles from table S1: fit between 1.0034 and 1.0043, attacks up to 1.0195
 (End of this training, 33 cycles: fit 1.0047, attacks still up to 1.0074. The value 1 was not reached.)
 
 ## 23. A guaranteed limit for a strand
-Status: **computed, floating point; the gaps are listed in 23.3. Not a proof.** This replaces the plan of 22.7: no list of blocks is needed.
+Status: **computed, floating point; the gaps are listed in 23.4. Not a proof.** This replaces the plan of 22.7: no list of blocks is needed.
 
 ### 23.1 The method
 Take one periodic strand S and one table of offsets.

@@ -2,7 +2,7 @@
 import sys,os,subprocess,time,numpy as np
 from strand_limit import V,Lt
 import strand_window as win
-def start(tab,c):return subprocess.Popen(['./str','W',str(c)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,env=dict(os.environ,RULE=tab))
+def start(tab,c):return subprocess.Popen(['./strand_limit','W',str(c)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,env=dict(os.environ,RULE=tab))
 def value(b,w,c,m):
     b.stdin.write(f'{w} {c} {m}\n');b.stdin.flush();J=0;P=[]
     while 1:
