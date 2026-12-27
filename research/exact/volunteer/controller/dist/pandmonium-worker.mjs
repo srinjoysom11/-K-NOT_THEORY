@@ -1286,6 +1286,7 @@ const iso = __m_lib_util.iso;
 const now = __m_lib_util.now;
 const randomId = __m_lib_util.randomId;
 const MAX_RANGE_INTERVALS = __m_lib_intervals.MAX_RANGE_INTERVALS;
+const parseRanges = __m_lib_intervals.parseRanges;
 const rangeLen = __m_lib_intervals.rangeLen;
 const VMS_PER_RUN = __m_lib_alloc.VMS_PER_RUN;
 const collectable = __m_lib_alloc.collectable;
@@ -1354,6 +1355,13 @@ const MAX_COLLECT_AGE_MS = 24 * 3600 * 1000;
 // a range run ends by itself: up to 30 min in GitHub's queue, 340 min for a VM, then the result job and its collection
 const RANGE_DEADLINE_HOURS = 8;
 const MAX_RUN_AGE_MS = 26 * 3600 * 1000;      // GitHub drops a job that has waited for a day
+// A run that holds only a few tasks (a campaign's leftovers) starts as many VMs as fit them, not 20.  Its tasks can
+// take hours, so it must not keep its fork from other work.
+const SMALL_RUN_TASKS = 12;
+const MAX_SMALL_RUNS = 4;
+const tasksOf = wus => rangeLen(parseRanges(JSON.parse(wus)));
+const isSmall = a => tasksOf(a.wus) <= SMALL_RUN_TASKS;
+
 const MAX_ENDING_RUNS = 2;      // draining or collecting runs of a fork that do not keep it from a new one
 const LANES_PER_VM = 4;
 const PLAN_TRIES = 6;
@@ -1624,9 +1632,9 @@ async function housekeeping(env, t, poll) {
  * with other jobs gets few, and a run of 20 VMs would take it a day, with its results held back until the end.
  */
 async function vmsOf(env, repo) {
-  const r = await one(env, `SELECT cpu_secs, attempts, (julianday(finished) - julianday(created)) * 86400 AS secs FROM assignments
+  const r = (await rows(env, `SELECT wus, cpu_secs, attempts, (julianday(finished) - julianday(created)) * 86400 AS secs FROM assignments
     WHERE repo = ? AND finished IS NOT NULL AND cpu_secs > 3600 AND julianday(finished) - julianday(created) > 0.1
-    ORDER BY created DESC LIMIT 1`, repo);
+    ORDER BY created DESC LIMIT 6`, repo)).find(a => !isSmall(a));
   if (!r) return VMS_PER_RUN;
   const planned = r.attempts > 1 ? r.attempts : VMS_PER_RUN, got = r.cpu_secs / Math.max(1, r.secs - 600);
   if (got >= 0.6 * planned) return Math.ceil(planned * 1.5);      // all of them: try more again
@@ -1643,7 +1651,7 @@ async function newRangeRun(env, c, st, f, maxVms, hours, reasons) {
   // GitHub runs 20 jobs of an account at a time.  An earlier run of the fork that is still ending needs one for its
   // result; without it, that run would wait for hours.  The main repository also collects and audits.
   const main = String(f.repo).toLowerCase() === String(env.REPO || '').toLowerCase();
-  const vms = Math.max(1, Math.min(maxVms, VMS_PER_RUN - (f.ending ? 1 : 0) - (main ? 2 : 0), await vmsOf(env, f.repo)));
+  const vms = Math.max(1, Math.min(maxVms, VMS_PER_RUN - (f.ending ? 1 : 0) - (f.smallVms || 0) - (main ? 2 : 0), await vmsOf(env, f.repo)));
   for (let i = 0; i < PLAN_TRIES; i++) {
     const snap = await snapshot(env, c.id);
     const free = await freeNow(env, c.id, snap, st);
@@ -1763,6 +1771,13 @@ async function pass(env, opts) {
   if (Number(set.deadline_hours) > 0) r.deadline_hours = Math.min(Number(set.deadline_hours), MAX_DEADLINE_HOURS);
   await ensureOwnFork(env);
 
+  if (isRange) {
+    // nothing waits in it: only its last tasks are running
+    for (const a of await rows(env, `SELECT id, wus, claim_cursor FROM assignments WHERE state = 'running'`)) {
+      if (!isSmall(a) || (a.claim_cursor || 0) < tasksOf(a.wus)) continue;
+      await exec(env, `UPDATE assignments SET state = 'draining' WHERE id = ? AND state = 'running' AND wus = ?`, a.id, a.wus);
+    }
+  }
   const forks = await rows(env, `
     SELECT f.installation_id, f.repo, f.state, f.default_branch,
            (SELECT MAX(created) FROM assignments a WHERE a.repo = f.repo) AS last_served,
@@ -1771,6 +1786,15 @@ async function pass(env, opts) {
     WHERE f.state IN ('active', 'needs_sync', 'owner_paused')
       AND NOT EXISTS (SELECT 1 FROM assignments a WHERE a.repo = f.repo AND a.state IN (${ACTIVE_SQL}))
     ORDER BY last_served IS NOT NULL, last_served, f.installation_id`);
+  if (isRange) {
+    const ending = await rows(env, `SELECT repo, wus, attempts FROM assignments WHERE state IN ('draining', 'collecting')`);
+    for (const f of forks) {
+      const small = ending.filter(a => a.repo === f.repo && isSmall(a)).slice(0, MAX_SMALL_RUNS);
+      f.ending -= small.length;
+      f.small = small.length;
+      f.smallVms = small.reduce((n, a) => n + Math.max(1, Number(a.attempts) || 1), 0);
+    }
+  }
   let assigned = 0;
   const reasons = [];
   if (!forks.length) reasons.push('no idle active forks');
@@ -1802,6 +1826,7 @@ async function pass(env, opts) {
     if (opts.only && f.repo.toLowerCase() !== String(opts.only).toLowerCase()) continue;
     const strideNow = useStride ? Math.max(1, remForks) : 1;
     if (useStride && remForks > 0) remForks--;
+    if (f.small >= MAX_SMALL_RUNS) { reasons.push(`${f.repo}: ${f.small} small runs are still ending`); continue; }
     if (f.ending >= MAX_ENDING_RUNS) { reasons.push(`${f.repo}: ${f.ending} runs are still ending`); continue; }
 
     if (!opts.only && set[`backoff:${f.repo}`]) {

@@ -3,11 +3,27 @@
 This branch is `chai314` `main` (`42b6e9b6`) plus the additions below.  It is meant to be merged into `main` as it is.
 This file is the PR description: **whoever commits updates it.**
 
-## Urgent: replace N54-rc and N56-rc
-The split-13 and split-14 campaigns have tasks longer than a machine may run (348 minutes), so they cannot finish.
-The pin now makes `N54-rc2` (split 14, 4,963,415 tasks) and `N56-rc2` (split 15, 19,084,008 tasks).
-1. On `/admin`, take `N54-rc` and `N56-rc` **out of the queue now** (they start by themselves when N = 52 runs out).
-2. After merging, run `vol-campaign` with `{"action":"pin","id":"rcfast"}`, then add `N54-rc2,N56-rc2` to the queue.
+## Now: idle forks, the car list, and finer tasks at N = 54
+1. Paste `volunteer/controller/dist/pandmonium-worker.mjs` into Cloudflare, then merge.  A run holding only a few
+   long tasks no longer keeps its fork from other work, and the campaign buttons on the page filter the car list.
+2. `vol-campaign` `{"action":"pin","id":"rcfast"}`; on `/admin` replace `N54-rc2` with `N54-rc3` (split 15,
+   18,794,672 tasks, about 8 GB per VM).  What `N54-rc2` has done is not reused.
+3. `N56-rc2` stays at split 15: split 16 needs about four times the memory, more than a runner has.
+
+The run time limit is unchanged: a task may already run to minute 348 (5 h 48 min); GitHub stops a job at 360.
+
+## If a campaign stops short of 100%
+A task longer than a job may run is restarted for ever.  Run those on any x86-64 Linux machine, one task per core,
+with no time limit:
+
+```bash
+python3 research/exact/volunteer/scripts/run_leftovers.py N52-rc
+```
+
+It uses the campaign's pinned u2rs and check42 and keeps each task's words and check result in `N52-rc-leftovers/`.
+These results are **not attested** and the collector does not take them: keep the folder as the evidence for those
+tasks and say so wherever the bound is claimed.  Start it once the count has stopped falling, or earlier (tasks the
+forks finish are only run twice).
 
 ## What to implement (PR 27: N = 54 and 56)
 `main` already has PR 26 (proof, rcFast pin, scheduler, targets of length 54).  This branch adds N = 54 and 56.

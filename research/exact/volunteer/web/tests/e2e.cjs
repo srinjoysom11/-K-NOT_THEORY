@@ -235,6 +235,16 @@ async function main() {
       await row(page, '4').locator('.run-top').click();
       await page.waitForFunction(() => window.__board.camp === 'N44' && window.__board.total === 20000);
       assert.equal(await page.locator('#camps [aria-pressed="true"]').textContent(), 'N44');
+      // a campaign button lists only that campaign's cars, says where the others are, and a second press lists all
+      const listed = () => page.locator('#board li.run').count(), all = await listed();
+      await page.locator('#camps button[data-camp="N48"]').click();
+      assert.ok(await listed() < all, 'the list follows the button');
+      assert.match(await page.textContent('#race-h'), /on N48$/);
+      await page.locator('#camps button[data-camp="N44"]').click();
+      assert.match(await page.textContent('#race-h'), /on N44$/);
+      assert.match(await page.textContent('#board'), /On other campaigns: .*\(N48\)/);
+      await page.locator('#camps button[data-camp="N44"]').click();
+      assert.equal(await listed(), all);
       assert.deepEqual(errors, []);
       await context.close();
     }
