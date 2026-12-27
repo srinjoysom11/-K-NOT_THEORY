@@ -19,6 +19,7 @@ def lin(t):
     c=float(t[0]);d=defaultdict(int)
     for i in range(1,len(t),2):d[vid(t[i])]+=int(t[i+1])
     return c,tuple(sorted((k,v) for k,v in d.items() if v))
+X0=x.copy();DR=float(os.environ.get('DR','2e-5'))
 J={} # strand -> (const, {absform:w}); 
 cuts=defaultdict(dict) # strand -> {cut:1}; cut = (floor, ((weight,options),...))
 import strand_limit as slp
@@ -86,6 +87,9 @@ def solve(x0,R):
         if n>len(ob):ob=np.r_[ob,np.zeros(n-len(ob))]
         for k,v in d.items():ob[k]+=eps*v
         row(list(d.items())+[(lam,-1.)],-c0/m)
+    # small price for leaving the start table, so that offsets no trained shape needs stay where they are
+    dv=n;n+=nv;ob=np.r_[ob,np.zeros(max(0,n-len(ob)))];ob[dv:dv+nv]=DR;xs=np.r_[X0,np.zeros(nv-len(X0))]
+    for v in range(nv):row([(v,1.),(dv+v,-1.)],xs[v]);row([(v,-1.),(dv+v,-1.)],-xs[v])
     A=csr_matrix((X,(I,K)),shape=(len(B),n)).tocsc();h=highspy.Highs();h.setOptionValue('output_flag',False);h.setOptionValue('solver','ipm');h.setOptionValue('run_crossover','off');h.setOptionValue('threads',4);h.setOptionValue('time_limit',600.)
     m=highspy.HighsLp();m.num_col_=n;m.num_row_=len(B);m.col_cost_=np.r_[ob,np.zeros(n-len(ob))];inf=highspy.kHighsInf;m.col_lower_=np.r_[np.maximum(x0-R,-M),np.zeros(n-nv)];m.col_upper_=np.r_[np.minimum(x0+R,M),np.full(n-nv,inf)];m.row_lower_=np.full(len(B),-inf);m.row_upper_=np.array(B,float);m.a_matrix_.format_=highspy.MatrixFormat.kColwise;m.a_matrix_.start_=A.indptr;m.a_matrix_.index_=A.indices;m.a_matrix_.value_=A.data
     h.passModel(m);h.run();z=np.array(h.getSolution().col_value);return np.clip(z[:nv],-M,M),z[lam],(len(B),n)

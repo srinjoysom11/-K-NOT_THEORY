@@ -16,10 +16,12 @@ def ev(args):
     return dict(rd('gen.'+'_'.join(args[1:]).replace('/','_')+'.out'))
 def top(D):
     w=max(D,key=D.get);return '%d max %.4f %s above 1.0588: %d'%(len(D),D[w],w,sum(v>18/17 for v in D.values()))
+# core: every shape whose limit is near the floor of a trained table; always in the pool
+CORE=['e']+[w for f in ('gen.nk8.out','gen.lr.out') for w,v in rd(f) if v>1.022]
 c=0
 while time.time()-T0<TT:
-    O=sorted(MX,key=MX.get,reverse=True);open(pre+'.pool','w').write('\n'.join(O[:140])+'\n')
-    n=pre+str(c);subprocess.run(['python3','sfit3.py',n,'0.5','2400',tab,pre+'.pool'],stdout=open(f'{pre}.fit{c}','w'),stderr=subprocess.DEVNULL);tab=f'sf.{n}.best'
+    O=sorted(MX,key=MX.get,reverse=True);open(pre+'.pool','w').write('\n'.join(list(dict.fromkeys(CORE+[w for w in O if MX[w]>1.04][:320])))+'\n')
+    n=pre+str(c);subprocess.run(['python3','sfit4.py',n,'0.5','3000',tab,pre+'.pool'],stdout=open(f'{pre}.fit{c}','w'),stderr=subprocess.DEVNULL);tab=f'sf.{n}.best'
     open(pre+'.all','w').write('\n'.join(O)+'\n');k=ev(['3600',pre+'.all'])
     print(n,'re-evaluated',len(k),'of',len(O),'|',top(k),'%.0fs'%(time.time()-T0),flush=True);add(k)
     open(pre+'.seed','w').write('\n'.join(sorted(k,key=k.get,reverse=True)[:60])+'\n')

@@ -576,6 +576,30 @@ The estimates are rough (28 to 49 samples). Most words are decided with 12 to 15
 
 Ideas to make the tree smaller: extend the side whose unfinished pieces cost most; a potential at the block ends, so that a cheap part pays for a dear one next to it; use all symmetries; a table trained for the blocks and not for whole strands.
 
+**Sharper limits for unfinished pieces.** Four changes, all in `strand_limit.cpp`:
+1. If the next cell of S is only partly known (a vertical run of known least length), all its possible forms are tried. Before, nothing about it was used.
+2. If only the first or last letter round a cell is unknown, the offset is the worst over the possible letters, not the largest offset of the table.
+3. The same in the partly known cell.
+4. A pattern that cannot cross counts 0, not 3.
+
+Check (`strand_window_test.py`): on 73 random words, a longer known context never gave a larger value (226807 comparisons). This is a test, not a proof.
+
+**Free cuts.** Not every starting point must work; it is enough that S can be cut *somewhere* into good blocks. `strand_cuts.py` computes the best mean over all cuttings of a periodic strand if each block with its context sees N letters (`table_K7.txt`):
+
+| shape | N=11 before | N=11 now | N=12 now | N=13 now |
+|---|---|---|---|---|
+| `een` | 1.1825 | 1.0707 | 1.0426 | 1.0413 |
+| `eeenn` | 1.2647 | 1.0789 | 1.0577 | 1.0491 |
+| `eeeenn` | 1.2605 | 1.0960 | 1.0731 | 1.0611 |
+| `eenn` | 1.1760 | 1.0888 | 1.0835 | 1.0594 |
+| `eennenn` | 1.1755 | 1.0815 | 1.0570 | 1.0449 |
+
+18 random shapes of 9 to 14 edges get at most 1.0588 first at N = 10 (2 shapes), 11 (4), 12 (9), 13 (2), 14 (1). Before the change, 9 random shapes needed 12 to 15, one of them more. There are 38407 words of 10 letters up to symmetry, and each further letter multiplies this by about 3.9. The best cutting of one strand uses the whole strand; for a proof the cuts must follow from a finite rule (a potential on words, or a finite set of good cuts). That rule is not made yet.
+
+**Tried:** extending the side whose unfinished pieces cost most: the middle number of letters falls from 13 to 11, but a few long branches dominate the estimated size, which does not fall. A potential that depends on 2 to 6 letters round the cut, fitted on 334 sampled windows: overfitted, no use at this sample size (2 of the windows were not even self-avoiding).
+
+**Training, first full round with the repaired program:** the 140 trained shapes came down to 1.0327, but 8 of 1205 known shapes, 44 of 2880 changed shapes (largest 1.0941) and 2 of 679 random ones were above 1.0588. Offsets that no trained shape uses can drift; the training now has a small price for leaving the start table, and the core shapes always stay in the pool.
+
 ### 23.4 What is missing
 - Longer shapes, and strands that are not periodic. For these the block search of 23.3 must be made small enough to run.
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
