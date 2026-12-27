@@ -635,7 +635,16 @@ Tests of the new program (table H0): longer view never gives a larger limit (638
 | `eeennuuwwndd` | 1.1065 | 1.0573 | 1.0782 | 1.0360 |
 | `eeeenn` | 1.0803 | 1.0697 | 1.0610 | 1.0576 |
 
-The thresholds are being recomputed with the new program.
+Thresholds with the new program (the table above is from the old one). Every strand without reversals is covered; floating point.
+
+| N | threshold or smallest bounded rho | words refined at this N |
+|---|---|---|
+| 9 | 1.1680 | all |
+| 10 | 1.1086 | all |
+| 11 | 1.09 (stuck at 1.08: every word on the worst cycles found was already refined) | 2373 |
+| 12 | 1.08 | 189 |
+
+At N = 12, rho = 1.07 was still unbounded in the last completed check, with 14552 words refined; the run then ended on its time limit. The target is 18/17 = 1.0588. The next run continues at 1.07 and goes to N = 13 if N = 12 is stuck.
 
 **Table.** The training round with the core shapes always kept gave `table_H0.txt`: 4323 known shapes max 1.0408, 2080 mutants max 1.0408, 679 random shapes max 1.0353, none above 1.0588. All numbers here use it.
 

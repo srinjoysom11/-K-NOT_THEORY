@@ -1,0 +1,21 @@
+N11 rho 1.1000 states 149423 edges 582189 refined 0 | diverges after 539 rounds | cycle words 245, not refined yet 245 13s
+N11 BOUNDED rho 1.1000 largest excess 0.7058 rounds 43 states 149423 edges 582189 refined 245 46s
+N11 rho 1.0900 states 149423 edges 582189 refined 245 | diverges after 439 rounds | cycle words 420, not refined yet 351 56s
+N11 rho 1.0900 states 149423 edges 582189 refined 596 | diverges after 10859 rounds | cycle words 1529, not refined yet 1311 265s
+N11 BOUNDED rho 1.0900 largest excess 0.6847 rounds 35 states 149423 edges 582189 refined 1907 422s
+N11 rho 1.0800 states 149423 edges 582189 refined 1907 | diverges after 699 rounds | cycle words 517, not refined yet 356 438s
+N11 rho 1.0800 states 149423 edges 582189 refined 2263 | diverges after 699 rounds | cycle words 179, not refined yet 46 497s
+N11 rho 1.0800 states 149423 edges 582189 refined 2309 | diverges after 699 rounds | cycle words 154, not refined yet 21 520s
+N11 rho 1.0800 states 149423 edges 582189 refined 2330 | diverges after 699 rounds | cycle words 147, not refined yet 1 543s
+N11 rho 1.0800 states 149423 edges 582189 refined 2331 | diverges after 699 rounds | cycle words 149, not refined yet 11 561s
+N11 rho 1.0800 states 149423 edges 582189 refined 2342 | diverges after 699 rounds | cycle words 179, not refined yet 31 580s
+N11 rho 1.0800 states 149423 edges 582189 refined 2373 | diverges after 699 rounds | cycle words 146, not refined yet 0 603s
+N12 rho 1.0800 states 582155 edges 2269339 refined 0 | diverges after 719 rounds | cycle words 189, not refined yet 189 671s
+N12 BOUNDED rho 1.0800 largest excess 0.7469 rounds 113 states 582155 edges 2269339 refined 189 707s
+N12 rho 1.0700 states 582155 edges 2269339 refined 189 | diverges after 459 rounds | cycle words 5203, not refined yet 5113 755s
+N12 rho 1.0700 states 582155 edges 2269339 refined 5302 | diverges after 1079 rounds | cycle words 7354, not refined yet 6930 1753s
+N12 rho 1.0700 states 582155 edges 2269339 refined 12232 | diverges after 2399 rounds | cycle words 2331, not refined yet 1847 3063s
+N12 rho 1.0700 states 582155 edges 2269339 refined 14079 | diverges after 2419 rounds | cycle words 690, not refined yet 345 3512s
+N12 rho 1.0700 states 582155 edges 2269339 refined 14424 | diverges after 2419 rounds | cycle words 330, not refined yet 94 3734s
+N12 rho 1.0700 states 582155 edges 2269339 refined 14518 | diverges after 2419 rounds | cycle words 302, not refined yet 34 3908s
+N12 rho 1.0700 states 582155 edges 2269339 refined 14552 | diverges after 2419 rounds | cycle words 325, not refined yet 87 4095s
