@@ -1,7 +1,7 @@
 """Lower rho step by step; refine only the words on the worst cycles of the cut rule. args table target maxsecs startN endN"""
 import sys,subprocess,time,os
 tab,target,TT,N0,N1=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]),int(sys.argv[4]),int(sys.argv[5]);T0=time.time()
-os.environ.setdefault('EXE','./strr');F=['val9.txt','val10.txt'];rho=float(os.environ.get('RHO0','1.15'));seed=0
+F=['val9.txt','val10.txt'];rho=float(os.environ.get('RHO0','1.15'));seed=0
 def files(N):return F+[f'val{k}.txt' for k in range(11,N+1) if os.path.exists(f'val{k}.txt')]
 N=N0
 while time.time()-T0<TT:

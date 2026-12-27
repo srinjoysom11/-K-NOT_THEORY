@@ -18,7 +18,7 @@ int run(F rho,F cap,int R,double&mx){int Q=M+1;u.assign((size_t)n*Q,0);vector<F>
  swap(u,w);if(!ch)break;if(r%20==19){F m=0;for(F x:u)m=max(m,x);if(m>=cap-1e-6)break;}}
  mx=0;for(F x:u)mx=max(mx,(double)x);return r;}
 int main(int ac,char**av){for(int i=0;i<6;i++)LT[(int)L[i]]=i;N=atoi(av[1]);string mode=av[2];F rho=atof(av[3]),cap=atof(av[4]);int nc=atoi(av[5]);int seed=atoi(av[6]);M=N-6;NP=0;for(int a=0;a<=M;a++)for(int b=a+1;b<=M;b++)id[a][b]=NP++;
- ifstream f("words"+to_string(N));string s;while(f>>s){array<signed char,20>a{};for(int i=0;i<N;i++)a[i]=LT[(int)s[i]];ix[pack(s.c_str(),N)]=W.size();W.push_back(a);}n=W.size();
+ ifstream f("words"+to_string(N));string s;while(f>>s){array<signed char,20>a{};for(int i=0;i<N;i++)a[i]=LT[(int)s[i]];ix[pack(s.c_str(),N)]=W.size();W.push_back(a);}n=W.size();if(!n){fprintf(stderr,"no words: file words%d is missing or empty\n",N);return 2;}
  v.assign((size_t)n*NP,9);vector<char>top(n,0);
  for(int q=7;q<ac;q++){ifstream g(av[q]);unordered_map<U,int>D;vector<F>X;int K=0,m=0;while(getline(g,s)){istringstream i(s);string w;i>>w;K=w.size();int z=(K-6)*(K-5)/2;vector<F>y(z);bool ok=1;for(F&t:y)if(!(i>>t))ok=0;if(!ok)continue;m=z;D[pack(w.c_str(),K)]=X.size();X.insert(X.end(),y.begin(),y.end());}
   if(!K)continue;int MK=K-6;par(n,[&](int j){int w[20],o[20];for(int i=0;i<N;i++)w[i]=W[j][i];for(int t=0;t+K<=N;t++){normv(w+t,K,o);auto it=D.find(pk(o,K));if(it==D.end())continue;if(K==N)top[j]=1;const F*y=&X[it->second];int k=0;for(int a=0;a<MK;a++)for(int l=1;l<=MK-a;l++,k++){F&z=v[(size_t)j*NP+id[t+a][t+a+l]];z=min(z,y[k]+1e-5f);}}});}

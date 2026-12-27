@@ -642,9 +642,12 @@ Thresholds with the new program (the table above is from the old one). Every str
 | 9 | 1.1680 | all |
 | 10 | 1.1086 | all |
 | 11 | 1.09 (stuck at 1.08: every word on the worst cycles found was already refined) | 2373 |
-| 12 | 1.08 | 189 |
+| 12 | 1.08 (stuck at 1.07 after 15969 words) | 189 |
+| 13 | **1.07** | 550 |
 
-At N = 12, rho = 1.07 was still unbounded in the last completed check, with 14552 words refined; the run then ended on its time limit. The target is 18/17 = 1.0588. The next run continues at 1.07 and goes to N = 13 if N = 12 is stuck.
+At N = 13, rho = 1.06 is undecided: the first pass listed 6005 words to refine, they are done, and the run then ended on its time limit before the next check. The target is 18/17 = 1.0588. As it stands 1.07 gives slope 4/1.07 = 3.738 only, less than 34/9.
+
+**To resume.** In `corridors/best_heights`, copied to a work folder: build with `g++ -O2 -o strand_limit strand_limit.cpp` and `g++ -O2 -pthread -o rule cut_rule.cpp`; unpack `cut_rule_limits/*.xz` (the limits for all words computed so far, with `table_H0.txt`); make the word lists with `python3 strand_words.py 12` and `python3 strand_words_last_step.py > /dev/null && mv words13.tmp words13`; then `NC=1500 RHO0=1.06 OMP_NUM_THREADS=1 python3 cut_rule_refine.py table_H0.txt 1.0588 6300 13 13`. The limits belong to this table only; another table needs them all again. N = 14 would have about 9 million words.
 
 **Table.** The training round with the core shapes always kept gave `table_H0.txt`: 4323 known shapes max 1.0408, 2080 mutants max 1.0408, 679 random shapes max 1.0353, none above 1.0588. All numbers here use it.
 
