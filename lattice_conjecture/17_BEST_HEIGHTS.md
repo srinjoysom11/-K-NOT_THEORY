@@ -492,3 +492,25 @@ The sum over a strand is its cost (checked to 1e-12). Then take averages over m 
 | 3 | 9 | 1.04 |
 
 **These are lower bounds for rho, not upper bounds**: the attacks did not see every packing, and for large m they see less. They only show that this form of proof is not excluded. A proof needs a complete list of the neighbours of a block of m edges.
+
+### 22.6 Direct attack on blocks
+Status: search, no proof. `window_charges.cpp` with `BLK=m` (`block_attack.sh`) maximises the mean charge of **one block of m consecutive edges** (charges of 22.5, table S1). 3 runs of 400 s for each m, about 150 million evaluations for each m, skew cells.
+
+| m | largest block / budget of slope 4 | slope if this were the true maximum |
+|---|---|---|
+| 9 | 1.162 | 3.44 |
+| 17 | 1.031 | 3.88 |
+| 25 | 1.030 | 3.88 |
+
+So the value 1.04 for m = 9 in the table of 22.5 needs the cycle mean (overlapping windows); a single block of 9 can be worse. For 17 and 25 nothing above 18/17 = 1.0588 was found. The starting packings of the search (scratch pool `p4`) were partly trained examples; `table_pool.txt` in the repository is a smaller pool.
+
+**How local are the crossings?** Over a sample from the same attack (table S1): all of the crossing cost, up to rounding, comes from strands at distance 1 (distance 2: at most 0.076 for a crossing, share below 0.0001; distance 3 or more: none seen). Shared stretches of 1, 2, 3 cells give 48 %, 40 % and 9 % of the cost; 4 cells 2 %; more than 5 cells below 0.1 %. The largest cost of one crossing is 0.5.
+
+### 22.7 Plan for the complete check
+1. List all pieces of a neighbour strand that pass at distance 1 from the block (with one edge of context) and their crossing cost. Bound distance 2 and more, and long shared stretches, by a separate finite list.
+2. For a block of the strand, bound the largest total by a linear program: at each lattice point near the block at most one state (one of 15 pairs of edges, or empty), and pieces must agree with the states.
+3. Do not list all blocks (610,000 windows of 11 edges up to symmetry). Start with cheap bounds, find the worst cycle of windows, compute only its windows exactly, repeat.
+4. If the largest cycle mean is below 18/17, make the numbers exact. Then add reversals.
+
+### 22.8 Training with the corrected cost
+Eleven cycles from table S1: fit between 1.0034 and 1.0043, attacks up to 1.0195, about 700 to 1,200 strands above 1 in each attack. The value 1 is not reached with offsets up to 1 and equal halves; the fits stay near 1.004.
