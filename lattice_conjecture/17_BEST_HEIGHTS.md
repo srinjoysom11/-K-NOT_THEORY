@@ -617,6 +617,8 @@ where y runs over the words that can come one step before x. For the last positi
 | N | words | threshold | note |
 |---|---|---|---|
 | 9 | 9889 | **1.3205** | Python and C++ programs agree |
+| 10 | 38378 | **1.1617** | all words; largest running excess 0.685 |
+| 11 | 149423 | running | only the words on the worst cycles are refined (`cut_rule_refine.py`) |
 
 The worst known periodic shapes need 1.234 with the same blocks (N = 9), so the rule loses at most 0.09. Longer states with the same block limits do not lower the threshold. The target is 18/17 = 1.0588.
 

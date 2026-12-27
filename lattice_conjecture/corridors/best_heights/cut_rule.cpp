@@ -34,6 +34,6 @@ int main(int ac,char**av){for(int i=0;i<6;i++)LT[(int)L[i]]=i;N=atoi(av[1]);stri
    F t[16];int by[16],a=ps[x],b=ps[x+1];if(a==b)break;for(int q=0;q<M;q++){F m=-1;by[q]=-1;for(int e=a;e<b;e++)m=max(m,u[(size_t)pr[e]*Q+q+1]);t[q]=m;}t[M]=1e9;by[M]=-1;
    for(int q=1;q<=M;q++)for(int d=0;d<q;d++){F z=t[d]+v[(size_t)x*NP+id[d][q]]-rho*(q-d);if(z<t[q]){t[q]=z;by[q]=d;}}
    while(by[p]>=0)p=by[p];
-   F m=-1e9;int y=-1;for(int e=a;e<b;e++){F z=u[(size_t)pr[e]*Q+p+1]+(c%4?(rg()%1000)*1e-3f*.15f*(c%4):0);if(z>m)m=z,y=pr[e];}x=y;p++;}}
+   F m=-1e9;int y=-1;for(int e=a;e<b;e++){F z=u[(size_t)pr[e]*Q+p+1]+(c%4?(rg()%1000)*1e-3f*.03f*(c%4):0);if(z>m)m=z,y=pr[e];}x=y;p++;}}
  int w=0;for(int j:out)if(!top[j]){for(int i=0;i<N;i++)putchar(L[(int)W[j][i]]);puts("");w++;}
  fprintf(stderr,"cycle words %zu, not refined yet %d\n",out.size(),w);}
