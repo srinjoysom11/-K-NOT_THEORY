@@ -544,7 +544,9 @@ Test (`strand_limit_test.py`): 23 strand shapes from real packings of the attack
 | all with 8 edges | 133 | 1.0348 (`eeennnuu`) | 0 |
 | random, 9 to 16 edges | 512 | 1.0667 (`eeennuuwwndd`) | 1 |
 
-`strand_limit_loop.py` repeats: train on the worst 90 shapes, search for bad shapes by small changes of the worst ones, add them. (Run it with the files named in the script; it was written for the scratch folder.)
+`strand_limit_loop.py` repeats: train on the worst shapes, compute all known shapes again, search for bad shapes by small changes of the worst ones, add them. (It was written for the scratch folder; file names are in the script.)
+
+**Correction about the first two rounds of the loop** (`table_loop_round1_log.txt`). They reported largest limits 1.0404 and 1.0792, and 0 and 2 changed shapes above 1.0588 (`eenennen` 1.0792, `eeneenennen` 1.0682). These rounds were not complete: the evaluation stopped after 900 s, and the shapes it had not reached (more than 200 each round) were dropped from the test set without a message. `eenennen` was also not in the training set; its limit was 1.034 with `table_K7.txt` and rose to 1.0792 with the new table. So a table gets worse on shapes that are left out. The loop now never drops a shape, trains on 140 shapes instead of 90 (chosen by the largest limit ever seen), and prints how many shapes it really computed.
 
 ### 23.3 What is missing
 - Longer shapes, and strands that are not periodic. For these the program must become a statement about windows of S.

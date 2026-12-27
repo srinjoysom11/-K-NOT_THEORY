@@ -1,0 +1,2 @@
+L0 known shapes 448 max 1.0404 eenueesd | mutants 256 max 1.0340 eeeeenneeeuu above 1.0588: 0 | random 124 max 1.0316 eeeenneeennuuu 3362s
+L1 known shapes 512 max 1.0792 eenennen | mutants 256 max 1.0792 eenennen above 1.0588: 2 | random 152 max 1.0314 eeenneeuu 6747s
