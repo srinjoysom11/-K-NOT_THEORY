@@ -30,9 +30,26 @@ def rnd(a,b,seed):
             if not c:break
             w+=w[-1] if w[-1] in c and r.random()<.45 else r.choice(c)
         if len(w)==n and good(w):yield canon(w)
+def mut(seeds,seed,mx=18):
+    r=random.Random(seed);seen=set()
+    while 1:
+        w=r.choice(seeds);k=r.randrange(len(w));w=w[k:]+w[:k]
+        for _ in range(r.choice((1,1,2,3))):
+            z=r.random();i=r.randrange(len(w));j=min(len(w),i+r.randint(1,4))
+            if z<.25:w=w[:i]+w[i+1:]
+            elif z<.5:w=w[:i]+r.choice('ewnsud')+w[i:]
+            elif z<.65:w=w[:i]+r.choice('ewnsud')+w[i+1:]
+            elif z<.8:w=w[:j]+w[i:j]+w[j:]
+            else:
+                v=r.choice(seeds);p=list('ew'),list('ns'),list('ud');p=[q[::r.choice((1,-1))] for q in r.sample(p,3)];m={a:b for s,d in zip(('ew','ns','ud'),p) for a,b in zip(s,d)};v=''.join(m[c] for c in v);w=w+v
+            if not w:break
+        if 1<len(w)<=mx and good(w):
+            c=canon(w)
+            if c not in seen:seen.add(c);yield c
 if __name__=='__main__':
     t=time.time();T=float(sys.argv[2])
-    it=(w for w in open(sys.argv[3]).read().split()) if sys.argv[3]!='rand' else rnd(int(sys.argv[4]),int(sys.argv[5]),int(sys.argv[6]))
+    it=None if sys.argv[3]=='mut' else (w for w in open(sys.argv[3]).read().split()) if sys.argv[3]!='rand' else rnd(int(sys.argv[4]),int(sys.argv[5]),int(sys.argv[6]))
+    if sys.argv[3]=='mut':it=mut(open(sys.argv[4]).read().split(),int(sys.argv[5]))
     R=[]
     with Pool(4) as p:
         def lim():

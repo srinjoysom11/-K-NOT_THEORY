@@ -539,6 +539,13 @@ Test (`strand_limit_test.py`): 23 strand shapes from real packings of the attack
 
 `strand_limit_unseen.py` computes the limit for shapes that were not in the training.
 
+| `table_K7.txt` on unseen shapes | shapes | largest limit | above 1.0588 |
+|---|---|---|---|
+| all with 8 edges | 133 | 1.0348 (`eeennnuu`) | 0 |
+| random, 9 to 16 edges | 512 | 1.0667 (`eeennuuwwndd`) | 1 |
+
+`strand_limit_loop.py` repeats: train on the worst 90 shapes, search for bad shapes by small changes of the worst ones, add them. (Run it with the files named in the script; it was written for the scratch folder.)
+
 ### 23.3 What is missing
 - Longer shapes, and strands that are not periodic. For these the program must become a statement about windows of S.
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
