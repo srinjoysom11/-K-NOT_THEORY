@@ -645,7 +645,11 @@ Thresholds with the new program (the table above is from the old one). Every str
 | 12 | 1.08 (stuck at 1.07 after 15969 words) | 189 |
 | 13 | **1.07** | 550 |
 
-At N = 13, rho = 1.06 is undecided: the first pass listed 6005 words to refine, they are done, and the run then ended on its time limit before the next check. The target is 18/17 = 1.0588. As it stands 1.07 gives slope 4/1.07 = 3.738 only, less than 34/9.
+At N = 13, rho = 1.06 is out of reach with these limits: the periodic strand `eennuu` (two up, two across, two back) already needs 1.0674, with all its words refined. For comparison its best cutting is 1.0562 at N = 14, 1.0515 at N = 15 and 1.0480 at N = 16, and 1.0173 for the whole strand.
+
+**A longer view for a few words only.** Every strand that runs through a word x of N letters runs through some longer word l x r, with one letter added on each side. So for each block of x, the maximum over all possible l x r of the limit of that block computed inside l x r is again a limit for x. The states stay words of N letters, and only the words on the worst cycles pay for the longer view (at most 25 extensions, 16 for `eennuueennuue`; repeating it gives two letters on each side). For `eennuu` at N = 13 this lowers the best cutting from 1.0674 to 1.0527, below the target 18/17 = 1.0588. This is a limit for this one strand only; the run for all strands is in progress. Programs: `strand_word_limits_extended.py`, `cut_rule_refine_extended.py`.
+
+As it stands 1.07 (all strands without reversals) gives slope 4/1.07 = 3.738 only, less than 34/9.
 
 **To resume.** In `corridors/best_heights`, copied to a work folder: build with `g++ -O2 -o strand_limit strand_limit.cpp` and `g++ -O2 -pthread -o rule cut_rule.cpp`; unpack `cut_rule_limits/*.xz` (the limits for all words computed so far, with `table_H0.txt`); make the word lists with `python3 strand_words.py 12` and `python3 strand_words_last_step.py > /dev/null && mv words13.tmp words13`; then `NC=1500 RHO0=1.06 OMP_NUM_THREADS=1 python3 cut_rule_refine.py table_H0.txt 1.0588 6300 13 13`. The limits belong to this table only; another table needs them all again. N = 14 would have about 9 million words.
 

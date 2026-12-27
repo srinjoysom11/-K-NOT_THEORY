@@ -30,7 +30,7 @@ int main(int ac,char**av){for(int i=0;i<6;i++)LT[(int)L[i]]=i;N=atoi(av[1]);stri
  int Q=M+1;fprintf(stderr,"diverges after %d rounds\n",k);mt19937 rg(seed);vector<pair<F,int>>o;for(int j=0;j<n;j++)o.push_back({-u[(size_t)j*Q+M],j});
  double th=cap*.5;vector<int>st;for(auto&x:o)if(-x.first>th)st.push_back(x.second);shuffle(st.begin(),st.end(),rg);set<int>out;
  // walk back; choose worst predecessor with small random noise
- for(int c=0;c<nc&&c<(int)st.size();c++){int x=st[c],p=M;unordered_map<long,int>seen;vector<int>path;for(int g=0;g<3000;g++){long key=(long)x*Q+p;if(seen.count(key)){for(size_t i=seen[key];i<path.size();i++)out.insert(path[i]);break;}seen[key]=path.size();path.push_back(x);
+ for(int c=0;c<nc&&c<(int)st.size();c++){int x=st[c],p=M;unordered_map<long,int>seen;vector<int>path;for(int g=0;g<3000;g++){long key=(long)x*Q+p;if(seen.count(key)){for(size_t i=seen[key];i<path.size();i++)out.insert(path[i]);if(getenv("CYC")){fprintf(stderr,"CYC");for(size_t i=path.size();i-->(size_t)seen[key];){fputc(' ',stderr);for(int z=0;z<N;z++)fputc(L[(int)W[path[i]][z]],stderr);}fputc('\n',stderr);}break;}seen[key]=path.size();path.push_back(x);
    F t[16];int by[16],a=ps[x],b=ps[x+1];if(a==b)break;for(int q=0;q<M;q++){F m=-1;by[q]=-1;for(int e=a;e<b;e++)m=max(m,u[(size_t)pr[e]*Q+q+1]);t[q]=m;}t[M]=1e9;by[M]=-1;
    for(int q=1;q<=M;q++)for(int d=0;d<q;d++){F z=t[d]+v[(size_t)x*NP+id[d][q]]-rho*(q-d);if(z<t[q]){t[q]=z;by[q]=d;}}
    while(by[p]>=0)p=by[p];
