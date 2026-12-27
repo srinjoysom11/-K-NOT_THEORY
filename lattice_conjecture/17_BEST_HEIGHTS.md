@@ -600,6 +600,28 @@ Check (`strand_window_test.py`): on 73 random words, a longer known context neve
 
 **Training, first full round with the repaired program:** the 140 trained shapes came down to 1.0327, but 8 of 1205 known shapes, 44 of 2880 changed shapes (largest 1.0941) and 2 of 679 random ones were above 1.0588. Offsets that no trained shape uses can drift; the training now has a small price for leaving the start table, and the core shapes always stay in the pool.
 
+### 23.5 A finite cut rule
+This makes the free cuts of 23.3 into something that covers **every** strand without reversals, periodic or not.
+
+**Rule.** Fix N and rho. Let v(x,a,b) be the block limit for the sites a..b-1 of a word x of N letters, seen only through x. For each word x and each cut position p (3 <= p <= N-3) keep a number u(x)[p] >= 0 with
+
+    u(x)[p] >= min( max over y of u(y)[p+1] ,  min over a<p of u(x)[a] + v(x,a,p) - rho (p-a) ),
+
+where y runs over the words that can come one step before x. For the last position p = N-3 only the second part is available.
+
+**Lemma.** If a finite u exists, every strand without reversals has mean cost at most rho.
+*Proof.* Walk along the strand. Suppose that for the window y at step t each position p has a cutting of the strand from the start up to p into blocks with (sum of limits) - rho (number of sites) <= u(y)[p]. Then the same holds for the next window x: if the first part gives the minimum, keep the cutting that y had for the same place; if the second part does, add the block a..p to the cutting up to a. At the start take u = 0 and the empty cutting. So the cost of L sites is at most rho L + max u + a constant for the ends. Divide by L.
+
+**Computing it.** Start with u = 0 and only raise it. It either stops (this proves the statement for that rho, up to rounding of the numbers) or runs away. Bisection on rho gives the threshold. Words are counted up to the 48 symmetries; the limits do not change under them (12 random checks, difference 0). Programs: `strand_words.py`, `strand_word_limits.py`, `cut_rule.py`, `cut_rule.cpp` (fast; also lists the words on the worst cycles, so that only these need more letters).
+
+| N | words | threshold | note |
+|---|---|---|---|
+| 9 | 9889 | **1.3205** | Python and C++ programs agree |
+
+The worst known periodic shapes need 1.234 with the same blocks (N = 9), so the rule loses at most 0.09. Longer states with the same block limits do not lower the threshold. The target is 18/17 = 1.0588.
+
+**Table.** The training round with the core shapes always kept gave `table_H0.txt`: 4323 known shapes max 1.0408, 2080 mutants max 1.0408, 679 random shapes max 1.0353, none above 1.0588. All numbers here use it.
+
 ### 23.4 What is missing
 - Longer shapes, and strands that are not periodic. For these the block search of 23.3 must be made small enough to run.
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
