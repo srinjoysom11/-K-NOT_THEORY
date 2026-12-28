@@ -29,6 +29,9 @@ Files 01 to 09 are the older phase. The present proof starts with file 10.
 | `15_NORMAL_FORM.md` | Choose the shortest polygon with the least cost. All packings that broke the earlier conjecture end below the limit. Not proved |
 | `16_TWO_SIDES.md` | Conditional theorem: slope 4 follows if every straight joint pays on at most two of its four sides. The curve is the one already in Lean. The missing lemma is stated there |
 | `17_BEST_HEIGHTS.md` | **Current line of attack.** Better heights make the known hard packings cheap; linear programs that look for a height rule that can be proved; what blocks them |
+| `18_PARETO_AND_PINWHEEL_BOUNDS.md` | **New proved strengthenings of 34/9:** 24 alpha <= 7 L - C (complete 3-facet (L,C) envelope), global Signed Pinwheel-Excess Theorem (48 alpha <= 12 L + Sigma_signed), r=3 unified 36 alpha <= 9 L + Pi_{>=3}, exposed-surface bound 408 alpha + E(P) <= 108 L, and Z^3 refutation of the naive local Swap Lemma |
+| `19_SYNTHESIS_AND_ATTACK_PLAYBOOK.md` | **Master synthesis & roadmap:** everything proved so far, the 5 proved walls, and prioritized attack angles for slope 4 (Len >= 4 alpha - c) and the +4 constant (Len >= 4 alpha + 4) |
+| `20_SHARP_BAND_AND_NET_FLUX_W.md` | **Exact $W_{\text{true}}$ (with reversal jogs), net-flux closure (C12), and Width-1 Band $I_{p,g}(z)$:** 0/1176 closed crystals > 3L/4, 0/204 pinwheel violators > 3L/4 in $I_{p,g}$, and exact global all-words LP barrier (3.0 pure / 34/9 mixed) |
 | `CLAIMS.md` | sign up here before you start |
 
 ## Status table
@@ -41,7 +44,12 @@ Labels: **PROVED** = written proof (not reviewed by a second person). **EXACT CO
 | Len >= 4 alpha if some shortest polygon has C <= L/2 | PROVED | corollary |
 | 72 alpha <= 37 L - 17 C for shortest polygons | PROVED, with an EXACT COMPUTATION | paper, Section 8 |
 | **Len >= (29/9) alpha** | PROVED, with an EXACT COMPUTATION | paper, second theorem |
-| 34 alpha <= 9 L (slope 3.7778) | PROVED with a finite integer computation (checked by its author only) | `11_CELL_PAYMENTS_34_9.md` |
+| 34 alpha <= 9 L (slope 3.7778) | PROVED in Lean (`Lattice.Cut.thirty_four`) + finite integer computation | `11_CELL_PAYMENTS_34_9.md`, `lean/lattice` |
+| 24 alpha <= 7 L - C (complete 3-facet (L,C) Pareto envelope; strict gain whenever C != 10L/17, hence for all 34 not dividing Len(K)) | PROVED with a finite integer computation (`corridors/check_pareto_and_pinwheel.py`) | `18_PARETO_AND_PINWHEEL_BOUNDS.md` |
+| 408 alpha + E(P) <= 108 L (exposed perpendicular cube-face strengthening of 34/9) | PROVED with a finite integer computation | `18_PARETO_AND_PINWHEEL_BOUNDS.md` |
+| 48 alpha <= 12 L - Slack_pot(P) + Sigma_signed(P) <= 12 L + Pi_end(P) + 2 Pi_deep(P) (global signed pinwheel balance; <= 12 L on 1349/1349 knots & contest packings) | PROVED with a finite integer computation (`corridors/check_pareto_and_pinwheel.py`) | `18_PARETO_AND_PINWHEEL_BOUNDS.md` |
+| 96 alpha <= 24 L + 3 Pi_end(P) + 2 Pi_deep(P) and 36 alpha <= 9 L + Pi_{>=3}(P) | PROVED with a finite integer computation (`corridors/check_pareto_and_pinwheel.py`) | `18_PARETO_AND_PINWHEEL_BOUNDS.md` |
+| 3D Pinwheel Geodesic Rigidity (refutes naive local Swap Lemma of File 16 §7 in Z^3) | PROVED with a finite integer computation (`corridors/check_pareto_and_pinwheel.py`) | `18_PARETO_AND_PINWHEEL_BOUNDS.md` |
 | 117 alpha <= 32 L (slope 3.65625) | PROVED with a finite integer computation (not yet reviewed by a second person) | `10_CORRIDORS_AND_117_32.md` |
 | Empty-Box Shortcut Lemma (forbids `enuws` at k=5 and 12/14 chord-1 words at k=7) | PROVED (not yet reviewed by a second person) | `09_NEON_FINDINGS_AND_LEADS.md` |
 | Cut-corners + Lemma 7 + Theorem 1 LP: 15/4 (half-cost) / 18/5 (two-sided) | EXACT COMPUTATION (charging & clamping proof audit open) | `09_NEON_FINDINGS_AND_LEADS.md` |
