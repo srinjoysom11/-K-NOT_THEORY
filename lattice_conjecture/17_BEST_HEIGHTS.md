@@ -710,7 +710,16 @@ These are best cuttings of single periodic strands, floating point. They suggest
 
 **The band alone is not enough for large polygons.** `band_crystals.py` (835 crystals of side 4, each view separately, unit L/4): the packing of staircases `enu` costs 1.333 in **every** view, and 9 crystals are above 1 in every view. A large polygon that is mostly such a packing would break the one-view statement. It is not known if a shortest polygon can look like this. On these 9 the cut curve costs 0.667, and the smaller of (band in the best view, cut mean over the views) is at most 0.75 on all 835. On the side-3 box `eennuu` stays at exactly 1 for both. So the statement to prove is: **for some shortest polygon, one of the two curves in one of the three views costs at most L/4 - 1.**
 
-**Consequence for the table.** `table_H0` was trained alone. With the mix it need not be good on straight strands, where 6 alpha <= L + C already helps. `strand_limit_train_mix.py` trains the table for the mix (`MIX=b`); running for b = 0.15, 0.25, 0.35, 0.45.
+**Consequence for the table.** `table_H0` was trained alone. With the mix it need not be good on straight strands, where 6 alpha <= L + C already helps. `strand_limit_train_mix.py` trains the table for the mix (`MIX=b`). Result `table_M25.txt` (b = 0.25; the other weights 0.15, 0.35, 0.45 gave 1.0175, 1.0120, 1.0583 when stopped):
+
+| shapes (mix 0.25, limits of whole periodic strands, no reversals, floating point) | number | largest | above 1.0588 |
+|---|---|---|---|
+| trained | about 90 | 1.0065 | 0 |
+| shapes known from the older loop | 3491 | 1.0247 | 0 |
+| random, 8 to 20 edges | 731 | 1.0361 (`eennuwwssu`) | 0 |
+| changed copies of trained shapes | 1548 | 1.0335 (`eneunwnd`) | 0 |
+
+For comparison `table_H0` without the mix has 1.0408 on its training set. 1.0361 would be slope 3.86, but this is a sample of shapes, not all strands; the search over all strands with this table is running. The bad shapes can be added to the training.
 
 ### 23.4 What is missing
 - Longer shapes, and strands that are not periodic. For these the block search of 23.3 must be made small enough to run.
