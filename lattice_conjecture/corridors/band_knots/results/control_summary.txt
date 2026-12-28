@@ -1,0 +1,19 @@
+runs 32 distinct knots 9
+admissible runs with E16 > 0 (violations of T): 1
+one-view (T1) admissible E1 > 0 runs: 32
+max admissible E16 over runs: 8  (excess = E16/16)
+max non-admissible E16 over runs: 272 (out of scope: contains a forbidden pattern)
+max admissible T1 value (E1 in units of 1/4): 44
+knots with admissible excess > 0: 1
+top 10 knots by max admissible E16:
+   unk_rect2x2 L0 8 maxE16 8 L 10
+   unk_rect2x6 L0 16 maxE16 -24 L 18
+   unk_rect3x4 L0 14 maxE16 -24 L 16
+   unk_rect3x3 L0 12 maxE16 -32 L 16
+   unk_rect3x5 L0 16 maxE16 -32 L 18
+   unk_rect2x3 L0 10 maxE16 -88 L 10
+   unk_rect2x4 L0 12 maxE16 -96 L 40
+   unk_rect2x5 L0 14 maxE16 -136 L 14
+   unk_rect4x4 L0 16 maxE16 -160 L 16
+per length: max admissible E16 (negative = below bound)
+8:-64 10:8 12:-112 14:-136 16:-24 18:-24 34:-96 38:-104 40:-96 42:-104 44:-120

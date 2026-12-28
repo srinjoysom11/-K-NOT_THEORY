@@ -1,0 +1,9 @@
+unk_rect2x2 0 eennwwss
+unk_rect2x3 0 eennnwwsss
+unk_rect2x4 0 eennnnwwssss
+unk_rect2x5 0 eennnnnwwsssss
+unk_rect2x6 0 eennnnnnwwssssss
+unk_rect3x3 0 eeennnwwwsss
+unk_rect3x4 0 eeennnnwwwssss
+unk_rect3x5 0 eeennnnnwwwsssss
+unk_rect4x4 0 eeeennnnwwwwssss
