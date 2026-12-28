@@ -4,3 +4,6 @@ out_check.txt
 __pycache__/
 knot_sets
 sets/
+# logs of running jobs; add finished ones with git add -f
+sets_*_*.txt
+run.log
