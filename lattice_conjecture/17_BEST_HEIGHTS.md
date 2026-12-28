@@ -685,6 +685,23 @@ These are best cuttings of single periodic strands, floating point. They suggest
 
 **Why file 20 matters here.** Its linear program shows that payments between single vertices stop at 34/9 also for the Width-1 Band. The strand limits of this section are not of that kind: they bound the cost along a whole piece of a strand with its neighbours consistent. The band itself is a candidate for a second curve in the mix.
 
+### 23.7 Where slope 4 is tight for two curves (computed on examples)
+
+`crystals_two_curves.py`, the 1176 periodic crystals of file 20, both curves, **without** closing the net flux. Unit 3L/4, so 1 is slope 4. Cut: near-window heights found by annealing, so an upper value. Sharp: linear program.
+
+| | above 1 | largest |
+|---|---|---|
+| cut | 0 | 1, only `eennuu` and `ennuue` (the same strand up to symmetry and direction) on the side-3 box |
+| sharp | 3 (`enneuu`, `ennuwunn`, `enuuwuun`) | 1.1111 |
+| mix, weight 0 to 0.6 on sharp | 0 | 1, only the same strand |
+
+- On the three crystals that beat the sharp curve, the cut curve costs 0.6667, the least possible (only the vertical part L/2).
+- On `eennuu` both curves cost exactly 1. So a **local** proof with these two curves cannot give more than slope 4, and must be exact there. Nothing seen here forbids slope 4.
+- The band of file 20 has at least the sharp cost used here, so it cannot do better on `eennuu` either.
+- The constant +4 cannot come from such a local argument. If for one shortest polygon of each nontrivial knot the band cost satisfied S <= 3L/4 - 2 (file 20: true on the 498 stored polygons, equality at the trefoil), then 3 alpha <= 3L/4 - 2, and because alpha is an integer and L is even, Len >= 4 alpha + 4. This is tested on many polygons of real knots in branch `research/band-save-knots`.
+
+**Consequence for the table.** `table_H0` was trained alone. With the mix it need not be good on straight strands, where 6 alpha <= L + C already helps. `strand_limit_train_mix.py` trains the table for the mix (`MIX=b`); running for b = 0.15, 0.25, 0.35, 0.45.
+
 ### 23.4 What is missing
 - Longer shapes, and strands that are not periodic. For these the block search of 23.3 must be made small enough to run.
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
