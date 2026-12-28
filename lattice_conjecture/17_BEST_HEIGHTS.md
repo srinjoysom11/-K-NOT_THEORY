@@ -699,6 +699,7 @@ These are best cuttings of single periodic strands, floating point. They suggest
 - On `eennuu` both curves cost exactly 1. So a **local** proof with these two curves cannot give more than slope 4, and must be exact there. Nothing seen here forbids slope 4.
 - The band of file 20 has at least the sharp cost used here, so it cannot do better on `eennuu` either.
 - The constant +4 cannot come from such a local argument. If for one shortest polygon of each nontrivial knot the band cost satisfied S <= 3L/4 - 2 (file 20: true on the 498 stored polygons, equality at the trefoil), then 3 alpha <= 3L/4 - 2, and because alpha is an integer and L is even, Len >= 4 alpha + 4. This is tested on many polygons of real knots in branch `research/band-save-knots`.
+- **The choice of the shortest polygon matters.** S <= 3L/4 - 2 is **false** for some shortest trefoil polygons without the forbidden patterns: `nwwsdseennwnuussdddeeuuw` (L = 24) has S = 3L/4 - 1. Square moves of equal length lead from it to polygons with S = 3L/4 - 3 = 15 = 3 alpha. Both values were checked with the exact Python cost. So the statement to aim for is about a shortest polygon with the smallest S (normal form of file 15). Programs and fixed batches: `corridors/band_runs/` (`run_batches.sh`).
 
 **Consequence for the table.** `table_H0` was trained alone. With the mix it need not be good on straight strands, where 6 alpha <= L + C already helps. `strand_limit_train_mix.py` trains the table for the mix (`MIX=b`); running for b = 0.15, 0.25, 0.35, 0.45.
 

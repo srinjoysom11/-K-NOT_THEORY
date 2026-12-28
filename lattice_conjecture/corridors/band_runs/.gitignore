@@ -1,0 +1,4 @@
+band_search
+out/*/
+out_check.txt
+__pycache__/
