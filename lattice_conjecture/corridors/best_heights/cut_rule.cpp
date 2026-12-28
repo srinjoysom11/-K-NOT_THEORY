@@ -22,6 +22,8 @@ int main(int ac,char**av){for(int i=0;i<6;i++)LT[(int)L[i]]=i;N=atoi(av[1]);stri
  v.assign((size_t)n*NP,9);vector<char>top(n,0);
  for(int q=7;q<ac;q++){ifstream g(av[q]);unordered_map<U,int>D;vector<F>X;int K=0,m=0;while(getline(g,s)){istringstream i(s);string w;i>>w;K=w.size();int z=(K-6)*(K-5)/2;vector<F>y(z);bool ok=1;for(F&t:y)if(!(i>>t))ok=0;if(!ok)continue;m=z;D[pack(w.c_str(),K)]=X.size();X.insert(X.end(),y.begin(),y.end());}
   if(!K)continue;int MK=K-6;par(n,[&](int j){int w[20],o[20];for(int i=0;i<N;i++)w[i]=W[j][i];for(int t=0;t+K<=N;t++){normv(w+t,K,o);auto it=D.find(pk(o,K));if(it==D.end())continue;if(K==N)top[j]=1;const F*y=&X[it->second];int k=0;for(int a=0;a<MK;a++)for(int l=1;l<=MK-a;l++,k++){F&z=v[(size_t)j*NP+id[t+a][t+a+l]];z=min(z,y[k]+1e-5f);}}});}
+ // MIX=b: weighted average with 6 alpha <= L + C, i.e. cost (1+corner)/2 per site, in units of 3/4
+ if(getenv("MIX")){F b=atof(getenv("MIX"));par(n,[&](int j){F s[24];s[0]=0;for(int i=0;i<M;i++)s[i+1]=s[i]+(W[j][i+3]!=W[j][i+2]?4/3.f:2/3.f);for(int c=0;c<M;c++)for(int d=c+1;d<=M;d++){F&z=v[(size_t)j*NP+id[c][d]];if(z<8.9f)z=(1-b)*z+b*(s[d]-s[c]);}});}
  vector<vector<int>>P(n);for(int j=0;j<n;j++){int w[20],o[20];for(int i=0;i<N;i++)w[i]=W[j][i];for(int c=0;c<6;c++){w[N]=c;normv(w+1,N,o);auto it=ix.find(pk(o,N));if(it!=ix.end())P[it->second].push_back(j);}}
  ps.push_back(0);for(auto&p:P){sort(p.begin(),p.end());p.erase(unique(p.begin(),p.end()),p.end());pr.insert(pr.end(),p.begin(),p.end());ps.push_back(pr.size());}
  double mx;long nt=0;for(char c:top)nt+=c;fprintf(stderr,"states %d edges %zu refined %ld\n",n,pr.size(),nt);

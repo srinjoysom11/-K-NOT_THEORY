@@ -664,6 +664,27 @@ These test the cut rule and the limits against each other. They do not test the 
 
 **Table.** The training round with the core shapes always kept gave `table_H0.txt`: 4323 known shapes max 1.0408, 2080 mutants max 1.0408, 679 random shapes max 1.0353, none above 1.0588. All numbers here use it.
 
+### 23.6 Mixing with 6 alpha <= L + C, and what files 18 to 20 add
+
+Files 18 to 20 were read and partly checked here: `check_pareto_and_pinwheel.py` passes; 24 alpha <= 7 L - C holds on the 498 stored polygons; the Width-1 Band numbers of file 20 for the 498 stored polygons (`BEST4` 4.4118 and 4.5, `MEAN4` 4.3784) are reproduced. The written proofs of file 18 were read, not refereed.
+
+**The mix.** The curve of this section gives 3 alpha <= (sum of strand costs), and `six_alpha_le` (Lean) gives 3 alpha <= (L + C)/2 for the same polygon. So any weighted average with weight b on the second is a bound too. Per site, in units of 3/4, the second costs 2/3 at a straight site and 4/3 at a corner, so exactly 1 on a strand with C/L = 1/2, such as `eennuu`. The limits already computed can be used again: `MIX=b ./rule ...`.
+
+| shape | C/L | table, N = 13 | table, N = 16 | mix b = 0.1 (N = 16) | b = 0.2 |
+|---|---|---|---|---|---|
+| `eennuu` | 0.50 | 1.067 | 1.048 | 1.043 | 1.038 |
+| `eennuueennddeenndd` | 0.50 | 1.062 | 1.042 | 1.037 | 1.033 |
+| `eeennn` | 0.33 | 1.041 | 1.040 | 1.025 | 1.010 |
+| `een` | 0.67 | 1.044 | 1.037 | 1.044 | 1.052 |
+| `eneu` | 1.00 | 0.918 | 0.918 | 0.959 | 1.001 |
+| `enenueu` | 1.00 | 0.972 | 0.962 | 0.999 | 1.037 |
+
+These are best cuttings of single periodic strands, floating point. They suggest that about 1.045 is possible for all strands, a real margin below 18/17 = 1.0588. For all strands nothing below 1.0585 is computed yet: with the mix the rule is unbounded at 1.05 until the strands with many corners are refined (they were never on a worst cycle before). That run is in progress (b = 0.12).
+
+**Reversals: use the clamp of file 19 (Angle A2, Obstacle 1).** Set the offset to 0 on every piece next to a vertical run that doubles back. At those pieces the curve is the window curve of the Lean proof, so the turn costs what it costs there. To do: compute the strand limits for words with reversals under this rule. Not tested. A warning: the estimate 3.90 in file 19 is based on the 0.7689 of Section 22.5, which leaves out reversals and runs longer than 3; the limits of this section for all runs are the ones to use.
+
+**Why file 20 matters here.** Its linear program shows that payments between single vertices stop at 34/9 also for the Width-1 Band. The strand limits of this section are not of that kind: they bound the cost along a whole piece of a strand with its neighbours consistent. The band itself is a candidate for a second curve in the mix.
+
 ### 23.4 What is missing
 - Longer shapes, and strands that are not periodic. For these the block search of 23.3 must be made small enough to run.
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
