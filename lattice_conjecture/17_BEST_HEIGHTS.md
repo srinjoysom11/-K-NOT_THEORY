@@ -701,6 +701,15 @@ These are best cuttings of single periodic strands, floating point. They suggest
 - The constant +4 cannot come from such a local argument. If for one shortest polygon of each nontrivial knot the band cost satisfied S <= 3L/4 - 2 (file 20: true on the 498 stored polygons, equality at the trefoil), then 3 alpha <= 3L/4 - 2, and because alpha is an integer and L is even, Len >= 4 alpha + 4. This is tested on many polygons of real knots in branch `research/band-save-knots`.
 - **The choice of the shortest polygon matters.** S <= 3L/4 - 2 is **false** for some shortest trefoil polygons without the forbidden patterns: `nwwsdseennwnuussdddeeuuw` (L = 24) has S = 3L/4 - 1. Square moves of equal length lead from it to polygons with S = 3L/4 - 3 = 15 = 3 alpha. Both values were checked with the exact Python cost. So the statement to aim for is about a shortest polygon with the smallest S (normal form of file 15). Programs and fixed batches: `corridors/band_runs/` (`run_batches.sh`).
 
+**Large sets of real knots (search, not a proof).** `corridors/band_runs/run_sets.sh 1 249 80` made shortest polygons up to symmetry (383,941 classes, 18.4 million polygons) for the 249 knots up to 10 crossings, and longer polygons up to L + 8. The cost does not change under the 48 symmetries, reversal and start point (23,904 images). For 24 of 41 knots the number of shortest polygons equals the published one (3_1: 3328, 4_1: 3648, 5_1: 6672, 5_2: 114912, ...). The other sets are only partly complete. Files: `sets_1_249.tar.xz`, `sets_1_249.txt`.
+
+| statement | about 21.7 million tests (repeats included) |
+|---|---|
+| one view: smallest BEST4 <= L/4 - 1 (gives Len >= 4 alpha + 4) | never false; equality at some polygons of 3_1, 4_1, 5_2 |
+| S <= 3L/4 - 2 | false for a few polygons of 3_1, 5_1, 5_2; for every knot some shortest polygon satisfies it |
+
+**The band alone is not enough for large polygons.** `band_crystals.py` (835 crystals of side 4, each view separately, unit L/4): the packing of staircases `enu` costs 1.333 in **every** view, and 9 crystals are above 1 in every view. A large polygon that is mostly such a packing would break the one-view statement. It is not known if a shortest polygon can look like this. On these 9 the cut curve costs 0.667, and the smaller of (band in the best view, cut mean over the views) is at most 0.75 on all 835. On the side-3 box `eennuu` stays at exactly 1 for both. So the statement to prove is: **for some shortest polygon, one of the two curves in one of the three views costs at most L/4 - 1.**
+
 **Consequence for the table.** `table_H0` was trained alone. With the mix it need not be good on straight strands, where 6 alpha <= L + C already helps. `strand_limit_train_mix.py` trains the table for the mix (`MIX=b`); running for b = 0.15, 0.25, 0.35, 0.45.
 
 ### 23.4 What is missing

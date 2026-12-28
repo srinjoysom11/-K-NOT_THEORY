@@ -1,0 +1,30 @@
+In file included from knot_sets.cpp:8:
+enumerate_shortest.cpp: In function 'int main0(int, char**)':
+enumerate_shortest.cpp:23:1: warning: no return statement in function returning non-void [-Wreturn-type]
+   23 | }
+      | ^
+{'knots': 249, 'partial': 110, 'classes': 383941, 'polygons': 18424076, 'saturated': 139}
+complete against published counts: ['3_1 3328/3328', '6_2 32832/32832', '8_5 1152/1152', '8_19 13992/13992', '8_9 35280/35280', '7_3 480/480', '8_18 3552/3552', '7_6 34032/34032', '8_17 53184/53184', '8_16 96/96', '6_3 3552/3552', '8_14 720/720', '7_4 168/168', '8_7 48/48', '8_11 192/192', '9_47 13680/13680', '8_20 240/240', '8_10 1680/1680', '8_8 3120/3120', '5_2 114912/114912', '5_1 6672/6672', '6_1 6144/6144', '8_3 12/12', '4_1 3648/3648']
+not complete: ['9_42 18288/27744', '10_2 282528/871296', '8_12 1728/2592', '8_2 89664/91680', '8_1 23616/23736', '8_15 49536/80208', '8_21 56016/56040', '8_4 47280/47856', '9_2 570864/3281304', '7_7 480/504', '7_1 33936/33960', '9_1 270984/345960', '10_1 255888/462576', '7_2 315936/336360', '7_5 8160/9456', '8_6 10800/11040', '8_13 7872/26112']
+L+0: tested 383941 | one view: above 0 0, largest 0.0 5_2, knots at the largest 2 | sum: above 0 7 in 2 knots, largest 1.0 3_1
+L+2: tested 923919 | one view: above 0 0, largest 0.0 4_1, knots at the largest 1 | sum: above 0 1 in 1 knots, largest 0.5 5_1
+L+2closure: tested 7718493 | one view: above 0 0, largest 0.0 4_1, knots at the largest 1 | sum: above 0 2 in 1 knots, largest 0.5 3_1
+L+4: tested 2087060 | one view: above 0 0, largest 0.0 3_1, knots at the largest 1 | sum: above 0 0 in 0 knots, largest 0.0 3_1
+L+6: tested 4164844 | one view: above 0 0, largest -0.5 7_4, knots at the largest 5 | sum: above 0 0 in 0 knots, largest -0.5 7_1
+L+8: tested 6408516 | one view: above 0 0, largest -0.5 9_1, knots at the largest 3 | sum: above 0 0 in 0 knots, largest -1.0 6_3
+shortest length, knots whose smallest sum excess is above 0: []
+Python check of the worst words (one view, then sum, for each line above):
+36 excess -0.5000 one view 0.0000 eeeennnwwsseuuwwdddessuunnneddwwwssu
+24 excess 1.0000 one view 0.0000 eeennwwsussdednnuusuwwdd
+32 excess -1.0000 one view 0.0000 eenddwwuuunndedsssddnnueuuwwwsse
+36 excess 0.5000 one view -1.0000 eueedndwwuuennwwdssusseednnnwuwwdsse
+32 excess 0.0000 one view 0.0000 eeeneuuwwdddssuwunnneesswsuwnwdd
+26 excess 0.5000 one view -0.5000 eeennwwsussdednnuussuwnwdd
+28 excess 0.0000 one view 0.0000 uunwnddssdednnueusuwwwddeeus
+28 excess 0.0000 one view 0.0000 uunwnddssdednnueusuwwwddeeus
+50 excess -1.5000 one view -0.5000 wwswssdeeueeenuuwnwwdddesssuunnneeesswwndddwwuuenn
+50 excess -0.5000 one view -1.5000 eedenndeeuuwnwwwssdsseuennwddeeunnwnuussdwdwwwsues
+62 excess -2.0000 one view -0.5000 seeeennwnwwdwdsseuuuwwddeseenuussddennuunnnddsswuunnddwdssuuws
+48 excess -1.0000 one view -1.0000 wsdseeednnnwwwuswsdeeueeeddwwwnnnuussdwddeeuuuuw
+ 
+ALL DONE
