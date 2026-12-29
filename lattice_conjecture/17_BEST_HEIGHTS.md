@@ -745,3 +745,5 @@ All of this is floating point and leaves out reversals.
 | changed training shapes | 1571 | 1.0257 (`eenuuessd`) | 0 |
 
 The old table reached 1.0361 in the same kind of test. Floating point, no reversals, and no statement about all strands: the word search has to start again with this table.
+
+**Word search with `table_M25b.txt`, N = 12.** All words of 9 and 10 letters, about 20000 of 12 letters and 1184 of them with a longer view: bounded at rho = 1.09 and at **1.08** (`cut_rule_refine_mix.py`). The table before it was bounded only at 1.10 at this length. 1.08 with the mix gives slope 4/1.08 = 3.704, so nothing new yet; below 18/17 = 1.0588 is needed. Not yet checked with the independent program. Floating point, no reversals.
