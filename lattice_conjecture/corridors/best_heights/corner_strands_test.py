@@ -1,7 +1,7 @@
 # all-corner and nearly all-corner periodic strands: table cost, mixed cost
 import sys,random,time
-import gen
-from neck import canon,ok
+import strand_limit_unseen as gen
+from strand_shapes import canon,ok
 T,secs=sys.argv[1],float(sys.argv[2]);sys.argv=['x',T];r=random.Random(5);t0=time.time();S={}
 while time.time()-t0<secs:
     n=r.randint(4,16);q=r.choice((0,0,.1,.25));w='e'

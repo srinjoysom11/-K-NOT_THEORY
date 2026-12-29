@@ -747,3 +747,11 @@ All of this is floating point and leaves out reversals.
 The old table reached 1.0361 in the same kind of test. Floating point, no reversals, and no statement about all strands: the word search has to start again with this table.
 
 **Word search with `table_M25b.txt`, N = 12.** All words of 9 and 10 letters, about 20000 of 12 letters and 1184 of them with a longer view: bounded at rho = 1.09 and at **1.08** (`cut_rule_refine_mix.py`). The table before it was bounded only at 1.10 at this length. 1.08 with the mix gives slope 4/1.08 = 3.704, so nothing new yet; below 18/17 = 1.0588 is needed. Not yet checked with the independent program. Floating point, no reversals.
+
+**Where this search stopped (29 December).** rho = 1.07 is not bounded: at N = 12 after 31732 refined words, at N = 13 after 16800 more. The number of words on the worst cycles did not settle (between 9918 and 23399 at N = 13), and nearly all of them are not refined. So the smallest level reached with this table is still **1.08**; the smallest with any table is 1.0585 (`table_H0.txt`). Neither proves anything beyond 34/9.
+
+**To resume.** Copy `corridors/best_heights` to a work folder. Build `g++ -O2 -o strand_limit strand_limit.cpp` and `g++ -O2 -pthread -o rule cut_rule.cpp`. Unpack `cut_rule_limits_M25b/*.xz` (all limits for this table; `val12` includes the longer views, `val13x1` holds those for 13 letters). Make the word lists as in Section 23.5. Then, with N = 13:
+
+`MIX=0.25 WC=24 OMP_NUM_THREADS=1 EXE=./strand_limit python3 cut_rule_refine_mix.py table_M25b.txt 13 6200 1.07 1.065 1.0585`
+
+One 13-letter round takes about 10 minutes on 4 cores; `cut_rule_cycles.py 13 1.07` lists the worst cycles and spells the fully refined ones. These commands were tried in an empty folder, with the word lists copied and a short refinement at N = 12. The limits of one table are not valid for another.

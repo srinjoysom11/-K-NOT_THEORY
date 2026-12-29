@@ -1,5 +1,5 @@
 import sys
-from neck import norm
+from strand_shapes import norm
 def norm2(w): return norm(w)
 def spell(cyc,n=72):
     w=cyc[0];i=0
