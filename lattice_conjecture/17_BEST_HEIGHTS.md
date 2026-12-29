@@ -733,3 +733,5 @@ For comparison `table_H0` without the mix has 1.0408 on its training set. 1.0361
 - So the search now refines N = 12 first (one 12-letter limit covers about four 13-letter words) and then N = 13 (`cut_rule_refine_mix_ladder.sh`).
 - Corner-heavy strands, where the mix is most expensive: 129 random periodic strands of 4 to 16 letters, largest mixed cost 1.0314 (`eenunwnd`), none above 1.0588 (`corner_strands_test.py`).
 All of this is floating point and leaves out reversals.
+
+**Ladder result.** With 16357 words of 12 letters refined, N = 12 is bounded at rho = 1.10, not at 1.08. N = 13 (28206 words refined) is not bounded at 1.08 either. At N = 12, rho = 1.08, only 1 of 921 different worst cycles has all its words refined: the coil `eneusuwnnndwswunuesssd` (period 22). Its cost as a whole strand is 1.0299, so the excess comes from the short view (`cut_rule_cycles.py`). Next: the table is trained again with this coil and the 59 other hardest unseen strands added (147 shapes in all); a new table needs new word limits.
