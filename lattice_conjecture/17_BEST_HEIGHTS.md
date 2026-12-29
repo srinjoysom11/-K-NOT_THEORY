@@ -735,3 +735,13 @@ For comparison `table_H0` without the mix has 1.0408 on its training set. 1.0361
 All of this is floating point and leaves out reversals.
 
 **Ladder result.** With 16357 words of 12 letters refined, N = 12 is bounded at rho = 1.10, not at 1.08. N = 13 (28206 words refined) is not bounded at 1.08 either. At N = 12, rho = 1.08, only 1 of 921 different worst cycles has all its words refined: the coil `eneusuwnnndwswunuesssd` (period 22). Its cost as a whole strand is 1.0299, so the excess comes from the short view (`cut_rule_cycles.py`). Next: the table is trained again with this coil and the 59 other hardest unseen strands added (147 shapes in all); a new table needs new word limits.
+
+**Retrained table `table_M25b.txt`** (147 shapes, `training_shapes_M25b.txt`; same mix b = 0.25). Largest mixed cost on the training shapes 1.0059; the linear program gives 1.0058 as the best possible with these cuts. On shapes it was not trained on:
+
+| unseen shapes | number | largest | above 1.0588 |
+|---|---|---|---|
+| known hard shapes (the part done in 500 s) | 892 | 0.9998 | 0 |
+| random, 8 to 20 letters | 713 | 1.0103 | 0 |
+| changed training shapes | 1571 | 1.0257 (`eenuuessd`) | 0 |
+
+The old table reached 1.0361 in the same kind of test. Floating point, no reversals, and no statement about all strands: the word search has to start again with this table.
