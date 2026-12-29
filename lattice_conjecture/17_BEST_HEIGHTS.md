@@ -726,3 +726,10 @@ For comparison `table_H0` without the mix has 1.0408 on its training set. 1.0361
 - Crossings with no cell at distance 1 (very small in 22.6, not bounded).
 - The search stops at vertical runs of more than 6 edges inside a crossing, but chains of more than 7 cells on one side now get an upper limit.
 - Exact arithmetic. Reversals. The gluing details (N5).
+
+**Strand search with the mix-trained table (`table_M25.txt`, b = 0.25), state on 29 December.**
+- Going from the 10-letter limits straight to N = 13 stalls: after 18606 refined words (and 1593 with a longer view) rho = 1.0585 is still unbounded, and the number of words on the worst cycles does not fall (29917, 32272, 40143, 36378, 44645). A sample of 600 cycles met 113936 different words, 112414 of them not refined. This is slow refinement, not evidence of a bad strand.
+- N = 11 cannot get below 1.10: the three words left, `eneusuwnwds`, `enuwusesdwd`, `enunwdwsuse`, all fully refined, spell `eneusuwnwdsd` repeated. That word closes up after 12 steps, so it is not a strand; 11 letters are too few to see it. Words with 12 or more letters exclude it.
+- So the search now refines N = 12 first (one 12-letter limit covers about four 13-letter words) and then N = 13 (`cut_rule_refine_mix_ladder.sh`).
+- Corner-heavy strands, where the mix is most expensive: 129 random periodic strands of 4 to 16 letters, largest mixed cost 1.0314 (`eenunwnd`), none above 1.0588 (`corner_strands_test.py`).
+All of this is floating point and leaves out reversals.
